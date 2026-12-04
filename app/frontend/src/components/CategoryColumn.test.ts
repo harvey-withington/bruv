@@ -22,7 +22,7 @@ describe('CategoryColumn', () => {
   it('shows its name, how many cards it holds, and the cards in order', () => {
     setup()
     const column = screen.getByRole('region', { name: 'To do' })
-    expect(within(column).getByTitle('2 cards')).toHaveTextContent('2')
+    expect(within(column).getByTitle('Cards: 2')).toHaveTextContent('2')
     expect(within(column).getAllByRole('button', { name: /Card / }).map((tile) => tile.textContent?.includes('Card a'))).toEqual([true, false])
   })
 

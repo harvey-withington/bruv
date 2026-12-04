@@ -41,4 +41,10 @@
     color: var(--text-primary);
     font-weight: 500;
   }
+  /* A phone's top bar has room for where you are, not for how you got there. */
+  @media (max-width: 600px) {
+    .crumbs span:not(.current) {
+      display: none;
+    }
+  }
 </style>

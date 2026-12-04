@@ -143,6 +143,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+    min-width: 0;
     height: 100%;
     padding: var(--space-4);
   }
@@ -192,18 +193,22 @@
     list-style: none;
   }
   li {
-    position: relative;
-    display: grid;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
     border-radius: var(--radius);
+  }
+  li :global(.tile) {
+    flex: 1;
+    min-width: 0;
   }
   li.picked {
     outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   li input {
-    position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
-    z-index: 1;
+    flex: none;
     width: 18px;
     height: 18px;
     accent-color: var(--accent);

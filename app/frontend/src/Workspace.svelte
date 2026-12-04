@@ -86,6 +86,7 @@
 
 <style>
   .place {
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -93,6 +94,11 @@
   }
   .spacer {
     flex: 1;
+  }
+  @media (max-width: 600px) {
+    .spacer {
+      display: none;
+    }
   }
   .welcome {
     display: grid;

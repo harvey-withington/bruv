@@ -18,7 +18,7 @@ function setup(others: CategoryView[] = [category('done', 'Done')]) {
 describe('DeleteCategoryDialog', () => {
   it('leaves the cards in the vault unless told otherwise', async () => {
     const { ondelete, confirm } = setup()
-    expect(screen.getByText(/"To do" has 2 cards/)).toBeInTheDocument()
+    expect(screen.getByText('"To do" has cards in it (2). What happens to them?')).toBeInTheDocument()
     await userEvent.click(confirm)
     expect(ondelete).toHaveBeenCalledWith({})
   })

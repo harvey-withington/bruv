@@ -75,8 +75,19 @@
     color: var(--accent);
   }
   @media (max-width: 600px) {
+    .search {
+      flex: 1 1 0;
+      justify-content: flex-end;
+    }
+    .box {
+      flex: 1 1 0;
+    }
     input {
-      width: 110px;
+      width: 100%;
+      min-width: 0;
+    }
+    .toggle {
+      width: 28px;
     }
   }
 </style>

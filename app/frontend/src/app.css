@@ -352,6 +352,33 @@ textarea.field {
     line-height: 1.4;
 }
 
+/* A form in a dialog: labels over their fields, a hint under each. */
+.form {
+    display: grid;
+    gap: var(--space-1);
+}
+.form-label {
+    margin-top: var(--space-2);
+    color: var(--text-body);
+    font-weight: 500;
+}
+.form-hint,
+.form-failure {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+.form-hint {
+    color: var(--text-muted);
+}
+.form-failure {
+    margin-top: var(--space-2);
+    padding: var(--space-2);
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius-sm);
+    color: var(--danger-text);
+}
+
 /* ---- drag and drop (lib/dnd.svelte.ts) -------------------------------- */
 
 [data-drag-id] {

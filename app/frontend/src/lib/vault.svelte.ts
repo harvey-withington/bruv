@@ -265,6 +265,13 @@ export class VaultStore {
     }
   }
 
+  /** Runs a change to the card types or templates, then reads them again. */
+  async changeCatalog<T>(failKey: string, change: (api: RepoApi) => Promise<T>): Promise<T | undefined> {
+    const result = await this.attempt(failKey, change)
+    if (result !== undefined) await this.#loadCardTypes()
+    return result
+  }
+
   // Edits to a card go through one queue per card: the card on show changes
   // at once, saves go out one at a time, and what the server sends back is
   // taken only when nothing newer is waiting.

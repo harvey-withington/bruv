@@ -21,6 +21,9 @@ export function shownBlocks(blocks: readonly Block[]): Block[] {
   return blocks.filter((block) => block.key !== DESCRIPTION_KEY)
 }
 
+/** A change to a whole list of blocks. */
+export type BlocksEdit = (blocks: readonly Block[]) => readonly Block[]
+
 export function newBlock(type: BlockType, label: string): Block {
   const block: Block = { id: newId('blk'), type, label, value: emptyValue(type) }
   const meta = startingMeta(type)

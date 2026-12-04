@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { RepoDraft, RepoInfo } from '../lib/api/contract.gen'
+  import { submitOnEnter } from '../lib/forms'
   import { t } from '../lib/i18n'
   import { errorMessage } from '../lib/toast.svelte'
   import Dialog from './Dialog.svelte'
@@ -36,18 +37,18 @@
   }
 </script>
 
-<Dialog title={t('vault.add_title')} size="small" {onclose} onenter={() => void submit()}>
-  <form onsubmit={(event) => event.preventDefault()}>
-    <label for="{pathId}-path">{t('vault.folder')}</label>
+<Dialog title={t('vault.add_title')} size="small" {onclose} onenter={submitOnEnter(() => void submit())}>
+  <form class="form" onsubmit={(event) => event.preventDefault()}>
+    <label class="form-label" for="{pathId}-path">{t('vault.folder')}</label>
     <input id="{pathId}-path" class="field" type="text" autocomplete="off" spellcheck="false" bind:value={path} />
-    <p class="hint">{t(local ? 'vault.folder_hint_local' : 'vault.folder_hint_server')}</p>
+    <p class="form-hint">{t(local ? 'vault.folder_hint_local' : 'vault.folder_hint_server')}</p>
 
-    <label for="{pathId}-name">{t('vault.name')}</label>
+    <label class="form-label" for="{pathId}-name">{t('vault.name')}</label>
     <input id="{pathId}-name" class="field" type="text" autocomplete="off" bind:value={name} />
-    <p class="hint">{t('vault.name_hint')}</p>
+    <p class="form-hint">{t('vault.name_hint')}</p>
 
     {#if failure}
-      <p class="failure" role="alert">{t('vault.add_error', { error: failure })}</p>
+      <p class="form-failure" role="alert">{t('vault.add_error', { error: failure })}</p>
     {/if}
   </form>
   {#snippet footer()}
@@ -55,31 +56,3 @@
     <button class="btn primary" disabled={!ready} onclick={() => void submit()}>{t('vault.add')}</button>
   {/snippet}
 </Dialog>
-
-<style>
-  form {
-    display: grid;
-    gap: var(--space-1);
-  }
-  label {
-    margin-top: var(--space-2);
-    color: var(--text-body);
-    font-weight: 500;
-  }
-  .hint,
-  .failure {
-    margin: 0;
-    font-size: var(--text-sm);
-  }
-  .hint {
-    color: var(--text-muted);
-  }
-  .failure {
-    margin-top: var(--space-2);
-    padding: var(--space-2);
-    background: var(--danger-bg);
-    border: 1px solid var(--danger-border);
-    border-radius: var(--radius-sm);
-    color: var(--danger-text);
-  }
-</style>

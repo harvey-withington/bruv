@@ -1,0 +1,62 @@
+import { render, screen } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CardTemplate, CardTemplateDraft, CardTemplateEdit } from '../lib/api/contract.gen'
+import { confirmState } from '../lib/confirm.svelte'
+import { openVault } from './cardFixtures'
+import TemplateEditor from './TemplateEditor.svelte'
+
+const bug: CardTemplate = { id: 't1', name: 'Bug report', blocks: [{ id: 'b1', type: 'text', label: 'Steps', key: 'steps', value: '' }] }
+
+beforeEach(() => confirmState.answer(false))
+
+describe('TemplateEditor', () => {
+  it('creates a template whose added blocks get keys', async () => {
+    const createCardTemplate = vi.fn(async (draft: CardTemplateDraft) => ({ id: 't2', ...draft }))
+    const onclose = vi.fn()
+    const { vault } = await openVault({}, { createCardTemplate })
+    render(TemplateEditor, { vault, template: null, onclose })
+    await userEvent.type(screen.getByLabelText('Name'), 'Recipe')
+    await userEvent.click(screen.getByRole('button', { name: 'Add a block' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Checklist' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const draft = createCardTemplate.mock.lastCall![0]
+    expect(draft.name).toBe('Recipe')
+    expect(draft.blocks).toMatchObject([{ type: 'checklist', label: 'Checklist', key: 'checklist' }])
+    await vi.waitFor(() => expect(onclose).toHaveBeenCalled())
+  })
+
+  it('saves nothing until Save, then the template as edited', async () => {
+    const updateCardTemplate = vi.fn(async (_id: string, _edit: CardTemplateEdit) => bug)
+    const { vault } = await openVault({}, { updateCardTemplate })
+    render(TemplateEditor, { vault, template: bug, onclose: vi.fn() })
+    await userEvent.click(screen.getByRole('button', { name: 'Delete block' }))
+    confirmState.answer(true)
+    await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull())
+    expect(updateCardTemplate).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(updateCardTemplate).toHaveBeenCalledWith('t1', { name: 'Bug report', blocks: [] })
+  })
+
+  it('asks before throwing changes away', async () => {
+    const onclose = vi.fn()
+    const { vault } = await openVault()
+    render(TemplateEditor, { vault, template: bug, onclose })
+    await userEvent.type(screen.getByLabelText('Name'), ' v2')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(confirmState.pending?.title).toBe('Discard the changes to this template?')
+    expect(onclose).not.toHaveBeenCalled()
+    confirmState.answer(true)
+    await vi.waitFor(() => expect(onclose).toHaveBeenCalled())
+  })
+
+  it('closes at once when nothing changed', async () => {
+    const onclose = vi.fn()
+    const { vault } = await openVault()
+    render(TemplateEditor, { vault, template: bug, onclose })
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onclose).toHaveBeenCalled()
+  })
+})

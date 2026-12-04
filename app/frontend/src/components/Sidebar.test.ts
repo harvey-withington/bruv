@@ -74,4 +74,20 @@ describe('Sidebar', () => {
     await start()
     expect(screen.getByText('Version 2.0.0')).toBeInTheDocument()
   })
+
+  it('opens the card types of the open vault, offering the other vaults to import from', async () => {
+    await start()
+    await userEvent.click(screen.getByRole('button', { name: 'Card types' }))
+    expect(screen.getByRole('dialog', { name: 'Card types' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }))
+    expect(screen.getByRole('option', { name: 'The vault Work' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'The vault Home' })).toBeNull()
+  })
+
+  it('keeps card types visible but off with no vault, saying what is missing', async () => {
+    await start([])
+    const button = screen.getByRole('button', { name: 'Card types' })
+    expect(button).toHaveProperty('disabled', true)
+    expect(button.title).toBe('Card types: open a vault first')
+  })
 })

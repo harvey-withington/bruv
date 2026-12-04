@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { Moon, Plus, Sun } from 'lucide-svelte'
+  import { Layers, Moon, Plus, Sun } from 'lucide-svelte'
   import { t } from '../lib/i18n'
   import { session } from '../lib/session.svelte'
   import { theme } from '../lib/theme.svelte'
   import { showToast } from '../lib/toast.svelte'
   import AddVaultDialog from './AddVaultDialog.svelte'
+  import CardTypesDialog from './CardTypesDialog.svelte'
   import VaultTree from './VaultTree.svelte'
 
   // What sits beside the project on a wide window and in the drawer on a
@@ -17,6 +18,7 @@
   let { selected, onselect }: Props = $props()
 
   let adding = $state(false)
+  let managingTypes = $state(false)
   const vaultId = $props.id()
   const usable = $derived(session.repos.filter((repo) => !repo.disabled))
 
@@ -55,11 +57,17 @@
 
   <footer>
     <span class="version" title={t(session.build?.desktop ? 'status.desktop' : 'status.server')}>{t('status.version', { version: session.build?.version ?? '' })}</span>
+    <button class="icon-btn" disabled={!session.vault} title={t(session.vault ? 'types.title' : 'types.need_vault')} aria-label={t('types.title')} onclick={() => (managingTypes = true)}><Layers size={16} /></button>
     <button class="icon-btn" title={t('theme.toggle')} aria-label={t('theme.toggle')} onclick={toggleTheme}>
       {#if theme.current === 'dark'}<Sun size={16} />{:else}<Moon size={16} />{/if}
     </button>
   </footer>
 </div>
+
+{#if managingTypes && session.vault}
+  {@const open = session.vault}
+  <CardTypesDialog vault={open} otherVaults={usable.filter((repo) => repo.id !== open.repoId)} onclose={() => (managingTypes = false)} />
+{/if}
 
 {#if adding}
   <AddVaultDialog

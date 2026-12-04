@@ -14,6 +14,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
 )
 
@@ -27,7 +28,15 @@ func Run(frontend fs.FS) error {
 	if err != nil {
 		return err
 	}
-	svc := app.New(app.Options{Desktop: true})
+	data, err := datadir.Default()
+	if err != nil {
+		return err
+	}
+	svc, err := app.New(app.Options{Desktop: true, Data: data})
+	if err != nil {
+		return err
+	}
+	defer svc.Close()
 	server, err := remote.Listen("127.0.0.1:0", remote.NewHandler(svc, remote.Options{
 		Auth:     remote.StaticToken(token),
 		Origins:  webviewOrigins,

@@ -9,6 +9,7 @@ import (
 	"os/signal"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
 )
 
@@ -21,7 +22,16 @@ func main() {
 	if *frontend != "" {
 		opts.Frontend = os.DirFS(*frontend)
 	}
-	server, err := remote.Listen(*addr, remote.NewHandler(app.New(app.Options{}), opts))
+	data, err := datadir.Default()
+	if err != nil {
+		log.Fatal(err)
+	}
+	svc, err := app.New(app.Options{Data: data})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer svc.Close()
+	server, err := remote.Listen(*addr, remote.NewHandler(svc, opts))
 	if err != nil {
 		log.Fatal(err)
 	}

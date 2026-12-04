@@ -23,10 +23,19 @@ type TypeRef struct {
 	Type    string
 }
 
+// Feed is one event feed: every `Topic…` string constant of the package
+// is a topic, and the type named after it (TopicCardUpdated, CardUpdated)
+// is what it carries.
+type Feed struct {
+	Name    string // "repo": names the interface (RepoEvents)
+	Package string
+}
+
 // Spec is what to generate.
 type Spec struct {
 	Scopes []Scope
 	Extra  []TypeRef
+	Events []Feed
 }
 
 // BRUV is the app's contract. A new API type is added here once; a new
@@ -34,7 +43,11 @@ type Spec struct {
 var BRUV = Spec{
 	Scopes: []Scope{
 		{Name: "server", Package: module + "/internal/app", Type: "ServerAPI"},
+		{Name: "repo", Package: module + "/internal/app", Type: "RepoAPI"},
 		{Name: "shell", Package: module + "/internal/bridge", Type: "Shell"},
+	},
+	Events: []Feed{
+		{Name: "repo", Package: module + "/internal/app"},
 	},
 	Extra: []TypeRef{
 		{Package: module + "/internal/core", Type: "ErrorCode"},
@@ -44,4 +57,4 @@ var BRUV = Spec{
 // Verbs are the words a method name may start with, so the same act has
 // the same name everywhere (List, never Fetch or Load; Delete, never
 // Remove). Add one only when none of these says it.
-var Verbs = []string{"List", "Get", "Create", "Update", "Delete"}
+var Verbs = []string{"List", "Get", "Create", "Update", "Delete", "Copy", "Move", "Reorder", "Pin", "Unpin"}

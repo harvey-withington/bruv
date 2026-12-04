@@ -59,8 +59,9 @@ var (
 	contextType = reflect.TypeFor[context.Context]()
 )
 
-// rpcHandler serves JSON-RPC calls to target's exported methods.
-func rpcHandler(target any) http.Handler {
+// rpcHandler serves JSON-RPC calls to the exported methods of the API
+// type that resolve picks for the request.
+func rpcHandler(resolve func(*http.Request) (any, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req rpcRequest
 		body := http.MaxBytesReader(w, r.Body, maxRPCBody)
@@ -70,6 +71,11 @@ func rpcHandler(target any) http.Handler {
 		}
 		if req.JSONRPC != "2.0" || req.Method == "" {
 			writeRPC(w, rpcResponse{ID: req.ID, Error: &rpcError{Code: errInvalidRequest, Message: "the request isn't a JSON-RPC 2.0 call"}})
+			return
+		}
+		target, err := resolve(r)
+		if err != nil {
+			writeRPC(w, rpcResponse{ID: req.ID, Error: appError(err)})
 			return
 		}
 		result, rpcErr := dispatch(r.Context(), target, req.Method, req.Params)

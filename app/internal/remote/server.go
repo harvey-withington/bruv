@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv-2.0/app/internal/events"
 )
 
 // Authenticator decides whether a bearer token may use the API.
@@ -49,8 +50,11 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	mux := http.NewServeMux()
 	guard := func(h http.Handler) http.Handler { return cors(opts.Origins, authenticated(opts.Auth, h)) }
 
-	mux.Handle("POST /server/rpc", guard(rpcHandler(svc.Server())))
-	mux.Handle("OPTIONS /server/rpc", guard(http.NotFoundHandler()))
+	mux.Handle("POST /server/rpc", guard(rpcHandler(func(*http.Request) (any, error) { return svc.Server(), nil })))
+	mux.Handle("POST /repos/{repo}/rpc", guard(rpcHandler(func(r *http.Request) (any, error) { return svc.Repo(r.PathValue("repo")) })))
+	mux.Handle("GET /repos/{repo}/events", guard(eventsHandler(func(r *http.Request) (*events.Hub, error) { return svc.Events(r.PathValue("repo")) })))
+	// Preflights: cors answers them before they reach a handler.
+	mux.Handle("OPTIONS /", guard(http.NotFoundHandler()))
 	if opts.Frontend != nil {
 		mux.Handle("GET /", static(opts.Frontend))
 	}
@@ -103,7 +107,7 @@ func cors(origins []string, next http.Handler) http.Handler {
 		}
 		if allowed {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Last-Event-ID")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 			w.Header().Set("Access-Control-Max-Age", "600")
 		}

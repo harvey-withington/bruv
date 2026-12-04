@@ -13,6 +13,7 @@ import (
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 )
 
 // fakeAPI stands in for an API type, with one method of each shape.
@@ -37,7 +38,7 @@ func call(t *testing.T, h http.Handler, body string) rpcResponse {
 }
 
 func TestRPC(t *testing.T) {
-	h := rpcHandler(fakeAPI{})
+	h := rpcHandler(func(*http.Request) (any, error) { return fakeAPI{}, nil })
 	cases := []struct {
 		name, body string
 		result     any
@@ -80,7 +81,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 		"index.html":    {Data: []byte("<html>bruv</html>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
-	srv := httptest.NewServer(NewHandler(app.New(app.Options{}), Options{
+	srv := httptest.NewServer(NewHandler(newService(t), Options{
 		Auth:     StaticToken("secret"),
 		Origins:  []string{"http://wails.localhost"},
 		Frontend: frontend,
@@ -155,7 +156,7 @@ func TestServerStatic(t *testing.T) {
 }
 
 func TestListen(t *testing.T) {
-	s, err := Listen("127.0.0.1:0", NewHandler(app.New(app.Options{}), Options{Auth: StaticToken("secret")}))
+	s, err := Listen("127.0.0.1:0", NewHandler(newService(t), Options{Auth: StaticToken("secret")}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,4 +165,14 @@ func TestListen(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || !strings.Contains(body, `"result"`) {
 		t.Errorf("status %d, body %s", resp.StatusCode, body)
 	}
+}
+
+func newService(t *testing.T) *app.Service {
+	t.Helper()
+	svc, err := app.New(app.Options{Data: datadir.At(t.TempDir())})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(svc.Close)
+	return svc
 }

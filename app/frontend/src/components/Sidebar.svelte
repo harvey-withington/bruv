@@ -9,6 +9,7 @@
   import DescriptionField from './DescriptionField.svelte'
   import Dialog from './Dialog.svelte'
   import SettingsDialog from './SettingsDialog.svelte'
+  import TrelloImportDialog from './TrelloImportDialog.svelte'
   import VaultTree from './VaultTree.svelte'
 
   // What sits beside the project on a wide window and in the drawer on a
@@ -28,6 +29,8 @@
   let adding = $state(false)
   let managingTypes = $state(false)
   let configuring = $state(false)
+  /** The stream a Trello board is being imported into. */
+  let importingInto = $state<string | null>(null)
   const vaultId = $props.id()
   const usable = $derived(session.repos.filter((repo) => !repo.disabled))
   const unfiledCount = $derived(session.vault?.unfiled.cards.length ?? 0)
@@ -99,7 +102,7 @@
   <div class="tree">
     {#if session.vault}
       {#key session.vault.repoId}
-        <VaultTree vault={session.vault} {selected} {onselect} />
+        <VaultTree vault={session.vault} {selected} {onselect} onimport={(streamId) => (importingInto = streamId)} />
       {/key}
     {:else}
       <p class="note">{t('vault.none_hint')}</p>
@@ -120,6 +123,19 @@
 
 {#if configuring && session.server}
   <SettingsDialog server={session.server} shell={session.shell} onclose={() => (configuring = false)} />
+{/if}
+
+{#if importingInto && session.vault && session.server}
+  <TrelloImportDialog
+    vault={session.vault}
+    server={session.server}
+    streamId={importingInto}
+    onimported={(result) => {
+      importingInto = null
+      onselect(result.project.id)
+    }}
+    onclose={() => (importingInto = null)}
+  />
 {/if}
 
 {#if adding}

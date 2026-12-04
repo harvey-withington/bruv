@@ -3,7 +3,7 @@
 // and call its methods; they never hold their own copy of server data.
 import { t } from './i18n'
 import type { RepoBackend } from './api/client'
-import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree } from './api/contract.gen'
+import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectExport, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree, TrelloBoardImport, TrelloCardImportResult, TrelloImportResult } from './api/contract.gen'
 import type { FeedState } from './api/events'
 import { readBase64 } from './files'
 import { DROP_END, reorder, type DropTarget } from './reorder'
@@ -314,6 +314,24 @@ export class VaultStore {
   /** Makes a project of a card; the card is filed in it and stays wherever else it is. */
   promoteCard(cardId: string, draft: ProjectFromCard): Promise<PromotedProject | undefined> {
     return this.attempt('error.promote', (api) => api.createProjectFromCard(cardId, draft))
+  }
+
+  /** Makes a project in a stream of a Trello board's export, and has the tree show it. */
+  async importTrelloBoard(streamId: string, draft: TrelloBoardImport): Promise<TrelloImportResult | undefined> {
+    const result = await this.attempt('trello.error', (api) => api.createProjectFromTrello(streamId, draft))
+    if (result) await this.loadTree()
+    return result
+  }
+
+  /** Makes a card at the end of a category of a single Trello card's export, with the Trello key and token the server has saved. */
+  importTrelloCard(categoryId: string, json: string): Promise<TrelloCardImportResult | undefined> {
+    return this.attempt('transfer.import_error', (api) => api.createCardFromTrello(categoryId, { json }))
+  }
+
+  /** The project on show as one document, for saving as a file. */
+  async exportProject(): Promise<ProjectExport | undefined> {
+    const id = this.projectId
+    return id ? this.attempt('export.error', (api) => api.exportProject(id)) : undefined
   }
 
   /** Runs a change to the tags of the project on show, and shows what it leaves. */

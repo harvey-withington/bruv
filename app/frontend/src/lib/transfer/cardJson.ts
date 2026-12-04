@@ -74,7 +74,7 @@ export function cardDocumentText(document: CardDocument): string {
   return JSON.stringify(document, null, 2)
 }
 
-/** Why a file cannot be read as a card. `trello` is a Trello card export, which is a different thing. */
+/** Why a file cannot be read as a card. `trello` is one of Trello's own exports (a card or a board), which is a different thing. */
 export type CardFileError = 'not_json' | 'trello' | 'wrong_format' | 'unsupported_version' | 'missing_card' | 'invalid_title' | 'invalid_blocks'
 
 export type CardFileResult = { ok: true; document: CardDocument } | { ok: false; error: CardFileError }
@@ -89,9 +89,15 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
-/** Trello's own single-card export: the card's ids at the top level, and no list of cards (a board has that). */
-function isTrelloCard(file: Json): boolean {
-  return typeof file.id === 'string' && typeof file.idBoard === 'string' && typeof file.idList === 'string' && !('cards' in file)
+/**
+ * One of Trello's own exports: a single card (the card's ids at the top
+ * level, and no list of cards) or a whole board (its lists and cards).
+ * Which of the two it is, and whether it can be used, is the server's to say.
+ */
+function isTrelloExport(file: Json): boolean {
+  if (typeof file.id !== 'string' || 'format' in file) return false
+  if (Array.isArray(file.cards)) return Array.isArray(file.lists)
+  return typeof file.idBoard === 'string' && typeof file.idList === 'string' && !('cards' in file)
 }
 
 // A block must be one this version can show and keep whole: dropping a
@@ -147,7 +153,7 @@ export function parseCardDocument(text: string): CardFileResult {
     return { ok: false, error: 'not_json' }
   }
   if (!isRecord(file)) return { ok: false, error: 'not_json' }
-  if (isTrelloCard(file)) return { ok: false, error: 'trello' }
+  if (isTrelloExport(file)) return { ok: false, error: 'trello' }
   if (file.format !== CARD_FORMAT) return { ok: false, error: 'wrong_format' }
   const version = file.version
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > CARD_VERSION) return { ok: false, error: 'unsupported_version' }

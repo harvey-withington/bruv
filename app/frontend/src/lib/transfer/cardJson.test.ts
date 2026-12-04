@@ -111,9 +111,11 @@ describe('parseCardDocument', () => {
     expect(errorOf(file({}, { title: 7 }))).toBe('invalid_title')
   })
 
-  it('knows a Trello card from a Trello board', () => {
+  it("knows Trello's own exports, a card or a board", () => {
     expect(errorOf(JSON.stringify({ id: 'a', idBoard: 'b', idList: 'c', name: 'Card' }))).toBe('trello')
+    expect(errorOf(JSON.stringify({ id: 'a', name: 'Board', lists: [], cards: [] }))).toBe('trello')
     expect(errorOf(JSON.stringify({ id: 'a', idBoard: 'b', idList: 'c', cards: [] }))).toBe('wrong_format')
+    expect(errorOf(JSON.stringify({ id: 'a', format: 'other', lists: [], cards: [] }))).toBe('wrong_format')
   })
 
   it('refuses blocks it cannot keep whole, rather than dropping them', () => {

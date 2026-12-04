@@ -135,7 +135,7 @@ const (
 // the file does go.
 var (
 	ErrNotJSON     = core.Errorf(core.ErrInvalid, "that file isn't valid JSON")
-	ErrCardExport  = core.Errorf(core.ErrInvalid, "that's a single Trello card, not a board: import it with the Import card button at the foot of a category")
+	ErrCardExport  = core.Errorf(core.ErrInvalid, "that's a single Trello card, not a board: import it with the Import card button on a category")
 	ErrBoardExport = core.Errorf(core.ErrInvalid, "that's a Trello board, not a single card: import it with Import from Trello on a stream")
 	ErrNotBoard    = core.Errorf(core.ErrInvalid, "that isn't a Trello board export: it has no board name")
 	ErrNotCard     = core.Errorf(core.ErrInvalid, "that isn't a Trello card export: it has no card, board or list id")

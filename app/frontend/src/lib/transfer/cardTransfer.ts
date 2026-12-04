@@ -10,9 +10,11 @@ import { rehomeAttachmentRefs } from './attachmentRefs'
 import { buildCardDocument, dueDateEdit, type CardDocument, type CardFileError, type EmbeddedAttachment } from './cardJson'
 import { planCardMerge, type MergeLabels, type MergeSummary } from './cardMerge'
 
-const FILE_ERRORS: Readonly<Record<CardFileError, string>> = {
+/** Why a file is no card file at all. A Trello export is not one of these: what becomes of it depends on where it was picked. */
+export type PlainFileError = Exclude<CardFileError, 'trello'>
+
+const FILE_ERRORS: Readonly<Record<PlainFileError, string>> = {
   not_json: 'transfer.error.not_json',
-  trello: 'transfer.error.trello',
   wrong_format: 'transfer.error.wrong_format',
   unsupported_version: 'transfer.error.unsupported_version',
   missing_card: 'transfer.error.missing_card',
@@ -21,7 +23,7 @@ const FILE_ERRORS: Readonly<Record<CardFileError, string>> = {
 }
 
 /** The string that says why a file could not be read as a card. */
-export function fileErrorKey(error: CardFileError): string {
+export function fileErrorKey(error: PlainFileError): string {
   return FILE_ERRORS[error]
 }
 

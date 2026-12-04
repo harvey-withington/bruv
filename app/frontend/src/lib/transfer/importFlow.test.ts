@@ -58,7 +58,6 @@ describe('CardImporter', () => {
     ['{"format":"bruv-card","version":1}', 'That file is missing its card.'],
     ['{"format":"bruv-card","version":1,"card":{}}', 'That card file is missing a title.'],
     ['{"format":"bruv-card","version":1,"card":{"title":"T","blocks":[{"id":"b","type":"hologram"}]}}', 'That card file has invalid or unknown blocks.'],
-    ['{"id":"a","idBoard":"b","idList":"c","name":"From Trello"}', "That's a Trello card. Importing from Trello isn't available here yet."],
   ])('refuses %s, saying why', async (text, message) => {
     const { vault, importer, createCard } = await setup(text)
     expect(await importer.run(vault, category())).toBeNull()
@@ -111,5 +110,36 @@ describe('CardImporter', () => {
     expect(await importer.run(vault, category())).toBeNull()
     expect(messages()).toEqual(["Couldn't import that card: disk full"])
     expect(importer.busyCategoryId).toBeNull()
+  })
+
+  describe('a Trello export', () => {
+    const trelloCard = '{"id":"a","idBoard":"b","idList":"c","name":"From Trello"}'
+    const made = (linked: string[]) => vi.fn(async () => ({ card: card({ id: 'trello' }), comments: 2, linked_attachments: linked }))
+
+    it('is made a card of by the server, as the file stands', async () => {
+      const createCardFromTrello = made([])
+      const { vault, importer, createCard } = await setup(trelloCard, { createCardFromTrello })
+      expect(await importer.run(vault, category(['task']))).toBe('trello')
+      expect(createCardFromTrello).toHaveBeenCalledExactlyOnceWith('todo', { json: trelloCard })
+      expect(createCard).not.toHaveBeenCalled()
+      expect(messages()).toEqual(['Card imported.'])
+      expect(importer.busyCategoryId).toBeNull()
+    })
+
+    it('says how many attachments were kept as links', async () => {
+      const { vault, importer } = await setup(trelloCard, { createCardFromTrello: made(['a.png', 'b.pdf']) })
+      expect(await importer.run(vault, category())).toBe('trello')
+      expect(messages()).toEqual(["Card imported. Attachments that couldn't be downloaded and were kept as links: 2. To download them next time, give your Trello API key and token in Import from Trello, beside a stream's Add project."])
+    })
+
+    it("gives the server's reason when it is a board", async () => {
+      const board = '{"id":"a","name":"Board","lists":[],"cards":[]}'
+      const createCardFromTrello = vi.fn(async () => Promise.reject(new Error("that's a Trello board, not a single card: import it with Import from Trello on a stream")))
+      const { vault, importer } = await setup(board, { createCardFromTrello })
+      expect(await importer.run(vault, category())).toBeNull()
+      expect(createCardFromTrello).toHaveBeenCalledExactlyOnceWith('todo', { json: board })
+      expect(messages()).toEqual(["Couldn't import that card: that's a Trello board, not a single card: import it with Import from Trello on a stream"])
+      expect(importer.busyCategoryId).toBeNull()
+    })
   })
 })

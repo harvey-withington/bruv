@@ -137,16 +137,26 @@ describe('ProjectBoard', () => {
     const createCard = vi.fn(async () => ({ ...card('new'), created_at: NOW, context_level: 'project' as const, blocks: [] }))
     const updateCard = vi.fn(async () => ({ ...card('new'), created_at: NOW, context_level: 'project' as const, blocks: [] }))
     const { onopencard } = await setup({ getProjectView: async () => view([category('todo', 'To do', []), category('done', 'Done', [])]), createCard, updateCard })
-    await userEvent.click(screen.getAllByRole('button', { name: 'Import a card from a BRUV card file' })[1]!)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import a card from a BRUV or Trello card file' })[1]!)
     await waitFor(() => expect(onopencard).toHaveBeenCalledWith('new'))
     expect(createCard).toHaveBeenCalledWith({ title: 'Theirs', type: undefined, category_id: 'done' })
+  })
+
+  it('has the server make a card of a Trello card file, and opens it', async () => {
+    const trello = JSON.stringify({ id: 'a', idBoard: 'b', idList: 'c', name: 'From Trello' })
+    vi.spyOn(download, 'pickTextFile').mockResolvedValue(trello)
+    const createCardFromTrello = vi.fn(async () => ({ card: { ...card('trello'), created_at: NOW, context_level: 'project' as const, blocks: [] }, comments: 0, linked_attachments: [] }))
+    const { onopencard } = await setup({ getProjectView: async () => view([category('todo', 'To do', [])]), createCardFromTrello })
+    await userEvent.click(screen.getByRole('button', { name: 'Import a card from a BRUV or Trello card file' }))
+    await waitFor(() => expect(onopencard).toHaveBeenCalledWith('trello'))
+    expect(createCardFromTrello).toHaveBeenCalledExactlyOnceWith('todo', { json: trello })
   })
 
   it('asks what a card should be when the category does not take its type, and makes nothing on Cancel', async () => {
     vi.spyOn(download, 'pickTextFile').mockResolvedValue(JSON.stringify({ format: 'bruv-card', version: 1, card: { title: 'Theirs', type: 'recipe' } }))
     const createCard = vi.fn()
     const { onopencard } = await setup({ getProjectView: async () => view([category('todo', 'To do', [])]), createCard })
-    await userEvent.click(screen.getByRole('button', { name: 'Import a card from a BRUV card file' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Import a card from a BRUV or Trello card file' }))
     expect(await screen.findByRole('dialog', { name: 'Import card' })).toHaveTextContent('This vault has no "recipe" card type.')
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

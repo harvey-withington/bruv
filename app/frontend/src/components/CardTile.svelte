@@ -3,7 +3,7 @@
   import type { CardSummary, CardTypeInfo, ProjectTag } from '../lib/api/contract.gen'
   import { draggable } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
-  import { tagLook, type TagLook } from '../lib/tags'
+  import { hasTag, tagLook, type TagLook } from '../lib/tags'
   import TagChip from './TagChip.svelte'
   import TypeBadge from './TypeBadge.svelte'
 
@@ -25,14 +25,16 @@
 
   const MAX_TAGS = 3
 
-  // Tags a Trello import filed by id come first, then the card's own.
-  const chips = $derived<TagLook[]>([
-    ...card.project_tag_ids.flatMap((id) => {
+  // Tags a Trello import filed by id come first, then the card's own. An
+  // imported card names the same tag both ways: it shows once.
+  const chips = $derived.by<TagLook[]>(() => {
+    const filed = card.project_tag_ids.flatMap((id) => {
       const tag = tags.find((candidate) => candidate.id === id)
       return tag ? [{ name: tag.name, color: tag.color || undefined, icon: tag.icon }] : []
-    }),
-    ...card.tags.map((name) => tagLook(name, tags, tagColors)),
-  ])
+    })
+    const own = card.tags.filter((name) => !hasTag(filed.map((chip) => chip.name), name))
+    return [...filed, ...own.map((name) => tagLook(name, tags, tagColors))]
+  })
   const allDone = $derived(card.checklist_total > 0 && card.checklist_done === card.checklist_total)
 </script>
 

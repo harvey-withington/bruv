@@ -22,8 +22,9 @@ async function setup(tree: Tree, repo: Stubs['repo'] = {}, selected: string | nu
   const vault = new VaultStore('r1', mockBackend({ repo: { getTree: async () => tree, ...repo } }).repo('r1'))
   await vault.loadTree()
   const onselect = vi.fn()
-  render(VaultTree, { vault, selected, onselect })
-  return { vault, onselect }
+  const onimport = vi.fn()
+  render(VaultTree, { vault, selected, onselect, onimport })
+  return { vault, onselect, onimport }
 }
 
 beforeEach(() => confirmState.answer(false))
@@ -62,7 +63,7 @@ describe('VaultTree', () => {
     const updateBrand = vi.fn(async () => created)
     const vault = new VaultStore('r1', mockBackend({ repo: { getTree: async () => tree, createBrand, updateBrand } }).repo('r1'))
     await vault.loadTree()
-    render(VaultTree, { vault, selected: null, onselect: vi.fn() })
+    render(VaultTree, { vault, selected: null, onselect: vi.fn(), onimport: vi.fn() })
 
     await userEvent.click(screen.getByRole('button', { name: 'Add brand' }))
     const field = await screen.findByLabelText('Name')
@@ -81,7 +82,7 @@ describe('VaultTree', () => {
     const deleteStream = vi.fn(async () => {})
     const vault = new VaultStore('r1', mockBackend({ repo: { getTree: async () => tree, createStream, deleteStream } }).repo('r1'))
     await vault.loadTree()
-    render(VaultTree, { vault, selected: null, onselect: vi.fn() })
+    render(VaultTree, { vault, selected: null, onselect: vi.fn(), onimport: vi.fn() })
 
     await userEvent.click(screen.getByRole('button', { name: 'Add stream' }))
     await screen.findByLabelText('Name')
@@ -123,7 +124,7 @@ describe('VaultTree', () => {
     const getTree = vi.fn().mockRejectedValueOnce(new Error('disk on fire')).mockResolvedValue(full)
     const vault = new VaultStore('r1', mockBackend({ repo: { getTree } }).repo('r1'))
     await vault.loadTree()
-    render(VaultTree, { vault, selected: null, onselect: vi.fn() })
+    render(VaultTree, { vault, selected: null, onselect: vi.fn(), onimport: vi.fn() })
     expect(screen.getByRole('alert')).toHaveTextContent('disk on fire')
     await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('button', { name: 'Good Egg' })).toBeInTheDocument()
@@ -139,7 +140,7 @@ describe('VaultTree', () => {
     const deleteBrand = vi.fn(async () => {})
     const vault = new VaultStore('r1', mockBackend({ repo: { getTree: async () => tree, createBrand, deleteBrand } }).repo('r1'))
     await vault.loadTree()
-    render(VaultTree, { vault, selected: null, onselect: vi.fn() })
+    render(VaultTree, { vault, selected: null, onselect: vi.fn(), onimport: vi.fn() })
     await userEvent.click(screen.getByRole('button', { name: 'Add brand' }))
     await screen.findByLabelText('Name')
     await userEvent.keyboard('{Enter}')
@@ -177,5 +178,12 @@ describe('VaultTree', () => {
     expect(mode.getAttribute('aria-pressed')).toBe('true')
     await userEvent.click(mode)
     expect(localStorage.getItem('bruv:accordionMode')).toBe('multi')
+  })
+
+  it('offers to import a Trello board into a stream, beside its Add project', async () => {
+    const { onimport } = await setup(full)
+    await userEvent.click(screen.getByRole('button', { name: 'Import a Trello board into Apps' }))
+    expect(onimport).toHaveBeenCalledExactlyOnceWith('s1')
+    expect(screen.getByRole('button', { name: 'Import a Trello board into Apps' })).toHaveAttribute('title', 'Import from Trello…')
   })
 })

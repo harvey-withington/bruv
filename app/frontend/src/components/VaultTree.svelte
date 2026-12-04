@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree, Plus } from 'lucide-svelte'
+  import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree, Plus, Upload } from 'lucide-svelte'
   import { askConfirm } from '../lib/confirm.svelte'
   import { dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
@@ -16,14 +16,17 @@
   // placeholder name and go straight into rename; Escape there throws the
   // newcomer away. Rows reorder, move between parents and (with Ctrl)
   // copy by drag and drop. Brands and streams fold, one branch at a time
-  // or any number (lib/treeFolding).
+  // or any number (lib/treeFolding). A stream also offers to make a
+  // project of a Trello board, beside its Add project.
   interface Props {
     vault: VaultStore
     /** The project on show. */
     selected: string | null
     onselect: (projectId: string | null) => void
+    /** Import a Trello board as a new project in this stream. */
+    onimport: (streamId: string) => void
   }
-  let { vault, selected, onselect }: Props = $props()
+  let { vault, selected, onselect, onimport }: Props = $props()
 
   const folding = new TreeFolding()
   let editing = $state<{ id: string; fresh: boolean } | null>(null)
@@ -81,11 +84,14 @@
   })
 </script>
 
-{#snippet adder(kind: NodeKind, parentId: string, depth: number)}
-  <li>
+{#snippet adder(kind: NodeKind, parentId: string, depth: number, parentName = '')}
+  <li class="adder">
     <button class="add" style:--depth={depth} title={t(`tree.add_hint.${kind}`)} onclick={() => void add(kind, parentId)}>
       <Plus size={12} />{t(`tree.add.${kind}`)}
     </button>
+    {#if kind === 'project'}
+      <button class="icon-btn small" title={t('trello.open')} aria-label={t('trello.open_in', { name: parentName })} onclick={() => onimport(parentId)}><Upload size={12} /></button>
+    {/if}
   </li>
 {/snippet}
 
@@ -127,7 +133,7 @@
                         </li>
                       {/each}
                       <DropLine zone={projectZone} before={DROP_END} />
-                      {@render adder('project', stream.id, 2)}
+                      {@render adder('project', stream.id, 2, stream.name)}
                     </ul>
                   {/if}
                 </li>
@@ -173,11 +179,19 @@
     padding: var(--space-2);
     color: var(--text-muted);
   }
-  .add {
+  .adder {
     display: flex;
     align-items: center;
+  }
+  .adder .icon-btn {
+    color: var(--text-faint);
+  }
+  .add {
+    display: flex;
+    flex: 1;
+    align-items: center;
     gap: var(--space-2);
-    width: 100%;
+    min-width: 0;
     min-height: var(--hit);
     padding: 0 var(--space-2) 0 calc(var(--depth) * var(--space-4) + var(--space-2));
     background: none;

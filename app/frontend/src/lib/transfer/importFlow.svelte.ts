@@ -2,6 +2,8 @@
 // the toast: pick the file, read it, ask what the card should be if its
 // type cannot be used here, make the card, say how it went. Nothing is
 // made until every question is answered, so backing out leaves no trace.
+// One of Trello's own exports is the server's to read: it makes the card,
+// or says why not (a board belongs on a stream).
 import type { CardTypeInfo, CategoryView } from '../api/contract.gen'
 import { pickTextFile } from '../download'
 import { t } from '../i18n'
@@ -53,6 +55,7 @@ export class CardImporter {
     if (text === null) return null
     const file = parseCardDocument(text)
     if (!file.ok) {
+      if (file.error === 'trello') return this.#fromTrello(vault, category.id, text)
       showToast(t(fileErrorKey(file.error)), 'error')
       return null
     }
@@ -71,5 +74,16 @@ export class CardImporter {
     if (outcome.failedAttachments.length + outcome.failedComments > 0) showToast(t('transfer.import_partial'), 'error')
     else showToast(t('transfer.import_done'), 'success')
     return outcome.cardId
+  }
+
+  async #fromTrello(vault: VaultStore, categoryId: string, json: string): Promise<string | null> {
+    this.busyCategoryId = categoryId
+    const result = await vault.importTrelloCard(categoryId, json)
+    this.busyCategoryId = null
+    if (!result) return null
+    const linked = result.linked_attachments?.length ?? 0
+    if (linked > 0) showToast(t('transfer.trello_linked', { count: linked }), 'error')
+    else showToast(t('transfer.import_done'), 'success')
+    return result.card.id
   }
 }

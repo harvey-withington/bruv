@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/svelte'
+import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend } from '../lib/api/mock'
 import type { RepoInfo } from '../lib/api/contract.gen'
+import * as download from '../lib/download'
 import { session } from '../lib/session.svelte'
 import { theme } from '../lib/theme.svelte'
 import Sidebar from './Sidebar.svelte'
@@ -150,5 +151,32 @@ describe('Sidebar', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Settings' })
     expect(dialog).toHaveTextContent('General')
     expect(dialog).toHaveTextContent('Profile')
+  })
+
+  it('imports a Trello board into a stream and goes to the project it made', async () => {
+    const NOW = '2027-01-01T00:00:00Z'
+    const node = (id: string, name: string) => ({ id, name, slug: id, position: 0, created_at: NOW, updated_at: NOW })
+    const project = { ...node('p9', 'Roadmap'), stream_id: 's1', brand_id: 'b1' }
+    const tree = { brands: [{ ...node('b1', 'Good Egg'), streams: [{ ...node('s1', 'Apps'), brand_id: 'b1', projects: [] }] }] }
+    const createProjectFromTrello = vi.fn(async () => ({ project, categories: 1, cards: 2, tags: 0, comments: 0, attachments: 0, linked_attachments: 0, archived: 0, skipped_closed: 0 }))
+    const getPreferences = async () => ({ default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: [], due_date_channels: 'in-app' })
+    vi.spyOn(download, 'pickFile').mockResolvedValue({ name: 'roadmap.json', text: '{}' })
+    await session.start(
+      mockBackend({
+        server: { getBuildInfo: async () => ({ version: '2.0.0', desktop: false }), listRepos: async () => repos, getPreferences },
+        repo: { getTree: async () => tree, createProjectFromTrello },
+      }),
+    )
+    const onselect = vi.fn()
+    render(Sidebar, { selected: null, onselect })
+    await userEvent.click(await screen.findByRole('button', { name: 'Import a Trello board into Apps' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Import from Trello' })
+    await userEvent.click(within(dialog).getByRole('button', { name: /Choose a Trello JSON file…/ }))
+    await within(dialog).findByText('roadmap.json')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Import' }))
+    await waitFor(() => expect(onselect).toHaveBeenCalledExactlyOnceWith('p9'))
+    expect(createProjectFromTrello).toHaveBeenCalledExactlyOnceWith('s1', { json: '{}', archive_mode: 'archive' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    vi.restoreAllMocks()
   })
 })

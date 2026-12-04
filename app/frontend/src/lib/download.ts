@@ -17,21 +17,38 @@ export function downloadText(filename: string, text: string, mime = 'application
   URL.revokeObjectURL(url)
 }
 
-/** Asks for one file and resolves its text, or null when the user backs out. */
-export function pickTextFile(accept: string): Promise<string | null> {
+/** A file the user picked or dropped, read as text. */
+export interface PickedFile {
+  name: string
+  text: string
+}
+
+/** Reads a file as text; null when it cannot be read. */
+export function readTextFile(file: File): Promise<PickedFile | null> {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(typeof reader.result === 'string' ? { name: file.name, text: reader.result } : null)
+    reader.onerror = () => resolve(null)
+    reader.readAsText(file)
+  })
+}
+
+/** Asks for one file and resolves its name and text, or null when the user backs out. */
+export function pickFile(accept: string): Promise<PickedFile | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = accept
     input.addEventListener('change', () => {
       const file = input.files?.[0]
-      if (!file) return resolve(null)
-      const reader = new FileReader()
-      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null)
-      reader.onerror = () => resolve(null)
-      reader.readAsText(file)
+      resolve(file ? readTextFile(file) : null)
     })
     input.addEventListener('cancel', () => resolve(null))
     input.click()
   })
+}
+
+/** Asks for one file and resolves its text, or null when the user backs out. */
+export async function pickTextFile(accept: string): Promise<string | null> {
+  return (await pickFile(accept))?.text ?? null
 }

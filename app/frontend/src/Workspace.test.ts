@@ -106,4 +106,14 @@ describe('Workspace', () => {
     expect(await screen.findByRole('region', { name: 'To do' })).toBeInTheDocument()
     expect(location.hash).toBe('#/p/p1')
   })
+
+  it('keeps Export project in the top bar: off in the Inbox, saying why, and on with a project on show', async () => {
+    await start()
+    const off = await screen.findByRole('button', { name: 'Export project' })
+    expect(off).toBeDisabled()
+    expect(off).toHaveAttribute('title', 'Open a project to export it')
+    await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
+    await screen.findByRole('region', { name: 'To do' })
+    expect(screen.getByRole('button', { name: 'Export project' })).toBeEnabled()
+  })
 })

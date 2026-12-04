@@ -7,6 +7,7 @@
   import MentionPicker from './components/MentionPicker.svelte'
   import NotificationBell from './components/NotificationBell.svelte'
   import ProjectBoard from './components/ProjectBoard.svelte'
+  import ProjectExportButton from './components/ProjectExportButton.svelte'
   import ProjectTagsDialog from './components/ProjectTagsDialog.svelte'
   import Sidebar from './components/Sidebar.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
@@ -76,6 +77,7 @@
   <span class="spacer"></span>
   <BoardSearch disabled={!vault} />
   <button class="btn tags" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={14} /><span>{t('project_tags.button')}</span></button>
+  <ProjectExportButton {vault} disabled={!onProject} />
   <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
 {/snippet}
 

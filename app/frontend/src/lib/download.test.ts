@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { downloadText, fileStem, pickTextFile } from './download'
+import { downloadText, fileStem, pickFile, pickTextFile } from './download'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -36,6 +36,7 @@ describe('pickTextFile', () => {
       this.dispatchEvent(new Event('change'))
     })
     expect(await pickTextFile('.json')).toBe('{"a":1}')
+    expect(await pickFile('.json')).toEqual({ name: 'a.json', text: '{"a":1}' })
   })
 
   it('resolves null when the user backs out', async () => {

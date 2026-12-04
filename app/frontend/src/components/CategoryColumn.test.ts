@@ -78,7 +78,7 @@ describe('CategoryColumn', () => {
 
   it('offers to import a card from a file, and is busy while one is', async () => {
     const { onimport } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Import a card from a BRUV card file' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Import a card from a BRUV or Trello card file' }))
     expect(onimport).toHaveBeenCalledTimes(1)
   })
 

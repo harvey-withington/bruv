@@ -186,7 +186,7 @@ func TestTrelloImportsRefuseWhatTheyCannotUse(t *testing.T) {
 		code core.ErrorCode
 		says string
 	}{
-		{"a card as a board", board(TrelloBoardImport{JSON: trelloCard}, f.stream), core.ErrInvalid, "that's a single Trello card, not a board: import it with the Import card button at the foot of a category"},
+		{"a card as a board", board(TrelloBoardImport{JSON: trelloCard}, f.stream), core.ErrInvalid, "that's a single Trello card, not a board: import it with the Import card button on a category"},
 		{"a board as a card", card(trelloBoard, f.todo), core.ErrInvalid, "that's a Trello board, not a single card: import it with Import from Trello on a stream"},
 		{"not JSON as a board", board(TrelloBoardImport{JSON: "nope"}, f.stream), core.ErrInvalid, "that file isn't valid JSON"},
 		{"not JSON as a card", card("nope", f.todo), core.ErrInvalid, "that file isn't valid JSON"},

@@ -130,7 +130,7 @@ describe('CardShareMenu', () => {
     await vi.waitFor(() => expect(messages()).toEqual(['That card file was made by a newer version of BRUV.']))
     picked.mockResolvedValue(JSON.stringify({ id: 'a', idBoard: 'b', idList: 'c' }))
     await pick('Merge a BRUV card into this one…')
-    await vi.waitFor(() => expect(messages().at(-1)).toBe("A Trello card can't be merged into a card."))
+    await vi.waitFor(() => expect(messages().at(-1)).toBe("A Trello export can't be merged into a card."))
     expect(updateCard).not.toHaveBeenCalled()
   })
 

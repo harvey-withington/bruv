@@ -78,7 +78,7 @@ adds only layout.
 | `DropLine` | `zone`, `before`, `axis` | Where a dragged item would land; takes no room |
 | `Breadcrumb` | `path` | Brand › Stream › Project |
 | `TreeRow` | `name`, `depth`, `drag`, `expanded?`, `selected?`, `editing?`, handlers | One sidebar row; rename and delete show on hover, focus, and always on touch |
-| `VaultTree` | `vault`, `selected`, `onselect` | Brands, streams and projects |
+| `VaultTree` | `vault`, `selected`, `onselect`, `onimport(streamId)` | Brands, streams and projects. `onimport` is the Trello button beside a stream's Add project |
 | `Sidebar` | `selected`, `onselect` | Vault picker, tree, theme and version |
 | `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
@@ -87,6 +87,8 @@ adds only layout.
 | `CardDialog` | `vault`, `onclose`, `onpromoted` | The open card |
 | `CardShareMenu` | `vault` | The open card's Share button and menu; see Card files below |
 | `ImportConfirmDialog` | `typeName`, `categoryName`, `reason`, `choices`, `onanswer` | Asked before a card file is imported whose type cannot be used; see Card files below |
+| `TrelloImportDialog` | `vault`, `server`, `streamId`, `onimported(result)`, `onclose` | Makes a project of a Trello board's export; see Trello and project files below |
+| `ProjectExportButton` | `vault`, `disabled?` | The top bar's Export: saves the project on show as `<slug>-export.json`. Disabled, saying why, with no project on show |
 | `ConnectScreen` | `code?`, `onpaired` | What a browser that is not a paired device sees in place of the app; see Connecting below |
 | `DevicesPanel` | none; reads `lib/access.svelte` | The paired devices: pair another, answer the ones waiting, rename, unpair. Self-contained, so it sits in any dialog or tab |
 | `PairingCode` | `pairing`, `oncancel`, `onexpire` | An open pairing code: the code, and the link and QR code when the server has an address other devices can reach |
@@ -332,7 +334,35 @@ A card leaves and enters a vault as a file, through `lib/transfer`.
   and, where the card's type cannot be used in that category,
   `ImportConfirmDialog` has been answered. The card it makes opens.
 - A file that cannot be used is refused with a toast that says why
-  (`transfer.error.*`), a Trello card included.
+  (`transfer.error.*`).
+- One of Trello's own exports picked there goes to the server as it
+  stands (`vault.importTrelloCard`): a card's becomes an untyped card,
+  with a toast counting the attachments that were kept as links; a
+  board's is refused in the server's words, which point to the stream.
+  Neither can be merged into a card.
+
+## Trello and project files
+
+- Import from Trello is the upload button beside each stream's Add
+  project, and opens `TrelloImportDialog` for that stream. The board's
+  JSON export is picked or dropped on the one zone (`pickFile` and
+  `readTextFile` in `lib/download.ts`); archived cards and lists are kept
+  apart (the default), left out, or imported as normal.
+- The Trello API key and token are a `TrelloAccess`
+  (`lib/trelloImport.svelte`): prefilled from the server's preferences,
+  sent with the import and saved afterwards only where the user changed
+  them. One left untouched is not sent, so the server uses the saved one;
+  an emptied one means none. Preferences that couldn't be read never get
+  a blank saved over them.
+- While the import runs the dialog says so (a `Spinner` and a line, as a
+  status), its fields and buttons are disabled and it cannot be closed.
+  Then a toast counts what was made (`boardImportSummary`) and the new
+  project is shown. A refusal is a toast, "Couldn't import that board:
+  {error}", and the dialog stays open with the file still chosen.
+- Export, in the top bar, saves the project on show as
+  `<slug>-export.json` (`vault.exportProject`, pretty-printed); a
+  `Spinner` stands in for its icon while the project is read. Attachments
+  are named in the file, their bytes left out.
 
 ## Layouts
 

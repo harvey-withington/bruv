@@ -43,6 +43,13 @@ describe('CardTile', () => {
     expect(screen.getByText('+1')).toBeInTheDocument()
   })
 
+  it('shows a tag once when the card names it both by id and by name, as a Trello import does', () => {
+    const tags = [{ id: 't1', name: 'Urgent', color: 'rgb(200, 0, 0)' }]
+    render(CardTile, { card: { ...card, project_tag_ids: ['t1'], tags: ['urgent', 'later'] }, categoryId: 'todo', tags, onopen: vi.fn() })
+    expect(screen.getAllByText(/^urgent$/i)).toHaveLength(1)
+    expect(screen.getByText('later')).toBeInTheDocument()
+  })
+
   it('colours a tag by the project tag of its name, or by what the vault remembers', () => {
     const tags = [{ id: 't1', name: 'Bug', color: 'rgb(200, 0, 0)' }]
     render(CardTile, { card: { ...card, tags: ['bug', 'later', 'plain'] }, categoryId: 'todo', tags, tagColors: { Later: 'rgb(0, 0, 200)' }, onopen: vi.fn() })

@@ -513,7 +513,7 @@ func TestVersionHealthAndManifestNeedNoToken(t *testing.T) {
 	}
 
 	// The page may not be framed by another site.
-	if resp, _ := do(t, http.MethodGet, srv.URL+"/", "", "", ""); resp.Header.Get("X-Frame-Options") != "DENY" {
+	if resp, _ := do(t, http.MethodGet, srv.URL+"/", "", "", ""); resp.Header.Get("X-Frame-Options") != "SAMEORIGIN" {
 		t.Errorf("page headers = %v", resp.Header)
 	}
 }

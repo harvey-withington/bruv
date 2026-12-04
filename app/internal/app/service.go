@@ -14,6 +14,7 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
+	"github.com/harvey-withington/bruv-2.0/app/internal/importer"
 	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
 	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
 )
@@ -36,6 +37,10 @@ type Service struct {
 	urls     *urlSigner // signs attachment URLs
 	access   *access    // who may connect: paired devices and pairing
 	data     datadir.Dir
+
+	// trelloClient is what Trello is asked with during an import; nil
+	// means the importer's own. Tests set one that answers for Trello.
+	trelloClient importer.Doer
 
 	settings      *settings.Store
 	notifications *notify.Store
@@ -218,6 +223,7 @@ func (s *Service) vault(id string) (*vault, error) {
 	}
 	v.who = s.user
 	v.firstCategory = s.firstCategory
+	v.trello = s.trelloAccess
 	s.vaults[id] = v
 	s.feedsMu.Lock()
 	s.feeds[id] = v.hub

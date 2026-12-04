@@ -14,6 +14,7 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/duedate"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
 	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv-2.0/app/internal/importer"
 	"github.com/harvey-withington/bruv-2.0/app/internal/index"
 	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
 	"github.com/harvey-withington/bruv-2.0/app/internal/reposync"
@@ -37,6 +38,9 @@ type vault struct {
 	// firstCategory names the category a new project starts with; nil
 	// when the vault is opened without a service.
 	firstCategory func() string
+	// trello is how Trello is reached by an import: the saved key and
+	// token; nil when the vault is opened without a service.
+	trello func() importer.Access
 
 	// write serialises changes to the hierarchy and to card placement:
 	// both read several files, decide, and write several.

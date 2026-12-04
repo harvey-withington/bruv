@@ -15,6 +15,7 @@ import (
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
+	"github.com/harvey-withington/bruv-2.0/app/internal/mcp"
 )
 
 // Options configure a Server.
@@ -54,8 +55,9 @@ type Server struct {
 //
 // Open to anyone who can reach the server: /healthz and /version, the
 // pairing routes (which each ask for a secret of their own), attachment
-// URLs (signed), the manifest and the built frontend. Everything else
-// needs a paired device's token in the Authorization header.
+// URLs (signed), the manifest and the built frontend. Everything else,
+// the MCP endpoint included, needs a paired device's token in the
+// Authorization header.
 func NewHandler(svc *app.Service, opts Options) http.Handler {
 	if opts.Auth == nil {
 		opts.Auth = svc.Devices()
@@ -81,6 +83,12 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 		query := r.URL.Query()
 		return svc.Attachment(r.PathValue("repo"), r.PathValue("card"), r.PathValue("attachment"), query.Get("exp"), query.Get("sig"))
 	})))
+	// The vault as tools for an outside assistant (MCP). Each method is
+	// routed by name so a GET gets the handler's refusal, not the page.
+	assistant := guard(mcp.Handler(func(r *http.Request) (*app.Tools, error) { return svc.Tools(r.PathValue("repo")) }, svc.Server().GetBuildInfo().Version))
+	for _, method := range []string{http.MethodPost, http.MethodDelete, http.MethodGet} {
+		mux.Handle(method+" /repos/{repo}/mcp", assistant)
+	}
 	// Preflights: cors answers them before they reach a handler.
 	mux.Handle("OPTIONS /", guard(http.NotFoundHandler()))
 	if opts.Frontend != nil {
@@ -205,7 +213,7 @@ func static(frontend fs.FS) http.Handler {
 			w.Header().Set("Cache-Control", "no-cache")
 			// The page holds this device's token: no other site may
 			// put it in a frame and steer clicks into it.
-			w.Header().Set("X-Frame-Options", "DENY")
+			w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 			http.ServeFileFS(w, r, frontend, "index.html")
 			return
 		}

@@ -276,6 +276,19 @@ export interface DevicesChanged {
 
 export type ErrorCode = 'conflict' | 'internal' | 'invalid' | 'not_found' | 'unauthorized' | 'unavailable'
 
+export interface ExportedCard {
+  card: Card
+  category_id: string
+  position: number
+  other_pins?: ExportedPin[]
+  comments?: Comment[]
+}
+
+export interface ExportedPin {
+  category_id: string
+  position: number
+}
+
 export interface FileAttachment {
   id: string
   name: string
@@ -435,10 +448,30 @@ export interface ProjectChanged {
   project_id: string
 }
 
+export interface ProjectExport {
+  format_version: number
+  exported_at: string
+  source: string
+  brand_slug: string
+  stream_slug: string
+  project: Project
+  categories: Category[]
+  labels: ProjectTag[]
+  members?: ProjectMember[]
+  cards: ExportedCard[]
+  tag_colors?: Record<string, string>
+}
+
 export interface ProjectFromCard {
   stream_id: string
   name: string
   copy_description?: boolean
+}
+
+export interface ProjectMember {
+  id: string
+  full_name: string
+  username: string
 }
 
 export interface ProjectNode extends Project {
@@ -529,6 +562,38 @@ export interface Tree {
 }
 
 export interface TreeChanged {
+}
+
+export interface TrelloBoardImport extends TrelloCredentials {
+  json: string
+  archive_mode?: string
+}
+
+export interface TrelloCardImport extends TrelloCredentials {
+  json: string
+}
+
+export interface TrelloCardImportResult {
+  card: Card
+  comments: number
+  linked_attachments: string[]
+}
+
+export interface TrelloCredentials {
+  api_key?: string | null
+  api_token?: string | null
+}
+
+export interface TrelloImportResult {
+  project: Project
+  categories: number
+  cards: number
+  tags: number
+  comments: number
+  attachments: number
+  linked_attachments: number
+  archived: number
+  skipped_closed: number
 }
 
 export interface UIPreferences {
@@ -664,6 +729,8 @@ export interface RepoApi {
   createCardAttachment(cardID: string, draft: AttachmentDraft): Promise<Card>
   /** CreateCardComment adds a comment to a card. */
   createCardComment(cardID: string, draft: CommentDraft): Promise<Comment>
+  /** CreateCardFromTrello makes a new, untyped card at the end of a category of a single Trello card's export, with its description, due date, labels (as tags), checklists, comments and attachments. An uploaded file that can't be downloaded is kept as a link, and named in the result. A board's export is refused; that is CreateProjectFromTrello's. */
+  createCardFromTrello(categoryID: string, draft: TrelloCardImport): Promise<TrelloCardImportResult>
   /** CreateCardTemplate adds a card template to the vault. */
   createCardTemplate(draft: CardTemplateDraft): Promise<CardTemplate>
   /** CreateCardType adds a card type to the vault. */
@@ -676,6 +743,8 @@ export interface RepoApi {
   createProject(streamID: string, name: string): Promise<Project>
   /** CreateProjectFromCard makes a project of a card: a new project in the stream named, with the card filed in its first category. The card stays wherever else it is filed. A project the card can't be filed in is not kept. */
   createProjectFromCard(cardID: string, draft: ProjectFromCard): Promise<PromotedProject>
+  /** CreateProjectFromTrello makes a new project in a stream of a Trello board export: its lists as categories, its cards with their descriptions, due dates, labels (as tags), checklists, comments and attachments. A failure part-way leaves no project. A single card's export is refused; that is CreateCardFromTrello's. */
+  createProjectFromTrello(streamID: string, draft: TrelloBoardImport): Promise<TrelloImportResult>
   /** CreateProjectTag adds a tag to a project and returns the project's tags. */
   createProjectTag(projectID: string, draft: ProjectTagDraft): Promise<ProjectTag[]>
   /** CreateStream adds a stream at the end of a brand. */
@@ -692,7 +761,7 @@ export interface RepoApi {
   deleteCardTemplate(id: string): Promise<void>
   /** DeleteCardType deletes one of the vault's own card types. Cards of that type keep it. */
   deleteCardType(id: string): Promise<void>
-  /** DeleteCategory deletes a category, doing with its cards what the fate says: by default they stay in the vault (unfiled, if filed nowhere else); they can move to another category of the project, which must accept every one of them or nothing moves; or they can be deleted from the vault, wherever else they are filed. */
+  /** DeleteCategory deletes a category, doing with its cards what the fate says: by default they stay in the vault (unfiled, if filed nowhere else); they can move to another category of the project, which must accept every one of them or nothing moves; or they can be deleted from the vault, wherever else they are filed. A project keeps at least one category: its last one can't be deleted. */
   deleteCategory(id: string, cards: CategoryCardsFate): Promise<void>
   /** DeleteProject deletes a project and its categories. Cards stay in the vault, unfiled. */
   deleteProject(id: string): Promise<void>
@@ -704,6 +773,8 @@ export interface RepoApi {
   deleteTagColor(tag: string): Promise<Record<string, string>>
   /** ExportCardTypes returns the vault's own card types, its templates and its customisations of the built-in types as one document, for the client to save. */
   exportCardTypes(): Promise<CardTypesExport>
+  /** ExportProject returns a project as one document, for the client to save: its categories, tags, members and cards, with where each card is filed and its comments. Attachments are named, their bytes left out. */
+  exportProject(projectID: string): Promise<ProjectExport>
   /** GetCard returns a card and the categories it is filed in. */
   getCard(id: string): Promise<CardDetail>
   /** GetCardAttachmentStamp returns a text attachment's current stamp, to tell whether it changed since it was opened. */
@@ -792,7 +863,7 @@ export interface ShellApi {
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
   server: ['ApplyPairingRequest', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderRepos', 'UpdateDevice', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
-  repo: ['ApplyCardType', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectTag', 'CreateStream', 'DeleteBrand', 'DeleteCard', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'ExportCardTypes', 'GetCard', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetProjectView', 'GetTagColors', 'GetTree', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ListActivity', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListRecentCards', 'ListUnfiledCards', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateBrand', 'UpdateCard', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateProject', 'UpdateProjectTag', 'UpdateStream', 'UpdateTagColor'],
+  repo: ['ApplyCardType', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'DeleteBrand', 'DeleteCard', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'ExportCardTypes', 'ExportProject', 'GetCard', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetProjectView', 'GetTagColors', 'GetTree', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ListActivity', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListRecentCards', 'ListUnfiledCards', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateBrand', 'UpdateCard', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateProject', 'UpdateProjectTag', 'UpdateStream', 'UpdateTagColor'],
   shell: ['GetLocalServer', 'GetUIPreferences', 'UpdateUIPreferences'],
 } as const
 

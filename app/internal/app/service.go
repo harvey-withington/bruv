@@ -165,6 +165,18 @@ func (s *Service) user() person {
 	return person{id: s.settings.DeviceID(), name: strings.TrimSpace(profile.DisplayName)}
 }
 
+// firstCategory is the name the preferences give the category a new
+// project starts with. Preferences that can't be read leave it empty,
+// and the vault falls back to its own.
+func (s *Service) firstCategory() string {
+	prefs, err := s.settings.Preferences()
+	if err != nil {
+		slog.Warn("couldn't read the preferences", "err", err)
+		return ""
+	}
+	return prefs.DefaultCategoryName
+}
+
 // Server is the per-machine API.
 func (s *Service) Server() *ServerAPI { return &ServerAPI{svc: s} }
 
@@ -205,6 +217,7 @@ func (s *Service) vault(id string) (*vault, error) {
 		return nil, err
 	}
 	v.who = s.user
+	v.firstCategory = s.firstCategory
 	s.vaults[id] = v
 	s.feedsMu.Lock()
 	s.feeds[id] = v.hub

@@ -99,8 +99,9 @@ func TestPairingThroughTheAPI(t *testing.T) {
 	if got, token, err := svc.Pairer().Claim(context.Background(), id, claim); err != nil || got.ID != device.ID || token == "" {
 		t.Fatalf("claim = %+v, %v", got, err)
 	}
+	// Answered and collected: it can't be answered again.
 	_, err = api.ApplyPairingRequest(id)
-	wantCode(t, err, core.ErrNotFound)
+	wantCode(t, err, core.ErrConflict)
 	wantCode(t, api.DeletePairingRequest("nope"), core.ErrNotFound)
 
 	// A code that is closed stops working.

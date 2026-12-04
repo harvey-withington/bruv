@@ -328,7 +328,7 @@ func TestPairingByCodeOverHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The phone collects its token, once.
+	// The phone collects its token.
 	claim := `{"id":"` + asked.ID + `","claim":"` + asked.Claim + `"}`
 	resp, body = postJSON(t, srv.URL+"/pair/claim", claim)
 	if resp.StatusCode != http.StatusOK {
@@ -338,7 +338,9 @@ func TestPairingByCodeOverHTTP(t *testing.T) {
 	if phone.DeviceID != allowed.ID || phone.DeviceName != "Pixel" {
 		t.Fatalf("claimed %+v, allowed %+v", phone, allowed)
 	}
-	if resp, _ := postJSON(t, srv.URL+"/pair/claim", claim); resp.StatusCode != http.StatusNotFound {
+	// Asking again straight away (the reply could have been lost) gets
+	// the same answer, not a second device.
+	if resp, body := postJSON(t, srv.URL+"/pair/claim", claim); resp.StatusCode != http.StatusOK || decodePaired(t, body).DeviceToken != phone.DeviceToken {
 		t.Fatalf("a second claim: status %d", resp.StatusCode)
 	}
 

@@ -435,6 +435,12 @@ export interface ProjectChanged {
   project_id: string
 }
 
+export interface ProjectFromCard {
+  stream_id: string
+  name: string
+  copy_description?: boolean
+}
+
 export interface ProjectNode extends Project {
   categories: Category[]
 }
@@ -461,6 +467,11 @@ export interface ProjectView {
   project: Project
   categories: CategoryView[]
   tags: ProjectTag[]
+}
+
+export interface PromotedProject {
+  project: Project
+  category: Category
 }
 
 export interface RecentCard extends CardSummary {
@@ -661,8 +672,10 @@ export interface RepoApi {
   createCardTypeFromCard(cardID: string, draft: CardTypeFromCardDraft): Promise<CardTypeInfo>
   /** CreateCategory adds a category at the end of a project. */
   createCategory(projectID: string, name: string): Promise<Category>
-  /** CreateProject adds a project at the end of a stream. */
+  /** CreateProject adds a project at the end of a stream, with the category every project starts with. */
   createProject(streamID: string, name: string): Promise<Project>
+  /** CreateProjectFromCard makes a project of a card: a new project in the stream named, with the card filed in its first category. The card stays wherever else it is filed. A project the card can't be filed in is not kept. */
+  createProjectFromCard(cardID: string, draft: ProjectFromCard): Promise<PromotedProject>
   /** CreateProjectTag adds a tag to a project and returns the project's tags. */
   createProjectTag(projectID: string, draft: ProjectTagDraft): Promise<ProjectTag[]>
   /** CreateStream adds a stream at the end of a brand. */
@@ -779,7 +792,7 @@ export interface ShellApi {
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
   server: ['ApplyPairingRequest', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderRepos', 'UpdateDevice', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
-  repo: ['ApplyCardType', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateProject', 'CreateProjectTag', 'CreateStream', 'DeleteBrand', 'DeleteCard', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'ExportCardTypes', 'GetCard', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetProjectView', 'GetTagColors', 'GetTree', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ListActivity', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListRecentCards', 'ListUnfiledCards', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateBrand', 'UpdateCard', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateProject', 'UpdateProjectTag', 'UpdateStream', 'UpdateTagColor'],
+  repo: ['ApplyCardType', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectTag', 'CreateStream', 'DeleteBrand', 'DeleteCard', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'ExportCardTypes', 'GetCard', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetProjectView', 'GetTagColors', 'GetTree', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ListActivity', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListRecentCards', 'ListUnfiledCards', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateBrand', 'UpdateCard', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateProject', 'UpdateProjectTag', 'UpdateStream', 'UpdateTagColor'],
   shell: ['GetLocalServer', 'GetUIPreferences', 'UpdateUIPreferences'],
 } as const
 

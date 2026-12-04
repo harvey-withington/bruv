@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
@@ -128,11 +129,60 @@ func (a *RepoAPI) DeleteProjectTag(projectID, tagID string) ([]core.ProjectTag, 
 	if err != nil {
 		return nil, err
 	}
+	before, err := a.v.repo.ListProjectTags(project.brand, project.stream, project.Slug)
+	if err != nil {
+		return nil, err
+	}
 	tags, err := a.v.repo.DeleteProjectTag(project.brand, project.stream, project.Slug, tagID)
 	if err != nil {
 		return nil, err
 	}
+	for _, tag := range before {
+		if tag.ID == tagID {
+			a.untagProjectCards(projectID, tag)
+		}
+	}
 	return a.projectTagsChanged(projectID, tags), nil
+}
+
+// untagProjectCards takes a deleted tag off every card filed in the
+// project. It follows a delete that has already happened: a card it
+// can't rewrite keeps the tag as a plain name, and is passed over.
+func (a *RepoAPI) untagProjectCards(projectID string, tag core.ProjectTag) {
+	h, err := a.v.loaded()
+	if err != nil {
+		return
+	}
+	seen := map[string]bool{}
+	for _, category := range h.categories {
+		if category.ProjectID != projectID {
+			continue
+		}
+		pins, err := a.v.repo.ListCardsInCategory(category.ID)
+		if err != nil {
+			continue
+		}
+		for _, pin := range pins {
+			if seen[pin.CardID] {
+				continue
+			}
+			seen[pin.CardID] = true
+			changed := false
+			card, err := a.v.repo.MutateCard(pin.CardID, func(card *core.Card) error {
+				names := slices.DeleteFunc(slices.Clone(card.Tags), func(name string) bool { return strings.EqualFold(name, tag.Name) })
+				ids := slices.DeleteFunc(slices.Clone(card.ProjectTagIDs), func(id string) bool { return id == tag.ID })
+				if len(names) == len(card.Tags) && len(ids) == len(card.ProjectTagIDs) {
+					return repo.ErrNoChange
+				}
+				card.Tags, card.ProjectTagIDs, changed = names, ids, true
+				return nil
+			})
+			if err != nil || !changed {
+				continue
+			}
+			_ = a.cardWritten(card)
+		}
+	}
 }
 
 // projectTagsChanged ends a change to a project's tags: the tags and the

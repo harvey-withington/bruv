@@ -293,7 +293,8 @@ func (a *RepoAPI) relocateStream(id, toBrandID string, do func(fromBrand, stream
 
 // ---- projects --------------------------------------------------------------
 
-// CreateProject adds a project at the end of a stream.
+// CreateProject adds a project at the end of a stream, with the category
+// every project starts with.
 func (a *RepoAPI) CreateProject(streamID, name string) (*core.Project, error) {
 	a.v.write.Lock()
 	defer a.v.write.Unlock()
@@ -301,12 +302,28 @@ func (a *RepoAPI) CreateProject(streamID, name string) (*core.Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	project, err := a.v.repo.CreateProject(stream.brand, stream.Slug, strings.TrimSpace(name))
+	project, _, err := a.newProject(stream, name)
 	if err != nil {
 		return nil, err
 	}
 	a.treeChanged()
 	return project, nil
+}
+
+// newProject creates a project and its first category, or neither: a
+// project that can't be given its category is taken away again. The
+// caller holds the write lock and says the tree changed.
+func (a *RepoAPI) newProject(stream streamAt, name string) (*core.Project, *core.Category, error) {
+	project, err := a.v.repo.CreateProject(stream.brand, stream.Slug, strings.TrimSpace(name))
+	if err != nil {
+		return nil, nil, err
+	}
+	category, err := a.v.repo.CreateCategory(stream.brand, stream.Slug, project.Slug, a.v.firstCategoryName(), 0)
+	if err != nil {
+		_ = a.v.repo.DeleteProject(stream.brand, stream.Slug, project.Slug)
+		return nil, nil, err
+	}
+	return project, category, nil
 }
 
 // UpdateProject changes a project's name or details.

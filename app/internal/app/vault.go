@@ -34,6 +34,9 @@ type vault struct {
 	// who names the person using this BRUV, for the activity log and for
 	// comments; nil when the vault is opened without a service.
 	who func() person
+	// firstCategory names the category a new project starts with; nil
+	// when the vault is opened without a service.
+	firstCategory func() string
 
 	// write serialises changes to the hierarchy and to card placement:
 	// both read several files, decide, and write several.
@@ -124,6 +127,21 @@ func (v *vault) actor() (id, name string) {
 		p.name = fallbackActor
 	}
 	return p.id, p.name
+}
+
+// fallbackFirstCategory is the category a new project starts with when
+// the preferences name none.
+const fallbackFirstCategory = "Ideas"
+
+// firstCategoryName is the name of the category a new project starts
+// with.
+func (v *vault) firstCategoryName() string {
+	if v.firstCategory != nil {
+		if name := strings.TrimSpace(v.firstCategory()); name != "" {
+			return name
+		}
+	}
+	return fallbackFirstCategory
 }
 
 // profileName is the name in the user's profile, or "".

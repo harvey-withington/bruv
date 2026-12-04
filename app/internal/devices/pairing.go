@@ -29,8 +29,12 @@ const (
 	answerLife = 5 * time.Minute // how long a request waits for Allow
 	// ClaimWait is how long one Claim waits before saying "not yet".
 	ClaimWait = 25 * time.Second
-	maxBadTry = 10 // wrong codes a minute, per caller, before Request pauses
-	badWindow = time.Minute
+	// claimGrace is how long an answer can be collected again after it
+	// was first handed over: the reply may have been lost on the way, and
+	// the device asks again.
+	claimGrace = time.Minute
+	maxBadTry  = 10 // wrong codes a minute, per caller, before Request pauses
+	badWindow  = time.Minute
 	// codeAlphabet leaves out what reads alike (0/O, 1/I/L).
 	codeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 	codeLength   = 10
@@ -80,6 +84,8 @@ type pending struct {
 	allowed bool
 	device  Device
 	token   string
+	// collected is when the answer was first handed over; zero until then.
+	collected time.Time
 }
 
 // Pairer runs pairing by code for one registry.
@@ -244,6 +250,12 @@ func (p *Pairer) forgetLocked(now time.Time) {
 		}
 	}
 	for id, r := range p.waiting {
+		if !r.collected.IsZero() {
+			if !now.Before(r.collected.Add(claimGrace)) {
+				delete(p.waiting, id)
+			}
+			continue
+		}
 		if now.Before(r.ExpiresAt.Add(p.claimWait)) {
 			continue
 		}
@@ -313,10 +325,12 @@ func (p *Pairer) Answer(id string, allow bool) (Device, error) {
 }
 
 // Claim waits (up to ClaimWait) for the answer to a request. Allowed, it
-// hands the token over once and forgets the request; still unanswered,
-// it fails with ErrPending and the device asks again.
+// hands the token over, and will again for a minute (a reply can be lost
+// on the way) before the request is forgotten; still unanswered, it
+// fails with ErrPending and the device asks again.
 func (p *Pairer) Claim(ctx context.Context, id, claim string) (Device, string, error) {
 	p.mu.Lock()
+	p.forgetLocked(p.now())
 	r, ok := p.waiting[id]
 	// Compared even when the request is unknown, so a wrong id and a
 	// wrong secret take the same time.
@@ -344,9 +358,14 @@ func (p *Pairer) Claim(ctx context.Context, id, claim string) (Device, string, e
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if _, still := p.waiting[id]; !still {
-		return Device{}, "", ErrNoRequest // collected already, or timed out
+		return Device{}, "", ErrNoRequest // timed out
 	}
-	delete(p.waiting, id)
+	// Kept for a moment rather than forgotten: a caller that went away
+	// while waiting may be the one this answer is handed to, and the
+	// device, asking again, must still get it.
+	if r.collected.IsZero() {
+		r.collected = p.now()
+	}
 	if !r.allowed {
 		return Device{}, "", ErrDenied
 	}

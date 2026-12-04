@@ -19,6 +19,49 @@ func newPairer(t *testing.T) (*Pairer, *Registry, *clock) {
 	return p, r, c
 }
 
+func TestAnAnswerCanBeCollectedAgainForAMoment(t *testing.T) {
+	p, r, c := newPairer(t)
+	id, claim, _ := p.Request("a", start(t, p, "").Code, "Pixel", false)
+	device, err := p.Answer(id, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, first, err := p.Claim(context.Background(), id, claim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The reply was lost on the way: the device asks again and gets the same.
+	c.advance(claimGrace - time.Second)
+	if _, again, err := p.Claim(context.Background(), id, claim); err != nil || again != first {
+		t.Fatalf("a second claim inside the grace = %v, same token %v", err, again == first)
+	}
+	c.advance(2 * time.Second)
+	if _, _, err := p.Claim(context.Background(), id, claim); !errors.Is(err, ErrNoRequest) {
+		t.Fatalf("a claim after the grace = %v", err)
+	}
+	// Collected, so the device stays paired when the request is forgotten.
+	if list := r.List(); len(list) != 1 || list[0].ID != device.ID {
+		t.Fatalf("devices = %+v, want the collected one kept", list)
+	}
+}
+
+func TestADenialCanBeHeardAgainForAMoment(t *testing.T) {
+	p, _, c := newPairer(t)
+	id, claim, _ := p.Request("a", start(t, p, "").Code, "Pixel", false)
+	if _, err := p.Answer(id, false); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, _, err := p.Claim(context.Background(), id, claim); !errors.Is(err, ErrDenied) {
+			t.Fatalf("claim = %v", err)
+		}
+	}
+	c.advance(claimGrace)
+	if _, _, err := p.Claim(context.Background(), id, claim); !errors.Is(err, ErrNoRequest) {
+		t.Fatalf("a claim after the grace = %v", err)
+	}
+}
+
 func start(t *testing.T, p *Pairer, address string) Pairing {
 	t.Helper()
 	pairing, err := p.Start(address)
@@ -94,10 +137,6 @@ func TestPairingByCodeEndToEnd(t *testing.T) {
 	}
 	if authed, ok := r.Authenticate(token); !ok || authed.ID != device.ID {
 		t.Fatal("the claimed token should be the device's")
-	}
-	// The token is handed over once.
-	if _, _, err := p.Claim(context.Background(), id, claim); !errors.Is(err, ErrNoRequest) {
-		t.Fatalf("a second claim = %v", err)
 	}
 	if changes != 2 {
 		t.Errorf("changes told = %d, want 2 (asked, answered)", changes)

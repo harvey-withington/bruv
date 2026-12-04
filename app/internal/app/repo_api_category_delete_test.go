@@ -193,9 +193,10 @@ func TestDeletedCardsGoFromEveryCategoryTheyWereFiledIn(t *testing.T) {
 
 	_, err := f.api.GetCard(shared)
 	wantCode(t, err, core.ErrNotFound)
-	view := must(f.api.GetProjectView(other.ID))(t)
-	if len(view.Categories) != 1 || len(view.Categories[0].Cards) != 0 {
-		t.Fatalf("the other project still shows the card: %+v", view.Categories)
+	for _, category := range must(f.api.GetProjectView(other.ID))(t).Categories {
+		if len(category.Cards) != 0 {
+			t.Fatalf("the other project still shows the card in %s: %+v", category.Name, category.Cards)
+		}
 	}
 	changed := changedProjects(f.drain())
 	slices.Sort(changed)

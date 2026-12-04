@@ -199,6 +199,9 @@ func (a *RepoAPI) UpdateCard(id string, edit core.CardEdit) (*core.Card, error) 
 	if err != nil {
 		return nil, err
 	}
+	if edit.Tags != nil {
+		a.shareTags(card)
+	}
 	return card, a.cardWritten(card)
 }
 

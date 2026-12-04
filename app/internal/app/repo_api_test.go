@@ -380,7 +380,8 @@ func TestUpdateCard(t *testing.T) {
 	if card.Title != "Renamed" || card.Description != "Body" || card.DueDate == nil || card.Rev != 2 {
 		t.Fatalf("card = %+v", card)
 	}
-	same(t, f.topics(), TopicCardUpdated)
+	// The tags are new to the card's project, which takes them on.
+	same(t, f.topics(), TopicTagsChanged, TopicProjectChanged, TopicCardUpdated)
 
 	summary := must(f.api.GetProjectView(f.project))(t).Categories[0].Cards[0]
 	if summary.Title != "Renamed" || !summary.HasDescription || summary.ChecklistDone != 1 || summary.ChecklistTotal != 2 || len(summary.Tags) != 2 {

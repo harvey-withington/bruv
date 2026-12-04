@@ -144,3 +144,23 @@ func TestAProjectTagKeepsANameAndAColour(t *testing.T) {
 		t.Fatalf("tag = %+v, want it untouched", view.Tags[0])
 	}
 }
+
+func TestACardsTagsBecomeItsProjectsTags(t *testing.T) {
+	f := newFixture(t)
+	must(f.api.CreateProjectTag(f.project, ProjectTagDraft{Name: "Bug", Color: "#ff0000"}))(t)
+	card := must(f.api.CreateCard(CardDraft{Title: "Crash on save", CategoryID: f.todo}))(t)
+
+	// "bug" is the project's "Bug" already; "Urgent" is new to it.
+	must(f.api.UpdateCard(card.ID, core.CardEdit{Tags: &[]string{"bug", "Urgent"}}))(t)
+	view := must(f.api.GetProjectView(f.project))(t)
+	if len(view.Tags) != 2 || view.Tags[0].Name != "Bug" || view.Tags[1].Name != "Urgent" || view.Tags[1].Color == "" {
+		t.Fatalf("project tags = %+v, want Bug and a coloured Urgent", view.Tags)
+	}
+
+	// A card filed nowhere has no project to tell.
+	loose := must(f.api.CreateCard(CardDraft{Title: "Loose"}))(t)
+	must(f.api.UpdateCard(loose.ID, core.CardEdit{Tags: &[]string{"Someday"}}))(t)
+	if view := must(f.api.GetProjectView(f.project))(t); len(view.Tags) != 2 {
+		t.Fatalf("project tags = %+v, want them unchanged", view.Tags)
+	}
+}

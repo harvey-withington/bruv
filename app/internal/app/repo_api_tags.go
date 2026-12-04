@@ -145,3 +145,56 @@ func (a *RepoAPI) projectTagsChanged(projectID string, tags []core.ProjectTag) [
 	}
 	return tags
 }
+
+// shareTags makes each of a card's tags one of the tags of every project
+// the card is filed in, so the project can give it a colour and offer it
+// for other cards. It is a courtesy on top of a card write that has
+// already happened: a project it cannot update is left for next time.
+func (a *RepoAPI) shareTags(card *core.Card) {
+	if len(card.Tags) == 0 {
+		return
+	}
+	a.v.write.Lock()
+	defer a.v.write.Unlock()
+	pins, err := a.v.repo.ListCardPins(card.ID)
+	if err != nil {
+		return
+	}
+	h, err := a.v.loaded()
+	if err != nil {
+		return
+	}
+	seen := map[string]bool{}
+	for _, pin := range pins {
+		category, ok := h.categories[pin.CategoryID]
+		if !ok || seen[category.ProjectID] {
+			continue
+		}
+		seen[category.ProjectID] = true
+		tags, err := a.v.repo.ListProjectTags(category.brand, category.stream, category.project)
+		if err != nil {
+			continue
+		}
+		added := false
+		for _, name := range card.Tags {
+			if hasTagNamed(tags, name) {
+				continue
+			}
+			if next, err := a.v.repo.CreateProjectTag(category.brand, category.stream, category.project, name, ""); err == nil {
+				tags, added = next, true
+			}
+		}
+		if added {
+			a.projectTagsChanged(category.ProjectID, tags)
+		}
+	}
+}
+
+func hasTagNamed(tags []core.ProjectTag, name string) bool {
+	for _, tag := range tags {
+		if strings.EqualFold(tag.Name, name) {
+			return true
+		}
+	}
+	return false
+}

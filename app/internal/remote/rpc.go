@@ -145,7 +145,24 @@ func dispatch(ctx context.Context, target any, method string, raw []json.RawMess
 	if len(out) == 0 {
 		return nil, nil
 	}
-	return out[0].Interface(), nil
+	return listNotNull(out[0]), nil
+}
+
+// listNotNull is a call's result as it goes out. The contract types a
+// list as a list and a map as a map, never null, so one that is nil in
+// Go (nothing to list) goes out empty.
+func listNotNull(result reflect.Value) any {
+	switch result.Kind() {
+	case reflect.Slice:
+		if result.IsNil() {
+			return reflect.MakeSlice(result.Type(), 0, 0).Interface()
+		}
+	case reflect.Map:
+		if result.IsNil() {
+			return reflect.MakeMap(result.Type()).Interface()
+		}
+	}
+	return result.Interface()
 }
 
 func appError(err error) *rpcError {

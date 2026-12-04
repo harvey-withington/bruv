@@ -25,6 +25,8 @@ func (fakeAPI) Nothing() error                           { return nil }
 func (fakeAPI) Missing() (string, error)                 { return "", core.Errorf(core.ErrNotFound, "no such card") }
 func (fakeAPI) Broken() error                            { return errors.New("disk on fire") }
 func (fakeAPI) Panics()                                  { panic("boom") }
+func (fakeAPI) NoneListed() []string                     { return nil }
+func (fakeAPI) NoneMapped() (map[string]int, error)      { return nil, nil }
 
 func call(t *testing.T, h http.Handler, body string) rpcResponse {
 	t.Helper()
@@ -35,6 +37,20 @@ func call(t *testing.T, h http.Handler, body string) rpcResponse {
 		t.Fatalf("response isn't JSON: %v: %s", err, rec.Body)
 	}
 	return resp
+}
+
+// A client is told a list is a list: with nothing in it, it must still
+// be one, or the first `.filter` on it takes the page down.
+func TestRPCSendsAnEmptyListNotNull(t *testing.T) {
+	h := rpcHandler(func(*http.Request) (any, error) { return fakeAPI{}, nil })
+	for method, want := range map[string]string{"NoneListed": "[]", "NoneMapped": "{}"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/rpc", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"`+method+`"}`)))
+		var resp struct{ Result json.RawMessage }
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || string(resp.Result) != want {
+			t.Errorf("%s: result = %s (%v), want %s", method, resp.Result, err, want)
+		}
+	}
 }
 
 func TestRPC(t *testing.T) {

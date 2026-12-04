@@ -1,14 +1,17 @@
 <script lang="ts">
-  import { Inbox } from 'lucide-svelte'
+  import { Inbox, Tags } from 'lucide-svelte'
   import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
   import CardDialog from './components/CardDialog.svelte'
   import InboxView from './components/InboxView.svelte'
+  import MentionPicker from './components/MentionPicker.svelte'
   import ProjectBoard from './components/ProjectBoard.svelte'
+  import ProjectTagsDialog from './components/ProjectTagsDialog.svelte'
   import Sidebar from './components/Sidebar.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
   import { t } from './lib/i18n'
   import { recallProject, rememberProject } from './lib/lastProject'
+  import { mentions } from './lib/mentions.svelte'
   import { route } from './lib/route.svelte'
   import { session } from './lib/session.svelte'
   import type { SidebarSlot } from './lib/shell'
@@ -38,6 +41,12 @@
     if (!route.project && !route.card && last && vault.path(last)) route.replace({ project: last, card: null })
   })
 
+  let managingTags = $state(false)
+  const onProject = $derived(Boolean(vault?.view && route.project))
+  $effect(() => {
+    if (!onProject) managingTags = false
+  })
+
   function select(projectId: string | null): void {
     if (vault) rememberProject(vault.repoId, projectId)
     route.showProject(projectId)
@@ -64,6 +73,7 @@
   {/if}
   <span class="spacer"></span>
   <BoardSearch disabled={!vault} />
+  <button class="icon-btn" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={16} /></button>
 {/snippet}
 
 <Shell {sidebar} {header}>
@@ -79,6 +89,14 @@
     </section>
   {/if}
 </Shell>
+
+{#if vault && managingTags}
+  <ProjectTagsDialog {vault} onclose={() => (managingTags = false)} />
+{/if}
+
+{#if vault && mentions.field}
+  <MentionPicker {vault} />
+{/if}
 
 {#if vault && route.card}
   <CardDialog {vault} onclose={() => route.closeCard()} />

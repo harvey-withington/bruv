@@ -79,9 +79,12 @@ adds only layout.
 | `Sidebar` | `selected`, `onselect` | Vault picker, tree, theme and version |
 | `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
-| `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `accepts`, handlers | A category and its cards |
+| `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `importing?`, `accepts`, handlers | A category and its cards. `onimport` is its header's import button; `importing` shows it busy |
 | `CardTile` | `card`, `categoryId`, `tags`, `onopen` | Always three rows, one line each: a tile never grows |
 | `CardDialog` | `vault`, `onclose` | The open card |
+| `CardShareMenu` | `vault` | The open card's Share button and menu; see Card files below |
+| `ImportConfirmDialog` | `typeName`, `categoryName`, `reason`, `choices`, `onanswer` | Asked before a card file is imported whose type cannot be used; see Card files below |
+| `Spinner` | `size` | The turning circle a button shows in place of its icon while its work runs. Decoration: the button's tooltip says what is under way |
 | `IconPicker` | `value`, `onapply`, `onclose` | Choosing an entity's icon; see below |
 | `ColorPicker` | `value`, `onapply`, `onclose` | Choosing any colour; see below |
 
@@ -174,6 +177,27 @@ the URL hash, so Back closes a card and a link opens one.
 - A feature with nothing to act on stays visible, disabled, with a line
   saying what is missing (the vault picker with no vaults).
 - Action labels are short verbs ("Delete"); the tooltip says the rest.
+
+## Card files
+
+A card leaves and enters a vault as a file, through `lib/transfer`.
+
+- Share, in the open card's footer, is a menu of four: Copy as Markdown,
+  Save as Markdown file…, Save as BRUV card (JSON)…, Merge a BRUV card
+  into this one…. While a card file is written or merged the button is
+  disabled, shows a `Spinner`, and its tooltip says so.
+- Markdown (`cardMarkdown.ts`) is for reading and is one way. The card
+  file (`cardJson.ts`, `*.bruv-card.json`) is the way back in: the format
+  every version of BRUV writes, with attachments embedded and comments.
+- Merging (`cardMerge.ts`) never removes or overwrites: lists gain the
+  items they lack, a differing value is kept as a block named
+  "… (Merged)", and merging the same file twice changes nothing.
+- Importing is the upload button in a category's header
+  (`importFlow.svelte.ts`). Nothing is made until the file has been read
+  and, where the card's type cannot be used in that category,
+  `ImportConfirmDialog` has been answered. The card it makes opens.
+- A file that cannot be used is refused with a toast that says why
+  (`transfer.error.*`), a Trello card included.
 
 ## Layouts
 

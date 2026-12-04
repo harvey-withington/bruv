@@ -30,7 +30,7 @@
 </script>
 
 {#if editing}
-  <InlineEdit value={text} {label} multiline rows={1} oncommit={commit} oncancel={() => (editing = false)} />
+  <InlineEdit value={text} {label} multiline mention rows={1} oncommit={commit} oncancel={() => (editing = false)} />
 {:else}
   <span class="item-text" class:struck role="button" tabindex="0" title={t('common.click_to_edit')} onclick={() => (editing = true)} onkeydown={onKeydown}>
     <Markdown {text} inline />

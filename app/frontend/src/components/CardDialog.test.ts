@@ -109,6 +109,12 @@ describe('CardDialog', () => {
     expect(onclose).toHaveBeenCalled()
   })
 
+  it('offers to share the card from its footer', async () => {
+    await setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+    expect(screen.getAllByRole('menuitem')).toHaveLength(4)
+  })
+
   it('says so when the card cannot be loaded', async () => {
     await setup({ getCard: async () => Promise.reject(new Error('no such card')) })
     expect(screen.getByRole('alert')).toHaveTextContent('no such card')

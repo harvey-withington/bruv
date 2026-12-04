@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CategoryPath } from './vault.svelte'
-import { pathLabel, searchCategories, step } from './pins'
+import { pathLabel, projectLabel, searchCategories, step } from './pins'
 
 const NOW = '2027-01-01T00:00:00Z'
 const node = (id: string, name: string) => ({ id, name, slug: id, position: 0, created_at: NOW, updated_at: NOW })
@@ -36,5 +36,10 @@ describe('filing a card', () => {
 
   it('steps a highlight round a list', () => {
     expect([step(-1, 1, 3), step(2, 1, 3), step(0, -1, 3), step(0, 1, 0)]).toEqual([0, 0, 2, -1])
+  })
+
+  it('names a project by its path', () => {
+    expect(projectLabel(path('BRUV', 'Done'))).toBe('Good Egg › Apps › BRUV')
+    expect(pathLabel(path('BRUV', 'Done'))).toBe('Good Egg › Apps › BRUV › Done')
   })
 })

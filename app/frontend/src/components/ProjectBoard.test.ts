@@ -5,6 +5,7 @@ import { mockBackend, type Stubs } from '../lib/api/mock'
 import type { CategoryView, ProjectView } from '../lib/api/contract.gen'
 import { boardFilter } from '../lib/boardFilter.svelte'
 import { confirmState } from '../lib/confirm.svelte'
+import * as download from '../lib/download'
 import { VaultStore } from '../lib/vault.svelte'
 import { viewport } from '../lib/viewport.svelte'
 import ProjectBoard from './ProjectBoard.svelte'
@@ -124,6 +125,28 @@ describe('ProjectBoard', () => {
     expect(screen.getByText('Card a')).toBeInTheDocument()
     expect(screen.getByText('1 of 2')).toBeInTheDocument()
     expect(screen.getByText('0 of 1')).toBeInTheDocument()
+  })
+
+  it('imports a card file into a category and opens the card it made', async () => {
+    vi.spyOn(download, 'pickTextFile').mockResolvedValue(JSON.stringify({ format: 'bruv-card', version: 1, card: { title: 'Theirs', type: '' } }))
+    const createCard = vi.fn(async () => ({ ...card('new'), created_at: NOW, context_level: 'project' as const, blocks: [] }))
+    const updateCard = vi.fn(async () => ({ ...card('new'), created_at: NOW, context_level: 'project' as const, blocks: [] }))
+    const { onopencard } = await setup({ getProjectView: async () => view([category('todo', 'To do', []), category('done', 'Done', [])]), createCard, updateCard })
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import a card from a BRUV card file' })[1]!)
+    await waitFor(() => expect(onopencard).toHaveBeenCalledWith('new'))
+    expect(createCard).toHaveBeenCalledWith({ title: 'Theirs', type: undefined, category_id: 'done' })
+  })
+
+  it('asks what a card should be when the category does not take its type, and makes nothing on Cancel', async () => {
+    vi.spyOn(download, 'pickTextFile').mockResolvedValue(JSON.stringify({ format: 'bruv-card', version: 1, card: { title: 'Theirs', type: 'recipe' } }))
+    const createCard = vi.fn()
+    const { onopencard } = await setup({ getProjectView: async () => view([category('todo', 'To do', [])]), createCard })
+    await userEvent.click(screen.getByRole('button', { name: 'Import a card from a BRUV card file' }))
+    expect(await screen.findByRole('dialog', { name: 'Import card' })).toHaveTextContent('This vault has no "recipe" card type.')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(createCard).not.toHaveBeenCalled()
+    expect(onopencard).not.toHaveBeenCalled()
   })
 
   it('saves the card types a category takes', async () => {

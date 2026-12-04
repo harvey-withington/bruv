@@ -43,3 +43,11 @@ export function readBase64(file: Blob): Promise<string> {
     reader.readAsDataURL(file)
   })
 }
+
+/** The file that base64 from the vault (or from a card file) holds. Throws when it is not base64. */
+export function fileFromBase64(data: string, name: string, mime: string): File {
+  const binary = atob(data)
+  const bytes = new Uint8Array(binary.length)
+  for (let at = 0; at < binary.length; at++) bytes[at] = binary.charCodeAt(at)
+  return new File([bytes], name, { type: mime })
+}

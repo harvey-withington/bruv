@@ -4,6 +4,7 @@
   import { focusOnMount } from '../lib/actions'
   import { t } from '../lib/i18n'
   import { layer } from '../lib/layers'
+  import { mentionable, mentions } from '../lib/mentions.svelte'
   import { viewport } from '../lib/viewport.svelte'
 
   // An edit in place, following the keyboard contract:
@@ -29,8 +30,10 @@
     rows?: number
     /** Keep the text as typed instead of trimming it (prose, where a trailing newline can matter). */
     raw?: boolean
+    /** Let "@" open the mention picker: prose, not names. */
+    mention?: boolean
   }
-  let { value, label, oncommit, oncancel, multiline = false, placeholder = '', selectAll = true, rows = 2, raw = false }: Props = $props()
+  let { value, label, oncommit, oncancel, multiline = false, placeholder = '', selectAll = true, rows = 2, raw = false, mention = false }: Props = $props()
 
   // The edit starts from the value it was opened with; a change to the
   // prop mid-edit must not overwrite what is being typed.
@@ -47,6 +50,11 @@
     else oncancel()
   }
 
+  // Focus going to the mention picker is not the end of the edit.
+  function onBlur(event: FocusEvent): void {
+    if (!mentions.holds(event.currentTarget)) end(true)
+  }
+
   function onEnter(event: KeyboardEvent): boolean | void {
     if (event.shiftKey && multiline) return false
     const chord = event.ctrlKey || event.metaKey
@@ -58,13 +66,13 @@
 
 <span class="inline-edit" class:multiline use:layer={{ onEscape: () => end(false), onEnter }}>
   {#if multiline}
-    <textarea class="field" {rows} aria-label={label} {placeholder} bind:value={text} onblur={() => end(true)} use:focusOnMount={selectAll}></textarea>
+    <textarea class="field" {rows} aria-label={label} {placeholder} bind:value={text} onblur={onBlur} use:focusOnMount={selectAll} use:mentionable={mention}></textarea>
     {#if touchMultiline}
       <!-- pointerdown, so the commit happens before the field's blur. -->
       <button class="icon-btn" title={t('common.done')} aria-label={t('common.done')} onpointerdown={() => end(true)}><Check size={16} /></button>
     {/if}
   {:else}
-    <input class="field" type="text" enterkeyhint="done" aria-label={label} {placeholder} bind:value={text} onblur={() => end(true)} use:focusOnMount={selectAll} />
+    <input class="field" type="text" enterkeyhint="done" aria-label={label} {placeholder} bind:value={text} onblur={onBlur} use:focusOnMount={selectAll} use:mentionable={mention} />
   {/if}
 </span>
 

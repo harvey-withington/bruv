@@ -1,17 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mentions } from '../lib/mentions.svelte'
 import { viewport } from '../lib/viewport.svelte'
 import InlineEdit from './InlineEdit.svelte'
 
-function setup(props: Partial<{ value: string; multiline: boolean }> = {}) {
+function setup(props: Partial<{ value: string; multiline: boolean; mention: boolean }> = {}) {
   const oncommit = vi.fn()
   const oncancel = vi.fn()
   render(InlineEdit, { value: 'Old', label: 'Name', oncommit, oncancel, ...props })
   return { oncommit, oncancel, field: screen.getByLabelText('Name') as HTMLInputElement | HTMLTextAreaElement }
 }
 
-afterEach(() => (viewport.layout = 'wide'))
+afterEach(() => {
+  viewport.layout = 'wide'
+  mentions.field = null
+})
 
 describe('InlineEdit', () => {
   it('starts focused with the text selected', () => {
@@ -65,5 +69,23 @@ describe('InlineEdit', () => {
     expect(oncommit).not.toHaveBeenCalled()
     await fireEvent.pointerDown(screen.getByRole('button', { name: 'Done' }))
     expect(oncommit).toHaveBeenCalledExactlyOnceWith('one\ntwo')
+  })
+
+  it('opens the mention picker on @ when asked to, and keeps the edit going while it is open', async () => {
+    const { oncommit, oncancel, field } = setup({ value: '', multiline: true, mention: true })
+    await userEvent.keyboard('see @')
+    expect(mentions.holds(field)).toBe(true)
+    await fireEvent.blur(field)
+    expect(oncommit).not.toHaveBeenCalled()
+    expect(oncancel).not.toHaveBeenCalled()
+    mentions.pick('[Plan](bruv:card:c1)')
+    await userEvent.keyboard('{Enter}')
+    expect(oncommit).toHaveBeenCalledExactlyOnceWith('see [Plan](bruv:card:c1)')
+  })
+
+  it('takes @ as plain text otherwise', async () => {
+    setup({ value: '' })
+    await userEvent.keyboard('@')
+    expect(mentions.field).toBeNull()
   })
 })

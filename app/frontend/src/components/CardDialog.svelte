@@ -9,6 +9,7 @@
   import type { VaultStore } from '../lib/vault.svelte'
   import CardAttachments from './CardAttachments.svelte'
   import CardComments from './CardComments.svelte'
+  import CardShareMenu from './CardShareMenu.svelte'
   import CardTypePicker from './CardTypePicker.svelte'
   import Dialog from './Dialog.svelte'
   import InlineEdit from './InlineEdit.svelte'
@@ -142,6 +143,7 @@
       <BlockPicker onpick={addBlock} />
       <span class="created">{t('card.created', { date: detail.card.created_at.slice(0, 10) })}</span>
       <SaveIndicator saving={vault.cardSaving} />
+      <CardShareMenu {vault} />
       <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
     {/if}
   {/snippet}

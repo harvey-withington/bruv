@@ -3,7 +3,7 @@
 
 /** A name safe to save a file under: no path or shell characters, at most 80 long. */
 export function fileStem(name: string, fallback = 'file'): string {
-  const stem = name.replace(/[\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80)
+  const stem = name.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80)
   return stem || fallback
 }
 

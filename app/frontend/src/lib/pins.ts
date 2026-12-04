@@ -1,11 +1,21 @@
 // Where a card is filed, in words, and finding somewhere to file it.
-import type { CategoryPath } from './vault.svelte'
+import type { CategoryPath, ProjectPath } from './vault.svelte'
 
 const SEPARATOR = ' › '
 
+/** The names of a path, outermost first, as one line. */
+export function joinPath(names: readonly string[]): string {
+  return names.join(SEPARATOR)
+}
+
+/** "Brand › Stream › Project". */
+export function projectLabel(path: ProjectPath): string {
+  return joinPath([path.brand.name, path.stream.name, path.project.name])
+}
+
 /** "Brand › Stream › Project › Category". */
 export function pathLabel(path: CategoryPath): string {
-  return [path.brand.name, path.stream.name, path.project.name, path.category.name].join(SEPARATOR)
+  return joinPath([path.brand.name, path.stream.name, path.project.name, path.category.name])
 }
 
 /**

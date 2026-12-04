@@ -6,6 +6,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('fileStem', () => {
   it('replaces what a file name cannot hold and collapses spaces', () => {
     expect(fileStem('Plan: a/b  "launch"?')).toBe('Plan- a-b -launch--')
+    expect(fileStem('C:\\notes\\<draft>|*')).toBe('C--notes--draft---')
   })
 
   it('stops at 80 characters and falls back when nothing is left', () => {

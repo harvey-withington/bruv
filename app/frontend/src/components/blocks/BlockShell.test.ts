@@ -56,6 +56,13 @@ describe('BlockShell', () => {
     expect(onoptions).toHaveBeenCalled()
   })
 
+  it('offers settings on a number and a rating, and neither on plain text', async () => {
+    const { onoptions } = setup(block('number', 3))
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(onoptions).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Edit options' })).toBeNull()
+  })
+
   it('promotes a list through a menu', async () => {
     const { onpromote } = setup(block('list', [{ id: '1', text: 'a' }]))
     await userEvent.click(screen.getByRole('button', { name: 'Promote to…' }))

@@ -45,7 +45,7 @@
         </span>
       </header>
       {#if editingId === comment.id}
-        <InlineEdit value={comment.text} label={t('comments.edit')} multiline rows={3} selectAll={false} oncommit={(text) => save(comment, text)} oncancel={() => (editingId = null)} />
+        <InlineEdit value={comment.text} label={t('comments.edit')} multiline mention rows={3} selectAll={false} oncommit={(text) => save(comment, text)} oncancel={() => (editingId = null)} />
       {:else}
         <Markdown text={comment.text} />
       {/if}
@@ -53,7 +53,7 @@
   {:else}
     <p class="empty-note">{t('comments.none')}</p>
   {/each}
-  <AddRow label={t('comments.new')} placeholder={t('comments.placeholder')} action={t('comments.post')} onadd={(text) => void vault.addComment(text)} />
+  <AddRow label={t('comments.new')} placeholder={t('comments.placeholder')} action={t('comments.post')} mention onadd={(text) => void vault.addComment(text)} />
 </section>
 
 <style>

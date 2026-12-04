@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronRight, Plus, Smile, Trash2 } from 'lucide-svelte'
+  import { ChevronRight, Plus, Smile, Trash2, Upload } from 'lucide-svelte'
   import type { CardTypeInfo, CategoryView, ProjectTag } from '../lib/api/contract.gen'
   import { draggable, dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
@@ -10,6 +10,7 @@
   import DropLine from './DropLine.svelte'
   import Icon from './Icon.svelte'
   import InlineEdit from './InlineEdit.svelte'
+  import Spinner from './Spinner.svelte'
 
   // One category of a project: its name and description (both edited in
   // place), its icon, the card types it takes, its cards, and the way to
@@ -35,12 +36,16 @@
     onaccept: (types: string[]) => void
     onicon: () => void
     ondelete: () => void
+    /** Import a card from a file into this category. */
+    onimport: () => void
+    /** A card is being imported into this category. */
+    importing?: boolean
     onaddcard: () => void
     onopencard: (cardId: string) => void
     ondropcard: (item: DragItem, before: DropTarget, copy: boolean) => void
     ontogglefold?: () => void
   }
-  let { category, total, tags = [], tagColors = {}, cardTypes = [], renaming = false, folded, accepts, onrename, oncancelrename, onstartrename, ondescribe, onaccept, onicon, ondelete, onaddcard, onopencard, ondropcard, ontogglefold }: Props = $props()
+  let { category, total, tags = [], tagColors = {}, cardTypes = [], renaming = false, folded, accepts, onrename, oncancelrename, onstartrename, ondescribe, onaccept, onicon, ondelete, onimport, importing = false, onaddcard, onopencard, ondropcard, ontogglefold }: Props = $props()
 
   let describing = $state(false)
   const zone = $derived(`cards:${category.id}`)
@@ -62,6 +67,9 @@
       <span class="count" title={t('category.count', { count: total ?? category.cards.length })}>{total === undefined || total === category.cards.length ? category.cards.length : t('category.count_of', { shown: category.cards.length, count: total })}</span>
       <AcceptedTypes {cardTypes} accepted={category.accepted_types ?? []} onchange={onaccept} />
       <button class="icon-btn" title={t('category.icon')} aria-label={t('category.icon')} onclick={onicon}><Smile size={14} /></button>
+      <button class="icon-btn" disabled={importing} title={t(importing ? 'transfer.importing' : 'transfer.import')} aria-label={t(importing ? 'transfer.importing' : 'transfer.import')} onclick={onimport}>
+        {#if importing}<Spinner />{:else}<Upload size={14} />{/if}
+      </button>
       <button class="icon-btn danger" title={t('category.delete')} aria-label={t('category.delete')} onclick={ondelete}><Trash2 size={14} /></button>
     {/if}
   </header>

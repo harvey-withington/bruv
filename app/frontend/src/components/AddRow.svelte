@@ -2,6 +2,7 @@
   import { autoGrow } from '../lib/actions'
   import { t } from '../lib/i18n'
   import { layer } from '../lib/layers'
+  import { mentionable } from '../lib/mentions.svelte'
 
   // A field for adding one thing after another: Enter adds and leaves the
   // field ready for the next, Shift+Enter is a new line, Escape empties it.
@@ -15,8 +16,10 @@
     singleLine?: boolean
     /** What the button says, when "Add" is not the word. */
     action?: string
+    /** Let "@" open the mention picker. */
+    mention?: boolean
   }
-  let { label, placeholder, onadd, singleLine = false, action = t('common.add') }: Props = $props()
+  let { label, placeholder, onadd, singleLine = false, action = t('common.add'), mention = false }: Props = $props()
 
   let draft = $state('')
   let focused = $state(false)
@@ -44,9 +47,9 @@
 
 <div class="add-row" use:layer={{ enabled: focused, onEscape, onEnter }}>
   {#if singleLine}
-    <input class="field" type="text" enterkeyhint="done" aria-label={label} {placeholder} bind:value={draft} bind:this={field} onfocus={() => (focused = true)} onblur={() => (focused = false)} />
+    <input class="field" type="text" enterkeyhint="done" aria-label={label} {placeholder} bind:value={draft} bind:this={field} onfocus={() => (focused = true)} onblur={() => (focused = false)} use:mentionable={mention} />
   {:else}
-    <textarea class="field" rows="1" aria-label={label} {placeholder} bind:value={draft} bind:this={field} onfocus={() => (focused = true)} onblur={() => (focused = false)} use:autoGrow={draft}></textarea>
+    <textarea class="field" rows="1" aria-label={label} {placeholder} bind:value={draft} bind:this={field} onfocus={() => (focused = true)} onblur={() => (focused = false)} use:mentionable={mention} use:autoGrow={draft}></textarea>
   {/if}
   <button class="btn" disabled={!draft.trim()} onclick={add}>{action}</button>
 </div>

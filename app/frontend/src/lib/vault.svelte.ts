@@ -3,11 +3,13 @@
 // and call its methods; they never hold their own copy of server data.
 import { t } from './i18n'
 import type { RepoBackend } from './api/client'
-import type { Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectView, RepoApi, RepoEvents, Stream, Tree } from './api/contract.gen'
+import type { Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectTag, ProjectView, RecentCard, RepoApi, RepoEvents, Stream, Tree } from './api/contract.gen'
 import type { FeedState } from './api/events'
 import { readBase64 } from './files'
 import { DROP_END, reorder, type DropTarget } from './reorder'
 import { SaveQueue } from './saveQueue'
+import { CardLabels } from './cardLabels.svelte'
+import { projectLabel } from './pins'
 import { errorMessage, showToast } from './toast.svelte'
 import { UnfiledCards } from './unfiled.svelte'
 
@@ -59,6 +61,9 @@ export class VaultStore {
   /** A card created a moment ago and not yet named: closing it untouched throws it away. */
   freshCardId = $state<string | null>(null)
 
+  /** What a link to a card says now: its current title and place. */
+  readonly labels: CardLabels
+
   /** The cards filed nowhere: the Inbox. */
   readonly unfiled: UnfiledCards
 
@@ -78,6 +83,11 @@ export class VaultStore {
     this.#api = backend.api
     this.#resolve = backend.resolve
     this.unfiled = new UnfiledCards(() => this.#api.listUnfiledCards())
+    this.labels = new CardLabels(async (cardId) => {
+      const { card, category_ids } = await this.#api.getCard(cardId)
+      const path = this.categoryPath(category_ids[0] ?? '')
+      return { title: card.title, context: path ? projectLabel(path) : '' }
+    })
     this.#stop = backend.subscribe({
       onEvent: (topic, payload) => this.#onEvent(topic, payload),
       onReset: () => this.reload(),
@@ -238,6 +248,11 @@ export class VaultStore {
     return null
   }
 
+  /** Every project in the vault, each with what it sits in. */
+  projectPaths(): ProjectPath[] {
+    return (this.tree?.brands ?? []).flatMap((brand) => brand.streams.flatMap((stream) => stream.projects.map((project) => ({ brand, stream, project }))))
+  }
+
   category(id: string): CategoryView | null {
     return this.view?.categories.find((category) => category.id === id) ?? null
   }
@@ -274,7 +289,26 @@ export class VaultStore {
     }
   }
 
-  /** The unfiled cards the vault's search finds for some words. A failure is the caller's to handle. */
+  /** Runs a change to the tags of the project on show, and shows what it leaves. */
+  async changeProjectTags(failKey: string, change: (api: RepoApi, projectId: string) => Promise<ProjectTag[]>): Promise<boolean> {
+    const view = this.view
+    if (!view) return false
+    const tags = await this.attempt(failKey, (api) => change(api, view.project.id))
+    if (tags === undefined) return false
+    if (this.view === view) view.tags = tags
+    return true
+  }
+
+  /** The cards the vault's search finds for some words. A failure is the caller's to handle. */
+  searchCards(query: string, limit: number): Promise<CardSearchResult[]> {
+    return this.#api.searchCards(query, limit)
+  }
+
+  /** The cards changed last, newest first. */
+  recentCards(limit: number): Promise<RecentCard[]> {
+    return this.#api.listRecentCards(limit)
+  }
+
   searchUnfiled(query: string, limit: number): Promise<CardSearchResult[]> {
     return this.#api.searchUnfiledCards(query, limit)
   }
@@ -354,11 +388,11 @@ export class VaultStore {
     return done === true
   }
 
-  /** Adds a comment to the open card. Resolves false when it could not be. */
-  async addComment(text: string): Promise<boolean> {
+  /** Adds a comment to the open card: the user's own, or with `author` one brought in from a card file. Resolves false when it could not be. */
+  async addComment(text: string, author?: string): Promise<boolean> {
     const id = this.cardId
     if (!id) return false
-    const comment = await this.attempt('error.comment', (api) => api.createCardComment(id, { text }))
+    const comment = await this.attempt('error.comment', (api) => api.createCardComment(id, author ? { author, text } : { text }))
     if (comment && this.cardId === id && !this.comments.some((other) => other.id === comment.id)) this.comments = [...this.comments, comment]
     return comment !== undefined
   }
@@ -466,6 +500,7 @@ export class VaultStore {
   #onEvent<K extends keyof RepoEvents>(topic: K, payload: RepoEvents[K]): void {
     switch (topic) {
       case 'tree.changed':
+        this.labels.forget()
         void this.loadTree()
         void this.#loadView(false)
         void this.unfiled.refresh()
@@ -480,6 +515,7 @@ export class VaultStore {
         break
       case 'card.deleted':
         void this.unfiled.refresh()
+        this.labels.forget((payload as RepoEvents['card.deleted']).card_id)
         this.#cardDeleted((payload as RepoEvents['card.deleted']).card_id)
         break
       case 'comments.changed':
@@ -495,6 +531,7 @@ export class VaultStore {
   }
 
   #cardUpdated({ card, summary }: RepoEvents['card.updated']): void {
+    this.labels.retitle(summary.id, summary.title)
     for (const category of this.view?.categories ?? []) {
       const at = category.cards.findIndex((candidate: CardSummary) => candidate.id === summary.id)
       if (at >= 0) category.cards[at] = summary

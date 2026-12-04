@@ -7,6 +7,7 @@
   import { dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
   import { DROP_END, type DropTarget } from '../lib/reorder'
+  import { CardImporter } from '../lib/transfer/importFlow.svelte'
   import { uniqueName } from '../lib/treeOps'
   import type { VaultStore } from '../lib/vault.svelte'
   import { viewport } from '../lib/viewport.svelte'
@@ -14,6 +15,7 @@
   import DeleteCategoryDialog from './DeleteCategoryDialog.svelte'
   import DropLine from './DropLine.svelte'
   import IconPicker from './IconPicker.svelte'
+  import ImportConfirmDialog from './ImportConfirmDialog.svelte'
   import LoadError from './LoadError.svelte'
 
   // The project on show: its categories side by side (stacked and
@@ -33,6 +35,8 @@
   const deleting = $derived(vault.view?.categories.find((category) => category.id === deletingId))
   /** The category whose icon is being chosen. */
   let picking = $state<{ id: string; icon: string } | null>(null)
+  /** Importing a card file into a category: what is under way, and what it is asking. */
+  const importer = new CardImporter()
 
   const update = (id: string, edit: CategoryEdit) => void vault.attempt('error.save', (api) => api.updateCategory(id, edit))
 
@@ -90,6 +94,12 @@
     void vault.attempt('error.delete', (api) => api.deleteCategory(id, fate))
   }
 
+  // The card a file made opens, as one just added does.
+  async function importCard(category: CategoryView): Promise<void> {
+    const id = await importer.run(vault, category)
+    if (id) onopencard(id)
+  }
+
   async function addCard(category: CategoryView): Promise<void> {
     const only = category.accepted_types?.length === 1 ? category.accepted_types[0] : undefined
     const card = await vault.attempt('error.create', (api) => api.createCard({ title: t('card.new'), category_id: category.id, type: only }))
@@ -127,6 +137,8 @@
         onaccept={(accepted_types) => update(category.id, { accepted_types })}
         onicon={() => (picking = { id: category.id, icon: category.icon ?? '' })}
         ondelete={() => void remove(category)}
+        importing={importer.busyCategoryId === category.id}
+        onimport={() => void importCard(category)}
         onaddcard={() => void addCard(category)}
         {onopencard}
         ondropcard={(item: DragItem, before: DropTarget, copy: boolean) => void vault.placeCard(item.id, item.zone ?? '', category.id, before, copy)}
@@ -142,6 +154,10 @@
 
 {#if deleting}
   <DeleteCategoryDialog category={deleting} others={vault.view?.categories.filter((category) => category.id !== deleting.id) ?? []} ondelete={(fate) => removeWith(deleting.id, fate)} onclose={() => (deletingId = null)} />
+{/if}
+
+{#if importer.question}
+  <ImportConfirmDialog {...importer.question} />
 {/if}
 
 {#if picking}

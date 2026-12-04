@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fileKind, formatSize, readBase64 } from './files'
+import { fileFromBase64, fileKind, formatSize, readBase64 } from './files'
 
 describe('formatSize', () => {
   it('says bytes, then kilobytes and megabytes to one decimal', () => {
@@ -30,5 +30,17 @@ describe('fileKind', () => {
 describe('readBase64', () => {
   it('gives the bytes as base64, without the data URL prefix', async () => {
     expect(await readBase64(new Blob(['hello'], { type: 'text/plain' }))).toBe('aGVsbG8=')
+  })
+})
+
+describe('fileFromBase64', () => {
+  it('makes the file the base64 holds, and reads back the same', async () => {
+    const file = fileFromBase64('aGVsbG8=', 'hello.txt', 'text/plain')
+    expect([file.name, file.type, file.size]).toEqual(['hello.txt', 'text/plain', 5])
+    expect(await readBase64(file)).toBe('aGVsbG8=')
+  })
+
+  it('throws for what is not base64', () => {
+    expect(() => fileFromBase64('not base64!', 'x', '')).toThrow()
   })
 })

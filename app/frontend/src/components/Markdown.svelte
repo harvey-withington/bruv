@@ -2,6 +2,7 @@
   import { renderInline, renderMarkdown } from '../lib/markdown'
   import { taskToggleFromClick } from '../lib/markdownTasks'
   import { route } from '../lib/route.svelte'
+  import { session } from '../lib/session.svelte'
 
   // Text a user (or an agent, an import, the clipper) wrote, shown as
   // Markdown. The HTML is sanitized by lib/markdown before it gets here.
@@ -17,6 +18,21 @@
   let { text, inline = false, ontoggle }: Props = $props()
 
   const html = $derived(inline ? renderInline(text) : renderMarkdown(text, { tasks: ontoggle !== undefined }))
+
+  // A link to a card says what the card is called now, not what it was
+  // called when the link was written.
+  let root = $state<HTMLElement | null>(null)
+  $effect(() => {
+    void html
+    const labels = session.vault?.labels
+    if (!root || !labels) return
+    for (const link of root.querySelectorAll<HTMLAnchorElement>('a[data-bruv^="card:"]')) {
+      const label = labels.get((link.dataset.bruv ?? '').slice('card:'.length))
+      if (!label) continue
+      link.textContent = label.title
+      if (label.context) link.title = label.context
+    }
+  })
 
   function follow(link: HTMLAnchorElement): void {
     const [kind, id] = (link.dataset.bruv ?? '').split(/:(.*)/)
@@ -48,9 +64,9 @@
 </script>
 
 {#if inline}
-  <span class="markdown" use:clicks>{@html html}</span>
+  <span class="markdown" bind:this={root} use:clicks>{@html html}</span>
 {:else}
-  <div class="markdown" use:clicks>{@html html}</div>
+  <div class="markdown" bind:this={root} use:clicks>{@html html}</div>
 {/if}
 
 <style>

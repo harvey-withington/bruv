@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { ChevronRight, ChevronsUp, GripVertical, ListTree, Pencil, Trash2, X } from 'lucide-svelte'
+  import { ChevronRight, ChevronsUp, GripVertical, ListTree, Pencil, SlidersHorizontal, Trash2, X } from 'lucide-svelte'
   import type { Snippet } from 'svelte'
   import type { Block } from '../../lib/api/contract.gen'
   import { blockBadge, blockName, hasOptions, isCollapsible, isEmpty, type BlockType } from '../../lib/blocks/kinds'
   import { promoteTargets } from '../../lib/blocks/ops'
+  import { hasSettings } from '../../lib/blocks/settings'
   import { draggable } from '../../lib/dnd.svelte'
   import { t } from '../../lib/i18n'
   import InlineEdit from '../InlineEdit.svelte'
@@ -22,6 +23,7 @@
     onclear: () => void
     ondelete: () => void
     onpromote: (target: BlockType) => void
+    /** Open the block's options or settings, whichever its type has. */
     onoptions: () => void
   }
   let { block, folded, children, ontogglefold, onrename, onclear, ondelete, onpromote, onoptions }: Props = $props()
@@ -68,6 +70,8 @@
           {/if}
           {#if hasOptions(block.type)}
             <button class="icon-btn small" title={t('block.edit_options')} aria-label={t('block.edit_options')} onclick={onoptions}><ListTree size={14} /></button>
+          {:else if hasSettings(block.type)}
+            <button class="icon-btn small" title={t('block.settings.open')} aria-label={t('block.settings.open')} onclick={onoptions}><SlidersHorizontal size={14} /></button>
           {/if}
           {#if collapsible && !isEmpty(block.value)}
             <button class="icon-btn small" title={t('block.clear')} aria-label={t('block.clear')} onclick={onclear}><X size={14} /></button>

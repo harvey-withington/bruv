@@ -40,7 +40,7 @@
 </script>
 
 {#if editing}
-  <InlineEdit {value} {label} {placeholder} multiline raw rows={4} selectAll={false} oncommit={commit} oncancel={() => (editing = false)} />
+  <InlineEdit {value} {label} {placeholder} multiline raw mention rows={4} selectAll={false} oncommit={commit} oncancel={() => (editing = false)} />
 {:else}
   <div class="prose" class:expanded class:overflowing bind:this={display} role="button" tabindex="0" title={t('markdown.edit', { label })} onclick={() => (editing = true)} onkeydown={onKeydown}>
     {#if value}

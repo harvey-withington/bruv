@@ -42,4 +42,12 @@ describe('BlockList', () => {
     setup()
     expect(screen.queryByRole('button', { name: 'Make a card of this item' })).toBeNull()
   })
+
+  it('opens the settings of a number and writes them to the block', async () => {
+    const { result } = setup([block('number', 3, { label: 'Weight' })])
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    await userEvent.type(screen.getByLabelText('Unit'), 'kg{Enter}')
+    expect(result()[0]!.meta).toEqual({ suffix: 'kg' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 })

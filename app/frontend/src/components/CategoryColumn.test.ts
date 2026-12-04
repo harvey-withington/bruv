@@ -12,7 +12,7 @@ function setup(props: Record<string, unknown> = {}) {
   const handlers = {
     accepts: () => true,
     onrename: vi.fn(), oncancelrename: vi.fn(), onstartrename: vi.fn(), ondescribe: vi.fn(),
-    onaccept: vi.fn(), onicon: vi.fn(), ondelete: vi.fn(), onaddcard: vi.fn(), onopencard: vi.fn(), ondropcard: vi.fn(), ontogglefold: vi.fn(),
+    onaccept: vi.fn(), onicon: vi.fn(), ondelete: vi.fn(), onimport: vi.fn(), onaddcard: vi.fn(), onopencard: vi.fn(), ondropcard: vi.fn(), ontogglefold: vi.fn(),
   }
   render(CategoryColumn, { category, ...handlers, ...props })
   return handlers
@@ -74,6 +74,19 @@ describe('CategoryColumn', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pick icon' }))
     expect(onicon).toHaveBeenCalled()
     expect(screen.getByText('2 of 5')).toBeInTheDocument()
+  })
+
+  it('offers to import a card from a file, and is busy while one is', async () => {
+    const { onimport } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Import a card from a BRUV card file' }))
+    expect(onimport).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows that a card is being imported, and takes no second one meanwhile', () => {
+    setup({ importing: true })
+    const button = screen.getByRole('button', { name: 'Importing card…' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', 'Importing card…')
   })
 
   it('hands on a change to the card types it takes', async () => {

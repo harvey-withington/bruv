@@ -78,7 +78,7 @@
   <DropLine {zone} before={DROP_END} />
 </ul>
 
-<AddRow label={t('block.items.add')} placeholder={t('block.items.placeholder')} onadd={add} />
+<AddRow label={t('block.items.add')} placeholder={t('block.items.placeholder')} onadd={add} mention />
 
 <style>
   .progress {

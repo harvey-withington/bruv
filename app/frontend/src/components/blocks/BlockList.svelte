@@ -4,6 +4,7 @@
   import type { Block } from '../../lib/api/contract.gen'
   import { Folding } from '../../lib/blocks/folding.svelte'
   import { blockName, isCollapsible, type BlockType } from '../../lib/blocks/kinds'
+  import { hasSettings } from '../../lib/blocks/settings'
   import { changeBlock, clearBlock, placeBlock, promoteBlock, removeBlock, renameBlock, shownBlocks, type BlockChange, type BlocksEdit } from '../../lib/blocks/ops'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { dropZone, type DragItem } from '../../lib/dnd.svelte'
@@ -12,6 +13,7 @@
   import DropLine from '../DropLine.svelte'
   import BlockBody from './BlockBody.svelte'
   import BlockShell from './BlockShell.svelte'
+  import BlockSettingsDialog from './BlockSettingsDialog.svelte'
   import OptionsEditorDialog from './OptionsEditorDialog.svelte'
 
   // A list of blocks, each in its shell, in an order that can be dragged
@@ -33,7 +35,7 @@
   const blocks = $derived(shownBlocks(all))
   const folding = new Folding(untrack(() => blocks))
   const foldable = $derived(blocks.filter(isCollapsible).length)
-  /** The block whose options are being edited, by id. */
+  /** The block whose options or settings are being edited, by id. */
   let optionsFor = $state<string | null>(null)
   const optionsBlock = $derived(blocks.find((block) => block.id === optionsFor))
 
@@ -97,7 +99,9 @@
   <DropLine zone={ZONE} before={DROP_END} />
 </div>
 
-{#if optionsBlock}
+{#if optionsBlock && hasSettings(optionsBlock.type)}
+  <BlockSettingsDialog block={optionsBlock} onsave={(patch) => saveOptions(optionsBlock.id, patch)} onclose={() => (optionsFor = null)} />
+{:else if optionsBlock}
   <OptionsEditorDialog block={optionsBlock} onsave={(patch) => saveOptions(optionsBlock.id, patch)} onclose={() => (optionsFor = null)} />
 {/if}
 

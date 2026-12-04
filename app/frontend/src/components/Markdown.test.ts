@@ -2,10 +2,13 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { route } from '../lib/route.svelte'
+import { session } from '../lib/session.svelte'
+import { card, openVault } from './cardFixtures'
 import Markdown from './Markdown.svelte'
 
 afterEach(() => {
   route.replace({ project: null, card: null })
+  session.vault = null
   vi.restoreAllMocks()
 })
 
@@ -51,5 +54,25 @@ describe('Markdown', () => {
   it('shows tasks read-only when nothing can save a tick', () => {
     render(Markdown, { text: '- [ ] one' })
     expect(screen.getByRole('checkbox')).toBeDisabled()
+  })
+
+  it('shows a card link by what the card is called now, and follows a rename', async () => {
+    const { vault, backend } = await openVault({ card: card({ id: 'c1', title: 'Buy eggs' }) })
+    session.vault = vault
+    render(Markdown, { text: 'see [an old name](bruv:card:c1)' })
+    const link = await screen.findByText('Buy eggs')
+    expect(link).toHaveAttribute('title', 'Good Egg › Apps › BRUV')
+    const renamed = card({ id: 'c1', title: 'Buy a dozen eggs' })
+    backend.feed.emit('card.updated', { card: renamed, summary: { ...renamed, has_description: false } as never })
+    expect(await screen.findByText('Buy a dozen eggs')).toBeInTheDocument()
+  })
+
+  it('keeps the written text of a link to a card that cannot be read', async () => {
+    const { vault, getCard } = await openVault()
+    getCard.mockRejectedValue(new Error('gone'))
+    session.vault = vault
+    render(Markdown, { text: '[gone card](bruv:card:c404)' })
+    await vi.waitFor(() => expect(getCard).toHaveBeenCalledWith('c404'))
+    expect(screen.getByText('gone card')).toBeInTheDocument()
   })
 })

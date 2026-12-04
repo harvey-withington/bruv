@@ -37,6 +37,22 @@ curl -s -X POST http://127.0.0.1:9891/server/rpc -H "Authorization: Bearer devto
 # then /repos/<id>/rpc: CreateBrand, CreateStream, CreateProject, CreateCategory, CreateCard
 ```
 
+## The desktop window
+
+To check the real Wails window (start-up on a fresh data folder, anything
+the browser build can't show), build it and capture only its own window:
+
+```bash
+(cd app && wails build)                     # app/build/bin/bruv.exe
+BRUV_DATA_DIR="C:\scratch\desktop-data" app/build/bin/bruv.exe &
+```
+
+Capture with `PrintWindow` on the process's `MainWindowHandle` (flag 2),
+from PowerShell, so nothing else on the screen is in the picture; then stop
+the process you started by its PID. While other work is under way in the
+tree, build from a `git worktree` of the last commit instead (junction
+`app/frontend/node_modules` to the real one to skip the install).
+
 ## The website
 
 ```bash

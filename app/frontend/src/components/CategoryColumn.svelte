@@ -36,6 +36,8 @@
     onaccept: (types: string[]) => void
     onicon: () => void
     ondelete: () => void
+    /** The project's only category: it can't be deleted. */
+    last?: boolean
     /** Import a card from a file into this category. */
     onimport: () => void
     /** A card is being imported into this category. */
@@ -45,7 +47,7 @@
     ondropcard: (item: DragItem, before: DropTarget, copy: boolean) => void
     ontogglefold?: () => void
   }
-  let { category, total, tags = [], tagColors = {}, cardTypes = [], renaming = false, folded, accepts, onrename, oncancelrename, onstartrename, ondescribe, onaccept, onicon, ondelete, onimport, importing = false, onaddcard, onopencard, ondropcard, ontogglefold }: Props = $props()
+  let { category, total, tags = [], tagColors = {}, cardTypes = [], renaming = false, folded, accepts, onrename, oncancelrename, onstartrename, ondescribe, onaccept, onicon, ondelete, last = false, onimport, importing = false, onaddcard, onopencard, ondropcard, ontogglefold }: Props = $props()
 
   let describing = $state(false)
   const zone = $derived(`cards:${category.id}`)
@@ -70,7 +72,7 @@
       <button class="icon-btn" disabled={importing} title={t(importing ? 'transfer.importing' : 'transfer.import')} aria-label={t(importing ? 'transfer.importing' : 'transfer.import')} onclick={onimport}>
         {#if importing}<Spinner />{:else}<Upload size={14} />{/if}
       </button>
-      <button class="icon-btn danger" title={t('category.delete')} aria-label={t('category.delete')} onclick={ondelete}><Trash2 size={14} /></button>
+      <button class="icon-btn danger" disabled={last} title={t(last ? 'category.delete_last' : 'category.delete')} aria-label={t('category.delete')} onclick={ondelete}><Trash2 size={14} /></button>
     {/if}
   </header>
 

@@ -1,0 +1,47 @@
+// What the settings tests share: a server (and, when asked, a desktop
+// shell) holding settings, and a form that has read them.
+import { vi } from 'vitest'
+import type { NotifyConfig, Preferences, Profile, UIPreferences } from '../lib/api/contract.gen'
+import { mockBackend, type Stubs } from '../lib/api/mock'
+import { SettingsForm } from '../lib/settingsForm.svelte'
+
+export const preferences: Preferences = { default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: ['24h', '1h', '0'], due_date_channels: 'in-app,system' }
+export const notifyConfig: NotifyConfig = { system_enabled: true, smtp_port: 587, smtp_tls: true }
+export const profile: Profile = { display_name: 'Harvey', role: '', bio: '', expertise: ['Go'], avatar_url: '' }
+export const uiPreferences: UIPreferences = {
+  reopen_last_repo: true,
+  theme: 'dark',
+  locale: 'en',
+  confirm_before_delete: true,
+  sidebar_width: 260,
+  type_badge_display: 'color',
+  inbox_recent_cards_limit: 21,
+  inbox_activity_limit: 25,
+  sidebar_collapse_default: false,
+  llm_nudge_shown: false,
+  local_server_port: 0,
+  document_layouts: {},
+  document_outline: false,
+}
+
+/** A backend holding the settings above; each update answers what it was sent, merged in. */
+export function settingsBackend(stubs: Stubs = {}, desktop = false) {
+  const updatePreferences = vi.fn(async (edit: object) => ({ ...preferences, ...edit }) as Preferences)
+  const updateNotifyConfig = vi.fn(async (edit: object) => ({ ...notifyConfig, ...edit }) as NotifyConfig)
+  const updateProfile = vi.fn(async (edit: object) => ({ ...profile, ...edit }) as Profile)
+  const updateUIPreferences = vi.fn(async (edit: object) => ({ ...uiPreferences, ...edit }) as UIPreferences)
+  const backend = mockBackend({
+    ...stubs,
+    server: { getPreferences: async () => preferences, getNotifyConfig: async () => notifyConfig, getProfile: async () => profile, updatePreferences, updateNotifyConfig, updateProfile, ...stubs.server },
+    shell: desktop || stubs.shell ? { getUIPreferences: async () => uiPreferences, updateUIPreferences, ...stubs.shell } : undefined,
+  })
+  return { backend, updatePreferences, updateNotifyConfig, updateProfile, updateUIPreferences }
+}
+
+/** A form that has read its settings. */
+export async function loadedForm(stubs: Stubs = {}, desktop = false) {
+  const made = settingsBackend(stubs, desktop)
+  const form = new SettingsForm(made.backend.server, made.backend.shell)
+  await form.load()
+  return { form, ...made }
+}

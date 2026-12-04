@@ -83,3 +83,37 @@ describe('httpBackend', () => {
     expect(backend.shell).toBeNull()
   })
 })
+
+describe('a backend, beyond its calls', () => {
+  it('says so when the server no longer knows the token', async () => {
+    const onUnauthorized = vi.fn()
+    const send = vi.fn(async () => new Response('nope', { status: 401 }))
+    await expect(rpc({ ...connection, onUnauthorized }, '/x', { fetch: send })('GetBuildInfo', [])).rejects.toMatchObject({ code: 'unauthorized' })
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the server what it is without a token', async () => {
+    const send = reply({ version: '2.0', desktop: false, protocol: 7, capabilities: [] })
+    const backend = httpBackend(connection, null, { fetch: send })
+    await expect(backend.version()).resolves.toMatchObject({ protocol: 7 })
+    const [url, init] = send.mock.calls[0]!
+    expect(url).toBe('http://bruv.test/version')
+    expect(new Headers(init?.headers).get('Authorization')).toBeNull()
+    expect(backend.url).toBe('http://bruv.test')
+  })
+
+  it("subscribes to the server's own feed, and reconnects it when asked", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError('offline'))
+      .mockImplementation(() => new Promise<Response>(() => {}))
+    const backend = httpBackend(connection, null, { fetch: send })
+    const stop = backend.subscribe({ onEvent: vi.fn(), onReset: vi.fn() })
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+    expect(send.mock.calls[0]![0]).toBe('http://bruv.test/server/events')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    backend.reconnect() // well before the half second it would have waited
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2), { timeout: 200 })
+    stop()
+  })
+})

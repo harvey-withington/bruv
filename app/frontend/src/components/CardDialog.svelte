@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Trash2 } from 'lucide-svelte'
-  import type { CardDetail } from '../lib/api/contract.gen'
+  import { FolderUp, Trash2 } from 'lucide-svelte'
+  import type { CardDetail, PromotedProject } from '../lib/api/contract.gen'
   import type { BlockType } from '../lib/blocks/kinds'
   import { newBlock } from '../lib/blocks/ops'
   import { askConfirm } from '../lib/confirm.svelte'
@@ -16,6 +16,7 @@
   import LoadError from './LoadError.svelte'
   import MarkdownField from './MarkdownField.svelte'
   import PinPanel from './PinPanel.svelte'
+  import PromoteCardDialog from './PromoteCardDialog.svelte'
   import SaveIndicator from './SaveIndicator.svelte'
   import TagsField from './TagsField.svelte'
   import BlockPicker from './blocks/BlockPicker.svelte'
@@ -27,11 +28,14 @@
   interface Props {
     vault: VaultStore
     onclose: () => void
+    /** A project was made of the card: go and show it. */
+    onpromoted: (promoted: PromotedProject) => void
   }
-  let { vault, onclose }: Props = $props()
+  let { vault, onclose, onpromoted }: Props = $props()
 
   let renaming = $state(false)
   let freshBlockId = $state<string | null>(null)
+  let promoting = $state(false)
   let touched = false
 
   const detail = $derived(vault.card)
@@ -144,10 +148,23 @@
       <span class="created">{t('card.created', { date: detail.card.created_at.slice(0, 10) })}</span>
       <SaveIndicator saving={vault.cardSaving} />
       <CardShareMenu {vault} />
+      <button class="icon-btn" title={t('promote.open')} aria-label={t('promote.open')} onclick={() => (promoting = true)}><FolderUp size={16} /></button>
       <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
     {/if}
   {/snippet}
 </Dialog>
+
+{#if promoting && detail}
+  <PromoteCardDialog
+    {vault}
+    card={detail.card}
+    onclose={() => (promoting = false)}
+    onpromoted={(promoted) => {
+      promoting = false
+      onpromoted(promoted)
+    }}
+  />
+{/if}
 
 <style>
   .note {

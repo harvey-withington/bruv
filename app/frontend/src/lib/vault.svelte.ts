@@ -3,12 +3,14 @@
 // and call its methods; they never hold their own copy of server data.
 import { t } from './i18n'
 import type { RepoBackend } from './api/client'
-import type { Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectTag, ProjectView, RecentCard, RepoApi, RepoEvents, Stream, Tree } from './api/contract.gen'
+import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree } from './api/contract.gen'
 import type { FeedState } from './api/events'
 import { readBase64 } from './files'
 import { DROP_END, reorder, type DropTarget } from './reorder'
 import { SaveQueue } from './saveQueue'
 import { CardLabels } from './cardLabels.svelte'
+import { devicePreferences } from './devicePreferences.svelte'
+import { LiveList } from './liveList.svelte'
 import { projectLabel } from './pins'
 import { errorMessage, showToast } from './toast.svelte'
 import { UnfiledCards } from './unfiled.svelte'
@@ -26,6 +28,11 @@ export interface CategoryPath extends ProjectPath {
   category: Category
 }
 
+/** The topics a vault's feed carries that are about the whole server, not the vault. */
+export type MachineTopic = 'notification.created' | 'notifications.changed' | 'settings.changed'
+export type MachineEvent = { [K in MachineTopic]: { topic: K; payload: RepoEvents[K] } }[MachineTopic]
+export type MachineListener = (event: MachineEvent) => void
+
 /** The card as it will be once an edit is saved. */
 export function withEdit(card: Card, edit: CardEdit): Card {
   const next = { ...card }
@@ -42,6 +49,7 @@ export class VaultStore {
   readonly #api: RepoApi
   readonly #resolve: (path: string) => string
   readonly #stop: () => void
+  readonly #machine: MachineListener | undefined
 
   tree = $state<Tree | null>(null)
   treeState = $state<LoadState>('idle')
@@ -66,6 +74,10 @@ export class VaultStore {
 
   /** The cards filed nowhere: the Inbox. */
   readonly unfiled: UnfiledCards
+  /** The cards changed last, with where each is filed: the Inbox's Recently Updated. Read once the Inbox asks. */
+  readonly recent: LiveList<RecentCard>
+  /** What was done to cards lately: the Inbox's Activity. Read once the Inbox asks. */
+  readonly activity: LiveList<Activity>
 
   /** The comments on the open card, oldest first. */
   comments = $state<Comment[]>([])
@@ -78,11 +90,14 @@ export class VaultStore {
 
   feed = $state<FeedState>('connecting')
 
-  constructor(repoId: string, backend: RepoBackend) {
+  constructor(repoId: string, backend: RepoBackend, machine?: MachineListener) {
     this.repoId = repoId
     this.#api = backend.api
     this.#resolve = backend.resolve
+    this.#machine = machine
     this.unfiled = new UnfiledCards(() => this.#api.listUnfiledCards())
+    this.recent = new LiveList(() => this.#api.listRecentCards(devicePreferences.recentLimit))
+    this.activity = new LiveList(() => this.#api.listActivity(devicePreferences.activityLimit))
     this.labels = new CardLabels(async (cardId) => {
       const { card, category_ids } = await this.#api.getCard(cardId)
       const path = this.categoryPath(category_ids[0] ?? '')
@@ -104,8 +119,15 @@ export class VaultStore {
     void this.loadTree()
     void this.loadCatalog()
     void this.unfiled.refresh()
+    this.#refreshInbox()
     void this.#loadView(false)
     void this.#loadCard(false)
+  }
+
+  /** Reads the Inbox's two feeds again, if the Inbox has asked for them. */
+  #refreshInbox(): void {
+    if (this.recent.wanted) void this.recent.refresh()
+    if (this.activity.wanted) void this.activity.refresh()
   }
 
   // ---- loading -------------------------------------------------------------
@@ -287,6 +309,11 @@ export class VaultStore {
       this.reload()
       return undefined
     }
+  }
+
+  /** Makes a project of a card; the card is filed in it and stays wherever else it is. */
+  promoteCard(cardId: string, draft: ProjectFromCard): Promise<PromotedProject | undefined> {
+    return this.attempt('error.promote', (api) => api.createProjectFromCard(cardId, draft))
   }
 
   /** Runs a change to the tags of the project on show, and shows what it leaves. */
@@ -504,21 +531,26 @@ export class VaultStore {
         void this.loadTree()
         void this.#loadView(false)
         void this.unfiled.refresh()
+        this.#refreshInbox()
         break
       case 'project.changed':
         void this.unfiled.refresh()
+        this.#refreshInbox()
         if ((payload as RepoEvents['project.changed']).project_id === this.projectId) void this.#loadView(false)
         break
       case 'card.updated':
         void this.unfiled.refresh()
+        this.#refreshInbox()
         this.#cardUpdated(payload as RepoEvents['card.updated'])
         break
       case 'card.deleted':
         void this.unfiled.refresh()
+        this.#refreshInbox()
         this.labels.forget((payload as RepoEvents['card.deleted']).card_id)
         this.#cardDeleted((payload as RepoEvents['card.deleted']).card_id)
         break
       case 'comments.changed':
+        this.#refreshInbox()
         if ((payload as RepoEvents['comments.changed']).card_id === this.cardId) void this.#loadComments()
         break
       case 'cardtypes.changed':
@@ -526,6 +558,11 @@ export class VaultStore {
         break
       case 'tags.changed':
         void this.#loadTagColors()
+        break
+      case 'notification.created':
+      case 'notifications.changed':
+      case 'settings.changed':
+        this.#machine?.({ topic, payload } as MachineEvent)
         break
     }
   }

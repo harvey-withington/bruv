@@ -1,31 +1,64 @@
 // The window's session: the backend it is connected to, the vaults that
 // backend knows, and the one that is open. Which vault was open last is
 // remembered per device.
+import { access } from './access.svelte'
 import type { Backend } from './api/client'
-import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo } from './api/contract.gen'
-import { VaultStore } from './vault.svelte'
+import { forgetDevice } from './api/connection'
+import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo, ServerApi, SettingsKind, ShellApi } from './api/contract.gen'
+import { devicePreferences } from './devicePreferences.svelte'
+import { notifications } from './notifications.svelte'
+import { VaultStore, type MachineEvent } from './vault.svelte'
 
 export const LAST_REPO_KEY = 'bruv-last-repo'
 
 class Session {
   #backend: Backend | null = null
+  readonly #settingsListeners = new Set<(kind: SettingsKind) => void>()
 
   build = $state<BuildInfo | null>(null)
   repos = $state<RepoInfo[]>([])
   vault = $state<VaultStore | null>(null)
+  /** This browser is not a paired device: the connect screen stands in for the app. */
+  unpaired = $state(false)
 
   /** True in the desktop app, where folders on this computer can be picked. */
   get desktop(): boolean {
     return this.#backend?.shell != null
   }
 
+  /** The server's own API (notifications, settings), once connected. */
+  get server(): ServerApi | null {
+    return this.#backend?.server ?? null
+  }
+
+  /** The desktop shell, which keeps this device's settings; null in a browser. */
+  get shell(): ShellApi | null {
+    return this.#backend?.shell ?? null
+  }
+
+  /** Calls the listener whenever some of the server's settings change, here or on another device; the result stops it. */
+  onSettingsChanged(listener: (kind: SettingsKind) => void): () => void {
+    this.#settingsListeners.add(listener)
+    return () => this.#settingsListeners.delete(listener)
+  }
+
+  // What the open vault's feed says about the server rather than the vault.
+  #onMachineEvent(event: MachineEvent): void {
+    if (event.topic === 'notification.created') notifications.created(event.payload)
+    else if (event.topic === 'notifications.changed') notifications.changed()
+    else for (const listener of this.#settingsListeners) listener(event.payload.kind)
+  }
+
   /** Connects the session to a backend and opens the vault used last. */
   async start(backend: Backend): Promise<void> {
     this.close()
     this.#backend = backend
+    notifications.connect(backend.server)
+    void devicePreferences.load(backend.shell)
     const [build, repos] = await Promise.all([backend.server.getBuildInfo(), backend.server.listRepos()])
     this.build = build
     this.repos = repos
+    access.attach(backend)
     const usable = repos.filter((repo) => !repo.disabled)
     const last = localStorage.getItem(LAST_REPO_KEY)
     const first = usable.find((repo) => repo.id === last) ?? usable[0]
@@ -36,7 +69,7 @@ class Session {
   open(repoId: string): void {
     if (!this.#backend || this.vault?.repoId === repoId) return
     this.vault?.close()
-    this.vault = new VaultStore(repoId, this.#backend.repo(repoId))
+    this.vault = new VaultStore(repoId, this.#backend.repo(repoId), (event) => this.#onMachineEvent(event))
     localStorage.setItem(LAST_REPO_KEY, repoId)
     void this.vault.loadTree()
     void this.vault.loadCatalog()
@@ -69,6 +102,16 @@ class Session {
     this.repos = []
     this.build = null
     this.#backend = null
+    this.unpaired = false
+    access.detach()
+    notifications.disconnect()
+  }
+
+  /** Forgets this browser's token and goes back to the connect screen: it was unpaired, here or elsewhere. */
+  signOut(): void {
+    forgetDevice()
+    this.close()
+    this.unpaired = true
   }
 }
 

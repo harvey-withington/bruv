@@ -61,6 +61,9 @@ adds only layout.
 | `.icon-btn`, with `.danger` | An icon-only button; always give it `title` and `aria-label` |
 | `.field` | A text input, textarea or select |
 | `.visually-hidden` | A label for assistive tech only |
+| `.form`, `.form-label`, `.form-hint`, `.form-failure` | A dialog's form: labels over fields, a muted hint under one, a failure as an alert at the foot. Pair with `submitOnEnter(submit)` from `lib/forms.ts` as the dialog's `onenter` |
+| `.menu-item`, with `.selected` | A choice in a menu or dropdown (inside a `Popover`) |
+| `.empty-note` | A line saying there is nothing here yet |
 
 ## Components
 
@@ -81,12 +84,41 @@ adds only layout.
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
 | `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `importing?`, `accepts`, handlers | A category and its cards. `onimport` is its header's import button; `importing` shows it busy |
 | `CardTile` | `card`, `categoryId`, `tags`, `onopen` | Always three rows, one line each: a tile never grows |
-| `CardDialog` | `vault`, `onclose` | The open card |
+| `CardDialog` | `vault`, `onclose`, `onpromoted` | The open card |
 | `CardShareMenu` | `vault` | The open card's Share button and menu; see Card files below |
 | `ImportConfirmDialog` | `typeName`, `categoryName`, `reason`, `choices`, `onanswer` | Asked before a card file is imported whose type cannot be used; see Card files below |
+| `ConnectScreen` | `code?`, `onpaired` | What a browser that is not a paired device sees in place of the app; see Connecting below |
+| `DevicesPanel` | none; reads `lib/access.svelte` | The paired devices: pair another, answer the ones waiting, rename, unpair. Self-contained, so it sits in any dialog or tab |
+| `PairingCode` | `pairing`, `oncancel`, `onexpire` | An open pairing code: the code, and the link and QR code when the server has an address other devices can reach |
+| `PairingRequestInfo` | `request`, `onexpire?` | A device waiting to be allowed: its name, where it calls from, the time left |
+| `PairingPrompt` | none; reads `lib/access.svelte` | Mounted once in `App`. Asks, on a paired device, whether a waiting device may come in |
+| `ConnectionNotice` | none; reads `lib/access.svelte` | Mounted once in `App`. Says the connection is lost (with Try again) and that the server speaks another protocol |
+| `Countdown` | `until`, `onexpire?` | The time left until a moment, as `m:ss`, ticking |
 | `Spinner` | `size` | The turning circle a button shows in place of its icon while its work runs. Decoration: the button's tooltip says what is under way |
 | `IconPicker` | `value`, `onapply`, `onclose` | Choosing an entity's icon; see below |
 | `ColorPicker` | `value`, `onapply`, `onclose` | Choosing any colour; see below |
+| `Popover` | `anchor`, `label`, `onclose`, `children`, `matchWidth?`, `role?`, `onenter?` | A menu, picker or dropdown beside the control that opened it: over everything, Escape or a press elsewhere closes it. Focus a field inside it after mount (it moves itself to `<body>`) |
+| `Markdown` | `text`, `inline?`, `ontoggle?` | User text as sanitized Markdown. Card and project links open in the app; a card link shows the card's current title. `ontoggle` makes tasks tickable |
+| `MarkdownField` | `value`, `label`, `placeholder`, `onsave`, `editing?` | Prose shown as Markdown and edited in place; `@` mentions on |
+| `DraftField` | `value`, `label`, `oncommit`, `placeholder?`, `multiline?`, `type?`, `min?`, `max?` | A field that is always there to type in (a caption, a number); same keyboard contract as `InlineEdit` |
+| `AddRow` | `label`, `placeholder`, `onadd`, `singleLine?`, `action?`, `mention?` | Adding one thing after another: Enter adds and leaves the field ready for the next |
+| `DescriptionField` | `value`, `label`, `placeholder`, `onsave`, `onediting?` | A line or two about something, clamped to two lines and edited in place; empty, it shows its placeholder |
+| `NodeEditor` | `name`, `description`, `oncommit(change)`, `oncancel` | Name and description as one edit (tree rows). `oncommit` is called even with nothing changed; `oncancel` on Escape or an emptied name |
+| `ColorSwatches` | `colors`, `value`, `label`, `onpick` | One colour out of a short fixed set (`lib/swatches.ts`: card types, project tags). Anything that takes any colour uses `ColorPicker` |
+| `BoardSearch` | `disabled?` | The top bar's filter for the board on show; state in `lib/boardFilter.svelte` |
+| `MentionPicker` | `vault` | The one `@` picker, mounted once in `Workspace`; see Mentions below |
+| `ProjectTagsDialog` | `vault`, `onclose` | The tags of the project on show: one field narrows and creates; each row (`ProjectTagRow`) renames, re-colours, sets an icon, deletes |
+| `PromoteCardDialog` | `vault`, `card`, `onpromoted`, `onclose` | Makes a project of a card |
+| `blocks/BlockList` | `blocks`, `onedit(change, failKey?)`, `freshBlockId?`, `onpromoteitem?` | Any list of blocks, edited as a whole: a card's (`CardBlocks`) or a template's. Options and settings dialogs open from each block's header |
+| `blocks/BlockSettingsDialog` | `block`, `onsave(change)`, `onclose` | A number's limits and unit, a rating's stars (`lib/blocks/settings.ts`). A draft until Save |
+| `Tabs` | `tabs` (`{id, label}`), `active`, `label`, `onselect` | A row of tabs; the caller renders what the active one shows |
+| `InboxView` | `vault`, `onopencard`, `onshowproject` | The Inbox: unfiled cards, recently updated, activity; see Inbox below |
+| `InboxColumn` | `title`, `count`, `tools?`, `failure`, `onretry`, `loading`, `empty`, `children` | One Inbox column: heading and count, then a failed load, loading, an empty line, or its content |
+| `PlaceLink` | `place`, `onshow?` | Where a card is filed, on one line; a link to the project when `onshow` is given |
+| `NotificationBell` | `onopencard` | The top bar's bell with its unread count; opens `NotificationPanel` in a `Popover`, or a `Dialog` on a phone. State in `lib/notifications.svelte` |
+| `SettingsDialog` | `server`, `shell`, `onclose`, `initialTab?` | The settings, in tabs; see Settings below |
+| `SecretField` | `id`, `value` (bindable), `placeholder?` | A password or token: hidden, with a button to show it |
+| `ChipsField` | `values`, `label`, `onchange`, `placeholder?` | A short list of words as chips: Enter or the plus adds, a chip's X removes, Escape empties what is typed |
 
 ### IconPicker
 
@@ -160,7 +192,8 @@ cells in several groups. Give one cell `tabindex="0"` and the rest `-1`.
 ## State
 
 Components do not keep their own copy of server data. `lib/session.svelte`
-holds the connection and the open vault; `lib/vault.svelte` (`VaultStore`)
+holds the connection and the open vault; `lib/access.svelte` holds who
+may use the server and whether it can be heard (see Connecting); `lib/vault.svelte` (`VaultStore`)
 holds that vault's tree, the project on show and the open card, and keeps
 them current from the vault's event feed. A change goes through
 `vault.attempt(failKey, api => ...)`, which shows a failure as a toast and
@@ -177,6 +210,108 @@ the URL hash, so Back closes a card and a link opens one.
 - A feature with nothing to act on stays visible, disabled, with a line
   saying what is missing (the vault picker with no vaults).
 - Action labels are short verbs ("Delete"); the tooltip says the rest.
+
+## Inbox
+
+What shows when no project does. Three columns where there is room; on a
+phone, or when the view is under 860 px wide, one at a time behind `Tabs`.
+
+- Unfiled cards (`InboxUnfiled`, `vault.unfiled`), Recently updated
+  (`InboxRecent`, `vault.recent`) and Activity (`InboxActivity`,
+  `vault.activity`). Each list is a `LiveList` (`lib/liveList.svelte`): read
+  when asked, read again on the feed's card, project, comment and tree
+  events, overlapping reads folded into one.
+- The two feeds are read only once the Inbox has been shown. How many
+  entries they ask for is this device's (`lib/devicePreferences.svelte`:
+  21 and 25 unless the desktop shell keeps other numbers).
+- The top bar's search narrows all three. A place goes to its project, a
+  card title opens the card; an activity entry whose card is gone is only
+  words.
+- Times are `relativeTime` (`lib/relativeTime.ts`): "just now", "5m ago",
+  "2h ago", "3d ago", then the date; the full time is the tooltip.
+
+## Notifications
+
+One history for the whole server (`lib/notifications.svelte`), read when
+the session starts and each time the bell is opened, and kept current from
+`notification.created` and `notifications.changed` on the open vault's
+feed. A new one is also a toast.
+
+- A row marks itself read when pressed, and opens its card when the card
+  is in the open vault; one from another vault says which.
+- Mark read or unread and Delete on a row act at once (a row removal, so
+  no confirm); Clear asks first. Mark all read and Clear stay visible,
+  disabled, when there is nothing for them to do.
+
+## Settings
+
+`SettingsDialog`, opened from the gear in the sidebar's footer. Its tabs
+are the `settingsTabs` array in `components/settingsTabs.ts`: to add a tab,
+write its component (it is given `form`) and add one line there. A tab that
+loads and saves for itself leaves `needs` empty.
+
+- The working copy is a `SettingsForm` (`lib/settingsForm.svelte`), made
+  afresh each time the dialog opens, in sections read and saved apart:
+  `preferences`, `notify`, `profile` (the server's) and `ui` (the desktop
+  shell's; `absent` in a browser).
+- A tab shows once the sections it `needs` have loaded. One that couldn't
+  be read is shown as a failure with Try again in place of the tab's
+  fields, and is never saved.
+- Save sends only the fields that changed, in every tab, and closes. If a
+  section couldn't be saved the dialog stays open and a toast names it.
+  Cancel, Escape and the X throw the changes away without asking.
+- Enter in a one-line field saves (`submitOnEnter`); Ctrl+Enter saves from
+  anywhere.
+- The theme is the exception: it applies at once and Cancel does not put it
+  back. The sidebar width applies on Save.
+- A setting only the desktop app can keep stays visible in a browser,
+  disabled, with a line saying so.
+
+## Mentions
+
+Typing `@` at the start of a field or after whitespace opens the one
+`MentionPicker` under that field; the pick lands in the text as an ordinary
+Markdown link, `[Title](bruv:card:<id>)` or
+`[Brand › Stream › Project](bruv:project:<id>)`. Cards and projects only.
+
+- A field opts in with `use:mentionable` (`lib/mentions.svelte`); `InlineEdit`
+  and `AddRow` take a `mention` prop for it. Prose opts in (descriptions,
+  comments, text blocks, list items); names do not.
+- While the picker is open for a field, that field's blur is not the end of
+  its edit: check `mentions.holds(field)` before committing on blur.
+- Shown, a card link says what the card is called now (`vault.labels`, kept
+  current from the feed), with where it is filed as its tooltip.
+
+## Connecting
+
+The desktop window is handed its server by its shell. A browser is a
+paired device or it is not: `App` shows `ConnectScreen` in place of the app
+when it has no device token, and again the moment the server stops knowing
+the one it has (any call or feed answered 401 calls `session.signOut()`).
+
+- The token is kept in `localStorage` (`bruv-device-token`) and sent only
+  in the `Authorization` header. It is never put in an address or a log.
+- Three ways in, all in `lib/api/pairing` and driven by
+  `lib/connectFlow.svelte`: a pairing code (then "Waiting for approval on
+  a paired device" until someone allows it, turns it away, or time runs
+  out); the server's connection token, for a server's first device; and
+  Pair this computer, enabled only when the page is on the server's own
+  machine.
+- A pairing link is `#/pair/<CODE>`. The code is read once at start and
+  taken out of the address at once.
+- `lib/access.svelte` is kept current by the server's own feed
+  (`backend.subscribe`): who is waiting to be allowed, the paired devices
+  once they have been asked for, whether the feed is live, and the
+  server's protocol. `PairingPrompt` asks about one waiting device at a
+  time; Enter there presses the focused button only, so a stray Enter
+  never lets a device in, and closing it answers nothing (the request
+  stays in `DevicesPanel`).
+- A feed reconnects by itself, at once when the browser comes back online,
+  and takes a line that has said nothing for a minute for dead. Down for
+  more than two seconds, `ConnectionNotice` says so and offers Try again.
+  The app stays usable; a call that fails says so as a toast.
+- The desktop app cannot unpair itself: its Unpair is disabled and says
+  why.
 
 ## Card files
 

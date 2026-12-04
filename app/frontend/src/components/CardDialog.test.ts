@@ -15,8 +15,9 @@ async function setup(repo: Stubs['repo'] = {}, fresh = false) {
   if (fresh) vault.freshCardId = 'c1'
   await vault.openCard('c1')
   const onclose = vi.fn()
-  render(CardDialog, { vault, onclose })
-  return { vault, onclose }
+  const onpromoted = vi.fn()
+  render(CardDialog, { vault, onclose, onpromoted })
+  return { vault, onclose, onpromoted }
 }
 
 beforeEach(() => confirmState.answer(false))
@@ -118,5 +119,16 @@ describe('CardDialog', () => {
   it('says so when the card cannot be loaded', async () => {
     await setup({ getCard: async () => Promise.reject(new Error('no such card')) })
     expect(screen.getByRole('alert')).toHaveTextContent('no such card')
+  })
+
+  it('makes a project of the card from the footer, and says which', async () => {
+    const promoted = { project: { id: 'p2' }, category: { id: 'ideas' } }
+    const tree = { brands: [{ id: 'b1', name: 'Good Egg', streams: [{ id: 's1', name: 'Apps', projects: [] }] }] }
+    const { vault, onpromoted } = await setup({ getTree: async () => tree as never, createProjectFromCard: async () => promoted as never })
+    await vault.loadTree()
+    await userEvent.click(screen.getByRole('button', { name: 'Promote to project' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Promote' }))
+    await waitFor(() => expect(onpromoted).toHaveBeenCalledExactlyOnceWith(promoted))
+    expect(screen.queryByRole('dialog', { name: 'Promote to project' })).toBeNull()
   })
 })

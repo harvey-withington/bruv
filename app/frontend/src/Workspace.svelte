@@ -5,6 +5,7 @@
   import CardDialog from './components/CardDialog.svelte'
   import InboxView from './components/InboxView.svelte'
   import MentionPicker from './components/MentionPicker.svelte'
+  import NotificationBell from './components/NotificationBell.svelte'
   import ProjectBoard from './components/ProjectBoard.svelte'
   import ProjectTagsDialog from './components/ProjectTagsDialog.svelte'
   import Sidebar from './components/Sidebar.svelte'
@@ -14,6 +15,7 @@
   import { mentions } from './lib/mentions.svelte'
   import { route } from './lib/route.svelte'
   import { session } from './lib/session.svelte'
+  import { showToast } from './lib/toast.svelte'
   import type { SidebarSlot } from './lib/shell'
   import { viewport } from './lib/viewport.svelte'
   import MobileShell from './mobile/MobileShell.svelte'
@@ -73,12 +75,13 @@
   {/if}
   <span class="spacer"></span>
   <BoardSearch disabled={!vault} />
-  <button class="icon-btn" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={16} /></button>
+  <button class="btn tags" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={14} /><span>{t('project_tags.button')}</span></button>
+  <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
 {/snippet}
 
 <Shell {sidebar} {header}>
   {#if vault && !route.project}
-    <InboxView {vault} onopencard={(cardId) => route.openCard(cardId)} />
+    <InboxView {vault} onopencard={(cardId) => route.openCard(cardId)} onshowproject={select} />
   {:else if vault}
     <ProjectBoard {vault} onopencard={(cardId) => route.openCard(cardId)} />
   {:else}
@@ -99,7 +102,14 @@
 {/if}
 
 {#if vault && route.card}
-  <CardDialog {vault} onclose={() => route.closeCard()} />
+  <CardDialog
+    {vault}
+    onclose={() => route.closeCard()}
+    onpromoted={(promoted) => {
+      showToast(t('promote.done', { name: promoted.project.name }), 'success')
+      select(promoted.project.id)
+    }}
+  />
 {/if}
 
 <style>
@@ -113,7 +123,14 @@
   .spacer {
     flex: 1;
   }
+  .tags {
+    flex: none;
+  }
   @media (max-width: 600px) {
+    /* The icon alone, where the bar has no room for the word. */
+    .tags span {
+      display: none;
+    }
     .spacer {
       display: none;
     }

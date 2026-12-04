@@ -1,0 +1,56 @@
+import { render, screen } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { fireEvent } from '@testing-library/svelte'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { sidebarLayout } from '../lib/sidebarLayout.svelte'
+import { theme } from '../lib/theme.svelte'
+import { loadedForm } from './settingsFixtures'
+import SettingsGeneralTab from './SettingsGeneralTab.svelte'
+
+beforeEach(() => {
+  sidebarLayout.reset()
+  theme.set('system')
+})
+
+describe('SettingsGeneralTab', () => {
+  it('changes the theme at once', async () => {
+    const { form } = await loadedForm()
+    render(SettingsGeneralTab, { form })
+    await userEvent.selectOptions(screen.getByLabelText('Theme'), 'Light')
+    expect(theme.choice).toBe('light')
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('edits the sidebar width and the default category in the working copy only', async () => {
+    const { form, updatePreferences } = await loadedForm()
+    render(SettingsGeneralTab, { form })
+    await fireEvent.input(screen.getByLabelText('Sidebar width'), { target: { value: '320' } })
+    expect(form.sidebarWidth).toBe(320)
+    expect(screen.getByText('320 px')).toBeInTheDocument()
+    expect(sidebarLayout.width).toBe(260)
+    const category = screen.getByLabelText('Default category name')
+    expect(category).toHaveValue('Ideas')
+    await userEvent.clear(category)
+    await userEvent.type(category, 'Backlog')
+    expect(form.preferences.draft?.default_category_name).toBe('Backlog')
+    expect(updatePreferences).not.toHaveBeenCalled()
+  })
+
+  it('keeps the Inbox limits visible but off in a browser, saying where they work', async () => {
+    const { form } = await loadedForm()
+    render(SettingsGeneralTab, { form })
+    expect(screen.getByLabelText('Recently updated: cards shown')).toBeDisabled()
+    expect(screen.getByLabelText('Activity: entries shown')).toBeDisabled()
+    expect(screen.getAllByText('Only in the desktop app, which keeps this setting for each device.')).toHaveLength(2)
+  })
+
+  it('edits the Inbox limits in the desktop app', async () => {
+    const { form } = await loadedForm({}, true)
+    render(SettingsGeneralTab, { form })
+    const limit = screen.getByLabelText('Recently updated: cards shown')
+    expect(limit).toHaveValue(21)
+    await userEvent.clear(limit)
+    await userEvent.type(limit, '8')
+    expect(form.ui.draft?.inbox_recent_cards_limit).toBe(8)
+  })
+})

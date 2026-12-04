@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Inbox, Layers, Moon, PanelLeftClose, PanelLeftOpen, Plus, Sun } from 'lucide-svelte'
+  import { Inbox, Layers, Moon, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sun } from 'lucide-svelte'
   import { t } from '../lib/i18n'
   import { session } from '../lib/session.svelte'
   import { theme } from '../lib/theme.svelte'
@@ -7,6 +7,8 @@
   import AddVaultDialog from './AddVaultDialog.svelte'
   import CardTypesDialog from './CardTypesDialog.svelte'
   import DescriptionField from './DescriptionField.svelte'
+  import Dialog from './Dialog.svelte'
+  import SettingsDialog from './SettingsDialog.svelte'
   import VaultTree from './VaultTree.svelte'
 
   // What sits beside the project on a wide window and in the drawer on a
@@ -25,6 +27,7 @@
 
   let adding = $state(false)
   let managingTypes = $state(false)
+  let configuring = $state(false)
   const vaultId = $props.id()
   const usable = $derived(session.repos.filter((repo) => !repo.disabled))
   const unfiledCount = $derived(session.vault?.unfiled.cards.length ?? 0)
@@ -47,6 +50,7 @@
   <button class="icon-btn" title={t('theme.toggle')} aria-label={t('theme.toggle')} onclick={toggleTheme}>
     {#if theme.current === 'dark'}<Sun size={16} />{:else}<Moon size={16} />{/if}
   </button>
+  <button class="icon-btn" title={t('settings.title')} aria-label={t('settings.title')} onclick={() => (configuring = true)}><Settings size={16} /></button>
 {/snippet}
 
 {#if collapsed}
@@ -112,6 +116,10 @@
 {#if managingTypes && session.vault}
   {@const open = session.vault}
   <CardTypesDialog vault={open} otherVaults={usable.filter((repo) => repo.id !== open.repoId)} onclose={() => (managingTypes = false)} />
+{/if}
+
+{#if configuring && session.server}
+  <SettingsDialog server={session.server} shell={session.shell} onclose={() => (configuring = false)} />
 {/if}
 
 {#if adding}

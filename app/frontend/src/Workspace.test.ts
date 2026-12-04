@@ -90,4 +90,20 @@ describe('Workspace', () => {
     expect(await screen.findByRole('region', { name: 'To do' })).toBeInTheDocument()
     expect(screen.queryByRole('complementary', { name: 'Menu' })).toBeNull()
   })
+
+  it('keeps the notifications in the top bar, in either layout', async () => {
+    await start()
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+    viewport.layout = 'phone'
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open the menu' })).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+  })
+
+  it('goes from a recent card in the Inbox to the project it is filed in', async () => {
+    const place = { brand_id: 'b1', brand_name: 'Good Egg', stream_id: 's1', stream_name: 'Apps', project_id: 'p1', project_name: 'BRUV', category_id: 'todo', category_name: 'To do' }
+    await start(undefined, { listUnfiledCards: async () => [], listRecentCards: async () => [{ ...summary, places: [place] }], listActivity: async () => [] })
+    await userEvent.click(await screen.findByRole('button', { name: 'Good Egg › Apps › BRUV › To do' }))
+    expect(await screen.findByRole('region', { name: 'To do' })).toBeInTheDocument()
+    expect(location.hash).toBe('#/p/p1')
+  })
 })

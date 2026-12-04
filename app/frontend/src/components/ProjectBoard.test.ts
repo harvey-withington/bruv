@@ -80,12 +80,17 @@ describe('ProjectBoard', () => {
 
   it('asks before deleting an empty category', async () => {
     const deleteCategory = vi.fn(async () => {})
-    await setup({ getProjectView: async () => view([category('todo', 'To do', [])]), deleteCategory })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete this category' }))
+    await setup({ getProjectView: async () => view([category('todo', 'To do', []), category('done', 'Done', ['a'])]), deleteCategory })
+    await userEvent.click(screen.getAllByRole('button', { name: 'Delete this category' })[0]!)
     expect(confirmState.pending?.message).toContain('no cards')
     expect(deleteCategory).not.toHaveBeenCalled()
     confirmState.answer(true)
     await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith('todo', {}))
+  })
+
+  it('will not delete the only category of a project', async () => {
+    await setup({ getProjectView: async () => view([category('todo', 'To do', [])]) })
+    expect(screen.getByRole('button', { name: 'Delete this category' })).toBeDisabled()
   })
 
   it('asks what becomes of the cards before deleting a category that has some', async () => {

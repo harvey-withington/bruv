@@ -2,8 +2,9 @@
 // built from its list of method names, so a method added in Go is callable
 // here after `npm run generate` with nothing written by hand.
 import { t } from '../i18n'
-import { methods, type ErrorCode, type RepoApi, type ServerApi, type ShellApi } from './contract.gen'
-import { eventFeed, type Subscribe } from './events'
+import { methods, type ErrorCode, type RepoApi, type ServerApi, type ServerEvents, type ShellApi } from './contract.gen'
+import { eventFeed, repoFeedPath, SERVER_FEED_PATH, type FeedOptions, type Subscribe } from './events'
+import { getVersion, type ServerVersion } from './pairing'
 
 /** A failed call. `code` is the kind of failure; `message` is for the user. */
 export class ApiError extends Error {
@@ -29,6 +30,14 @@ export interface Backend {
   server: ServerApi
   shell: ShellApi | null
   repo(id: string): RepoBackend
+  /** The server's own feed: its devices, and who is waiting to be paired. */
+  subscribe: Subscribe<ServerEvents>
+  /** What the server says it is; compare its `protocol` with PROTOCOL. */
+  version(): Promise<ServerVersion>
+  /** Reconnects every feed that is waiting to, now. */
+  reconnect(): void
+  /** Where the server is. */
+  url: string
 }
 
 /** Sends one call by its wire name and resolves with its result. */
@@ -46,6 +55,8 @@ export function bind<T>(names: readonly string[], call: Call): T {
 export interface Connection {
   url: string
   token: string
+  /** Called when the server no longer knows the token: the device was unpaired. */
+  onUnauthorized?: () => void
 }
 
 export interface RpcOptions {
@@ -81,7 +92,10 @@ export function rpc(connection: Connection, path: string, options: RpcOptions = 
     } finally {
       clearTimeout(timer)
     }
-    if (response.status === 401) throw new ApiError(t('error.unauthorized'), 'unauthorized')
+    if (response.status === 401) {
+      connection.onUnauthorized?.()
+      throw new ApiError(t('error.unauthorized'), 'unauthorized')
+    }
     let reply: RpcReply
     try {
       reply = (await response.json()) as RpcReply
@@ -95,13 +109,19 @@ export function rpc(connection: Connection, path: string, options: RpcOptions = 
 
 /** The backend at a connection, with the desktop shell if there is one. */
 export function httpBackend(connection: Connection, shell: ShellApi | null, options: RpcOptions = {}): Backend {
+  const wake = new EventTarget()
+  const feed: FeedOptions = { fetch: options.fetch, wake }
   return {
     server: bind<ServerApi>(methods.server, rpc(connection, '/server/rpc', options)),
     shell,
     repo: (id) => ({
       api: bind<RepoApi>(methods.repo, rpc(connection, `/repos/${encodeURIComponent(id)}/rpc`, options)),
-      subscribe: eventFeed(connection, id, options),
+      subscribe: eventFeed(connection, repoFeedPath(id), feed),
       resolve: (path) => new URL(path, connection.url).href,
     }),
+    subscribe: eventFeed<ServerEvents>(connection, SERVER_FEED_PATH, feed),
+    version: () => getVersion(connection.url, { fetch: options.fetch }),
+    reconnect: () => void wake.dispatchEvent(new Event('wake')),
+    url: connection.url,
   }
 }

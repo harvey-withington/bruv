@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend } from './api/mock'
 import type { RepoInfo } from './api/contract.gen'
+import { notifications } from './notifications.svelte'
 import { LAST_REPO_KEY, session } from './session.svelte'
+import { toasts } from './toast.svelte'
 
 const build = { version: '2.0.0', desktop: false }
 const repos: RepoInfo[] = [
@@ -60,5 +62,47 @@ describe('session', () => {
     await session.start(b)
     session.open('r2')
     expect(b.feed.listeners).toBe(1)
+  })
+
+  it("attaches to the server's own feed, and lets go of it when closed", async () => {
+    const b = backend()
+    await session.start(b)
+    expect(b.serverFeed.listeners).toBe(1)
+    session.close()
+    expect(b.serverFeed.listeners).toBe(0)
+  })
+
+  it('signs out: forgets the token, closes everything, and says the browser is unpaired', async () => {
+    localStorage.setItem('bruv-device-token', 'tok')
+    const b = backend()
+    await session.start(b)
+    session.signOut()
+    expect(localStorage.getItem('bruv-device-token')).toBeNull()
+    expect(session.unpaired).toBe(true)
+    expect(session.vault).toBeNull()
+    expect(b.serverFeed.listeners).toBe(0)
+
+    await session.start(backend())
+    expect(session.unpaired).toBe(false)
+  })
+
+  it("reads the server's notifications, announces a new one, and tells who asked when settings change", async () => {
+    const note = { id: 'n1', title: 'Due in 1 hour: Buy eggs', body: '', source: 'due_date', created_at: '2027-01-01T00:00:00Z', read: false }
+    const b = mockBackend({ server: { getBuildInfo: async () => build, listRepos: async () => repos, listNotifications: async () => [] }, repo: { getTree: async () => tree } })
+    await session.start(b)
+    expect(session.server).toBe(b.server)
+    expect(session.shell).toBeNull()
+    await vi.waitFor(() => expect(notifications.state).toBe('ready'))
+    b.feed.emit('notification.created', { notification: note, unread: 1 })
+    expect(notifications.unread).toBe(1)
+    expect(toasts.items.at(-1)?.message).toBe('Due in 1 hour: Buy eggs')
+
+    const changed = vi.fn()
+    const stop = session.onSettingsChanged(changed)
+    b.feed.emit('settings.changed', { kind: 'profile' })
+    expect(changed).toHaveBeenCalledWith('profile')
+    stop()
+    b.feed.emit('settings.changed', { kind: 'preferences' })
+    expect(changed).toHaveBeenCalledTimes(1)
   })
 })

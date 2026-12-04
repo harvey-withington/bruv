@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { eventFeed, parseMessages, type FeedState } from './events'
+import type { ServerEvents } from './contract.gen'
+import { eventFeed, parseMessages, repoFeedPath, SERVER_FEED_PATH, type FeedState } from './events'
 
 describe('parseMessages', () => {
   it('emits each complete message and keeps the unfinished tail', () => {
@@ -44,7 +45,7 @@ describe('eventFeed', () => {
     ])
     const events: string[] = []
     const states: FeedState[] = []
-    const stop = eventFeed(connection, 'r1', { fetch: server.send, retryMs: [0] })({
+    const stop = eventFeed(connection, repoFeedPath('r1'), { fetch: server.send, retryMs: [0] })({
       onEvent: (topic, payload) => events.push(`${String(topic)} ${JSON.stringify(payload)}`),
       onReset: () => events.push('reset'),
       onState: (state) => states.push(state),
@@ -60,7 +61,7 @@ describe('eventFeed', () => {
   it('tells the listener to reload when the server says reset', async () => {
     const server = serving([['id: h:9\nevent: reset\ndata: {}\n\nid: h:9\nevent: ready\ndata: {}\n\n']])
     const onReset = vi.fn()
-    const stop = eventFeed(connection, 'r1', { fetch: server.send, retryMs: [0] })({ onEvent: vi.fn(), onReset })
+    const stop = eventFeed(connection, repoFeedPath('r1'), { fetch: server.send, retryMs: [0] })({ onEvent: vi.fn(), onReset })
     await vi.waitFor(() => expect(onReset).toHaveBeenCalledTimes(1))
     stop()
   })
@@ -71,18 +72,72 @@ describe('eventFeed', () => {
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockImplementation(() => new Promise<Response>(() => {}))
-    const stop = eventFeed(connection, 'r1', { fetch: send, retryMs: [0] })({ onEvent: vi.fn(), onReset: vi.fn() })
+    const stop = eventFeed(connection, repoFeedPath('r1'), { fetch: send, retryMs: [0] })({ onEvent: vi.fn(), onReset: vi.fn() })
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(3))
     stop()
   })
 
   it('sends the token and asks for the right vault', async () => {
     const send = vi.fn<typeof fetch>().mockImplementation(() => new Promise<Response>(() => {}))
-    const stop = eventFeed(connection, 'my vault', { fetch: send })({ onEvent: vi.fn(), onReset: vi.fn() })
+    const stop = eventFeed(connection, repoFeedPath('my vault'), { fetch: send })({ onEvent: vi.fn(), onReset: vi.fn() })
     await vi.waitFor(() => expect(send).toHaveBeenCalled())
     const [url, init] = send.mock.calls[0]!
     expect(url).toBe('http://bruv.test/repos/my%20vault/events')
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer secret')
+    stop()
+  })
+})
+
+describe('eventFeed, beyond one vault', () => {
+  const never = (): Promise<Response> => new Promise<Response>(() => {})
+
+  it("reads the server's own feed with the same protocol", async () => {
+    const server = serving([['id: s:0\nevent: ready\ndata: {}\n\nid: s:1\nevent: pairing.changed\ndata: {}\n\n']])
+    const topics: string[] = []
+    const stop = eventFeed<ServerEvents>(connection, SERVER_FEED_PATH, { fetch: server.send, retryMs: [0] })({ onEvent: (topic) => topics.push(topic), onReset: vi.fn() })
+    await vi.waitFor(() => expect(topics).toEqual(['pairing.changed']))
+    expect(vi.mocked(server.send).mock.calls[0]![0]).toBe('http://bruv.test/server/events')
+    stop()
+  })
+
+  it('stops asking, and says so, when the server no longer knows the token', async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 401 }))
+    const onUnauthorized = vi.fn()
+    eventFeed({ ...connection, onUnauthorized }, repoFeedPath('r1'), { fetch: send, retryMs: [0] })({ onEvent: vi.fn(), onReset: vi.fn() })
+    await vi.waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('reconnects at once when woken, instead of waiting out the delay', async () => {
+    const send = vi.fn<typeof fetch>().mockRejectedValueOnce(new Error('offline')).mockImplementation(never)
+    const wake = new EventTarget()
+    const states: FeedState[] = []
+    const stop = eventFeed(connection, repoFeedPath('r1'), { fetch: send, retryMs: [60_000], wake })({ onEvent: vi.fn(), onReset: vi.fn(), onState: (state) => states.push(state) })
+    await vi.waitFor(() => expect(states).toEqual(['connecting']))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(send).toHaveBeenCalledTimes(1)
+    wake.dispatchEvent(new Event('wake'))
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+    expect(states).toEqual(['connecting', 'retrying'])
+    stop()
+  })
+
+  it('takes a connection that has gone quiet for dead and opens another', async () => {
+    // A stream that opens, says it is ready, then never says another word
+    // until its request is aborted, as a dead line behaves.
+    const send = vi.fn<typeof fetch>(async (_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('id: h:1\nevent: ready\ndata: {}\n\n'))
+          init?.signal?.addEventListener('abort', () => controller.error(new Error('aborted')))
+        },
+      })
+      return new Response(body, { status: 200 })
+    })
+    const stop = eventFeed(connection, repoFeedPath('r1'), { fetch: send, retryMs: [0], silenceMs: 20 })({ onEvent: vi.fn(), onReset: vi.fn() })
+    await vi.waitFor(() => expect(send.mock.calls.length).toBeGreaterThanOrEqual(2))
+    expect(new Headers(send.mock.calls[1]![1]?.headers).get('Last-Event-ID')).toBe('h:1')
     stop()
   })
 })

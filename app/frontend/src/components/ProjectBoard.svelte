@@ -137,6 +137,7 @@
         onaccept={(accepted_types) => update(category.id, { accepted_types })}
         onicon={() => (picking = { id: category.id, icon: category.icon ?? '' })}
         ondelete={() => void remove(category)}
+        last={view.categories.length === 1}
         importing={importer.busyCategoryId === category.id}
         onimport={() => void importCard(category)}
         onaddcard={() => void addCard(category)}

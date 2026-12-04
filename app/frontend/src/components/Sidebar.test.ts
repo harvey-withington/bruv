@@ -143,4 +143,12 @@ describe('Sidebar', () => {
     await start()
     expect(screen.queryByRole('button', { name: 'Collapse the sidebar' })).toBeNull()
   })
+
+  it('opens the settings from its footer', async () => {
+    await start()
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' })
+    expect(dialog).toHaveTextContent('General')
+    expect(dialog).toHaveTextContent('Profile')
+  })
 })

@@ -95,4 +95,11 @@ describe('CategoryColumn', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Task' }))
     expect(onaccept).toHaveBeenCalledWith(['task'])
   })
+
+  it('keeps the delete of a project’s only category out of reach, and says why', () => {
+    setup({ last: true })
+    const remove = screen.getByRole('button', { name: 'Delete this category' })
+    expect(remove).toBeDisabled()
+    expect(remove).toHaveAttribute('title', 'A project needs at least one category')
+  })
 })

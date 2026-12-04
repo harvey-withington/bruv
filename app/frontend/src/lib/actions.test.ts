@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { anchoredPosition, anchorTo, autoGrow, clickOutside, focusOnMount, focusTrap, portal } from './actions'
+import { anchoredPosition, anchorTo, autoGrow, clickOutside, focusOnMount, focusTrap, gridKeys, portal } from './actions'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -77,6 +77,16 @@ describe('clickOutside', () => {
   })
 })
 
+describe('focusTrap autofocus', () => {
+  it('starts in the field marked for it', async () => {
+    const dialog = mount('<div tabindex="-1"><button>A</button><input data-autofocus /></div>')
+    const action = focusTrap(dialog)
+    await Promise.resolve()
+    expect(document.activeElement).toBe(dialog.querySelector('input'))
+    action.destroy()
+  })
+})
+
 describe('autoGrow', () => {
   it('fits the textarea to its text, up to a limit', () => {
     const area = mount('<textarea></textarea>') as HTMLTextAreaElement
@@ -114,5 +124,45 @@ describe('anchoring', () => {
     const action = anchorTo(box, { anchor, matchWidth: true })
     expect([box.style.left, box.style.top, box.style.width]).toEqual(['100px', '134px', '80px'])
     action.destroy()
+  })
+})
+
+describe('gridKeys', () => {
+  const press = (target: Element, key: string) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+
+  it('moves focus between the cells with the arrows, and leaves upward from the first row', () => {
+    const grid = mount('<div><input /><button data-cell>a</button><button data-cell>b</button><button data-cell>c</button></div>')
+    const cells = [...grid.querySelectorAll('button')]
+    const [a, b, c] = [cells[0]!, cells[1]!, cells[2]!]
+    const onabove = vi.fn()
+    const action = gridKeys(grid, { onabove })
+
+    a.focus()
+    press(a, 'ArrowRight')
+    expect(document.activeElement).toBe(b)
+    // jsdom lays nothing out, so every cell is in one row: down is the last cell, up is out.
+    press(b, 'ArrowDown')
+    expect(document.activeElement).toBe(c)
+    press(c, 'ArrowLeft')
+    expect(document.activeElement).toBe(b)
+    expect(press(b, 'ArrowUp')).toBe(false)
+    expect(onabove).toHaveBeenCalledOnce()
+
+    action.destroy()
+    press(b, 'ArrowRight')
+    expect(document.activeElement).toBe(b)
+  })
+
+  it('leaves alone a key that is no arrow, or that is not on a cell', () => {
+    const grid = mount('<div><input /><button data-cell>a</button><button data-cell>b</button></div>')
+    const input = grid.querySelector('input')!
+    const a = grid.querySelector('button')!
+    gridKeys(grid)
+    input.focus()
+    expect(press(input, 'ArrowRight')).toBe(true)
+    expect(document.activeElement).toBe(input)
+    a.focus()
+    expect(press(a, 'Enter')).toBe(true)
+    expect(document.activeElement).toBe(a)
   })
 })

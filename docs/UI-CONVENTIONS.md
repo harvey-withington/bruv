@@ -82,6 +82,77 @@ adds only layout.
 | `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `accepts`, handlers | A category and its cards |
 | `CardTile` | `card`, `categoryId`, `tags`, `onopen` | Always three rows, one line each: a tile never grows |
 | `CardDialog` | `vault`, `onclose` | The open card |
+| `IconPicker` | `value`, `onapply`, `onclose` | Choosing an entity's icon; see below |
+| `ColorPicker` | `value`, `onapply`, `onclose` | Choosing any colour; see below |
+
+### IconPicker
+
+The one way to choose an icon for a brand, stream, project, category, tag
+or card type. Nothing changes until Apply.
+
+| Prop | Type | |
+|---|---|---|
+| `value` | `string` | The icon now, in the format of `lib/iconValue.ts`; `''` for none |
+| `onapply` | `(value: string) => void` | The chosen icon value; `''` means remove the icon. `onclose` is called straight after |
+| `onclose` | `() => void` | Cancel, Escape, the scrim, or after `onapply` |
+
+- Two tabs, opening on the one the value belongs to. Built-in icon
+  (`IconGrid`): the icons of `lib/icons.ts` under the headings of
+  `lib/iconCategories.ts` (strings `icon.category.<id>`), narrowed by a
+  search on the icon's name or the heading. A click selects, a double click
+  applies. Custom image (`ImageIconEditor`): drop, paste or browse for a
+  PNG, JPEG, WebP, GIF or SVG up to 1 MB, then move and scale it in a
+  180 px frame; Apply bakes the frame to a 64 px PNG data: URL
+  (`lib/imageIcon.ts`), which is the stored value.
+- The colour applies to either kind and is part of the value; the swatch
+  opens `ColorPicker`, the X beside it goes back to the default colour.
+- Remove icon is disabled, with a tooltip, when there is no icon to remove.
+
+| Keys | Where | Does |
+|---|---|---|
+| Ctrl+Enter | Anywhere in the picker | Applies |
+| Enter | The search field | Applies the selected icon |
+| Enter | An icon, a tab, any button | Presses it (an icon is selected, not applied) |
+| ArrowDown | The search field | Into the grid, on its first icon |
+| Arrows | An icon | To the icon that way on screen, across categories. Up from the top row goes back to the search; down from the last row goes to the last icon |
+| Arrows | The image frame | Move the image 1 px; 10 px with Shift |
+| Escape | Anywhere in the picker | Closes it, or only the colour picker while that is open |
+
+The grid has one tab stop (the selected icon, else the first shown).
+
+### ColorPicker
+
+Choosing a colour for something that takes any colour. A fixed set of
+choices (a tag's or card type's swatches) is not this.
+
+| Prop | Type | |
+|---|---|---|
+| `value` | `string` | The colour to start on, `#rrggbb` |
+| `onapply` | `(color: string) => void` | The chosen colour, `#rrggbb` in lower case. `onclose` is called straight after |
+| `onclose` | `() => void` | Close, Escape, the scrim, or after `onapply` |
+
+- A hex field (six digits, with or without `#`; anything else is ignored),
+  the colours applied lately (`lib/colorRecents.ts`, ten, kept per device)
+  and the palette of `lib/palette.ts`. A click previews, a double click
+  applies.
+- `lib/palette.ts` may hold colour literals outside `app.css`
+  (`rules.test.ts` names it): they are data a user picks from, not theme
+  colours.
+
+| Keys | Where | Does |
+|---|---|---|
+| Enter | The hex field | Applies |
+| Ctrl+Enter | Anywhere in the picker | Applies |
+| Enter | A swatch | Previews it |
+| Arrows | A swatch | To the swatch that way; each row of swatches has one tab stop |
+| Escape | Anywhere in the picker | Closes it, and nothing under it |
+
+### Grids of cells
+
+`use:gridKeys={{ onabove }}` (`lib/actions.ts`) on the container moves focus
+between its `[data-cell]` descendants with the arrow keys, by where the
+cells are on screen (`lib/gridNav`), so it works for wrapping rows and for
+cells in several groups. Give one cell `tabindex="0"` and the rest `-1`.
 
 ## State
 

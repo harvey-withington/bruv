@@ -1,11 +1,13 @@
 <script lang="ts">
   import { ImagePlus, RotateCcw, Upload, X } from 'lucide-svelte'
+  import { isArrowKey } from '../lib/gridNav'
   import { t } from '../lib/i18n'
   import { ACCEPTED_IMAGE_TYPES, CENTRED, EDITOR_FRAME, failureOf, loadImageFile, MAX_SCALE, MIN_SCALE, placeImage, type ImageView, type LoadedImage } from '../lib/imageIcon'
   import { showToast } from '../lib/toast.svelte'
 
   // An image as an icon: with none, somewhere to drop, paste or browse
-  // for one; with one, a square frame to drag it around and scale it in.
+  // for one; with one, a square frame to move it around in (by dragging,
+  // or with the arrow keys) and a slider to scale it.
   // Whoever shows this owns the image and its view, and bakes them.
   interface Props {
     image: LoadedImage | null
@@ -72,12 +74,21 @@
 
   function startPan(event: PointerEvent): void {
     if (event.button !== 0) return
-    event.preventDefault()
     pan = { x: event.clientX, y: event.clientY, offsetX: view.offsetX, offsetY: view.offsetY }
   }
 
   function onPanMove(event: PointerEvent): void {
     if (pan) onview({ ...view, offsetX: pan.offsetX + event.clientX - pan.x, offsetY: pan.offsetY + event.clientY - pan.y })
+  }
+
+  /** The arrows move the image a pixel at a time, ten with Shift. */
+  function nudge(event: KeyboardEvent): void {
+    if (!isArrowKey(event.key)) return
+    event.preventDefault()
+    const by = event.shiftKey ? 10 : 1
+    const x = event.key === 'ArrowLeft' ? -by : event.key === 'ArrowRight' ? by : 0
+    const y = event.key === 'ArrowUp' ? -by : event.key === 'ArrowDown' ? by : 0
+    onview({ ...view, offsetX: view.offsetX + x, offsetY: view.offsetY + y })
   }
 </script>
 
@@ -85,14 +96,14 @@
 
 {#if image && box}
   <div class="editor">
-    <div class="frame" class:panning={pan !== null} style:--frame="{EDITOR_FRAME}px" style:color onpointerdown={startPan}>
+    <button class="frame" class:panning={pan !== null} aria-label={t('icon.frame')} style:--frame="{EDITOR_FRAME}px" style:color onpointerdown={startPan} onkeydown={nudge}>
       {#if color}
         <!-- In a chosen colour: the colour painted through the image's alpha, as Icon draws it. -->
         <span class="placed tinted" style:--mask="url('{image.src}')" style:left="{box.left}px" style:top="{box.top}px" style:width="{box.width}px" style:height="{box.height}px"></span>
       {:else}
         <img class="placed" src={image.src} alt="" draggable="false" style:left="{box.left}px" style:top="{box.top}px" style:width="{box.width}px" style:height="{box.height}px" />
       {/if}
-    </div>
+    </button>
     <label class="scale">
       {t('icon.scale')}
       <input type="range" min={MIN_SCALE} max={MAX_SCALE} step="0.01" value={view.scale} oninput={(event) => onview({ ...view, scale: event.currentTarget.valueAsNumber })} />
@@ -128,6 +139,7 @@
     flex: none;
     width: var(--frame);
     height: var(--frame);
+    padding: 0;
     overflow: hidden;
     /* A chequerboard, so the image's transparent parts show as such. */
     background: repeating-conic-gradient(var(--bg-hover) 0% 25%, var(--bg-base) 0% 50%) 50% / 20px 20px;
@@ -135,6 +147,7 @@
     border-radius: var(--radius);
     cursor: grab;
     touch-action: none;
+    user-select: none;
   }
   .frame.panning {
     cursor: grabbing;

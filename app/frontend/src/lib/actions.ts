@@ -1,5 +1,6 @@
 // Shared DOM behaviours, as Svelte actions. Check here before writing a
 // listener in a component.
+import { isArrowKey, nextCell } from './gridNav'
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -21,8 +22,10 @@ export function portal(node: HTMLElement) {
 }
 
 /**
- * Keeps Tab inside the element, focuses it on mount, and on unmount gives
- * focus back to whatever had it before: what a dialog needs.
+ * Keeps Tab inside the element, focuses it on mount (or the field inside
+ * it marked `data-autofocus`, for a dialog that is there to be typed in),
+ * and on unmount gives focus back to whatever had it before: what a
+ * dialog needs.
  */
 export function focusTrap(node: HTMLElement) {
   const before = document.activeElement
@@ -50,7 +53,7 @@ export function focusTrap(node: HTMLElement) {
   // After the current tick: a parent's portal action may still move the
   // node, and moving a focused element drops its focus.
   queueMicrotask(() => {
-    if (node.isConnected && !node.contains(document.activeElement)) node.focus()
+    if (node.isConnected && !node.contains(document.activeElement)) (node.querySelector<HTMLElement>('[data-autofocus]') ?? node).focus()
   })
   return {
     destroy() {
@@ -104,6 +107,44 @@ export function autoGrow(node: HTMLTextAreaElement, _value?: string) {
     update: fit,
     destroy() {
       node.removeEventListener('input', fit)
+    },
+  }
+}
+
+export interface GridKeysParams {
+  /** Up from the first row: where focus goes instead (the search field over the grid). */
+  onabove?: () => void
+}
+
+/**
+ * Arrow keys move focus between the element's `[data-cell]` descendants,
+ * by where they are on screen (lib/gridNav), so it works for rows that
+ * wrap and for cells in several groups. The cells' tab stop is the
+ * component's business: give one cell tabindex 0 and the rest -1.
+ */
+export function gridKeys(node: HTMLElement, params: GridKeysParams = {}) {
+  let current = params
+  function onKeydown(event: KeyboardEvent) {
+    if (!isArrowKey(event.key) || event.altKey || event.ctrlKey || event.metaKey) return
+    const cells = [...node.querySelectorAll<HTMLElement>('[data-cell]')]
+    const from = cells.findIndex((cell) => cell === event.target)
+    if (from === -1) return
+    event.preventDefault()
+    const next = nextCell(
+      cells.map((cell) => cell.getBoundingClientRect()),
+      from,
+      event.key,
+    )
+    if (next === 'above') current.onabove?.()
+    else cells[next]?.focus()
+  }
+  node.addEventListener('keydown', onKeydown)
+  return {
+    update(next: GridKeysParams = {}) {
+      current = next
+    },
+    destroy() {
+      node.removeEventListener('keydown', onKeydown)
     },
   }
 }

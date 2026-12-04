@@ -1,0 +1,113 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RepoApi } from '../../lib/api/contract.gen'
+import { confirmState } from '../../lib/confirm.svelte'
+import { toasts } from '../../lib/toast.svelte'
+import { attached, workspaceVault } from '../../lib/workspace/fixtures'
+import WorkspaceFileViewer from './WorkspaceFileViewer.svelte'
+
+async function setup(path = 'notes/today.md', repo: Partial<RepoApi> = {}) {
+  const updateWorkspaceFile = vi.fn<RepoApi['updateWorkspaceFile']>(async () => ({ diverged: false, stamp: { hash: 'h2', size: 9 } }))
+  const getWorkspaceFileStamp = vi.fn<RepoApi['getWorkspaceFileStamp']>(async () => ({ hash: 'h1', size: 7 }))
+  const { vault } = await workspaceVault(attached(), { getWorkspaceFile: async () => ({ content: '# Today', stamp: { hash: 'h1', size: 7 } }), getWorkspaceFileStamp, updateWorkspaceFile, ...repo })
+  const onclose = vi.fn()
+  render(WorkspaceFileViewer, { vault, file: { projectId: 'p1', path }, onclose })
+  return { updateWorkspaceFile, getWorkspaceFileStamp, onclose }
+}
+
+const editor = () => screen.findByRole('textbox', { name: /^Text of / })
+
+beforeEach(() => {
+  toasts.items = []
+  confirmState.answer(false)
+})
+
+describe('WorkspaceFileViewer', () => {
+  it('opens a Markdown file to edit, with its preview beside it', async () => {
+    await setup()
+    expect(screen.getByRole('dialog', { name: 'today.md' })).toBeInTheDocument()
+    expect(await editor()).toHaveValue('# Today')
+    expect(screen.getByRole('region', { name: 'Preview' })).toContainElement(screen.getByRole('heading', { name: 'Today' }))
+    expect(screen.getByText('notes/today.md')).toBeInTheDocument()
+  })
+
+  it('keeps the layout chosen on the device', async () => {
+    await setup()
+    await editor()
+    await userEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(localStorage.getItem('bruv-document-layout')).toBe('preview')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull()
+  })
+
+  it('shows any other text file as its text alone', async () => {
+    await setup('notes/plan.txt')
+    expect(await editor()).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull()
+  })
+
+  it('saves on Ctrl+S with the hash the file was read with', async () => {
+    const { updateWorkspaceFile } = await setup()
+    await fireEvent.input(await editor(), { target: { value: '# Tomorrow' } })
+    await fireEvent.keyDown(window, { key: 's', ctrlKey: true })
+    await waitFor(() => expect(updateWorkspaceFile).toHaveBeenCalledExactlyOnceWith('p1', 'notes/today.md', '# Tomorrow', 'h1'))
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+  })
+
+  it('saves what was typed before it closes', async () => {
+    const { updateWorkspaceFile, onclose } = await setup()
+    await fireEvent.input(await editor(), { target: { value: '# Tomorrow' } })
+    await userEvent.click(screen.getByTitle('Close'))
+    await waitFor(() => expect(onclose).toHaveBeenCalledTimes(1))
+    expect(updateWorkspaceFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('throws away what could not be saved only when the user says so', async () => {
+    const { onclose } = await setup('notes/today.md', { updateWorkspaceFile: async () => Promise.reject(new Error('disk full')) })
+    await fireEvent.input(await editor(), { target: { value: '# Tomorrow' } })
+    await userEvent.click(screen.getByTitle('Close'))
+    await waitFor(() => expect(confirmState.pending?.title).toBe('Close today.md without saving?'))
+    confirmState.answer(false)
+    await Promise.resolve()
+    expect(onclose).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't save: disk full")
+    await userEvent.click(screen.getByTitle('Close'))
+    await waitFor(() => expect(confirmState.pending).not.toBeNull())
+    confirmState.answer(true)
+    await waitFor(() => expect(onclose).toHaveBeenCalledTimes(1))
+  })
+
+  it('asks which version wins when another program changed the file under unsaved edits', async () => {
+    const { updateWorkspaceFile } = await setup('notes/today.md')
+    updateWorkspaceFile.mockResolvedValueOnce({ diverged: true, stamp: { hash: 'theirs', size: 3 } })
+    await fireEvent.input(await editor(), { target: { value: '# Mine' } })
+    await fireEvent.keyDown(window, { key: 's', ctrlKey: true })
+    expect(await screen.findByRole('alertdialog', { name: 'today.md changed on disk' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Overwrite' }))
+    // An empty hash writes over whatever is there.
+    await waitFor(() => expect(updateWorkspaceFile).toHaveBeenLastCalledWith('p1', 'notes/today.md', '# Mine', ''))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('reads the file again when it changed on disk and nothing would be lost', async () => {
+    const { getWorkspaceFileStamp } = await setup()
+    await editor()
+    getWorkspaceFileStamp.mockResolvedValueOnce({ hash: 'theirs', size: 3 })
+    await fireEvent.focus(window)
+    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(['today.md changed on disk and was read again']))
+  })
+
+  it('says why a file could not be opened', async () => {
+    await setup('song.wav', { getWorkspaceFile: async () => Promise.reject(new Error('song.wav is not a text file')) })
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't open song.wav: song.wav is not a text file")
+  })
+
+  it('keeps what the device cannot do yet visible and off', async () => {
+    await setup()
+    expect(screen.getByRole('button', { name: 'Open in its own program' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Show in its folder' })).toBeDisabled()
+  })
+})

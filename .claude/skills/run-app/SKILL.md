@@ -84,6 +84,12 @@ Gotchas:
 - Do not send Edge's output to `/dev/null`; pipe it to `tail -1` and read
   the "bytes written" line.
 - The capture follows the system theme; tokens must cover light and dark.
+- If the capture shows the app stuck on "Loading…" although the server
+  answers, `--screenshot` has frozen the page before it rendered. Start
+  Edge with `--remote-debugging-port=<port> --remote-allow-origins=*`
+  instead and capture over the DevTools protocol (`Page.navigate`, wait,
+  `Emulation.setDeviceMetricsOverride`, `Page.captureScreenshot`); stop
+  that Edge by its scratch `--user-data-dir` when done.
 - Headless Edge will not go narrower than about 500 CSS px. For a phone
   layout, screenshot a wrapper page holding a 390px-wide iframe.
 

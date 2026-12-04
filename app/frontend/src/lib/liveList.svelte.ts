@@ -1,6 +1,7 @@
 // A list read from the backend and read again whenever something that
 // could change it happens. Reads that would overlap are folded into one
 // more; a failed read keeps what was there and says so.
+import { untrack } from 'svelte'
 import { errorMessage } from './toast.svelte'
 
 export type ListState = 'idle' | 'loading' | 'ready' | 'error'
@@ -34,7 +35,10 @@ export class LiveList<T> {
       return
     }
     this.#reading = true
-    if (this.state === 'idle' || this.state === 'error') this.state = 'loading'
+    // Untracked: an effect that refreshes the list must not run again because the list's own state moved,
+    // or a read that fails would be tried again for ever.
+    const state = untrack(() => this.state)
+    if (state === 'idle' || state === 'error') this.state = 'loading'
     do {
       this.#again = false
       try {

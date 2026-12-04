@@ -203,6 +203,12 @@ them current from the vault's event feed. A change goes through
 reloads what is on show. `lib/route.svelte` keeps the project and card in
 the URL hash, so Back closes a card and a link opens one.
 
+An `$effect` that asks a store to load something wraps the call in
+`untrack`: the store reads its own state as it starts, and an effect that
+tracked that would run again on every failure, asking a server that is
+down over and over. Only what should start the load (an id, a prop) is
+read outside it.
+
 ## Patterns
 
 - Create, then name: a new brand, stream, project, category or card is
@@ -385,6 +391,43 @@ A card leaves and enters a vault as a file, through `lib/transfer`.
   `<slug>-export.json` (`vault.exportProject`, pretty-printed); a
   `Spinner` stands in for its icon while the project is read. Attachments
   are named in the file, their bytes left out.
+
+## Workspaces
+
+A project may be connected to a folder of real files: its workspace.
+`lib/workspace` holds the state (`vault.workspaces`), `components/workspace`
+the screens.
+
+- The Workspace button in the header opens `WorkspacePanel` beside the
+  board. Off a project it stays visible, disabled, and its tooltip says to
+  open one. Whether the panel is open, how wide it is and which sections
+  are unfolded are kept on the device (`panel.svelte.ts`).
+- `SidePanel` is what sits beside the board: in the wide layout its left
+  edge drags to resize it (or takes the arrow keys when focused); on a
+  phone it is the whole screen and Escape closes it. `PanelSection` is a
+  section that folds under its heading, with an optional badge.
+- The panel is a toolbar, the files, then Details, Settings and Publishing
+  folded under them. The files keep a third of the panel however much is
+  unfolded; the sections scroll.
+- `WorkspaceFileTree` reads one folder at a time, the first time it is
+  opened (`tree.svelte.ts`). A folder is loading, listed or failed, and a
+  folder that couldn't be read is never shown as an empty one: it says so
+  with Try again. Given `selected` and `ontoggle` it is a picker.
+- A text file opens in `WorkspaceFileViewer` (`document.svelte.ts`): it
+  saves by itself a second after the typing stops, Ctrl+S saves now, and
+  closing saves first. A Markdown file has Edit, Split and Preview. Every
+  save carries the hash of the file as the editor last saw it; when
+  another program has changed it under unsaved edits,
+  `FileConflictDialog` asks which wins, and closing that any other way
+  keeps both with saving stopped.
+- Folder templates: `FolderTemplateList` (choose, edit, delete, import),
+  `TemplateForm` for what a template asks, `GenerateTemplateDialog` to make
+  a folder from one inside a workspace, and `AttachWorkspaceDialog` to
+  connect an existing folder or a new one from a template. A template kept
+  in the workspace keeps its Delete, disabled, with the reason.
+- What this version can't do from inside the app (open the folder, run the
+  launch command, pick a folder, clone to this device) is shown disabled
+  with a line saying so.
 
 ## Layouts
 

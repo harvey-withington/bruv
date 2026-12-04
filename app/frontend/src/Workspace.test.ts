@@ -7,6 +7,7 @@ import { rememberProject } from './lib/lastProject'
 import { route } from './lib/route.svelte'
 import { session } from './lib/session.svelte'
 import { viewport } from './lib/viewport.svelte'
+import { attached } from './lib/workspace/fixtures'
 import Workspace from './Workspace.svelte'
 
 const NOW = '2027-01-01T00:00:00Z'
@@ -115,5 +116,29 @@ describe('Workspace', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
     await screen.findByRole('region', { name: 'To do' })
     expect(screen.getByRole('button', { name: 'Export project' })).toBeEnabled()
+  })
+
+  it('opens the Workspace panel beside a project, and a file from it in the editor', async () => {
+    const files = { getWorkspace: async () => attached(), listWorkspaceDir: async () => [{ path: 'README.md' }], getWorkspaceFile: async () => ({ content: '# BRUV', stamp: { hash: 'h1', size: 6 } }) }
+    await start(undefined, files)
+    const toggle = await screen.findByRole('button', { name: 'Workspace' })
+    expect(toggle).toBeDisabled()
+    expect(toggle).toHaveAttribute('title', 'Open a project to see its workspace')
+    await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
+    await screen.findByRole('region', { name: 'To do' })
+    expect(screen.queryByRole('complementary', { name: 'Workspace' })).toBeNull()
+
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('complementary', { name: 'Workspace' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'README.md' }))
+    expect(await screen.findByRole('dialog', { name: 'README.md' })).toBeInTheDocument()
+    expect(await screen.findByRole('textbox', { name: 'Text of README.md' })).toHaveValue('# BRUV')
+
+    await userEvent.click(screen.getByTitle('Close'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: 'Close the workspace panel' }))
+    expect(screen.queryByRole('complementary', { name: 'Workspace' })).toBeNull()
+    expect(localStorage.getItem('bruv-workspace-panel-open')).toBe('false')
   })
 })

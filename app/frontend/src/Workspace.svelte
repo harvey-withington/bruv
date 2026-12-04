@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Inbox, Tags } from 'lucide-svelte'
+  import { FolderTree, Inbox, Tags } from 'lucide-svelte'
   import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
   import CardDialog from './components/CardDialog.svelte'
@@ -10,6 +10,8 @@
   import ProjectExportButton from './components/ProjectExportButton.svelte'
   import ProjectTagsDialog from './components/ProjectTagsDialog.svelte'
   import Sidebar from './components/Sidebar.svelte'
+  import WorkspaceFileViewer from './components/workspace/WorkspaceFileViewer.svelte'
+  import WorkspacePanel from './components/workspace/WorkspacePanel.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
   import { t } from './lib/i18n'
   import { recallProject, rememberProject } from './lib/lastProject'
@@ -19,6 +21,7 @@
   import { showToast } from './lib/toast.svelte'
   import type { SidebarSlot } from './lib/shell'
   import { viewport } from './lib/viewport.svelte'
+  import { workspacePanel } from './lib/workspace/panel.svelte'
   import MobileShell from './mobile/MobileShell.svelte'
 
   // The app once it is connected: the open vault in whichever shell the
@@ -49,6 +52,8 @@
   $effect(() => {
     if (!onProject) managingTags = false
   })
+  /** The file open in the editor, whichever workspace it is in. */
+  const viewing = $derived(vault?.workspaces.viewing ?? null)
 
   function select(projectId: string | null): void {
     if (vault) rememberProject(vault.repoId, projectId)
@@ -77,6 +82,7 @@
   <span class="spacer"></span>
   <BoardSearch disabled={!vault} />
   <button class="btn tags" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={14} /><span>{t('project_tags.button')}</span></button>
+  <button class="btn tags" disabled={!onProject} aria-pressed={workspacePanel.open} title={t(onProject ? 'workspace.open' : 'workspace.open_no_project')} aria-label={t('workspace.open')} onclick={() => workspacePanel.toggle()}><FolderTree size={14} /><span>{t('workspace.open')}</span></button>
   <ProjectExportButton {vault} disabled={!onProject} />
   <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
 {/snippet}
@@ -85,7 +91,12 @@
   {#if vault && !route.project}
     <InboxView {vault} onopencard={(cardId) => route.openCard(cardId)} onshowproject={select} />
   {:else if vault}
-    <ProjectBoard {vault} onopencard={(cardId) => route.openCard(cardId)} />
+    <div class="stage">
+      <div class="board"><ProjectBoard {vault} onopencard={(cardId) => route.openCard(cardId)} /></div>
+      {#if workspacePanel.open}
+        <WorkspacePanel {vault} projectId={route.project} projectName={vault.path(route.project)?.project.name ?? ''} local={session.desktop} onclose={() => workspacePanel.toggle()} />
+      {/if}
+    </div>
   {:else}
     <section class="welcome">
       <h1>{t('app.name')}</h1>
@@ -97,6 +108,12 @@
 
 {#if vault && managingTags}
   <ProjectTagsDialog {vault} onclose={() => (managingTags = false)} />
+{/if}
+
+{#if vault && viewing}
+  {#key `${viewing.projectId}:${viewing.path}`}
+    <WorkspaceFileViewer {vault} file={viewing} onclose={() => vault.workspaces.close()} />
+  {/key}
 {/if}
 
 {#if vault && mentions.field}
@@ -127,6 +144,16 @@
   }
   .tags {
     flex: none;
+  }
+  .stage {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+  }
+  .board {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
   }
   @media (max-width: 600px) {
     /* The icon alone, where the bar has no room for the word. */

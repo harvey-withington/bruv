@@ -14,6 +14,7 @@ import { LiveList } from './liveList.svelte'
 import { projectLabel } from './pins'
 import { errorMessage, showToast } from './toast.svelte'
 import { UnfiledCards } from './unfiled.svelte'
+import { Workspaces } from './workspace/workspaces.svelte'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -79,6 +80,9 @@ export class VaultStore {
   /** What was done to cards lately: the Inbox's Activity. Read once the Inbox asks. */
   readonly activity: LiveList<Activity>
 
+  /** The folders of real files projects are connected to. */
+  readonly workspaces: Workspaces
+
   /** The comments on the open card, oldest first. */
   comments = $state<Comment[]>([])
   /** The vault's card types, built-in ones first. */
@@ -103,6 +107,7 @@ export class VaultStore {
       const path = this.categoryPath(category_ids[0] ?? '')
       return { title: card.title, context: path ? projectLabel(path) : '' }
     })
+    this.workspaces = new Workspaces(repoId, backend.api, backend.resolve, (failKey, change) => this.attempt(failKey, change))
     this.#stop = backend.subscribe({
       onEvent: (topic, payload) => this.#onEvent(topic, payload),
       onReset: () => this.reload(),
@@ -122,6 +127,7 @@ export class VaultStore {
     this.#refreshInbox()
     void this.#loadView(false)
     void this.#loadCard(false)
+    this.workspaces.reload()
   }
 
   /** Reads the Inbox's two feeds again, if the Inbox has asked for them. */
@@ -576,6 +582,12 @@ export class VaultStore {
         break
       case 'tags.changed':
         void this.#loadTagColors()
+        break
+      case 'workspace.changed':
+        this.workspaces.workspaceChanged((payload as RepoEvents['workspace.changed']).project_id)
+        break
+      case 'foldertemplates.changed':
+        this.workspaces.templatesChanged()
         break
       case 'notification.created':
       case 'notifications.changed':

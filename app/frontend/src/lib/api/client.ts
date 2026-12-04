@@ -2,7 +2,8 @@
 // built from its list of method names, so a method added in Go is callable
 // here after `npm run generate` with nothing written by hand.
 import { t } from '../i18n'
-import { methods, type ErrorCode, type ServerApi, type ShellApi } from './contract.gen'
+import { methods, type ErrorCode, type RepoApi, type ServerApi, type ShellApi } from './contract.gen'
+import { eventFeed, type Subscribe } from './events'
 
 /** A failed call. `code` is the kind of failure; `message` is for the user. */
 export class ApiError extends Error {
@@ -15,10 +16,17 @@ export class ApiError extends Error {
   }
 }
 
+/** One vault: its API and its feed of what changes. */
+export interface RepoBackend {
+  api: RepoApi
+  subscribe: Subscribe
+}
+
 /** Everything the UI can ask for. `shell` is null outside the desktop app. */
 export interface Backend {
   server: ServerApi
   shell: ShellApi | null
+  repo(id: string): RepoBackend
 }
 
 /** Sends one call by its wire name and resolves with its result. */
@@ -88,5 +96,9 @@ export function httpBackend(connection: Connection, shell: ShellApi | null, opti
   return {
     server: bind<ServerApi>(methods.server, rpc(connection, '/server/rpc', options)),
     shell,
+    repo: (id) => ({
+      api: bind<RepoApi>(methods.repo, rpc(connection, `/repos/${encodeURIComponent(id)}/rpc`, options)),
+      subscribe: eventFeed(connection, id, options),
+    }),
   }
 }

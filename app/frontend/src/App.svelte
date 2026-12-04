@@ -1,31 +1,24 @@
 <script lang="ts">
-  import LoadError from './components/LoadError.svelte'
-  import ServerStatus from './components/ServerStatus.svelte'
   import ConfirmDialog from './components/ConfirmDialog.svelte'
+  import LoadError from './components/LoadError.svelte'
   import Toasts from './components/Toasts.svelte'
-  import DesktopShell from './desktop/DesktopShell.svelte'
   import { connect } from './lib/api/connection'
-  import type { BuildInfo } from './lib/api/contract.gen'
   import { t } from './lib/i18n'
+  import { session } from './lib/session.svelte'
   import { errorMessage } from './lib/toast.svelte'
-  import { viewport } from './lib/viewport.svelte'
-  import MobileShell from './mobile/MobileShell.svelte'
+  import Workspace from './Workspace.svelte'
 
-  async function load(): Promise<BuildInfo> {
-    const backend = await connect()
-    return backend.server.getBuildInfo()
+  async function load(): Promise<void> {
+    await session.start(await connect())
   }
 
   let loading = $state(load())
-  const Shell = $derived(viewport.layout === 'phone' ? MobileShell : DesktopShell)
 </script>
 
 {#await loading}
   <p class="connecting">{t('connect.loading')}</p>
-{:then build}
-  <Shell>
-    <ServerStatus {build} />
-  </Shell>
+{:then}
+  <Workspace />
 {:catch error}
   <LoadError message={t('error.api', { error: errorMessage(error) })} onretry={() => (loading = load())} />
 {/await}

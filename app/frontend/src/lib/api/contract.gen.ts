@@ -234,23 +234,23 @@ export interface ServerApi {
 
 export interface RepoApi {
   /** CopyBrand duplicates a brand with its streams, projects and categories. */
-  copyBrand(id: string): Promise<Brand | null>
+  copyBrand(id: string): Promise<Brand>
   /** CopyCard duplicates a card into a category, before the card named (or at the end when beforeCardID is empty). */
-  copyCard(id: string, categoryID: string, beforeCardID: string): Promise<Card | null>
+  copyCard(id: string, categoryID: string, beforeCardID: string): Promise<Card>
   /** CopyProject duplicates a project, with its categories, into a stream. */
-  copyProject(id: string, toStreamID: string): Promise<Project | null>
+  copyProject(id: string, toStreamID: string): Promise<Project>
   /** CopyStream duplicates a stream, with its projects and categories, into a brand. */
-  copyStream(id: string, toBrandID: string): Promise<Stream | null>
+  copyStream(id: string, toBrandID: string): Promise<Stream>
   /** CreateBrand adds a brand at the end. */
-  createBrand(name: string): Promise<Brand | null>
+  createBrand(name: string): Promise<Brand>
   /** CreateCard creates a card, filing it at the end of a category if the draft names one. */
-  createCard(draft: CardDraft): Promise<Card | null>
+  createCard(draft: CardDraft): Promise<Card>
   /** CreateCategory adds a category at the end of a project. */
-  createCategory(projectID: string, name: string): Promise<Category | null>
+  createCategory(projectID: string, name: string): Promise<Category>
   /** CreateProject adds a project at the end of a stream. */
-  createProject(streamID: string, name: string): Promise<Project | null>
+  createProject(streamID: string, name: string): Promise<Project>
   /** CreateStream adds a stream at the end of a brand. */
-  createStream(brandID: string, name: string): Promise<Stream | null>
+  createStream(brandID: string, name: string): Promise<Stream>
   /** DeleteBrand deletes a brand and everything in it. Cards stay in the vault, unfiled. */
   deleteBrand(id: string): Promise<void>
   /** DeleteCard deletes a card from the vault, wherever it is filed. */
@@ -262,17 +262,17 @@ export interface RepoApi {
   /** DeleteStream deletes a stream and everything in it. Cards stay in the vault, unfiled. */
   deleteStream(id: string): Promise<void>
   /** GetCard returns a card and the categories it is filed in. */
-  getCard(id: string): Promise<CardDetail | null>
+  getCard(id: string): Promise<CardDetail>
   /** GetProjectView returns a project's categories and their cards. */
-  getProjectView(projectID: string): Promise<ProjectView | null>
+  getProjectView(projectID: string): Promise<ProjectView>
   /** GetTree returns the vault's whole hierarchy in one call. */
   getTree(): Promise<Tree>
   /** MoveCard moves a card from one category to another, or within one, to sit before the card named (or at the end when beforeCardID is empty). */
   moveCard(id: string, fromCategoryID: string, toCategoryID: string, beforeCardID: string): Promise<void>
   /** MoveProject moves a project, with its categories, to another stream. */
-  moveProject(id: string, toStreamID: string): Promise<Project | null>
+  moveProject(id: string, toStreamID: string): Promise<Project>
   /** MoveStream moves a stream, with everything in it, to another brand. */
-  moveStream(id: string, toBrandID: string): Promise<Stream | null>
+  moveStream(id: string, toBrandID: string): Promise<Stream>
   /** PinCard files a card in one more category, before the card named (or at the end when beforeCardID is empty). */
   pinCard(id: string, categoryID: string, beforeCardID: string): Promise<void>
   /** ReorderBrands sets the order of the brands. */
@@ -286,15 +286,15 @@ export interface RepoApi {
   /** UnpinCard takes a card out of a category. The card stays in the vault. */
   unpinCard(id: string, categoryID: string): Promise<void>
   /** UpdateBrand changes a brand's name or details. */
-  updateBrand(id: string, edit: BrandEdit): Promise<Brand | null>
+  updateBrand(id: string, edit: BrandEdit): Promise<Brand>
   /** UpdateCard changes a card's content. Nil fields of the edit are left alone; an empty due date clears it. */
-  updateCard(id: string, edit: CardEdit): Promise<Card | null>
+  updateCard(id: string, edit: CardEdit): Promise<Card>
   /** UpdateCategory changes a category's name, details or accepted card types. */
-  updateCategory(id: string, edit: CategoryEdit): Promise<Category | null>
+  updateCategory(id: string, edit: CategoryEdit): Promise<Category>
   /** UpdateProject changes a project's name or details. */
-  updateProject(id: string, edit: NodeEdit): Promise<Project | null>
+  updateProject(id: string, edit: NodeEdit): Promise<Project>
   /** UpdateStream changes a stream's name or details. */
-  updateStream(id: string, edit: NodeEdit): Promise<Stream | null>
+  updateStream(id: string, edit: NodeEdit): Promise<Stream>
 }
 
 export interface ShellApi {
@@ -308,3 +308,11 @@ export const methods = {
   repo: ['CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCard', 'CreateCategory', 'CreateProject', 'CreateStream', 'DeleteBrand', 'DeleteCard', 'DeleteCategory', 'DeleteProject', 'DeleteStream', 'GetCard', 'GetProjectView', 'GetTree', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'UnpinCard', 'UpdateBrand', 'UpdateCard', 'UpdateCategory', 'UpdateProject', 'UpdateStream'],
   shell: ['GetLocalServer'],
 } as const
+
+/** What each topic of the repo event feed carries. */
+export interface RepoEvents {
+  'card.deleted': CardDeleted
+  'card.updated': CardUpdated
+  'project.changed': ProjectChanged
+  'tree.changed': TreeChanged
+}

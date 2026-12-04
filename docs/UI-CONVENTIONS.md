@@ -23,43 +23,124 @@ with the code. Delete it if the project has no UI.
 
 ## Tokens
 
+All in `app/frontend/src/app.css`: dark in `:root`, light under
+`[data-theme="light"]`. `lib/theme.svelte` sets the attribute (system by
+default; the choice is kept per device).
+
 | Token | Use |
 |---|---|
-| `--bg` | Window background |
-| `--surface` / `--surface-raised` | Panels and cards / what floats over them |
-| `--accent-text` / `--danger-text` | Text on an accent or danger fill |
-| `--shadow` | Floating layers |
-| `--space-1` … `--space-6` | Spacing: 4, 8, 12, 16, 24 px |
-| `--radius` | Corner radius |
-| `--hit` | Smallest pointer target |
+| `--bg-base` | Window background, and the inside of a field |
+| `--bg-surface` | Panels: sidebar, columns, dialogs |
+| `--bg-elevated` | What sits on a panel: tiles, buttons |
+| `--bg-overlay` | The scrim behind a dialog or drawer |
+| `--bg-subtle` / `--bg-subtle-hover` / `--bg-hover` | Quiet fills: chips, counts, hovered rows |
+| `--border` / `--border-muted` / `--border-hover` | Outlines and dividers |
+| `--text-primary` / `-strong` / `-body` / `-secondary` / `-muted` / `-faint` | Text, most to least prominent |
+| `--accent`, `--accent-glow-1..3` | Primary actions, focus, selection |
+| `--success` / `--warning` / `--danger` / `--info`, each with `-bg` `-border` `-text` | States; the triplet is for a filled notice |
+| `--on-color` | Text on an accent, danger or tag fill |
+| `--shadow` / `--shadow-lg` | Shadow colours for raised and floating layers |
+| `--space-1` … `--space-6` | Spacing: 4, 8, 12, 16, 24, 32 px |
+| `--radius` / `--radius-sm` | Corner radii |
+| `--hit` | Smallest pointer target: 32 px, 44 px for touch |
+| `--sidebar-width` / `--column-width` / `--topbar-height` | Layout sizes |
 | `--text-sm` / `--text-md` / `--text-lg` | Type sizes |
-| `--text` / `--text-muted` | Body and secondary text |
-| `--border` | Dividers and outlines |
-| `--accent` | Primary actions, focus, selection |
-| `--danger` | Destructive actions and errors |
+| `--duration-fast` / `--duration-normal` | Transitions |
+
+A colour that comes from data (a tag's, an icon's) is set with `style:`;
+everything else is a token.
+
+## Shared classes
+
+Also in `app.css`, so every button and field looks the same and a component
+adds only layout.
+
+| Class | Use |
+|---|---|
+| `.btn`, with `.primary` or `.danger` | A text button |
+| `.icon-btn`, with `.danger` | An icon-only button; always give it `title` and `aria-label` |
+| `.field` | A text input, textarea or select |
+| `.visually-hidden` | A label for assistive tech only |
 
 ## Components
 
 | Component | Props | Notes |
 |---|---|---|
 | `Toasts` | none; driven by `showToast(message, kind)` from `lib/toast.svelte` | Kinds `info`, `success`, `error`. Errors stay until dismissed; the rest go after 4 s |
-| `LoadError` | `message`, `onretry` | A whole view that couldn't load, with Try again |
-| `ServerStatus` | `build` | Which BRUV the window is connected to |
+| `LoadError` | `message`, `onretry` | A view that couldn't load, with Try again. Never show a failed load as an empty view |
+| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `role` | Modal: focus trap, scrim, Escape closes. Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name) |
+| `ConfirmDialog` | none; driven by `askConfirm({title, message?, confirmLabel, danger?})` from `lib/confirm.svelte` | Mounted once in `App`. Resolves true or false |
+| `Icon` | `value`, `size` | An entity's icon: a Lucide name, an image, either tinted. An unknown name shows a "?" |
+| `InlineEdit` | `value`, `label`, `oncommit`, `oncancel`, `multiline?`, `placeholder?`, `selectAll?` | The one edit-in-place field; owns the keyboard contract below |
+| `DropLine` | `zone`, `before`, `axis` | Where a dragged item would land; takes no room |
+| `Breadcrumb` | `path` | Brand › Stream › Project |
+| `TreeRow` | `name`, `depth`, `drag`, `expanded?`, `selected?`, `editing?`, handlers | One sidebar row; rename and delete show on hover, focus, and always on touch |
+| `VaultTree` | `vault`, `selected`, `onselect` | Brands, streams and projects |
+| `Sidebar` | `selected`, `onselect` | Vault picker, tree, theme and version |
+| `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
+| `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
+| `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `accepts`, handlers | A category and its cards |
+| `CardTile` | `card`, `categoryId`, `tags`, `onopen` | Always three rows, one line each: a tile never grows |
+| `CardDialog` | `vault`, `onclose` | The open card |
 
-`ConfirmDialog` arrives with the first destructive action; until then
-nothing may delete.
+## State
+
+Components do not keep their own copy of server data. `lib/session.svelte`
+holds the connection and the open vault; `lib/vault.svelte` (`VaultStore`)
+holds that vault's tree, the project on show and the open card, and keeps
+them current from the vault's event feed. A change goes through
+`vault.attempt(failKey, api => ...)`, which shows a failure as a toast and
+reloads what is on show. `lib/route.svelte` keeps the project and card in
+the URL hash, so Back closes a card and a link opens one.
+
+## Patterns
+
+- Create, then name: a new brand, stream, project, category or card is
+  created with a placeholder name and opens straight into rename. Escape
+  there throws it away.
+- Delete buttons always confirm, even for something empty. Removing a row
+  inside something being edited (a checklist item, a tag chip) never does.
+- A feature with nothing to act on stays visible, disabled, with a line
+  saying what is missing (the vault picker with no vaults).
+- Action labels are short verbs ("Delete"); the tooltip says the rest.
 
 ## Layouts
 
 One app serves every device (decision 0001). `lib/viewport.svelte` picks the
 layout from the window's width alone: `phone` up to 640 px, `wide` past it.
-`App` wraps the same content in `mobile/MobileShell` or
-`desktop/DesktopShell`. Components in `components/` must work in both:
-no hover-only controls, hit targets sized with `--hit` (36 px, 44 px for
-touch), no floating action buttons.
+`Workspace` puts the same content in `mobile/MobileShell` (top bar, sidebar
+as a drawer) or `desktop/DesktopShell` (sidebar alongside). Components in
+`components/` must work in both: no hover-only controls, hit targets sized
+with `--hit`, no floating action buttons. On a phone the board's categories
+stack and fold.
+
+## Drag and drop
+
+`lib/dnd.svelte` is the one implementation, on pointer events so it works
+with mouse, touch and pen. Nothing has a drag handle.
+
+- `use:draggable={{ kind, id, zone }}` on the item; `use:dropZone={{ id,
+  accepts, axis, ondrop }}` on the list; a `DropLine` before each item and
+  one at the end.
+- A mouse drag starts after 5 px; a touch drag after a 350 ms hold, so a
+  swipe still scrolls. Escape cancels. Ctrl (or Cmd) held at the drop
+  copies.
+- The list reorders at once (`lib/reorder`), then the server is told; a
+  failure toasts and reloads.
 
 ## Keyboard
 
+One stack of layers (`lib/layers`): a dialog, a drawer, an edit in progress
+and a drag each push one, and Escape and Enter go to the top one only.
+
 | Keys | Where | Does |
 |---|---|---|
-| Escape | Dialogs, popovers | Closes the topmost layer only |
+| Escape | Anywhere | Ends the topmost thing only: cancels the edit, else closes the dialog |
+| Enter | An edit | Commits it. Shift+Enter is a newline in a multiline edit |
+| Enter | A multiline edit on a phone | A newline; Done or tapping away commits |
+| Ctrl+Enter | An edit inside a card | Commits; again closes the card |
+| Enter | A confirm dialog | Activates the focused button, else confirms |
+| Tab | A dialog or drawer | Cycles within it |
+
+Leaving an edit-in-place field commits it. Back on a phone is Escape: it
+closes the open card.

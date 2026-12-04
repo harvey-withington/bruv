@@ -20,10 +20,22 @@ BRUV_TOKEN=devtoken "$SCRATCHPAD/bruv-server.exe" -addr 127.0.0.1:9891 -frontend
 for i in $(seq 1 30); do curl -sf http://127.0.0.1:9891/ >/dev/null && break; sleep 1; done
 ```
 
-Screenshot `http://127.0.0.1:9891/`. A browser with no device token shows
-the "isn't paired" state; the token lives in `localStorage` under
-`bruv-device-token`. For the phone layout, screenshot a page holding a
-390px-wide iframe of `/`.
+Run the server with `BRUV_DATA_DIR` pointing at a scratch folder, so it
+never touches real data, and serve a scratch copy of `dist`.
+
+A browser with no device token shows the "isn't paired" state; the token
+lives in `localStorage` under `bruv-device-token`. To get past it, add a
+page to the scratch `dist` that sets the token (and `bruv-theme` if
+wanted) and then holds an iframe of `/#/p/<project id>`, and screenshot
+that page. Make the iframe 390 px wide for the phone layout.
+
+Seed data over the API, the way a client would:
+
+```bash
+curl -s -X POST http://127.0.0.1:9891/server/rpc -H "Authorization: Bearer devtoken" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"CreateRepo","params":[{"path":"C:\\scratch\\vault","name":"Home"}]}'
+# then /repos/<id>/rpc: CreateBrand, CreateStream, CreateProject, CreateCategory, CreateCard
+```
 
 ## The website
 
@@ -39,7 +51,7 @@ S="$SCRATCHPAD"    # any writable dir; use the session scratchpad
 "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" \
   --headless=new --disable-gpu --no-first-run --no-default-browser-check \
   --user-data-dir="$S\\edge-profile-$RANDOM" \
-  --window-size=1440,900 --hide-scrollbars --virtual-time-budget=5000 \
+  --window-size=1440,900 --hide-scrollbars --timeout=8000 \
   --screenshot="$S\\page.png" \
   "http://localhost:5181/"
 ```
@@ -50,7 +62,11 @@ Gotchas:
   a `/c/...` path exits 0 and writes nothing.
 - Use a fresh `--user-data-dir` every run. A lingering headless instance on a
   reused profile absorbs the launch: exit 0, no file.
-- `--virtual-time-budget` lets fonts, fetches and sockets settle first.
+- Use `--timeout` (wall-clock ms before the capture), not
+  `--virtual-time-budget`: the app holds an event stream open, and virtual
+  time never settles while it is. For the website either works.
+- Do not send Edge's output to `/dev/null`; pipe it to `tail -1` and read
+  the "bytes written" line.
 - The capture follows the system theme; tokens must cover light and dark.
 - Headless Edge will not go narrower than about 500 CSS px. For a phone
   layout, screenshot a wrapper page holding a 390px-wide iframe.

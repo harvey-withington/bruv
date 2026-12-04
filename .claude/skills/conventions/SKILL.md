@@ -20,7 +20,7 @@ The rules a change must not break. Tests hold the first five
 - `internal/core` imports nothing from BRUV. Only `internal/bridge` imports
   Wails. `internal/app` (the service layer) imports no transport.
 - The API is the exported methods of the API types in `internal/app`
-  (`ServerAPI`, ...) and of `bridge.Shell`. Nothing else is exported on
+  (`ServerAPI`, `RepoAPI`) and of `bridge.Shell`. Nothing else is exported on
   them. A method name starts with a verb from `contract.Verbs`; returns one
   value and an optional error; every struct field that crosses has a
   `json` tag. Failures meant for the user are `core.Errorf(kind, ...)`.
@@ -35,6 +35,16 @@ The rules a change must not break. Tests hold the first five
 - Every UI is an HTTP client of `internal/remote`, the desktop window
   included (decision 0003). `bridge.Shell` is only for what needs this
   device: native dialogs, the window, local files.
+- Everything in a vault is addressed by id (decision 0004); slugs and
+  paths stay inside `internal/app` and `internal/repo`. A change to
+  several fields is one `UpdateX(id, XEdit)` whose nil fields are left
+  alone, never a setter per field.
+- Whatever changes a vault publishes an event (decision 0005). A topic is
+  a `Topic…` constant in `internal/app` with a payload type of the same
+  name; the generator pairs them into `RepoEvents`. Clients reload from
+  events, never by polling.
+- Frontend state lives in the stores (`session`, `VaultStore`, `route`);
+  components read them and call `vault.attempt(...)` to change things.
 - Pure logic lives in Go packages and `src/lib`, with unit tests;
   components get plain values.
 - Naming: Vault in the UI, `repo` in code. Tags, never labels. Project and

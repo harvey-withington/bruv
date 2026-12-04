@@ -14,6 +14,14 @@ describe('Dialog', () => {
     await waitFor(() => expect(document.activeElement).toBe(dialog))
   })
 
+  it('keeps its name when a heading stands in for the visible title', () => {
+    const heading = createRawSnippet(() => ({ render: () => '<span>TASK</span>' }))
+    render(Dialog, { title: 'Buy eggs', onclose: () => {}, children, heading })
+    const dialog = screen.getByRole('dialog', { name: 'Buy eggs' })
+    expect(dialog).toHaveTextContent('TASK')
+    expect(screen.queryByRole('heading', { name: 'Buy eggs' })).toBeNull()
+  })
+
   it('closes on Escape, the close button and the backdrop', async () => {
     const onclose = vi.fn()
     render(Dialog, { title: 'Move card', onclose, children })

@@ -1,19 +1,42 @@
 <script lang="ts">
+  import { Menu } from 'lucide-svelte'
   import type { Snippet } from 'svelte'
+  import { focusTrap } from '../lib/actions'
   import { t } from '../lib/i18n'
+  import { layer } from '../lib/layers'
 
+  // The phone layout: the content fills the screen; the sidebar is a
+  // drawer opened from the top bar. Every action has a fixed place in the
+  // top bar: nothing floats over the content.
   interface Props {
+    /** The sidebar; it is handed a function to call when it has navigated. */
+    sidebar: Snippet<[() => void]>
+    /** What the top bar says about the content. */
+    header: Snippet
     children: Snippet
   }
-  let { children }: Props = $props()
+  let { sidebar, header, children }: Props = $props()
+
+  let open = $state(false)
+  const close = () => (open = false)
 </script>
 
 <div class="shell">
-  <header class="topbar">
-    <span class="brand">{t('app.name')}</span>
+  <header>
+    <button class="icon-btn" aria-expanded={open} title={t('nav.open')} aria-label={t('nav.open')} onclick={() => (open = true)}><Menu size={20} /></button>
+    {@render header()}
   </header>
   <main>{@render children()}</main>
 </div>
+
+{#if open}
+  <div class="overlay">
+    <button class="backdrop" tabindex="-1" aria-label={t('common.close')} onclick={close}></button>
+    <aside aria-label={t('nav.label')} tabindex="-1" use:focusTrap use:layer={{ onEscape: close }}>
+      {@render sidebar(close)}
+    </aside>
+  </div>
+{/if}
 
 <style>
   .shell {
@@ -21,19 +44,35 @@
     grid-template-rows: auto 1fr;
     height: 100%;
   }
-  .topbar {
+  header {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     min-height: var(--topbar-height);
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-2);
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
-  }
-  .brand {
-    font-weight: 600;
   }
   main {
     min-height: 0;
     overflow: auto;
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: flex;
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-overlay);
+    border: none;
+  }
+  aside {
+    position: relative;
+    width: min(86vw, 320px);
+    height: 100%;
+    box-shadow: 0 0 24px var(--shadow-lg);
   }
 </style>

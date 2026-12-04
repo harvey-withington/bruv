@@ -1,0 +1,93 @@
+import { render, screen, waitFor } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockBackend, type Stubs } from './lib/api/mock'
+import type { Tree } from './lib/api/contract.gen'
+import { rememberProject } from './lib/lastProject'
+import { route } from './lib/route.svelte'
+import { session } from './lib/session.svelte'
+import { viewport } from './lib/viewport.svelte'
+import Workspace from './Workspace.svelte'
+
+const NOW = '2027-01-01T00:00:00Z'
+const base = { position: 0, created_at: NOW, updated_at: NOW }
+const project = { ...base, id: 'p1', stream_id: 's1', brand_id: 'b1', name: 'BRUV', slug: 'bruv' }
+const tree: Tree = {
+  brands: [{ ...base, id: 'b1', name: 'Good Egg', slug: 'good-egg', streams: [{ ...base, id: 's1', brand_id: 'b1', name: 'Apps', slug: 'apps', projects: [{ ...project, categories: [] }] }] }],
+}
+const card = { id: 'c1', type: 'note', title: 'Buy eggs', created_at: NOW, updated_at: NOW, context_level: 'project' as const, due_date: null, tags: [], blocks: [] }
+const summary = { id: 'c1', type: 'note', title: 'Buy eggs', tags: [], project_tag_ids: [], due_date: null, has_description: false, checklist_done: 0, checklist_total: 0, attachment_count: 0, updated_at: NOW }
+const view = { project, tags: [], categories: [{ ...base, id: 'todo', project_id: 'p1', name: 'To do', slug: 'to-do', cards: [summary] }] }
+
+async function start(repos = [{ id: 'r1', name: 'Home', path: '/vaults/home' }], repo: Stubs['repo'] = {}) {
+  await session.start(
+    mockBackend({
+      server: { getBuildInfo: async () => ({ version: '2.0.0', desktop: true }), listRepos: async () => repos },
+      repo: { getTree: async () => tree, getProjectView: async () => view, getCard: async () => ({ card, category_ids: ['todo'] }), ...repo },
+    }),
+  )
+  render(Workspace)
+}
+
+beforeEach(() => {
+  session.close()
+  localStorage.clear()
+  route.replace({ project: null, card: null })
+})
+afterEach(() => (viewport.layout = 'wide'))
+
+describe('Workspace', () => {
+  it('welcomes a first run, with the way to add a vault in reach', async () => {
+    await start([])
+    expect(screen.getByText('Your most organised best bud.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a vault' })).toBeInTheDocument()
+  })
+
+  it('shows a project picked in the tree, names it in the breadcrumb and remembers it', async () => {
+    await start()
+    await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
+    expect(await screen.findByRole('region', { name: 'To do' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Where you are' })).toHaveTextContent('Good Egg › Apps › BRUV')
+    expect(location.hash).toBe('#/p/p1')
+    expect(localStorage.getItem('bruv-last-project:r1')).toBe('p1')
+  })
+
+  it('goes back to the project the vault was last showing', async () => {
+    rememberProject('r1', 'p1')
+    await start()
+    expect(await screen.findByRole('region', { name: 'To do' })).toBeInTheDocument()
+  })
+
+  it('ignores a remembered project that no longer exists', async () => {
+    rememberProject('r1', 'gone')
+    await start()
+    expect(await screen.findByText('Pick a project on the left, or add one.')).toBeInTheDocument()
+  })
+
+  it('opens a card from the board and closes it with Escape, as Back would', async () => {
+    route.replace({ project: 'p1', card: null })
+    await start()
+    await userEvent.click(await screen.findByRole('button', { name: /Buy eggs/ }))
+    expect(await screen.findByRole('dialog', { name: 'Buy eggs' })).toBeInTheDocument()
+    expect(location.hash).toBe('#/p/p1/c/c1')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(location.hash).toBe('#/p/p1')
+  })
+
+  it('opens the card an address names', async () => {
+    route.replace({ project: 'p1', card: 'c1' })
+    await start()
+    expect(await screen.findByRole('dialog', { name: 'Buy eggs' })).toBeInTheDocument()
+  })
+
+  it('on a phone keeps the tree in a drawer that closes once a project is picked', async () => {
+    viewport.layout = 'phone'
+    await start()
+    expect(screen.queryByRole('button', { name: 'BRUV' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Open the menu' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
+    expect(await screen.findByRole('region', { name: 'To do' })).toBeInTheDocument()
+    expect(screen.queryByRole('complementary', { name: 'Menu' })).toBeNull()
+  })
+})

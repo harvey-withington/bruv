@@ -1,0 +1,117 @@
+import { render, screen, waitFor } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockBackend, type Stubs } from '../lib/api/mock'
+import type { Card } from '../lib/api/contract.gen'
+import { confirmState } from '../lib/confirm.svelte'
+import { VaultStore } from '../lib/vault.svelte'
+import CardDialog from './CardDialog.svelte'
+
+const NOW = '2027-01-01T00:00:00Z'
+const card: Card = { id: 'c1', type: 'note', title: 'Buy eggs', description: '', created_at: '2026-12-25T10:00:00Z', updated_at: NOW, context_level: 'project', due_date: null, tags: [], blocks: [] }
+
+async function setup(repo: Stubs['repo'] = {}, fresh = false) {
+  const vault = new VaultStore('r1', mockBackend({ repo: { getCard: async () => ({ card, category_ids: ['todo'] }), ...repo } }).repo('r1'))
+  if (fresh) vault.freshCardId = 'c1'
+  await vault.openCard('c1')
+  const onclose = vi.fn()
+  render(CardDialog, { vault, onclose })
+  return { vault, onclose }
+}
+
+beforeEach(() => confirmState.answer(false))
+
+describe('CardDialog', () => {
+  it('shows the card and when it was created', async () => {
+    await setup()
+    expect(screen.getByRole('dialog', { name: 'Buy eggs' })).toBeInTheDocument()
+    expect(screen.getByText('Created 2026-12-25')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a description…' })).toBeInTheDocument()
+  })
+
+  it('renames the card in place', async () => {
+    const updateCard = vi.fn(async () => card)
+    await setup({ updateCard })
+    await userEvent.click(screen.getByRole('button', { name: 'Buy eggs' }))
+    await userEvent.keyboard('Buy a dozen eggs{Enter}')
+    expect(updateCard).toHaveBeenCalledWith('c1', { title: 'Buy a dozen eggs' })
+  })
+
+  it('never saves an empty title', async () => {
+    const updateCard = vi.fn(async () => card)
+    await setup({ updateCard })
+    await userEvent.click(screen.getByRole('button', { name: 'Buy eggs' }))
+    await userEvent.keyboard('{Backspace}{Enter}')
+    expect(updateCard).not.toHaveBeenCalled()
+  })
+
+  it('edits the description, with Shift+Enter for a new line', async () => {
+    const updateCard = vi.fn(async () => card)
+    await setup({ updateCard })
+    await userEvent.click(screen.getByRole('button', { name: 'Add a description…' }))
+    await userEvent.keyboard('Free range{Shift>}{Enter}{/Shift}if possible{Enter}')
+    expect(updateCard).toHaveBeenCalledWith('c1', { description: 'Free range\nif possible' })
+  })
+
+  it('cancels an edit on Escape and stays open; a second Escape closes', async () => {
+    const { onclose } = await setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Buy eggs' }))
+    await userEvent.keyboard('typed{Escape}')
+    expect(onclose).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Buy eggs' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(onclose).toHaveBeenCalledTimes(1)
+  })
+
+  it('commits and closes on Ctrl+Enter', async () => {
+    const updateCard = vi.fn(async () => card)
+    const { onclose } = await setup({ updateCard })
+    await userEvent.click(screen.getByRole('button', { name: 'Buy eggs' }))
+    await userEvent.keyboard('Eggs{Control>}{Enter}{/Control}')
+    expect(updateCard).toHaveBeenCalledWith('c1', { title: 'Eggs' })
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    expect(onclose).toHaveBeenCalled()
+  })
+
+  it('opens a new card with its title ready to type over', async () => {
+    const updateCard = vi.fn(async () => card)
+    const { vault } = await setup({ updateCard }, true)
+    expect(screen.getByLabelText('Title')).toHaveFocus()
+    await userEvent.keyboard('Milk{Enter}')
+    expect(updateCard).toHaveBeenCalledWith('c1', { title: 'Milk' })
+    expect(vault.freshCardId).toBe('c1') // still fresh until the card closes, but no longer discardable
+  })
+
+  it('throws away a new card when its naming is cancelled untouched', async () => {
+    const deleteCard = vi.fn(async () => {})
+    const { onclose } = await setup({ deleteCard }, true)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(deleteCard).toHaveBeenCalledWith('c1'))
+    expect(onclose).toHaveBeenCalled()
+  })
+
+  it('keeps a new card once it has been named, whatever is cancelled after', async () => {
+    const deleteCard = vi.fn(async () => {})
+    await setup({ deleteCard, updateCard: vi.fn(async () => card) }, true)
+    await userEvent.keyboard('Milk{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Add a description…' }))
+    await userEvent.keyboard('{Escape}')
+    expect(deleteCard).not.toHaveBeenCalled()
+  })
+
+  it('asks before deleting', async () => {
+    const deleteCard = vi.fn(async () => {})
+    const { onclose } = await setup({ deleteCard })
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(confirmState.pending?.message).toContain('Buy eggs')
+    expect(deleteCard).not.toHaveBeenCalled()
+    confirmState.answer(true)
+    await waitFor(() => expect(deleteCard).toHaveBeenCalledWith('c1'))
+    expect(onclose).toHaveBeenCalled()
+  })
+
+  it('says so when the card cannot be loaded', async () => {
+    await setup({ getCard: async () => Promise.reject(new Error('no such card')) })
+    expect(screen.getByRole('alert')).toHaveTextContent('no such card')
+  })
+})

@@ -214,7 +214,15 @@ func (g *generator) scope(s Scope, named *types.Named, docs map[string]string) (
 		switch results {
 		case 0:
 		case 1:
-			ts, err := g.tsType(sig.Results().At(0).Type())
+			// A method that returns a pointer returns it or an error,
+			// never neither: the pointer is how Go avoids a copy, not a
+			// "may be absent". (A field that may be absent stays a
+			// pointer, and stays nullable.)
+			returned := sig.Results().At(0).Type()
+			if ptr, ok := types.Unalias(returned).(*types.Pointer); ok && results < sig.Results().Len() {
+				returned = ptr.Elem()
+			}
+			ts, err := g.tsType(returned)
 			if err != nil {
 				return out, fmt.Errorf("%s: %w", where, err)
 			}
@@ -409,6 +417,13 @@ func (g *generator) render(scopes []scopeOut, feeds []feedOut) []byte {
 		fmt.Fprintf(&b, "  %s: [%s],\n", s.name, strings.Join(wires, ", "))
 	}
 	b.WriteString("} as const\n")
+	for _, f := range feeds {
+		fmt.Fprintf(&b, "\n/** What each topic of the %s event feed carries. */\nexport interface %sEvents {\n", f.name, upperFirst(f.name))
+		for _, t := range f.topics {
+			fmt.Fprintf(&b, "  '%s': %s\n", t.topic, t.payload)
+		}
+		b.WriteString("}\n")
+	}
 	return b.Bytes()
 }
 

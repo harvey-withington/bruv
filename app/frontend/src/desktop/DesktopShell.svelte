@@ -1,18 +1,23 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { t } from '../lib/i18n'
 
+  // The wide layout: the sidebar always beside the content.
   interface Props {
+    /** The sidebar; it is handed a function to call when it has navigated. */
+    sidebar: Snippet<[() => void]>
+    /** What the top bar says about the content. */
+    header: Snippet
     children: Snippet
   }
-  let { children }: Props = $props()
+  let { sidebar, header, children }: Props = $props()
 </script>
 
 <div class="shell">
-  <nav class="sidebar" aria-label={t('app.name')}>
-    <span class="brand">{t('app.name')}</span>
-  </nav>
-  <main>{@render children()}</main>
+  <aside>{@render sidebar(() => {})}</aside>
+  <div class="content">
+    <header>{@render header()}</header>
+    <main>{@render children()}</main>
+  </div>
 </div>
 
 <style>
@@ -21,16 +26,25 @@
     grid-template-columns: var(--sidebar-width) 1fr;
     height: 100%;
   }
-  .sidebar {
-    padding: var(--space-4);
-    background: var(--bg-surface);
+  aside {
+    min-height: 0;
     border-right: 1px solid var(--border);
   }
-  .brand {
-    font-weight: 600;
+  .content {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+    min-height: 0;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    min-height: var(--topbar-height);
+    padding: 0 var(--space-4);
+    border-bottom: 1px solid var(--border);
   }
   main {
-    min-width: 0;
+    min-height: 0;
     overflow: auto;
   }
 </style>

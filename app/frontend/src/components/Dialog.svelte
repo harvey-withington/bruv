@@ -9,6 +9,12 @@
     title: string
     onclose: () => void
     children: Snippet
+    /**
+     * Shown in the header instead of the title, for a dialog whose content
+     * already says what it is (an open card shows its own title). The
+     * title is still the dialog's name for assistive tech.
+     */
+    heading?: Snippet
     /** Buttons, right-aligned under the content. */
     footer?: Snippet
     /** Enter while nothing in the dialog handles it. Return false to decline. */
@@ -17,16 +23,20 @@
     /** alertdialog for a question that must be answered. */
     role?: 'dialog' | 'alertdialog'
   }
-  let { title, onclose, children, footer, onenter, size = 'medium', role = 'dialog' }: Props = $props()
+  let { title, onclose, children, heading, footer, onenter, size = 'medium', role = 'dialog' }: Props = $props()
 
   const titleId = $props.id()
 </script>
 
 <div class="overlay" use:portal>
   <button class="backdrop" tabindex="-1" aria-label={t('common.close')} onclick={onclose}></button>
-  <div class="dialog {size}" {role} aria-modal="true" aria-labelledby={titleId} tabindex="-1" use:focusTrap use:layer={{ onEscape: onclose, onEnter: onenter }}>
+  <div class="dialog {size}" {role} aria-modal="true" aria-label={heading ? title : undefined} aria-labelledby={heading ? undefined : titleId} tabindex="-1" use:focusTrap use:layer={{ onEscape: onclose, onEnter: onenter }}>
     <header>
-      <h2 id={titleId}>{title}</h2>
+      {#if heading}
+        <div class="heading">{@render heading()}</div>
+      {:else}
+        <h2 id={titleId}>{title}</h2>
+      {/if}
       <button class="close" title={t('common.close')} aria-label={t('common.close')} onclick={onclose}>
         <X size={18} />
       </button>
@@ -80,6 +90,13 @@
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  }
+  .heading {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
   }
   h2 {
     flex: 1;

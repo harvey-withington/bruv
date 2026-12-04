@@ -51,7 +51,7 @@ export interface Stamp {
 export interface SampleApi {
   deleteCard(id: string): Promise<void>
   /** GetCard fetches one card. The second paragraph is folded into the same line. */
-  getCard(id: string): Promise<Card | null>
+  getCard(id: string): Promise<Card>
   listCards(kind: Kind, limit: number): Promise<Card[]>
   updateCard(card: Card, arg2: boolean): Promise<Card>
 }

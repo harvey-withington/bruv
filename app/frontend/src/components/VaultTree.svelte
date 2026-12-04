@@ -1,0 +1,169 @@
+<script lang="ts">
+  import { Plus } from 'lucide-svelte'
+  import { SvelteSet } from 'svelte/reactivity'
+  import { askConfirm } from '../lib/confirm.svelte'
+  import { dropZone, type DragItem } from '../lib/dnd.svelte'
+  import { t } from '../lib/i18n'
+  import { DROP_END, type DropTarget } from '../lib/reorder'
+  import { createNode, deleteNode, dropBrand, dropProject, dropStream, renameNode, type NodeKind } from '../lib/treeOps'
+  import type { VaultStore } from '../lib/vault.svelte'
+  import DropLine from './DropLine.svelte'
+  import TreeRow from './TreeRow.svelte'
+
+  // The vault's brands, streams and projects. Rows are created with a
+  // placeholder name and go straight into rename; Escape there throws the
+  // newcomer away. Rows reorder, move between parents and (with Ctrl)
+  // copy by drag and drop.
+  interface Props {
+    vault: VaultStore
+    /** The project on show. */
+    selected: string | null
+    onselect: (projectId: string | null) => void
+  }
+  let { vault, selected, onselect }: Props = $props()
+
+  const collapsed = new SvelteSet<string>()
+  let editing = $state<{ id: string; fresh: boolean } | null>(null)
+
+  const brands = $derived(vault.tree?.brands ?? [])
+  const isOpen = (id: string) => !collapsed.has(id)
+
+  function toggle(id: string): void {
+    if (collapsed.has(id)) collapsed.delete(id)
+    else collapsed.add(id)
+  }
+
+  async function add(kind: NodeKind, parentId: string): Promise<void> {
+    const id = await createNode(vault, kind, parentId)
+    if (!id) return
+    collapsed.delete(parentId)
+    await vault.loadTree()
+    editing = { id, fresh: true }
+  }
+
+  function rename(kind: NodeKind, id: string, name: string): void {
+    editing = null
+    if (name) void renameNode(vault, kind, id, name)
+  }
+
+  // Backing out of naming something just created means it was not wanted.
+  function cancel(kind: NodeKind, id: string): void {
+    const fresh = editing?.id === id && editing.fresh
+    editing = null
+    if (fresh) void remove(kind, id)
+  }
+
+  async function remove(kind: NodeKind, id: string): Promise<void> {
+    await deleteNode(vault, kind, id)
+    const path = vault.path(selected)
+    if (path && [path.brand.id, path.stream.id, path.project.id].includes(id)) onselect(null)
+  }
+
+  async function confirmDelete(kind: NodeKind, id: string, name: string): Promise<void> {
+    const sure = await askConfirm({ title: t(`tree.delete_title.${kind}`), message: t(`tree.delete_message.${kind}`, { name }), confirmLabel: t('common.delete') })
+    if (sure) await remove(kind, id)
+  }
+
+  const accepts = (kind: NodeKind) => (item: DragItem) => item.kind === kind
+  const rowProps = (kind: NodeKind, id: string, name: string) => ({
+    editing: editing?.id === id,
+    onedit: () => (editing = { id, fresh: false }),
+    onrename: (next: string) => rename(kind, id, next),
+    oncancel: () => cancel(kind, id),
+    ondelete: () => void confirmDelete(kind, id, name),
+  })
+</script>
+
+{#snippet adder(kind: NodeKind, parentId: string, depth: number)}
+  <li>
+    <button class="add" style:--depth={depth} title={t(`tree.add_hint.${kind}`)} onclick={() => void add(kind, parentId)}>
+      <Plus size={12} />{t(`tree.add.${kind}`)}
+    </button>
+  </li>
+{/snippet}
+
+<nav class="tree" aria-label={t('tree.label')}>
+  {#if vault.treeState === 'loading'}
+    <p class="note">{t('common.loading')}</p>
+  {:else if vault.treeState === 'error'}
+    <p class="note" role="alert">{t('tree.error', { error: vault.treeError })}</p>
+    <button class="btn" onclick={() => void vault.loadTree()}>{t('common.retry')}</button>
+  {:else}
+    <ul use:dropZone={{ id: 'brands', accepts: accepts('brand'), ondrop: (item, before, copy) => void dropBrand(vault, item, before, copy) }}>
+      {#each brands as brand (brand.id)}
+        <DropLine zone="brands" before={brand.id} />
+        <li>
+          <TreeRow name={brand.name} description={brand.description} icon={brand.icon} depth={0} expanded={isOpen(brand.id)} drag={{ kind: 'brand', id: brand.id, zone: 'brands' }} onactivate={() => toggle(brand.id)} {...rowProps('brand', brand.id, brand.name)} />
+          {#if isOpen(brand.id)}
+            {@const streamZone = `streams:${brand.id}`}
+            <ul use:dropZone={{ id: streamZone, accepts: accepts('stream'), ondrop: (item, before: DropTarget, copy) => void dropStream(vault, brand.id, item, before, copy) }}>
+              {#each brand.streams as stream (stream.id)}
+                <DropLine zone={streamZone} before={stream.id} />
+                <li>
+                  <TreeRow name={stream.name} description={stream.description} icon={stream.icon} depth={1} expanded={isOpen(stream.id)} drag={{ kind: 'stream', id: stream.id, zone: brand.id }} onactivate={() => toggle(stream.id)} {...rowProps('stream', stream.id, stream.name)} />
+                  {#if isOpen(stream.id)}
+                    {@const projectZone = `projects:${stream.id}`}
+                    <ul use:dropZone={{ id: projectZone, accepts: accepts('project'), ondrop: (item, before: DropTarget, copy) => void dropProject(vault, stream.id, item, before, copy) }}>
+                      {#each stream.projects as project (project.id)}
+                        <DropLine zone={projectZone} before={project.id} />
+                        <li>
+                          <TreeRow name={project.name} description={project.description} icon={project.icon} depth={2} selected={project.id === selected} drag={{ kind: 'project', id: project.id, zone: stream.id }} onactivate={() => onselect(project.id)} {...rowProps('project', project.id, project.name)} />
+                        </li>
+                      {/each}
+                      <DropLine zone={projectZone} before={DROP_END} />
+                      {@render adder('project', stream.id, 2)}
+                    </ul>
+                  {/if}
+                </li>
+              {/each}
+              <DropLine zone={streamZone} before={DROP_END} />
+              {@render adder('stream', brand.id, 1)}
+            </ul>
+          {/if}
+        </li>
+      {/each}
+      <DropLine zone="brands" before={DROP_END} />
+      {#if brands.length === 0}
+        <li class="note">{t('tree.empty')}</li>
+      {/if}
+      {@render adder('brand', '', 0)}
+    </ul>
+  {/if}
+</nav>
+
+<style>
+  .tree {
+    padding: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  ul {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .note {
+    margin: 0;
+    padding: var(--space-2);
+    color: var(--text-muted);
+  }
+  .add {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--hit);
+    padding: 0 var(--space-2) 0 calc(var(--depth) * var(--space-4) + var(--space-2));
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-faint);
+    text-align: left;
+    cursor: pointer;
+  }
+  .add:hover {
+    background: var(--bg-hover);
+    color: var(--text-body);
+  }
+</style>

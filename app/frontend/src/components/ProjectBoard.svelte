@@ -1,0 +1,165 @@
+<script lang="ts">
+  import { Plus } from 'lucide-svelte'
+  import { SvelteSet } from 'svelte/reactivity'
+  import type { CategoryView } from '../lib/api/contract.gen'
+  import { askConfirm } from '../lib/confirm.svelte'
+  import { dropZone, type DragItem } from '../lib/dnd.svelte'
+  import { t } from '../lib/i18n'
+  import { DROP_END, type DropTarget } from '../lib/reorder'
+  import { uniqueName } from '../lib/treeOps'
+  import type { VaultStore } from '../lib/vault.svelte'
+  import { viewport } from '../lib/viewport.svelte'
+  import CategoryColumn from './CategoryColumn.svelte'
+  import DropLine from './DropLine.svelte'
+  import LoadError from './LoadError.svelte'
+
+  // The project on show: its categories side by side (stacked and
+  // foldable on a phone), each with its cards.
+  interface Props {
+    vault: VaultStore
+    onopencard: (cardId: string) => void
+  }
+  let { vault, onopencard }: Props = $props()
+
+  const phone = $derived(viewport.layout === 'phone')
+  const folded = new SvelteSet<string>()
+  let renaming = $state<{ id: string; fresh: boolean } | null>(null)
+
+  function toggleFold(id: string): void {
+    if (folded.has(id)) folded.delete(id)
+    else folded.add(id)
+  }
+
+  // A card may land in a category unless the category names the types it
+  // takes and the card's isn't one. A card with no type goes anywhere.
+  function accepts(category: CategoryView) {
+    return (item: DragItem): boolean => {
+      if (item.kind !== 'card') return false
+      const allowed = category.accepted_types ?? []
+      if (allowed.length === 0) return true
+      const type = vault.category(item.zone ?? '')?.cards.find((card) => card.id === item.id)?.type
+      return !type || allowed.includes(type)
+    }
+  }
+
+  async function addCategory(): Promise<void> {
+    const view = vault.view
+    if (!view) return
+    const name = uniqueName(t('category.new'), view.categories.map((category) => category.name))
+    const created = await vault.attempt('error.create', (api) => api.createCategory(view.project.id, name))
+    if (!created) return
+    await vault.retryProject()
+    renaming = { id: created.id, fresh: true }
+  }
+
+  function rename(id: string, name: string): void {
+    renaming = null
+    if (name) void vault.attempt('error.rename', (api) => api.updateCategory(id, { name }))
+  }
+
+  // Backing out of naming a category just created means it was not wanted.
+  function cancelRename(id: string): void {
+    const fresh = renaming?.id === id && renaming.fresh
+    renaming = null
+    if (fresh) void vault.attempt('error.delete', (api) => api.deleteCategory(id))
+  }
+
+  async function remove(category: CategoryView): Promise<void> {
+    const count = category.cards.length
+    const sure = await askConfirm({
+      title: t('category.delete_title'),
+      message: count === 0 ? t('category.delete_empty', { name: category.name }) : t('category.delete_with_cards', { name: category.name, count }),
+      confirmLabel: t('common.delete'),
+    })
+    if (sure) await vault.attempt('error.delete', (api) => api.deleteCategory(category.id))
+  }
+
+  async function addCard(category: CategoryView): Promise<void> {
+    const only = category.accepted_types?.length === 1 ? category.accepted_types[0] : undefined
+    const card = await vault.attempt('error.create', (api) => api.createCard({ title: t('card.new'), category_id: category.id, type: only }))
+    if (!card) return
+    vault.freshCardId = card.id
+    onopencard(card.id)
+  }
+</script>
+
+{#if vault.viewState === 'idle'}
+  <p class="note">{t('board.none')}</p>
+{:else if vault.viewState === 'loading'}
+  <p class="note">{t('common.loading')}</p>
+{:else if vault.viewState === 'error' || !vault.view}
+  <LoadError message={t('board.error', { error: vault.viewError })} onretry={() => void vault.retryProject()} />
+{:else}
+  {@const view = vault.view}
+  <div class="board" class:phone use:dropZone={{ id: 'categories', axis: phone ? 'y' : 'x', accepts: (item) => item.kind === 'category', ondrop: (item, before) => void vault.placeCategory(item.id, before) }}>
+    {#each view.categories as category (category.id)}
+      <DropLine zone="categories" before={category.id} axis={phone ? 'y' : 'x'} />
+      <CategoryColumn
+        {category}
+        tags={view.tags}
+        renaming={renaming?.id === category.id}
+        folded={phone ? folded.has(category.id) : undefined}
+        accepts={accepts(category)}
+        onstartrename={() => (renaming = { id: category.id, fresh: false })}
+        onrename={(name) => rename(category.id, name)}
+        oncancelrename={() => cancelRename(category.id)}
+        ondescribe={(description) => void vault.attempt('error.save', (api) => api.updateCategory(category.id, { description }))}
+        ondelete={() => void remove(category)}
+        onaddcard={() => void addCard(category)}
+        {onopencard}
+        ondropcard={(item: DragItem, before: DropTarget, copy: boolean) => void vault.placeCard(item.id, item.zone ?? '', category.id, before, copy)}
+        ontogglefold={() => toggleFold(category.id)}
+      />
+    {/each}
+    <DropLine zone="categories" before={DROP_END} axis={phone ? 'y' : 'x'} />
+    <button class="add" title={t('board.add_category_hint')} onclick={() => void addCategory()}>
+      <Plus size={14} />{t(view.categories.length === 0 ? 'board.add_first_category' : 'board.add_category')}
+    </button>
+  </div>
+{/if}
+
+<style>
+  .note {
+    display: grid;
+    place-content: center;
+    height: 100%;
+    margin: 0;
+    padding: var(--space-6);
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .board {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    height: 100%;
+    padding: var(--space-4);
+    overflow-x: auto;
+  }
+  .board.phone {
+    --column-width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    padding: var(--space-3);
+    overflow-x: visible;
+  }
+  .add {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    width: var(--column-width);
+    min-height: var(--hit);
+    padding: 0 var(--space-3);
+    background: var(--bg-subtle);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .add:hover {
+    background: var(--bg-subtle-hover);
+    color: var(--text-body);
+  }
+</style>

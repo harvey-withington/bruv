@@ -1,0 +1,71 @@
+import { render, screen, within } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { CategoryView } from '../lib/api/contract.gen'
+import CategoryColumn from './CategoryColumn.svelte'
+
+const NOW = '2027-01-01T00:00:00Z'
+const card = (id: string) => ({ id, type: 'note', title: `Card ${id}`, tags: [], project_tag_ids: [], due_date: null, has_description: false, checklist_done: 0, checklist_total: 0, attachment_count: 0, updated_at: NOW })
+const category: CategoryView = { id: 'todo', project_id: 'p1', name: 'To do', slug: 'to-do', position: 0, created_at: NOW, updated_at: NOW, cards: [card('a'), card('b')] }
+
+function setup(props: Record<string, unknown> = {}) {
+  const handlers = {
+    accepts: () => true,
+    onrename: vi.fn(), oncancelrename: vi.fn(), onstartrename: vi.fn(), ondescribe: vi.fn(),
+    ondelete: vi.fn(), onaddcard: vi.fn(), onopencard: vi.fn(), ondropcard: vi.fn(), ontogglefold: vi.fn(),
+  }
+  render(CategoryColumn, { category, ...handlers, ...props })
+  return handlers
+}
+
+describe('CategoryColumn', () => {
+  it('shows its name, how many cards it holds, and the cards in order', () => {
+    setup()
+    const column = screen.getByRole('region', { name: 'To do' })
+    expect(within(column).getByTitle('2 cards')).toHaveTextContent('2')
+    expect(within(column).getAllByRole('button', { name: /Card / }).map((tile) => tile.textContent?.includes('Card a'))).toEqual([true, false])
+  })
+
+  it('starts a rename from the name, and shows the editor while renaming', async () => {
+    const { onstartrename } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'To do' }))
+    expect(onstartrename).toHaveBeenCalledTimes(1)
+  })
+
+  it('commits a rename', async () => {
+    const { onrename } = setup({ renaming: true })
+    await userEvent.keyboard('Next up{Enter}')
+    expect(onrename).toHaveBeenCalledWith('Next up')
+  })
+
+  it('edits the description in place, and offers a placeholder when there is none', async () => {
+    const { ondescribe } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'What belongs in this category?' }))
+    await userEvent.keyboard('Things to do{Enter}')
+    expect(ondescribe).toHaveBeenCalledWith('Things to do')
+    expect(screen.getByRole('button', { name: 'What belongs in this category?' })).toBeInTheDocument()
+  })
+
+  it('adds, opens and deletes through its handlers', async () => {
+    const { onaddcard, onopencard, ondelete } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Add a card' }))
+    await userEvent.click(screen.getByRole('button', { name: /Card b/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete this category' }))
+    expect(onaddcard).toHaveBeenCalledTimes(1)
+    expect(onopencard).toHaveBeenCalledWith('b')
+    expect(ondelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('folds its cards away where columns fold', async () => {
+    const { ontogglefold } = setup({ folded: true })
+    expect(screen.queryByRole('button', { name: /Card a/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add a card' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Show the cards' }))
+    expect(ontogglefold).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no fold control where columns do not fold', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: 'Hide the cards' })).toBeNull()
+  })
+})

@@ -2,6 +2,7 @@
 // open card, kept current by the vault's event feed. Components read this
 // and call its methods; they never hold their own copy of server data.
 import { Chats } from './chat/session.svelte'
+import { Captures } from './capture/captures.svelte'
 import { t } from './i18n'
 import type { RepoBackend } from './api/client'
 import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectExport, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree, TrelloBoardImport, TrelloCardImportResult, TrelloImportResult } from './api/contract.gen'
@@ -84,6 +85,7 @@ export class VaultStore {
   /** The folders of real files projects are connected to. */
   readonly workspaces: Workspaces
   readonly chats: Chats
+  readonly captures: Captures
 
   /** The comments on the open card, oldest first. */
   comments = $state<Comment[]>([])
@@ -110,6 +112,7 @@ export class VaultStore {
       return { title: card.title, context: path ? projectLabel(path) : '' }
     })
     this.chats = new Chats(backend.api)
+    this.captures = new Captures(backend.api)
     this.workspaces = new Workspaces(repoId, backend.api, backend.resolve, (failKey, change) => this.attempt(failKey, change))
     this.#stop = backend.subscribe({
       onEvent: (topic, payload) => this.#onEvent(topic, payload),
@@ -568,11 +571,13 @@ export class VaultStore {
       case 'card.updated':
         void this.unfiled.refresh()
         this.#refreshInbox()
+        this.captures.cardsChanged()
         this.#cardUpdated(payload as RepoEvents['card.updated'])
         break
       case 'card.deleted':
         void this.unfiled.refresh()
         this.#refreshInbox()
+        this.captures.cardsChanged()
         this.labels.forget((payload as RepoEvents['card.deleted']).card_id)
         this.#cardDeleted((payload as RepoEvents['card.deleted']).card_id)
         break
@@ -597,6 +602,9 @@ export class VaultStore {
         break
       case 'foldertemplates.changed':
         this.workspaces.templatesChanged()
+        break
+      case 'repoprefs.changed':
+        this.captures.prefsChanged((payload as RepoEvents['repoprefs.changed']).kind)
         break
       case 'notification.created':
       case 'notifications.changed':

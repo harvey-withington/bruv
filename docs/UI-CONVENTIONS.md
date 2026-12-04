@@ -121,6 +121,7 @@ adds only layout.
 | `NotificationBell` | `onopencard` | The top bar's bell with its unread count; opens `NotificationPanel` in a `Popover`, or a `Dialog` on a phone. State in `lib/notifications.svelte` |
 | `SettingsDialog` | `server`, `shell`, `onclose`, `initialTab?` | The settings, in tabs; see Settings below |
 | `SecretField` | `id`, `value` (bindable), `placeholder?` | A password or token: hidden, with a button to show it |
+| `RadioRows` | `legend`, `rows` (`{value, label, hint?}`), `value`, `onchange`, `disabled?` | One choice out of a few, a row each with room to say what it means. The mark follows `value`: a choice the owner turns down stays unmarked |
 | `ChipsField` | `values`, `label`, `onchange`, `placeholder?` | A short list of words as chips: Enter or the plus adds, a chip's X removes, Escape empties what is typed |
 
 ### IconPicker
@@ -259,6 +260,8 @@ are the `settingsTabs` array in `components/settingsTabs.ts`: to add a tab,
 write its component (it is given `form`) and add one line there. A tab that
 loads and saves for itself is given as `panel` and is handed nothing; on
 such a tab, with nothing changed on the others, the footer is just Close.
+A panel whose settings belong to the open vault (Capture) reads it from
+`session.vault`, and says a vault must be open when none is.
 
 - The working copy is a `SettingsForm` (`lib/settingsForm.svelte`), made
   afresh each time the dialog opens, in sections read and saved apart:
@@ -478,6 +481,41 @@ to know of the server's AI settings.
   the one set for that kind of work in Settings.
 - Create with AI, in a card's chat, sends what is typed as a fill-in
   turn: the AI's changes are made at once, whatever the mode.
+
+## Capture
+
+A post on X, Reddit, Truth Social or YouTube becomes a card from its
+address. `lib/capture` holds the rules and the state (`vault.captures`),
+`components/capture` the screens. Capture never decides in silence: the
+dialog starts from the vault's preferences and the user decides.
+
+- `CaptureDialog` is mounted once in `Workspace` and opened through
+  `captureDialog.open(request)` (`lib/capture/dialog.svelte.ts`): by
+  Capture in the header, by a slide deck (which passes itself as `deck`),
+  and by another app sharing to the installed one (`/share`, read by
+  `sharedFromLocation`).
+- The address is checked as it is typed (`Preflight`): a verdict is about
+  one address, and a check that failed says so with Try again, which is
+  not the same as an address BRUV can't capture.
+- What a post has decides what is asked (`CaptureMediaOptions`): every
+  video quality with its size, the biggest included, or a link, or
+  nothing; a gallery whole, its first picture, links, or nothing. Only
+  what was decided is sent (`captureOptions`); the rest falls back to the
+  vault's preferences.
+- An address no platform claims can be kept as a plain card holding the
+  link (Save link). A post the platform refuses is kept as a pending
+  clip: the dialog stays open and shows it in `PendingCaptures`, where
+  each clip can be tried again or opened.
+- A share is captured without asking when the vault's preferences say
+  nothing needs deciding (`quick`); otherwise the dialog waits.
+- After a capture, everything BRUV did other than what was asked is a
+  toast (`captureWarnings`): a card not filed, media kept as a link, a
+  slide not added.
+- Away from a deck the "Add as a slide" box stays visible, disabled, with
+  a line saying where to start from.
+- Settings, Capture (`CaptureSettingsPanel`) edits the open vault's
+  preferences, not the server's, and saves each change as it is made; a
+  change another device makes arrives over the feed (`repoprefs.changed`).
 
 ## Layouts
 

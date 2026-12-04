@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend, type Stubs } from './lib/api/mock'
 import type { Tree } from './lib/api/contract.gen'
+import { captureDialog } from './lib/capture/dialog.svelte'
+import { preview } from './lib/capture/fixtures'
 import { rememberProject } from './lib/lastProject'
 import { route } from './lib/route.svelte'
 import { session } from './lib/session.svelte'
@@ -32,6 +34,7 @@ async function start(repos = [{ id: 'r1', name: 'Home', path: '/vaults/home' }],
 
 beforeEach(() => {
   session.close()
+  captureDialog.close()
   localStorage.clear()
   route.replace({ project: null, card: null })
 })
@@ -133,6 +136,27 @@ describe('Workspace', () => {
     await userEvent.click(within(panel).getByRole('button', { name: 'Close the chat' }))
     expect(screen.queryByRole('complementary', { name: 'Chat' })).toBeNull()
     expect(localStorage.getItem('bruv-chat-panel-open')).toBe('false')
+  })
+
+  it('captures a post from the top bar, wherever the vault is showing', async () => {
+    await start(undefined, { listPendingCaptures: async () => [] })
+    const open = await screen.findByRole('button', { name: 'Capture' })
+    expect(open).toHaveAttribute('title', 'Capture a post from its address')
+    await userEvent.click(open)
+    const dialog = screen.getByRole('dialog', { name: 'Capture a post' })
+    expect(within(dialog).getByRole('textbox', { name: 'Post address' })).toHaveValue('')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog', { name: 'Capture a post' })).toBeNull()
+  })
+
+  it('opens the capture on what another app shared, and forgets the share once it has it', async () => {
+    history.replaceState(null, '', '/share?text=Look%20https%3A%2F%2Fx.com%2Fegg%2Fstatus%2F1')
+    const getCapturePreview = vi.fn(async (url: string) => preview({ url, shouldAsk: true }))
+    await start(undefined, { listPendingCaptures: async () => [], getCapturePreview })
+    const dialog = await screen.findByRole('dialog', { name: 'Capture a post' })
+    expect(within(dialog).getByRole('textbox', { name: 'Post address' })).toHaveValue('https://x.com/egg/status/1')
+    expect(await within(dialog).findByText('A post on X.')).toBeInTheDocument()
+    expect(location.pathname).toBe('/')
   })
 
   it('opens the Workspace panel beside a project, and a file from it in the editor', async () => {

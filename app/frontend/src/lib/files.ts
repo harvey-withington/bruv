@@ -1,11 +1,12 @@
 // What the UI needs to know about a file: how big to call it, what kind
 // of thing it is, and how to hand its bytes to the vault.
 
-/** "512 B", "1.5 KB", "3.2 MB": one decimal above bytes. */
+/** "512 B", "1.5 KB", "3.2 MB", "3.5 GB": one decimal above bytes. */
 export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`
+  return `${(bytes / 1024 ** 3).toFixed(1)} GB`
 }
 
 export type FileKind = 'image' | 'video' | 'audio' | 'pdf' | 'html' | 'text' | 'other'

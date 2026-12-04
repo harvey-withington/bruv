@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { BotMessageSquare, FolderTree, Inbox, Tags } from 'lucide-svelte'
+  import { BotMessageSquare, FolderTree, Inbox, Scissors, Tags } from 'lucide-svelte'
   import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
+  import CaptureDialog from './components/capture/CaptureDialog.svelte'
   import CardDialog from './components/CardDialog.svelte'
   import ChatPanel from './components/chat/ChatPanel.svelte'
   import InboxView from './components/InboxView.svelte'
@@ -15,6 +16,8 @@
   import SidePanel from './components/workspace/SidePanel.svelte'
   import WorkspacePanel from './components/workspace/WorkspacePanel.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
+  import { captureDialog } from './lib/capture/dialog.svelte'
+  import { sharedFromLocation } from './lib/capture/options'
   import { chatPanel } from './lib/chat/panel.svelte'
   import { t } from './lib/i18n'
   import { recallProject, rememberProject } from './lib/lastProject'
@@ -49,6 +52,15 @@
     const last = recallProject(vault.repoId)
     if (!route.project && !route.card && last && vault.path(last)) route.replace({ project: last, card: null })
   })
+
+  // Another app shared to the installed one: the capture dialog opens on
+  // what it sent, and the address goes back to the app's own so a reload
+  // doesn't share it again.
+  const shared = sharedFromLocation(location)
+  if (shared) {
+    history.replaceState(null, '', `/${location.hash}`)
+    captureDialog.open({ shared, quick: true })
+  }
 
   let managingTags = $state(false)
   const onProject = $derived(Boolean(vault?.view && route.project))
@@ -87,6 +99,7 @@
   <button class="btn tags" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={14} /><span>{t('project_tags.button')}</span></button>
   <button class="btn tags" disabled={!onProject} aria-pressed={workspacePanel.open} title={t(onProject ? 'workspace.open' : 'workspace.open_no_project')} aria-label={t('workspace.open')} onclick={() => workspacePanel.toggle()}><FolderTree size={14} /><span>{t('workspace.open')}</span></button>
   <button class="btn tags" disabled={!onProject} aria-pressed={chatPanel.open} title={t(onProject ? 'chat.open_project' : 'chat.open_no_project')} aria-label={t('chat.open')} onclick={() => chatPanel.toggle()}><BotMessageSquare size={14} /><span>{t('chat.open')}</span></button>
+  <button class="btn tags" disabled={!vault} title={t(vault ? 'capture.open_hint' : 'capture.open_no_vault')} aria-label={t('capture.open')} onclick={() => captureDialog.open()}><Scissors size={14} /><span>{t('capture.open')}</span></button>
   <ProjectExportButton {vault} disabled={!onProject} />
   <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
 {/snippet}
@@ -123,6 +136,10 @@
   {#key `${viewing.projectId}:${viewing.path}`}
     <WorkspaceFileViewer {vault} file={viewing} onclose={() => vault.workspaces.close()} />
   {/key}
+{/if}
+
+{#if vault && captureDialog.request}
+  <CaptureDialog {vault} request={captureDialog.request} onclose={() => captureDialog.close()} onopencard={(cardId) => route.openCard(cardId)} />
 {/if}
 
 {#if vault && mentions.field}

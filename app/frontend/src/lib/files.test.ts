@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { fileFromBase64, fileKind, formatSize, readBase64 } from './files'
 
 describe('formatSize', () => {
-  it('says bytes, then kilobytes and megabytes to one decimal', () => {
+  it('says bytes, then kilobytes, megabytes and gigabytes to one decimal', () => {
+    expect(formatSize(3.5 * 1024 ** 3)).toBe('3.5 GB')
     expect(formatSize(0)).toBe('0 B')
     expect(formatSize(1023)).toBe('1023 B')
     expect(formatSize(1536)).toBe('1.5 KB')

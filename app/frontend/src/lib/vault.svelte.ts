@@ -1,6 +1,7 @@
 // One open vault as the UI sees it: the tree, the project on show, the
 // open card, kept current by the vault's event feed. Components read this
 // and call its methods; they never hold their own copy of server data.
+import { Chats } from './chat/session.svelte'
 import { t } from './i18n'
 import type { RepoBackend } from './api/client'
 import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectExport, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree, TrelloBoardImport, TrelloCardImportResult, TrelloImportResult } from './api/contract.gen'
@@ -82,6 +83,7 @@ export class VaultStore {
 
   /** The folders of real files projects are connected to. */
   readonly workspaces: Workspaces
+  readonly chats: Chats
 
   /** The comments on the open card, oldest first. */
   comments = $state<Comment[]>([])
@@ -107,6 +109,7 @@ export class VaultStore {
       const path = this.categoryPath(category_ids[0] ?? '')
       return { title: card.title, context: path ? projectLabel(path) : '' }
     })
+    this.chats = new Chats(backend.api)
     this.workspaces = new Workspaces(repoId, backend.api, backend.resolve, (failKey, change) => this.attempt(failKey, change))
     this.#stop = backend.subscribe({
       onEvent: (topic, payload) => this.#onEvent(topic, payload),
@@ -582,6 +585,12 @@ export class VaultStore {
         break
       case 'tags.changed':
         void this.#loadTagColors()
+        break
+      case 'chat.progress':
+        this.chats.progress(payload as RepoEvents['chat.progress'])
+        break
+      case 'chat.changed':
+        this.chats.changed(payload as RepoEvents['chat.changed'])
         break
       case 'workspace.changed':
         this.workspaces.workspaceChanged((payload as RepoEvents['workspace.changed']).project_id)

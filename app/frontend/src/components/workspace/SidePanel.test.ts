@@ -9,7 +9,7 @@ const children = createRawSnippet(() => ({ render: () => '<p>The files</p>' }))
 
 function setup() {
   const onclose = vi.fn()
-  render(SidePanel, { props: { label: 'Workspace', onclose, children } })
+  render(SidePanel, { props: { label: 'Workspace', layout: workspacePanel, onclose, children } })
   return { onclose, panel: screen.getByRole('complementary', { name: 'Workspace' }) }
 }
 
@@ -28,7 +28,7 @@ describe('SidePanel', () => {
 
   it('is resized from its edge with the arrow keys, and keeps the width', async () => {
     const { panel } = setup()
-    const splitter = screen.getByRole('slider', { name: 'Resize the workspace panel' })
+    const splitter = screen.getByRole('slider', { name: 'Resize the panel' })
     await fireEvent.input(splitter, { target: { value: '508' } })
     expect([workspacePanel.width, panel.style.width]).toEqual([508, '508px'])
     expect(localStorage.getItem('bruv-workspace-panel-width')).toBeNull()

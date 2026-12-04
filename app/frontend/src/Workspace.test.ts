@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte'
+import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend, type Stubs } from './lib/api/mock'
@@ -116,6 +116,23 @@ describe('Workspace', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
     await screen.findByRole('region', { name: 'To do' })
     expect(screen.getByRole('button', { name: 'Export project' })).toBeEnabled()
+  })
+
+  it('opens the chat about a project beside its board', async () => {
+    await start(undefined, { getChat: async () => ({ chat: { kind: 'project', id: 'p1' }, messages: [], turn: null, model: '', engine: 'builtin' }) })
+    const toggle = await screen.findByRole('button', { name: 'Chat' })
+    expect(toggle).toBeDisabled()
+    expect(toggle).toHaveAttribute('title', 'Open a project to chat with the AI about it')
+    await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
+    await screen.findByRole('region', { name: 'To do' })
+
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    const panel = screen.getByRole('complementary', { name: 'Chat' })
+    expect(await within(panel).findByText('Nothing said yet. Ask about this project, or have the AI organise it.')).toBeInTheDocument()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Close the chat' }))
+    expect(screen.queryByRole('complementary', { name: 'Chat' })).toBeNull()
+    expect(localStorage.getItem('bruv-chat-panel-open')).toBe('false')
   })
 
   it('opens the Workspace panel beside a project, and a file from it in the editor', async () => {

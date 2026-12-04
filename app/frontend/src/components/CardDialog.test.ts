@@ -121,6 +121,18 @@ describe('CardDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('no such card')
   })
 
+  it('shows the chat about the card beside it, and remembers that it does', async () => {
+    await setup({ getChat: async () => ({ chat: { kind: 'card', id: 'c1' }, messages: [], turn: null, model: '', engine: 'builtin' }) })
+    const toggle = screen.getByRole('button', { name: 'Chat with the AI about this card' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull()
+    await userEvent.click(toggle)
+    expect(await screen.findByText('Nothing said yet. Ask about this card, or have the AI fill it in.')).toBeInTheDocument()
+    expect(localStorage.getItem('bruv-card-chat-open')).toBe('true')
+    await userEvent.click(screen.getByRole('button', { name: 'Close the chat' }))
+    expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull()
+  })
+
   it('makes a project of the card from the footer, and says which', async () => {
     const promoted = { project: { id: 'p2' }, category: { id: 'ideas' } }
     const tree = { brands: [{ id: 'b1', name: 'Good Egg', streams: [{ id: 's1', name: 'Apps', projects: [] }] }] }

@@ -1,19 +1,12 @@
 // The Workspace panel beside the board: whether it is open, how wide it
 // is, and which of its sections are folded. All kept on the device.
+import { SidePanelLayout } from '../sidePanel.svelte'
 
-export const MIN_WIDTH = 300
-export const MAX_WIDTH = 860
-export const DEFAULT_WIDTH = 380
+export { clampWidth, DEFAULT_WIDTH, MAX_WIDTH, MIN_WIDTH } from '../sidePanel.svelte'
 
-const OPEN_KEY = 'bruv-workspace-panel-open'
-const WIDTH_KEY = 'bruv-workspace-panel-width'
 const SECTIONS_KEY = 'bruv-workspace-panel-sections'
 
 export type PanelSection = 'details' | 'settings' | 'publishing'
-
-export function clampWidth(width: number): number {
-  return Number.isFinite(width) ? Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width))) : DEFAULT_WIDTH
-}
 
 function readSections(): Partial<Record<PanelSection, boolean>> {
   try {
@@ -24,27 +17,12 @@ function readSections(): Partial<Record<PanelSection, boolean>> {
   }
 }
 
-class WorkspacePanelLayout {
-  open = $state(false)
-  width = $state(DEFAULT_WIDTH)
+class WorkspacePanelLayout extends SidePanelLayout {
   #sections = $state<Partial<Record<PanelSection, boolean>>>({})
 
   constructor() {
-    this.reset()
-  }
-
-  toggle(): void {
-    this.open = !this.open
-    localStorage.setItem(OPEN_KEY, String(this.open))
-  }
-
-  /** Sets the width while dragging; `keep` when the drag ends. */
-  resize(width: number): void {
-    this.width = clampWidth(width)
-  }
-
-  keep(): void {
-    localStorage.setItem(WIDTH_KEY, String(this.width))
+    super('workspace')
+    this.#sections = readSections()
   }
 
   /** Whether a section is unfolded. They start folded: the files are what the panel is for. */
@@ -58,10 +36,8 @@ class WorkspacePanelLayout {
     localStorage.setItem(SECTIONS_KEY, JSON.stringify(this.#sections))
   }
 
-  /** Reads the device's settings again: for tests. */
-  reset(): void {
-    this.open = localStorage.getItem(OPEN_KEY) === 'true'
-    this.width = clampWidth(Number(localStorage.getItem(WIDTH_KEY) ?? DEFAULT_WIDTH))
+  override reset(): void {
+    super.reset()
     this.#sections = readSections()
   }
 }

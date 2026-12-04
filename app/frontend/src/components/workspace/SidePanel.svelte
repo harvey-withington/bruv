@@ -4,7 +4,7 @@
   import { t } from '../../lib/i18n'
   import { layer } from '../../lib/layers'
   import { viewport } from '../../lib/viewport.svelte'
-  import { MAX_WIDTH, MIN_WIDTH, workspacePanel } from '../../lib/workspace/panel.svelte'
+  import { MAX_WIDTH, MIN_WIDTH, type SidePanelLayout } from '../../lib/sidePanel.svelte'
 
   // What sits beside the board, at its right. In the wide layout its left
   // edge drags to resize it (or takes the arrow keys, when focused) and
@@ -13,10 +13,12 @@
   interface Props {
     /** What the panel is, for assistive tech. */
     label: string
+    /** Where its width is kept. */
+    layout: SidePanelLayout
     onclose: () => void
     children: Snippet
   }
-  let { label, onclose, children }: Props = $props()
+  let { label, layout, onclose, children }: Props = $props()
 
   const KEY_STEP = 16
   let dragging = $state(false)
@@ -30,13 +32,13 @@
   }
 
   function onpointermove(event: PointerEvent): void {
-    if (dragging && panel) workspacePanel.resize(panel.getBoundingClientRect().right - event.clientX)
+    if (dragging && panel) layout.resize(panel.getBoundingClientRect().right - event.clientX)
   }
 
   function onpointerup(): void {
     if (!dragging) return
     dragging = false
-    workspacePanel.keep()
+    layout.keep()
   }
 </script>
 
@@ -45,7 +47,7 @@
     {@render children()}
   </aside>
 {:else}
-  <aside class="beside" class:dragging aria-label={label} style:width="{workspacePanel.width}px" bind:this={panel}>
+  <aside class="beside" class:dragging aria-label={label} style:width="{layout.width}px" bind:this={panel}>
     <!-- A slider is what a splitter is: it has a value, limits, and takes the arrow keys. -->
     <input
       class="splitter"
@@ -55,9 +57,9 @@
       min={MIN_WIDTH}
       max={MAX_WIDTH}
       step={KEY_STEP}
-      value={workspacePanel.width}
-      oninput={(event) => workspacePanel.resize(event.currentTarget.valueAsNumber)}
-      onchange={() => workspacePanel.keep()}
+      value={layout.width}
+      oninput={(event) => layout.resize(event.currentTarget.valueAsNumber)}
+      onchange={() => layout.keep()}
       {onpointerdown}
       {onpointermove}
       {onpointerup}

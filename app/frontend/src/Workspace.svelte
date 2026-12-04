@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { FolderTree, Inbox, Tags } from 'lucide-svelte'
+  import { BotMessageSquare, FolderTree, Inbox, Tags } from 'lucide-svelte'
   import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
   import CardDialog from './components/CardDialog.svelte'
+  import ChatPanel from './components/chat/ChatPanel.svelte'
   import InboxView from './components/InboxView.svelte'
   import MentionPicker from './components/MentionPicker.svelte'
   import NotificationBell from './components/NotificationBell.svelte'
@@ -11,8 +12,10 @@
   import ProjectTagsDialog from './components/ProjectTagsDialog.svelte'
   import Sidebar from './components/Sidebar.svelte'
   import WorkspaceFileViewer from './components/workspace/WorkspaceFileViewer.svelte'
+  import SidePanel from './components/workspace/SidePanel.svelte'
   import WorkspacePanel from './components/workspace/WorkspacePanel.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
+  import { chatPanel } from './lib/chat/panel.svelte'
   import { t } from './lib/i18n'
   import { recallProject, rememberProject } from './lib/lastProject'
   import { mentions } from './lib/mentions.svelte'
@@ -83,6 +86,7 @@
   <BoardSearch disabled={!vault} />
   <button class="btn tags" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={14} /><span>{t('project_tags.button')}</span></button>
   <button class="btn tags" disabled={!onProject} aria-pressed={workspacePanel.open} title={t(onProject ? 'workspace.open' : 'workspace.open_no_project')} aria-label={t('workspace.open')} onclick={() => workspacePanel.toggle()}><FolderTree size={14} /><span>{t('workspace.open')}</span></button>
+  <button class="btn tags" disabled={!onProject} aria-pressed={chatPanel.open} title={t(onProject ? 'chat.open_project' : 'chat.open_no_project')} aria-label={t('chat.open')} onclick={() => chatPanel.toggle()}><BotMessageSquare size={14} /><span>{t('chat.open')}</span></button>
   <ProjectExportButton {vault} disabled={!onProject} />
   <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
 {/snippet}
@@ -95,6 +99,11 @@
       <div class="board"><ProjectBoard {vault} onopencard={(cardId) => route.openCard(cardId)} /></div>
       {#if workspacePanel.open}
         <WorkspacePanel {vault} projectId={route.project} projectName={vault.path(route.project)?.project.name ?? ''} local={session.desktop} onclose={() => workspacePanel.toggle()} />
+      {/if}
+      {#if chatPanel.open && route.project}
+        <SidePanel label={t('chat.title')} layout={chatPanel} onclose={() => chatPanel.toggle()}>
+          <ChatPanel {vault} chat={{ kind: 'project', id: route.project }} subject={vault.path(route.project)?.project.name ?? ''} onclose={() => chatPanel.toggle()} />
+        </SidePanel>
       {/if}
     </div>
   {:else}

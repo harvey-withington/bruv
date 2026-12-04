@@ -6,6 +6,7 @@ import type { Backend } from './api/client'
 import { forgetDevice } from './api/connection'
 import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo, ServerApi, SettingsKind, ShellApi } from './api/contract.gen'
 import { devicePreferences } from './devicePreferences.svelte'
+import { ai } from './llm/ai.svelte'
 import { notifications } from './notifications.svelte'
 import { VaultStore, type MachineEvent } from './vault.svelte'
 
@@ -46,7 +47,10 @@ class Session {
   #onMachineEvent(event: MachineEvent): void {
     if (event.topic === 'notification.created') notifications.created(event.payload)
     else if (event.topic === 'notifications.changed') notifications.changed()
-    else for (const listener of this.#settingsListeners) listener(event.payload.kind)
+    else {
+      ai.settingsChanged(event.payload.kind)
+      for (const listener of this.#settingsListeners) listener(event.payload.kind)
+    }
   }
 
   /** Connects the session to a backend and opens the vault used last. */
@@ -54,6 +58,7 @@ class Session {
     this.close()
     this.#backend = backend
     notifications.connect(backend.server)
+    ai.connect(backend.server)
     void devicePreferences.load(backend.shell)
     const [build, repos] = await Promise.all([backend.server.getBuildInfo(), backend.server.listRepos()])
     this.build = build
@@ -105,6 +110,7 @@ class Session {
     this.unpaired = false
     access.detach()
     notifications.disconnect()
+    ai.disconnect()
   }
 
   /** Forgets this browser's token and goes back to the connect screen: it was unpaired, here or elsewhere. */

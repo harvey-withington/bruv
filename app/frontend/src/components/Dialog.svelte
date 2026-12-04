@@ -19,7 +19,7 @@
     footer?: Snippet
     /** Enter while nothing in the dialog handles it. Return false to decline. */
     onenter?: (event: KeyboardEvent) => void | boolean
-    size?: 'small' | 'medium' | 'large'
+    size?: 'small' | 'medium' | 'large' | 'wide'
     /** alertdialog for a question that must be answered. */
     role?: 'dialog' | 'alertdialog'
   }
@@ -104,6 +104,9 @@
   .large {
     max-width: 960px;
   }
+  .wide {
+    max-width: 1320px;
+  }
   header {
     display: flex;
     align-items: center;
@@ -146,6 +149,9 @@
   }
   footer {
     display: flex;
+    /* A footer with more buttons than a phone is wide puts the rest on a second row. */
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);

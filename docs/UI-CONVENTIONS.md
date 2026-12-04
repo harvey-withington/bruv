@@ -402,9 +402,11 @@ the screens.
   board. Off a project it stays visible, disabled, and its tooltip says to
   open one. Whether the panel is open, how wide it is and which sections
   are unfolded are kept on the device (`panel.svelte.ts`).
-- `SidePanel` is what sits beside the board: in the wide layout its left
-  edge drags to resize it (or takes the arrow keys when focused); on a
-  phone it is the whole screen and Escape closes it. `PanelSection` is a
+- `SidePanel` is what sits beside the board, given a `SidePanelLayout`
+  (`lib/sidePanel.svelte.ts`) that keeps whether it is open and how wide.
+  In the wide layout its left edge drags to resize it (or takes the arrow
+  keys when focused); on a phone it is the whole screen and Escape closes
+  it. `PanelSection` is a
   section that folds under its heading, with an optional badge.
 - The panel is a toolbar, the files, then Details, Settings and Publishing
   folded under them. The files keep a third of the panel however much is
@@ -441,6 +443,41 @@ the screens.
 - What this version can't do from inside the app (open the folder, run the
   launch command, pick a folder, clone to this device) is shown disabled
   with a line saying so.
+
+## Chat
+
+A card and a project each have a chat with the AI. `lib/chat` holds the
+state (`vault.chats.session(ref)`, one `ChatSession` per chat),
+`components/chat` the screens, and `lib/llm/ai.svelte` what a chat needs
+to know of the server's AI settings.
+
+- `ChatPanel` serves both: it is given a `ChatRef` and what the chat is
+  about. A project's sits beside the board in a `SidePanel`, opened by
+  Chat in the header (disabled off a project, with a tooltip saying so);
+  a card's sits beside the card inside its dialog, opened from the
+  dialog's footer, and on a phone takes the card's place until closed.
+  Both are remembered on the device (`lib/chat/panel.svelte.ts`).
+- Sending returns once the message is saved. The answer comes over the
+  vault's feed: `chat.progress` as it is written, `chat.changed` when it
+  ends, at which the chat is read again. `ChatTurnStatus` shows the
+  answer so far, the time, the tokens against the budget, and Stop.
+- What is typed is kept on the device per chat until it is sent, and
+  given back when sending fails. Enter sends and Shift+Enter is a new
+  line; on a phone Enter is a new line and the button sends.
+- With no model set up, or when the settings can't be read, the field
+  stays visible, disabled, with a line saying what is missing and where
+  to fix it. A mode other than Edit shows as a badge with a tooltip.
+- A message shows which model answered (the reason in the tooltip), what
+  the AI did (folded), what the turn cost, and a notice when it ended
+  unusually (`lib/chat/labels.ts` words them). A message can be
+  bookmarked; the header steps through the bookmarked.
+- Changes the AI suggests (`ChatEdits`) are ticked to start with. Apply
+  makes the ticked and leaves the rest waiting; Reject all drops what
+  waits. A change the vault refused says why, and a toast counts them.
+- The model select is the chat's own choice; "Default model" goes back to
+  the one set for that kind of work in Settings.
+- Create with AI, in a card's chat, sends what is typed as a fill-in
+  turn: the AI's changes are made at once, whatever the mode.
 
 ## Layouts
 

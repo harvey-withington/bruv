@@ -4,6 +4,7 @@
   import { askConfirm } from '../../lib/confirm.svelte'
   import { t } from '../../lib/i18n'
   import type { VaultStore } from '../../lib/vault.svelte'
+  import { workspacePanel } from '../../lib/workspace/panel.svelte'
   import { publishState } from '../../lib/workspace/publish'
   import { adapterName, type EntryKind, type NewAction } from '../../lib/workspace/workspaces.svelte'
   import LoadError from '../LoadError.svelte'
@@ -57,7 +58,7 @@
   }
 </script>
 
-<SidePanel label={t('workspace.panel.title')} {onclose}>
+<SidePanel label={t('workspace.panel.title')} layout={workspacePanel} {onclose}>
   <div class="panel">
     <header>
       <h2>{t('workspace.panel.title')}</h2>

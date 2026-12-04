@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { FolderUp, Trash2 } from 'lucide-svelte'
+  import { BotMessageSquare, FolderUp, Trash2 } from 'lucide-svelte'
   import type { CardDetail, PromotedProject } from '../lib/api/contract.gen'
   import type { BlockType } from '../lib/blocks/kinds'
   import { newBlock } from '../lib/blocks/ops'
+  import { chatPanel } from '../lib/chat/panel.svelte'
   import { askConfirm } from '../lib/confirm.svelte'
   import { isoToDateInput } from '../lib/dateTimeInput'
   import { t } from '../lib/i18n'
@@ -19,6 +20,7 @@
   import PromoteCardDialog from './PromoteCardDialog.svelte'
   import SaveIndicator from './SaveIndicator.svelte'
   import TagsField from './TagsField.svelte'
+  import ChatPanel from './chat/ChatPanel.svelte'
   import BlockPicker from './blocks/BlockPicker.svelte'
   import CardBlocks from './blocks/CardBlocks.svelte'
 
@@ -100,12 +102,13 @@
   }
 </script>
 
-<Dialog title={detail?.card.title ?? t('card.title')} size="large" onclose={close} {onenter}>
+<Dialog title={detail?.card.title ?? t('card.title')} size={chatPanel.card ? 'wide' : 'large'} onclose={close} {onenter}>
   {#if vault.cardState === 'error'}
     <LoadError message={t('card.error', { error: vault.cardError })} onretry={close} />
   {:else if !detail}
     <p class="note">{t('common.loading')}</p>
   {:else}
+    <div class="split" class:chatting={chatPanel.card}>
     <div class="card">
       {#if renaming}
         <InlineEdit value={detail.card.title} label={t('card.title')} oncommit={rename} oncancel={cancelRename} />
@@ -136,6 +139,12 @@
       <CardAttachments {vault} {detail} />
       <CardComments {vault} />
     </div>
+    {#if chatPanel.card}
+      <div class="chat">
+        <ChatPanel {vault} chat={{ kind: 'card', id: detail.card.id }} subject={detail.card.title} onclose={() => chatPanel.toggleCard()} />
+      </div>
+    {/if}
+    </div>
   {/if}
   {#snippet heading()}
     {#if detail}
@@ -147,6 +156,7 @@
       <BlockPicker onpick={addBlock} />
       <span class="created">{t('card.created', { date: detail.card.created_at.slice(0, 10) })}</span>
       <SaveIndicator saving={vault.cardSaving} />
+      <button class="icon-btn" aria-pressed={chatPanel.card} title={t('chat.open_card')} aria-label={t('chat.open_card')} onclick={() => chatPanel.toggleCard()}><BotMessageSquare size={16} /></button>
       <CardShareMenu {vault} />
       <button class="icon-btn" title={t('promote.open')} aria-label={t('promote.open')} onclick={() => (promoting = true)}><FolderUp size={16} /></button>
       <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
@@ -167,6 +177,33 @@
 {/if}
 
 <style>
+  .split.chatting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+    gap: var(--space-4);
+    align-items: start;
+  }
+  /* The chat stays in view while the card beside it scrolls. */
+  .chat {
+    position: sticky;
+    top: 0;
+    height: min(70vh, 680px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  @media (max-width: 600px) {
+    /* No room for both: the chat takes the card's place until it is closed. */
+    .split.chatting {
+      display: block;
+    }
+    .split.chatting .card {
+      display: none;
+    }
+    /* The footer has no room for the date beside its buttons. */
+    .created {
+      display: none;
+    }
+  }
   .note {
     margin: 0;
     color: var(--text-muted);

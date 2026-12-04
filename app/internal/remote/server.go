@@ -4,7 +4,7 @@
 package remote
 
 import (
-	"crypto/subtle"
+	"context"
 	"errors"
 	"io/fs"
 	"net"
@@ -17,27 +17,32 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
 )
 
-// Authenticator decides whether a bearer token may use the API.
-type Authenticator interface {
-	Allowed(token string) bool
-}
-
-// StaticToken allows exactly one token: the desktop app's own window.
-type StaticToken string
-
-func (s StaticToken) Allowed(token string) bool {
-	return s != "" && subtle.ConstantTimeCompare([]byte(s), []byte(token)) == 1
-}
-
 // Options configure a Server.
 type Options struct {
+	// Auth says which device a token belongs to; nil is the service's
+	// own paired devices.
 	Auth Authenticator
 	// Origins are the page origins other than the server's own that may
-	// call the API: the desktop webview's.
+	// call the API: the desktop webview's, and any the operator adds.
 	Origins []string
 	// Frontend is the built UI, served to browsers; nil serves none.
 	Frontend fs.FS
+	// LocalPair lets a browser or extension on this machine pair without
+	// a code (POST /auth/local-pair): an extension, or the server's own
+	// page.
+	LocalPair bool
+	// LocalPairOrigins are other pages on this machine that may do the
+	// same: a frontend dev server's origin, say. Only loopback http
+	// origins count; they need listing in Origins too, to read the reply.
+	LocalPairOrigins []string
+	// Now is the clock the rate limits run by; nil is time.Now.
+	Now func() time.Time
 }
+
+// DesktopOrigins are the origins Wails serves the desktop window from,
+// in a build and under `wails dev`. A server lists them so a desktop
+// app can connect to it.
+var DesktopOrigins = []string{"http://wails.localhost", "wails://wails.localhost", "http://localhost:34115", "http://wails.localhost:34115"}
 
 // Server is BRUV's HTTP server.
 type Server struct {
@@ -46,26 +51,54 @@ type Server struct {
 }
 
 // NewHandler builds the routes for svc.
+//
+// Open to anyone who can reach the server: /healthz and /version, the
+// pairing routes (which each ask for a secret of their own), attachment
+// URLs (signed), the manifest and the built frontend. Everything else
+// needs a paired device's token in the Authorization header.
 func NewHandler(svc *app.Service, opts Options) http.Handler {
+	if opts.Auth == nil {
+		opts.Auth = svc.Devices()
+	}
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
 	mux := http.NewServeMux()
-	guard := func(h http.Handler) http.Handler { return cors(opts.Origins, authenticated(opts.Auth, h)) }
+	open := func(h http.Handler) http.Handler { return cors(opts.Origins, h) }
+	guard := func(h http.Handler) http.Handler { return open(authenticated(opts.Auth, h)) }
+
+	mux.Handle("GET /healthz", public(healthHandler()))
+	mux.Handle("GET /version", public(versionHandler(svc)))
+	newPairRoutes(svc, opts).mount(mux, open)
 
 	mux.Handle("POST /server/rpc", guard(rpcHandler(func(*http.Request) (any, error) { return svc.Server(), nil })))
+	mux.Handle("GET /server/events", guard(eventsHandler(opts.Auth, func(*http.Request) (*events.Hub, error) { return svc.ServerEvents(), nil })))
 	mux.Handle("POST /repos/{repo}/rpc", guard(rpcHandler(func(r *http.Request) (any, error) { return svc.Repo(r.PathValue("repo")) })))
-	mux.Handle("GET /repos/{repo}/events", guard(eventsHandler(func(r *http.Request) (*events.Hub, error) { return svc.Events(r.PathValue("repo")) })))
+	mux.Handle("GET /repos/{repo}/events", guard(eventsHandler(opts.Auth, func(r *http.Request) (*events.Hub, error) { return svc.Events(r.PathValue("repo")) })))
 	// No token here: the URL's signature is the authority (an <img> can't
 	// send a header), and the service checks it.
-	mux.Handle("GET /repos/{repo}/attachments/{card}/{attachment}", cors(opts.Origins, attachmentHandler(func(r *http.Request) (*app.AttachmentFile, error) {
+	mux.Handle("GET /repos/{repo}/attachments/{card}/{attachment}", open(attachmentHandler(func(r *http.Request) (*app.AttachmentFile, error) {
 		query := r.URL.Query()
 		return svc.Attachment(r.PathValue("repo"), r.PathValue("card"), r.PathValue("attachment"), query.Get("exp"), query.Get("sig"))
 	})))
 	// Preflights: cors answers them before they reach a handler.
 	mux.Handle("OPTIONS /", guard(http.NotFoundHandler()))
 	if opts.Frontend != nil {
+		mux.Handle("GET "+manifestPath, manifestHandler())
 		mux.Handle("GET /", static(opts.Frontend))
 	}
-	return mux
+	return hardened(mux)
 }
+
+// How long the server waits on a client. Writing has no limit: an event
+// stream stays open for as long as its client does.
+const (
+	readHeaderTimeout = 10 * time.Second
+	idleTimeout       = 120 * time.Second
+	maxHeaderBytes    = 64 << 10
+	// shutdownGrace is how long Close lets calls in flight finish.
+	shutdownGrace = 2 * time.Second
+)
 
 // Listen starts serving handler on addr ("127.0.0.1:0" picks a free port).
 func Listen(addr string, handler http.Handler) (*Server, error) {
@@ -73,7 +106,18 @@ func Listen(addr string, handler http.Handler) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{ln: ln, http: &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}}
+	// Every request's context ends when the server starts to shut down,
+	// so an event stream or a waiting pairing claim lets go at once
+	// instead of holding the shutdown to its deadline.
+	ctx, cancel := context.WithCancel(context.Background())
+	s := &Server{ln: ln, http: &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
+		MaxHeaderBytes:    maxHeaderBytes,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
+	}}
+	s.http.RegisterOnShutdown(cancel)
 	go func() {
 		if err := s.http.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			panic(err) // Serve only fails this way if the listener breaks
@@ -85,17 +129,38 @@ func Listen(addr string, handler http.Handler) (*Server, error) {
 // URL is the server's own address.
 func (s *Server) URL() string { return "http://" + s.ln.Addr().String() }
 
-// Close stops the server.
-func (s *Server) Close() error { return s.http.Close() }
+// Shutdown stops taking calls and waits for those in flight until ctx
+// ends, then cuts off whatever is left.
+func (s *Server) Shutdown(ctx context.Context) error {
+	if err := s.http.Shutdown(ctx); err != nil {
+		return s.http.Close()
+	}
+	return nil
+}
 
-// authenticated lets a request through only with a token the server knows.
-func authenticated(auth Authenticator, next http.Handler) http.Handler {
+// Close stops the server, giving calls in flight a moment to finish.
+func (s *Server) Close() error {
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
+	defer cancel()
+	return s.Shutdown(ctx)
+}
+
+// hardened sets the headers every response gets: no guessing a file's
+// type from its bytes, and no address of ours sent on to other sites.
+func hardened(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if !ok || auth == nil || !auth.Allowed(token) {
-			http.Error(w, "this device isn't paired with BRUV", http.StatusUnauthorized)
-			return
-		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// public marks a response any page may read: it says nothing that needs
+// a token.
+func public(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Cache-Control", "no-store")
 		next.ServeHTTP(w, r)
 	})
 }
@@ -114,7 +179,7 @@ func cors(origins []string, next http.Handler) http.Handler {
 		if allowed {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Last-Event-ID")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
 			w.Header().Set("Access-Control-Max-Age", "600")
 		}
 		if r.Method == http.MethodOptions {
@@ -136,8 +201,11 @@ func static(frontend fs.FS) http.Handler {
 	files := http.FileServerFS(frontend)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-		if info, err := fs.Stat(frontend, name); name == "" || err != nil || info.IsDir() {
+		if info, err := fs.Stat(frontend, name); name == "" || name == "index.html" || err != nil || info.IsDir() {
 			w.Header().Set("Cache-Control", "no-cache")
+			// The page holds this device's token: no other site may
+			// put it in a frame and steer clicks into it.
+			w.Header().Set("X-Frame-Options", "DENY")
 			http.ServeFileFS(w, r, frontend, "index.html")
 			return
 		}

@@ -1,6 +1,9 @@
 package app
 
-import "github.com/harvey-withington/bruv-2.0/app/internal/core"
+import (
+	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
+)
 
 // The topics a vault's feed carries. Each has one payload type; the
 // contract generator pairs them for the frontend (contract.BRUV.Events).
@@ -59,4 +62,44 @@ type TagsChanged struct {
 // CommentsChanged is TopicCommentsChanged's payload.
 type CommentsChanged struct {
 	CardID string `json:"card_id"`
+}
+
+// The topics below concern the machine, not one vault. There is no feed
+// for the machine alone, so they are published on every open vault's.
+const (
+	// TopicNotificationCreated: a notification arrived.
+	TopicNotificationCreated = "notification.created"
+	// TopicNotificationsChanged: notifications were read, deleted or
+	// cleared. Reload the list.
+	TopicNotificationsChanged = "notifications.changed"
+	// TopicSettingsChanged: the server's preferences, how it notifies, or
+	// the profile changed. Reload the one named.
+	TopicSettingsChanged = "settings.changed"
+)
+
+// NotificationCreated is TopicNotificationCreated's payload: the
+// notification, and how many are now unread.
+type NotificationCreated struct {
+	Notification notify.Notification `json:"notification"`
+	Unread       int                 `json:"unread"`
+}
+
+// NotificationsChanged is TopicNotificationsChanged's payload: how many
+// are now unread.
+type NotificationsChanged struct {
+	Unread int `json:"unread"`
+}
+
+// SettingsKind names one group of the server's settings.
+type SettingsKind string
+
+const (
+	SettingsPreferences  SettingsKind = "preferences"
+	SettingsNotifyConfig SettingsKind = "notify_config"
+	SettingsProfile      SettingsKind = "profile"
+)
+
+// SettingsChanged is TopicSettingsChanged's payload: which group changed.
+type SettingsChanged struct {
+	Kind SettingsKind `json:"kind"`
 }

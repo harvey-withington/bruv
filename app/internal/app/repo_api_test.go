@@ -6,11 +6,14 @@ import (
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
+	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
 )
 
 // fixture is a vault with one brand, stream and project, and two
 // categories.
 type fixture struct {
+	svc                    *Service
+	repoID                 string
 	api                    *RepoAPI
 	feed                   *events.Subscription
 	brand, stream, project string
@@ -20,6 +23,11 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	svc, _ := newService(t)
+	// No name in the profile, whatever account the tests run as: activity
+	// and comments are then signed with the fallbacks.
+	if _, err := svc.Server().UpdateProfile(settings.ProfileEdit{DisplayName: ptr("")}); err != nil {
+		t.Fatal(err)
+	}
 	info, err := svc.Server().CreateRepo(RepoDraft{Path: filepath.Join(t.TempDir(), "vault"), Name: "Vault"})
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +36,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &fixture{api: api}
+	f := &fixture{svc: svc, repoID: info.ID, api: api}
 	brand := must(api.CreateBrand("Good Egg"))(t)
 	stream := must(api.CreateStream(brand.ID, "Apps"))(t)
 	project := must(api.CreateProject(stream.ID, "BRUV"))(t)

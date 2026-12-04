@@ -144,9 +144,16 @@ func (a *RepoAPI) CreateCardTypeFromCard(cardID string, draft CardTypeFromCardDr
 func (a *RepoAPI) ApplyCardType(cardID, typeID string) (*core.Card, error) {
 	a.v.write.Lock()
 	defer a.v.write.Unlock()
+	was := ""
+	if before, err := a.v.repo.GetCard(cardID); err == nil {
+		was = before.Type
+	}
 	card, changed, err := a.v.types.ApplyType(cardID, typeID)
 	if err != nil || !changed {
 		return card, err
+	}
+	if card.Type != was {
+		a.logActivity(core.ActivityUpdatedType, card.Type, card.ID, card.Title, "")
 	}
 	return card, a.cardWritten(card)
 }

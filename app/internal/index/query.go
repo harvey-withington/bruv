@@ -104,6 +104,21 @@ func (idx *Index) ListCardIDsByTag(tag string) ([]string, error) {
 	return idx.queryIDs("SELECT card_id FROM tags WHERE tag = ?", tag)
 }
 
+// ListRecentCardIDs returns the ids of the cards changed most recently,
+// newest first. The index keeps times to the second, so every card that
+// shares the last listed card's second is listed too (the result can be
+// longer than limit): the caller, which knows the cards' exact times,
+// makes the final cut.
+func (idx *Index) ListRecentCardIDs(limit int) ([]string, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+	return idx.queryIDs(`
+		SELECT id FROM cards
+		WHERE updated_at >= COALESCE((SELECT updated_at FROM cards ORDER BY updated_at DESC LIMIT 1 OFFSET ?), '')
+		ORDER BY updated_at DESC`, limit-1)
+}
+
 // ListOrphanedCardIDs returns IDs of cards that have no pins.
 func (idx *Index) ListOrphanedCardIDs() ([]string, error) {
 	return idx.queryIDs(`

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"reflect"
 	"runtime/debug"
+	"time"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 )
@@ -64,8 +65,13 @@ var (
 func rpcHandler(resolve func(*http.Request) (any, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req rpcRequest
-		body := http.MaxBytesReader(w, r.Body, maxRPCBody)
-		if err := json.NewDecoder(body).Decode(&req); err != nil {
+		// A body that trickles in is cut off rather than waited on; the
+		// call itself may then take as long as it needs.
+		rc := http.NewResponseController(w)
+		_ = rc.SetReadDeadline(time.Now().Add(bodyTime))
+		err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRPCBody)).Decode(&req)
+		_ = rc.SetReadDeadline(time.Time{})
+		if err != nil {
 			writeRPC(w, rpcResponse{Error: &rpcError{Code: errParse, Message: "the request isn't valid JSON"}})
 			return
 		}

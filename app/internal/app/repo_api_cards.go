@@ -189,19 +189,25 @@ func (a *RepoAPI) CreateCard(draft CardDraft) (*core.Card, error) {
 			return nil, err
 		}
 	}
+	a.logActivity(core.ActivityCreated, "", card.ID, card.Title, draft.CategoryID)
 	return card, a.cardWritten(card)
 }
 
 // UpdateCard changes a card's content. Nil fields of the edit are left
 // alone; an empty due date clears it.
 func (a *RepoAPI) UpdateCard(id string, edit core.CardEdit) (*core.Card, error) {
-	card, err := a.v.repo.MutateCard(id, func(card *core.Card) error { return applyEdit(card, edit) })
+	var before core.Card
+	card, err := a.v.repo.MutateCard(id, func(card *core.Card) error {
+		before = *card // applyEdit replaces fields, never changes them in place
+		return applyEdit(card, edit)
+	})
 	if err != nil {
 		return nil, err
 	}
 	if edit.Tags != nil {
 		a.shareTags(card)
 	}
+	a.logEdit(&before, card)
 	return card, a.cardWritten(card)
 }
 
@@ -274,9 +280,15 @@ func (a *RepoAPI) removeCard(id string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	title := ""
+	if card, err := a.v.repo.GetCard(id); err == nil {
+		title = card.Title
+	}
 	if err := a.v.repo.DeleteCard(id); err != nil {
 		return nil, err
 	}
+	// Where it was filed is named now: its pins are gone with it.
+	a.logActivity(core.ActivityDeleted, "", id, title, a.firstOf(pins))
 	if err := a.v.index.DeleteCard(id); err != nil {
 		return nil, err
 	}
@@ -299,6 +311,7 @@ func (a *RepoAPI) CopyCard(id, categoryID, beforeCardID string) (*core.Card, err
 	if err := a.place(copied.ID, "", categoryID, beforeCardID); err != nil {
 		return nil, err
 	}
+	a.logActivity(core.ActivityCreated, "", copied.ID, copied.Title, categoryID)
 	return copied, a.cardWritten(copied)
 }
 
@@ -307,7 +320,15 @@ func (a *RepoAPI) CopyCard(id, categoryID, beforeCardID string) (*core.Card, err
 func (a *RepoAPI) PinCard(id, categoryID, beforeCardID string) error {
 	a.v.write.Lock()
 	defer a.v.write.Unlock()
-	return a.place(id, "", categoryID, beforeCardID)
+	pins, _ := a.v.repo.ListCardPins(id)
+	if err := a.place(id, "", categoryID, beforeCardID); err != nil {
+		return err
+	}
+	// Pinning a card where it already is only moves it.
+	if !slices.Contains(categoryIDs(pins), categoryID) {
+		a.logActivity(core.ActivityPinned, "", id, a.cardTitle(id), categoryID)
+	}
+	return nil
 }
 
 // UnpinCard takes a card out of a category. The card stays in the vault.
@@ -317,11 +338,21 @@ func (a *RepoAPI) UnpinCard(id, categoryID string) error {
 	if err := a.v.repo.UnpinCard(id, categoryID); err != nil {
 		return err
 	}
+	a.logActivity(core.ActivityUnpinned, "", id, a.cardTitle(id), categoryID)
 	if err := a.reindexPins(id); err != nil {
 		return err
 	}
 	a.placementChanged(categoryID)
 	return nil
+}
+
+// cardTitle is a card's title, or "" if the card can't be read.
+func (a *RepoAPI) cardTitle(id string) string {
+	card, err := a.v.repo.GetCard(id)
+	if err != nil {
+		return ""
+	}
+	return card.Title
 }
 
 // MoveCard moves a card from one category to another, or within one,

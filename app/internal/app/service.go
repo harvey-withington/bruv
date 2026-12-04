@@ -6,24 +6,52 @@ package app
 
 import (
 	"log/slog"
+	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
+	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
+	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
 )
 
 // Version is stamped by the build (-ldflags -X); "dev" otherwise.
 var Version = "dev"
+
+// BuildDate and CommitDate are stamped the same way (RFC 3339): when the
+// binary was built, and when the commit it was built from was made. Empty
+// in a build that wasn't stamped.
+var (
+	BuildDate  string
+	CommitDate string
+)
 
 // Service owns the app's state. The API types are views onto it.
 type Service struct {
 	build    BuildInfo
 	registry *registry
 	urls     *urlSigner // signs attachment URLs
+	access   *access    // who may connect: paired devices and pairing
+	data     datadir.Dir
+
+	settings      *settings.Store
+	notifications *notify.Store
+	notifier      *notify.Dispatcher
+	// clock is what the due-date scanners and notifications tell the
+	// time by: time.Now, unless a test has set another (see setClock).
+	clock atomic.Pointer[func() time.Time]
 
 	mu     sync.Mutex // guards vaults, and serialises opening one
 	vaults map[string]*vault
+
+	// feeds is the event feed of every open vault, for what concerns the
+	// whole machine (see broadcast). It has its own lock so a vault that
+	// is closing, with mu held, can still be told to.
+	feedsMu sync.Mutex
+	feeds   map[string]*events.Hub
 }
 
 // Options are what a host (the desktop bridge, the headless server) knows
@@ -33,6 +61,10 @@ type Options struct {
 	Desktop bool
 	// Data is where BRUV keeps what isn't in a vault.
 	Data datadir.Dir
+	// SystemNotify shows a notification through the OS of the machine the
+	// service runs on. Nil when the host has no way to; the "system"
+	// channel then delivers nowhere.
+	SystemNotify func(title, body string) error
 }
 
 // New starts the service.
@@ -45,22 +77,92 @@ func New(opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{
-		build:    BuildInfo{Version: Version, Desktop: opts.Desktop},
-		registry: reg,
-		urls:     urls,
-		vaults:   map[string]*vault{},
-	}, nil
+	access, err := openAccess(opts.Data)
+	if err != nil {
+		return nil, err
+	}
+	prefs, err := settings.Open(opts.Data)
+	if err != nil {
+		return nil, err
+	}
+	history, err := opts.Data.Server("notifications.json")
+	if err != nil {
+		return nil, err
+	}
+	s := &Service{
+		build:         buildInfo(opts.Desktop),
+		registry:      reg,
+		urls:          urls,
+		access:        access,
+		data:          opts.Data,
+		settings:      prefs,
+		notifications: notify.OpenStore(history),
+		vaults:        map[string]*vault{},
+		feeds:         map[string]*events.Hub{},
+	}
+	s.notifier = notify.NewDispatcher(notify.Options{
+		Store:  s.notifications,
+		Config: s.settings.NotifyConfig,
+		Arrived: func(n notify.Notification, unread int) {
+			s.broadcast(TopicNotificationCreated, NotificationCreated{Notification: n, Unread: unread})
+		},
+		System: opts.SystemNotify,
+		Now:    s.now,
+	})
+	return s, nil
 }
+
+// now is the time by the service's clock.
+func (s *Service) now() time.Time {
+	if clock := s.clock.Load(); clock != nil {
+		return (*clock)()
+	}
+	return time.Now()
+}
+
+// setClock replaces the service's clock, for tests that move time.
+func (s *Service) setClock(clock func() time.Time) { s.clock.Store(&clock) }
 
 // Close releases every open vault.
 func (s *Service) Close() {
+	s.access.hub.Close()
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for id, v := range s.vaults {
-		v.close()
-		delete(s.vaults, id)
+		s.closeVault(id, v)
 	}
+	s.mu.Unlock()
+	// Last: a vault's scanner may still have been raising notifications.
+	s.notifier.Close()
+}
+
+// closeVault shuts an open vault. The caller holds mu.
+func (s *Service) closeVault(id string, v *vault) {
+	s.feedsMu.Lock()
+	delete(s.feeds, id)
+	s.feedsMu.Unlock()
+	v.close()
+	delete(s.vaults, id)
+}
+
+// broadcast publishes on every open vault's feed: what concerns the
+// machine rather than one vault (notifications, settings) reaches a
+// client through whichever vault it is watching.
+func (s *Service) broadcast(topic string, payload any) {
+	s.feedsMu.Lock()
+	defer s.feedsMu.Unlock()
+	for _, hub := range s.feeds {
+		hub.Publish(topic, payload)
+	}
+}
+
+// user is who is using this BRUV. A profile that can't be read leaves
+// the name empty; it must not stop what the name is wanted for.
+func (s *Service) user() person {
+	profile, err := s.settings.Profile()
+	if err != nil {
+		slog.Warn("couldn't read the profile", "err", err)
+	}
+	return person{id: s.settings.DeviceID(), name: strings.TrimSpace(profile.DisplayName)}
 }
 
 // Server is the per-machine API.
@@ -102,7 +204,12 @@ func (s *Service) vault(id string) (*vault, error) {
 	if err != nil {
 		return nil, err
 	}
+	v.who = s.user
 	s.vaults[id] = v
+	s.feedsMu.Lock()
+	s.feeds[id] = v.hub
+	s.feedsMu.Unlock()
+	s.watchDueDates(v)
 	s.relist(entry, v.repo.Manifest)
 	return v, nil
 }
@@ -126,7 +233,6 @@ func (s *Service) release(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if v, ok := s.vaults[id]; ok {
-		v.close()
-		delete(s.vaults, id)
+		s.closeVault(id, v)
 	}
 }

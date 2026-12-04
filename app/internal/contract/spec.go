@@ -48,6 +48,7 @@ var BRUV = Spec{
 	},
 	Events: []Feed{
 		{Name: "repo", Package: module + "/internal/app"},
+		{Name: "server", Package: module + "/internal/devices"},
 	},
 	Extra: []TypeRef{
 		{Package: module + "/internal/core", Type: "ErrorCode"},

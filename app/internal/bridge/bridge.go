@@ -5,8 +5,6 @@
 package bridge
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"io/fs"
 
 	"github.com/wailsapp/wails/v2"
@@ -16,18 +14,14 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
+	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
 )
 
-// webviewOrigins are the origins Wails serves the window from, in a build
-// and under `wails dev`.
-var webviewOrigins = []string{"http://wails.localhost", "wails://wails.localhost", "http://localhost:34115", "http://wails.localhost:34115"}
+// windowDevice is the name the desktop window is paired under.
+const windowDevice = "Desktop app"
 
 // Run starts BRUV's desktop app and returns when its window closes.
 func Run(frontend fs.FS) error {
-	token, err := newToken()
-	if err != nil {
-		return err
-	}
 	data, err := datadir.Default()
 	if err != nil {
 		return err
@@ -37,17 +31,32 @@ func Run(frontend fs.FS) error {
 		return err
 	}
 	defer svc.Close()
+	// The window is a paired device like any other, enrolled here in
+	// process: its token is kept in this device's own zone, so the same
+	// device comes back at each start.
+	tokenPath, err := data.Client("device-token.txt")
+	if err != nil {
+		return err
+	}
+	token, err := svc.Devices().SelfEnrol(tokenPath, windowDevice)
+	if err != nil {
+		return err
+	}
 	server, err := remote.Listen("127.0.0.1:0", remote.NewHandler(svc, remote.Options{
-		Auth:     remote.StaticToken(token),
-		Origins:  webviewOrigins,
-		Frontend: frontend,
+		Origins:   remote.DesktopOrigins,
+		Frontend:  frontend,
+		LocalPair: true, // the clipper extension pairs itself
 	}))
 	if err != nil {
 		return err
 	}
 	defer server.Close()
 
-	shell := &Shell{local: LocalServer{URL: server.URL(), Token: token}}
+	ui, err := settings.OpenUI(data)
+	if err != nil {
+		return err
+	}
+	shell := &Shell{local: LocalServer{URL: server.URL(), Token: token}, ui: ui}
 	return wails.Run(&options.App{
 		Title:       "BRUV",
 		Width:       1280,
@@ -57,13 +66,4 @@ func Run(frontend fs.FS) error {
 		AssetServer: &assetserver.Options{Assets: frontend},
 		Bind:        []any{shell},
 	})
-}
-
-// newToken makes the secret the window presents to the local server.
-func newToken() (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(b), nil
 }

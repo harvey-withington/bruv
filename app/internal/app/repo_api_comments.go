@@ -8,12 +8,14 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
 )
 
-// defaultCommentAuthor signs a comment whose draft names no one.
+// defaultCommentAuthor signs a comment whose draft names no one, when the
+// profile has no name either.
 const defaultCommentAuthor = "You"
 
 // CommentDraft is a comment to add to a card.
 type CommentDraft struct {
-	// Author is who wrote it; empty means the person using this BRUV.
+	// Author is who wrote it; empty means the person using this BRUV, by
+	// the name in their profile.
 	Author string `json:"author,omitempty"`
 	Text   string `json:"text"`
 }
@@ -41,12 +43,16 @@ func (a *RepoAPI) CreateCardComment(cardID string, draft CommentDraft) (*core.Co
 	}
 	author := strings.TrimSpace(draft.Author)
 	if author == "" {
+		author = a.v.profileName()
+	}
+	if author == "" {
 		author = defaultCommentAuthor
 	}
 	comment, err := a.v.repo.CreateCardComment(cardID, author, text, time.Time{})
 	if err != nil {
 		return nil, err
 	}
+	a.logActivity(core.ActivityCommented, "", cardID, a.cardTitle(cardID), "")
 	a.commentsChanged(cardID)
 	return comment, nil
 }

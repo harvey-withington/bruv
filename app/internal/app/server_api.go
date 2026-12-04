@@ -21,6 +21,12 @@ type BuildInfo struct {
 	// Desktop is true for the desktop app's own server, false for a
 	// headless BRUV Server.
 	Desktop bool `json:"desktop"`
+	// BuildDate is when the binary was built and CommitDate when the
+	// commit it was built from was made (RFC 3339); empty in a build
+	// that wasn't stamped. A client compares CommitDate with its own to
+	// notice a server older than it is.
+	BuildDate  string `json:"build_date,omitempty"`
+	CommitDate string `json:"commit_date,omitempty"`
 }
 
 // RepoDraft is a vault to add: a folder, and the name for a new vault

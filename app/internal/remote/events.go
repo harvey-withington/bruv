@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv-2.0/app/internal/devices"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
 )
 
@@ -22,8 +23,10 @@ import (
 //	reset  the server could not catch the client up; reload and carry on
 //	(a comment line every heartbeat, so a dead connection is noticed)
 //
-// The stream ends when the client falls too far behind or the vault
-// closes; the client reconnects with its cursor either way.
+// The stream ends when the client falls too far behind, the vault closes
+// or the server shuts down (the client reconnects with its cursor each
+// time), and when its device is unpaired (the reconnect is refused).
+// The machine's own feed, /server/events, speaks the same way.
 
 const (
 	eventReady = "ready"
@@ -33,7 +36,7 @@ const (
 // heartbeat is how often an idle stream says it is still there.
 var heartbeat = 25 * time.Second
 
-func eventsHandler(resolve func(*http.Request) (*events.Hub, error)) http.Handler {
+func eventsHandler(auth Authenticator, resolve func(*http.Request) (*events.Hub, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hub, err := resolve(r)
 		if err != nil {
@@ -48,6 +51,13 @@ func eventsHandler(resolve func(*http.Request) (*events.Hub, error)) http.Handle
 		if !ok {
 			http.Error(w, "this connection can't stream", http.StatusInternalServerError)
 			return
+		}
+
+		// Closed when the device is unpaired; nil (never) for a caller
+		// that can't be.
+		var revoked <-chan struct{}
+		if device, ok := devices.Caller(r.Context()); ok && auth != nil {
+			revoked = auth.Revoked(device.ID)
 		}
 
 		sub := hub.Subscribe(parseCursor(r.Header.Get("Last-Event-ID")))
@@ -72,6 +82,8 @@ func eventsHandler(resolve func(*http.Request) (*events.Hub, error)) http.Handle
 		for {
 			select {
 			case <-r.Context().Done():
+				return
+			case <-revoked:
 				return
 			case ev, open := <-sub.Events:
 				if !open {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/cardtype"
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv-2.0/app/internal/duedate"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
 	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
 	"github.com/harvey-withington/bruv-2.0/app/internal/index"
@@ -27,6 +28,12 @@ type vault struct {
 	types   *cardtype.Catalog
 	watcher *reposync.Watcher // nil when the folder could not be watched
 	release func()            // drops this process's claim on the folder
+	// due raises notifications for cards coming due; nil until the
+	// service starts it (see Service.watchDueDates).
+	due *duedate.Scanner
+	// who names the person using this BRUV, for the activity log and for
+	// comments; nil when the vault is opened without a service.
+	who func() person
 
 	// write serialises changes to the hierarchy and to card placement:
 	// both read several files, decide, and write several.
@@ -85,13 +92,46 @@ func openVault(root string) (*vault, error) {
 }
 
 func (v *vault) close() {
-	// First, so no change from outside is taken in by a vault half shut.
+	// The scanner writes to cards (an alarm that fired): it goes first.
+	v.due.Stop()
+	// Then the watcher, so no change from outside is taken in by a vault
+	// half shut.
 	if v.watcher != nil {
 		v.watcher.Stop()
 	}
 	v.hub.Close()
 	_ = v.index.Close()
 	v.release()
+}
+
+// person is who is using this BRUV: the id their activity is filed
+// under, and the name in their profile (which may be empty).
+type person struct {
+	id, name string
+}
+
+// fallbackActor names the actor of an activity entry when the profile has
+// no name.
+const fallbackActor = "User"
+
+// actor is the id and name activity entries are written under.
+func (v *vault) actor() (id, name string) {
+	var p person
+	if v.who != nil {
+		p = v.who()
+	}
+	if p.name == "" {
+		p.name = fallbackActor
+	}
+	return p.id, p.name
+}
+
+// profileName is the name in the user's profile, or "".
+func (v *vault) profileName() string {
+	if v.who == nil {
+		return ""
+	}
+	return v.who().name
 }
 
 // hierarchy is the vault's tree, and where each id in it lives.

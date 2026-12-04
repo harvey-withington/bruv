@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -108,11 +109,14 @@ func (r *Repository) ListActivity(limit int) ([]core.ActivityEntry, error) {
 			// skip it and keep going.
 			continue
 		}
+		slices.Reverse(shardEntries)
 		merged = append(merged, shardEntries...)
 	}
 
-	// Most-recent first.
-	sort.Slice(merged, func(i, j int) bool {
+	// Most-recent first. Entries written in the same instant (a clock
+	// only ticks so often) keep the order they were written in, newest
+	// first: each shard is reversed above and the sort is stable.
+	sort.SliceStable(merged, func(i, j int) bool {
 		return merged[i].Timestamp.After(merged[j].Timestamp)
 	})
 	if len(merged) > limit {

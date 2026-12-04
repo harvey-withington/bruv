@@ -36,11 +36,25 @@ describe('CardTile', () => {
   it('shows three tags and counts the rest, project tags first and in their colour', () => {
     const tags = [{ id: 't1', name: 'Urgent', color: 'rgb(200, 0, 0)' }]
     render(CardTile, { card: { ...card, project_tag_ids: ['t1', 'gone'], tags: ['a', 'b', 'c'] }, categoryId: 'todo', tags, onopen: vi.fn() })
-    expect(screen.getByText('Urgent')).toHaveClass('colored')
+    expect(screen.getByText('Urgent').parentElement).toHaveClass('colored')
     expect(screen.getByText('a')).toBeInTheDocument()
     expect(screen.getByText('b')).toBeInTheDocument()
     expect(screen.queryByText('c')).toBeNull()
     expect(screen.getByText('+1')).toBeInTheDocument()
+  })
+
+  it('colours a tag by the project tag of its name, or by what the vault remembers', () => {
+    const tags = [{ id: 't1', name: 'Bug', color: 'rgb(200, 0, 0)' }]
+    render(CardTile, { card: { ...card, tags: ['bug', 'later', 'plain'] }, categoryId: 'todo', tags, tagColors: { Later: 'rgb(0, 0, 200)' }, onopen: vi.fn() })
+    expect(screen.getByText('bug').parentElement).toHaveClass('colored')
+    expect(screen.getByText('later').parentElement).toHaveClass('colored')
+    expect(screen.getByText('plain').parentElement).not.toHaveClass('colored')
+  })
+
+  it('shows the type by its label, in its colour', () => {
+    const type = { id: 'task', label: 'Task', color: 'rgb(0, 120, 0)', description: '', builtin: true }
+    render(CardTile, { card, categoryId: 'todo', type, onopen: vi.fn() })
+    expect(screen.getByText('Task')).toHaveClass('colored')
   })
 
   it('carries what a drag needs', () => {

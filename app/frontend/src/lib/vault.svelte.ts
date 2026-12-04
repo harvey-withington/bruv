@@ -3,7 +3,7 @@
 // and call its methods; they never hold their own copy of server data.
 import { t } from './i18n'
 import type { RepoBackend } from './api/client'
-import type { Block, Card, CardDetail, CardEdit, CardSummary, CategoryView, Project, ProjectView, RepoApi, RepoEvents, Stream, Brand, Tree } from './api/contract.gen'
+import type { Block, Brand, Card, CardDetail, CardEdit, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectView, RepoApi, RepoEvents, Stream, Tree } from './api/contract.gen'
 import type { FeedState } from './api/events'
 import { DROP_END, reorder, type DropTarget } from './reorder'
 import { SaveQueue } from './saveQueue'
@@ -15,6 +15,11 @@ export interface ProjectPath {
   brand: Brand
   stream: Stream
   project: Project
+}
+
+/** A category with everything above it. */
+export interface CategoryPath extends ProjectPath {
+  category: Category
 }
 
 /** The card as it will be once an edit is saved. */
@@ -46,8 +51,19 @@ export class VaultStore {
   card = $state<CardDetail | null>(null)
   cardState = $state<LoadState>('idle')
   cardError = $state('')
+  /** True while an edit to the open card is on its way to the vault. */
+  cardSaving = $state(false)
   /** A card created a moment ago and not yet named: closing it untouched throws it away. */
   freshCardId = $state<string | null>(null)
+
+  /** The comments on the open card, oldest first. */
+  comments = $state<Comment[]>([])
+  /** The vault's card types, built-in ones first. */
+  cardTypes = $state<CardTypeInfo[]>([])
+  /** The vault's card templates: the fields a card of a type starts with. */
+  cardTemplates = $state<CardTemplate[]>([])
+  /** The colour each tag name has across the vault. */
+  tagColors = $state<Record<string, string>>({})
 
   feed = $state<FeedState>('connecting')
 
@@ -68,6 +84,7 @@ export class VaultStore {
   /** Reloads everything on show: the feed could not say what changed. */
   reload(): void {
     void this.loadTree()
+    void this.loadCatalog()
     void this.#loadView(false)
     void this.#loadCard(false)
   }
@@ -82,6 +99,29 @@ export class VaultStore {
     } catch (error) {
       this.treeError = errorMessage(error)
       if (!this.tree) this.treeState = 'error'
+    }
+  }
+
+  /** Loads what cards everywhere are described with: the card types and the tag colours. */
+  async loadCatalog(): Promise<void> {
+    await Promise.all([this.#loadCardTypes(), this.#loadTagColors()])
+  }
+
+  async #loadCardTypes(): Promise<void> {
+    try {
+      const [types, templates] = await Promise.all([this.#api.listCardTypes(), this.#api.listCardTemplates()])
+      this.cardTypes = types
+      this.cardTemplates = templates
+    } catch (error) {
+      showToast(t('error.load_types', { error: errorMessage(error) }), 'error')
+    }
+  }
+
+  async #loadTagColors(): Promise<void> {
+    try {
+      this.tagColors = await this.#api.getTagColors()
+    } catch {
+      // Tags without their colours are still tags; the next change tries again.
     }
   }
 
@@ -139,7 +179,20 @@ export class VaultStore {
     if (id === this.cardId) return
     this.cardId = id
     this.card = null
-    await this.#loadCard(true)
+    this.cardSaving = false
+    this.comments = []
+    await Promise.all([this.#loadCard(true), this.#loadComments()])
+  }
+
+  async #loadComments(): Promise<void> {
+    const id = this.cardId
+    if (!id) return
+    try {
+      const comments = await this.#api.listCardComments(id)
+      if (this.cardId === id) this.comments = comments
+    } catch {
+      // The card itself says so if it cannot be read; comments follow it.
+    }
   }
 
   async #loadCard(visibly: boolean): Promise<void> {
@@ -178,6 +231,21 @@ export class VaultStore {
 
   category(id: string): CategoryView | null {
     return this.view?.categories.find((category) => category.id === id) ?? null
+  }
+
+  /** Every category in the vault, each with what it sits in. */
+  categoryPaths(): CategoryPath[] {
+    return (this.tree?.brands ?? []).flatMap((brand) =>
+      brand.streams.flatMap((stream) => stream.projects.flatMap((project) => project.categories.map((category) => ({ brand, stream, project, category })))),
+    )
+  }
+
+  categoryPath(id: string): CategoryPath | null {
+    return this.categoryPaths().find((path) => path.category.id === id) ?? null
+  }
+
+  cardType(id: string): CardTypeInfo | null {
+    return this.cardTypes.find((type) => type.id === id) ?? null
   }
 
   // ---- changes -------------------------------------------------------------
@@ -227,8 +295,12 @@ export class VaultStore {
     const id = detail.card.id
     const queue = this.#queue(id)
     this.card = { ...detail, card: withEdit(detail.card, edit) }
+    this.cardSaving = true
     const failure = await queue.push(edit)
-    if (!queue.busy) this.#saves.delete(id)
+    if (!queue.busy) {
+      this.#saves.delete(id)
+      if (this.cardId === id) this.cardSaving = false
+    }
     if (failure) {
       showToast(t(failKey, { error: errorMessage(failure.error) }), 'error')
       if (!queue.busy && this.cardId === id) void this.#loadCard(false)
@@ -247,6 +319,53 @@ export class VaultStore {
   /** Resolves once every edit to the open card has been saved (or has failed). */
   async cardSettled(): Promise<void> {
     await (this.cardId ? this.#saves.get(this.cardId)?.settled() : undefined)
+  }
+
+  /** Changes where the open card is filed, then shows where it is now. */
+  async refile(change: (api: RepoApi, cardId: string) => Promise<unknown>): Promise<boolean> {
+    const id = this.cardId
+    if (!id) return false
+    const done = await this.attempt('error.pin', async (api) => {
+      await change(api, id)
+      return true
+    })
+    if (done) await this.#loadCard(false)
+    return done === true
+  }
+
+  /** Adds a comment to the open card. Resolves false when it could not be. */
+  async addComment(text: string): Promise<boolean> {
+    const id = this.cardId
+    if (!id) return false
+    const comment = await this.attempt('error.comment', (api) => api.createCardComment(id, { text }))
+    if (comment && this.cardId === id && !this.comments.some((other) => other.id === comment.id)) this.comments = [...this.comments, comment]
+    return comment !== undefined
+  }
+
+  async editComment(commentId: string, text: string): Promise<void> {
+    const id = this.cardId
+    if (!id) return
+    const comment = await this.attempt('error.save', (api) => api.updateCardComment(id, commentId, text))
+    if (comment && this.cardId === id) this.comments = this.comments.map((other) => (other.id === commentId ? comment : other))
+  }
+
+  async deleteComment(commentId: string): Promise<void> {
+    const id = this.cardId
+    if (!id) return
+    const done = await this.attempt('error.delete', async (api) => {
+      await api.deleteCardComment(id, commentId)
+      return true
+    })
+    if (done && this.cardId === id) this.comments = this.comments.filter((other) => other.id !== commentId)
+  }
+
+  /** Makes the open card one of a type (or of none), adding the type's fields it lacks. */
+  async applyCardType(typeId: string): Promise<void> {
+    const id = this.cardId
+    if (!id) return
+    await this.cardSettled()
+    const card = await this.attempt('error.type', (api) => api.applyCardType(id, typeId))
+    if (card && this.card?.card.id === id) this.card = { ...this.card, card }
   }
 
   /** Moves (or with `copy`, duplicates) a card to sit before another in a category. */
@@ -299,6 +418,15 @@ export class VaultStore {
         break
       case 'card.deleted':
         this.#cardDeleted((payload as RepoEvents['card.deleted']).card_id)
+        break
+      case 'comments.changed':
+        if ((payload as RepoEvents['comments.changed']).card_id === this.cardId) void this.#loadComments()
+        break
+      case 'cardtypes.changed':
+        void this.#loadCardTypes()
+        break
+      case 'tags.changed':
+        void this.#loadTagColors()
         break
     }
   }

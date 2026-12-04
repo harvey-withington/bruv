@@ -68,7 +68,9 @@ describe('components', () => {
 
 describe('code', () => {
   it('takes every colour from the tokens in app.css', () => {
-    const outsideTokens = code.filter(([file]) => file !== './app.css')
+    // Colours a user picks from are data, not theme: they live in these files and nowhere else.
+    const dataColours = ['./lib/palette.ts', './lib/swatches.ts']
+    const outsideTokens = code.filter(([file]) => file !== './app.css' && !dataColours.includes(file))
     expect(find(outsideTokens, /#[0-9a-fA-F]{3,8}\b(?![\w-])|\b(?:rgba?|hsla?|oklch)\(/g)).toEqual([])
   })
 

@@ -19,3 +19,8 @@ export function mediaKind(url: string): string {
   if (isVideo(url)) return 'video'
   return /\.gif(?:[?#]|$)/i.test(url) ? 'image/gif' : 'image'
 }
+
+/** Whether an address is one a browser can be sent to: a web address or a path, never a script or a reference. */
+export function canOpen(url: string): boolean {
+  return /^(https?:\/\/|\/)/i.test(url.trim())
+}

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import { onDestroy, type Snippet } from 'svelte'
   import { anchorTo, clickOutside, portal } from '../lib/actions'
-  import { layer } from '../lib/layers'
+  import { pushLayer } from '../lib/layers'
 
   // Something that opens beside the control that opened it: a menu, a
   // picker, a dropdown. It sits over everything (dialogs included), keeps
@@ -17,11 +17,29 @@
     /** Take the anchor's width: a dropdown under its field. */
     matchWidth?: boolean
     role?: 'menu' | 'listbox' | 'dialog'
+    /** Enter while it is open, for one whose choices are driven from a field. Return false to decline. */
+    onenter?: (event: KeyboardEvent) => void | boolean
   }
-  let { anchor, label, onclose, children, matchWidth = false, role = 'dialog' }: Props = $props()
+  let { anchor, label, onclose, children, matchWidth = false, role = 'dialog', onenter }: Props = $props()
+
+  // Escape always ends here, whatever onclose happens to return
+  // (`() => (open = false)` returns false, which a layer reads as "not mine").
+  function onEscape(): void {
+    onclose()
+  }
+
+  // On the stack before anything inside is made, so a field in the
+  // popover (whose layer comes after) is above it.
+  const keys = pushLayer({
+    onEscape,
+    get onEnter() {
+      return onenter
+    },
+  })
+  onDestroy(keys.remove)
 </script>
 
-<div class="popover" {role} aria-label={label} use:portal use:anchorTo={{ anchor, matchWidth }} use:clickOutside={{ onOutside: onclose, exclude: [anchor] }} use:layer={{ onEscape: onclose }}>
+<div class="popover" {role} aria-label={label} use:portal use:anchorTo={{ anchor, matchWidth }} use:clickOutside={{ onOutside: onclose, exclude: [anchor] }}>
   {@render children()}
 </div>
 

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { X } from 'lucide-svelte'
-  import type { Snippet } from 'svelte'
+  import { onDestroy, type Snippet } from 'svelte'
   import { focusTrap, portal } from '../lib/actions'
   import { t } from '../lib/i18n'
-  import { layer } from '../lib/layers'
+  import { pushLayer } from '../lib/layers'
 
   interface Props {
     title: string
@@ -26,11 +26,28 @@
   let { title, onclose, children, heading, footer, onenter, size = 'medium', role = 'dialog' }: Props = $props()
 
   const titleId = $props.id()
+
+  // Escape always ends here, whatever onclose happens to return
+  // (`() => (open = false)` returns false, which a layer reads as "not mine").
+  function onEscape(): void {
+    onclose()
+  }
+
+  // The dialog's layer goes on the stack before anything inside it is
+  // made, so a field in the dialog (whose layer comes after) is always
+  // above it: Escape in the field ends the field's edit, not the dialog.
+  const keys = pushLayer({
+    onEscape,
+    get onEnter() {
+      return onenter
+    },
+  })
+  onDestroy(keys.remove)
 </script>
 
 <div class="overlay" use:portal>
   <button class="backdrop" tabindex="-1" aria-label={t('common.close')} onclick={onclose}></button>
-  <div class="dialog {size}" {role} aria-modal="true" aria-label={heading ? title : undefined} aria-labelledby={heading ? undefined : titleId} tabindex="-1" use:focusTrap use:layer={{ onEscape: onclose, onEnter: onenter }}>
+  <div class="dialog {size}" {role} aria-modal="true" aria-label={heading ? title : undefined} aria-labelledby={heading ? undefined : titleId} tabindex="-1" use:focusTrap>
     <header>
       {#if heading}
         <div class="heading">{@render heading()}</div>
@@ -54,6 +71,8 @@
     inset: 0;
     z-index: 1000;
     display: grid;
+    /* One cell the size of the window, so a tall dialog scrolls inside itself. */
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     padding: var(--space-4);
   }

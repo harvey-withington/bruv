@@ -13,8 +13,10 @@
     onadd: (text: string) => void
     /** One line only (an address); Enter still adds. */
     singleLine?: boolean
+    /** What the button says, when "Add" is not the word. */
+    action?: string
   }
-  let { label, placeholder, onadd, singleLine = false }: Props = $props()
+  let { label, placeholder, onadd, singleLine = false, action = t('common.add') }: Props = $props()
 
   let draft = $state('')
   let focused = $state(false)
@@ -46,7 +48,7 @@
   {:else}
     <textarea class="field" rows="1" aria-label={label} {placeholder} bind:value={draft} bind:this={field} onfocus={() => (focused = true)} onblur={() => (focused = false)} use:autoGrow={draft}></textarea>
   {/if}
-  <button class="btn" disabled={!draft.trim()} onclick={add}>{t('common.add')}</button>
+  <button class="btn" disabled={!draft.trim()} onclick={add}>{action}</button>
 </div>
 
 <style>

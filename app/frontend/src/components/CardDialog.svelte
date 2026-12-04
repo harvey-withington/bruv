@@ -4,12 +4,18 @@
   import type { BlockType } from '../lib/blocks/kinds'
   import { newBlock } from '../lib/blocks/ops'
   import { askConfirm } from '../lib/confirm.svelte'
+  import { isoToDateInput } from '../lib/dateTimeInput'
   import { t } from '../lib/i18n'
   import type { VaultStore } from '../lib/vault.svelte'
+  import CardComments from './CardComments.svelte'
+  import CardTypePicker from './CardTypePicker.svelte'
   import Dialog from './Dialog.svelte'
   import InlineEdit from './InlineEdit.svelte'
   import LoadError from './LoadError.svelte'
   import MarkdownField from './MarkdownField.svelte'
+  import PinPanel from './PinPanel.svelte'
+  import SaveIndicator from './SaveIndicator.svelte'
+  import TagsField from './TagsField.svelte'
   import BlockPicker from './blocks/BlockPicker.svelte'
   import CardBlocks from './blocks/CardBlocks.svelte'
 
@@ -49,6 +55,11 @@
   function describe(description: string): void {
     touched = true
     void vault.editCard({ description })
+  }
+
+  /** The due date is a day; it is kept as that day's first moment, UTC. */
+  function setDue(day: string): void {
+    void vault.editCard({ due_date: day ? `${day}T00:00:00Z` : '' })
   }
 
   function addBlock(type: BlockType): void {
@@ -96,23 +107,39 @@
         <button class="title" title={t('card.edit_title')} onclick={() => (renaming = true)}>{detail.card.title}</button>
       {/if}
 
+      <PinPanel {vault} {detail} />
+
+      <div class="fields">
+        <label>
+          <span>{t('card.due')}</span>
+          <input class="field" type="date" value={isoToDateInput(detail.card.due_date)} onchange={(event) => setDue(event.currentTarget.value)} />
+        </label>
+        <div class="tags">
+          <span>{t('card.tags')}</span>
+          <TagsField tags={detail.card.tags} projectTags={vault.view?.tags} tagColors={vault.tagColors} onchange={(tags) => void vault.editCard({ tags })} />
+        </div>
+      </div>
+
       <h3>{t('card.description')}</h3>
       <MarkdownField value={detail.card.description ?? ''} label={t('card.description')} placeholder={t('card.description_placeholder')} onsave={describe} />
 
       {#key detail.card.id}
         <CardBlocks {vault} {detail} {freshBlockId} />
       {/key}
+
+      <CardComments {vault} />
     </div>
   {/if}
   {#snippet heading()}
     {#if detail}
-      <span class="type">{detail.card.type || t('card.no_type')}</span>
+      <CardTypePicker {vault} {detail} />
     {/if}
   {/snippet}
   {#snippet footer()}
     {#if detail}
       <BlockPicker onpick={addBlock} />
       <span class="created">{t('card.created', { date: detail.card.created_at.slice(0, 10) })}</span>
+      <SaveIndicator saving={vault.cardSaving} />
       <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
     {/if}
   {/snippet}
@@ -129,15 +156,26 @@
     align-items: flex-start;
     gap: var(--space-2);
   }
-  .type {
-    padding: 0 var(--space-1);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    width: 100%;
+  }
+  .fields label,
+  .tags {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+  .tags {
+    flex: 1;
+    min-width: 12rem;
+  }
+  .fields input {
+    width: auto;
   }
   .title {
     width: 100%;

@@ -143,7 +143,7 @@ describe('VaultStore', () => {
   it('shows a failed change and puts back what it showed', async () => {
     toasts.items = []
     const getProjectView = vi.fn(async () => projectView([category('todo', ['a', 'b'])]))
-    const { vault } = open({ getProjectView, getTree: async () => tree, moveCard: async () => Promise.reject(new Error('locked')) })
+    const { vault } = open({ getProjectView, getTree: async () => tree, listCardTypes: async () => [], listCardTemplates: async () => [], getTagColors: async () => ({}), moveCard: async () => Promise.reject(new Error('locked')) })
     await vault.showProject('p1')
 
     await vault.placeCard('b', 'todo', 'todo', 'a')

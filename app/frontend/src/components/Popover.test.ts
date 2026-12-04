@@ -27,6 +27,14 @@ describe('Popover', () => {
     expect(onclose).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps Escape even when the close handler returns false', async () => {
+    const anchor = document.createElement('button')
+    let open = true
+    render(Popover, { props: { anchor, label: 'Menu', onclose: () => (open = false), children } })
+    expect(await fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false)
+    expect(open).toBe(false)
+  })
+
   it('closes on a press elsewhere, but leaves a press on its anchor to the anchor', async () => {
     const { anchor, onclose } = setup()
     await fireEvent.pointerDown(anchor)

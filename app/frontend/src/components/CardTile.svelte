@@ -1,9 +1,11 @@
 <script lang="ts">
   import { Calendar, Check } from 'lucide-svelte'
-  import type { CardSummary, ProjectTag } from '../lib/api/contract.gen'
+  import type { CardSummary, CardTypeInfo, ProjectTag } from '../lib/api/contract.gen'
   import { draggable } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
-  import Icon from './Icon.svelte'
+  import { tagLook, type TagLook } from '../lib/tags'
+  import TagChip from './TagChip.svelte'
+  import TypeBadge from './TypeBadge.svelte'
 
   // A card on the board. Every tile is the same three rows, so a column
   // reads as a list and no card is bigger than another.
@@ -13,31 +15,30 @@
     categoryId: string
     /** The project's tags, for their colours and icons. */
     tags?: readonly ProjectTag[]
+    /** The colour each tag name has across the vault. */
+    tagColors?: Readonly<Record<string, string>>
+    /** The card's type, when the vault knows it. */
+    type?: CardTypeInfo | null
     onopen: () => void
   }
-  let { card, categoryId, tags = [], onopen }: Props = $props()
+  let { card, categoryId, tags = [], tagColors = {}, type = null, onopen }: Props = $props()
 
   const MAX_TAGS = 3
 
-  interface Chip {
-    key: string
-    name: string
-    color?: string
-    icon?: string
-  }
-  const chips = $derived<Chip[]>([
+  // Tags a Trello import filed by id come first, then the card's own.
+  const chips = $derived<TagLook[]>([
     ...card.project_tag_ids.flatMap((id) => {
       const tag = tags.find((candidate) => candidate.id === id)
-      return tag ? [{ key: `p:${id}`, name: tag.name, color: tag.color, icon: tag.icon }] : []
+      return tag ? [{ name: tag.name, color: tag.color || undefined, icon: tag.icon }] : []
     }),
-    ...card.tags.map((name) => ({ key: `t:${name}`, name })),
+    ...card.tags.map((name) => tagLook(name, tags, tagColors)),
   ])
   const allDone = $derived(card.checklist_total > 0 && card.checklist_done === card.checklist_total)
 </script>
 
 <button class="tile" title={card.title} onclick={onopen} use:draggable={{ kind: 'card', id: card.id, zone: categoryId }}>
   <span class="head">
-    <span class="type">{card.type || t('card.no_type')}</span>
+    <TypeBadge id={card.type} {type} />
     {#if card.due_date}
       <span class="due"><Calendar size={11} />{card.due_date.slice(0, 10)}</span>
     {/if}
@@ -49,10 +50,8 @@
         <Check size={11} />{card.checklist_done}/{card.checklist_total}
       </span>
     {/if}
-    {#each chips.slice(0, MAX_TAGS) as chip (chip.key)}
-      <span class="tag" class:colored={chip.color} style:--tag={chip.color}>
-        {#if chip.icon}<Icon value={chip.icon} size={10} />{/if}{chip.name}
-      </span>
+    {#each chips.slice(0, MAX_TAGS) as chip (chip.name)}
+      <TagChip look={chip} />
     {/each}
     {#if chips.length > MAX_TAGS}
       <span class="more">{t('card.more_tags', { count: chips.length - MAX_TAGS })}</span>
@@ -96,21 +95,8 @@
   .foot > * {
     flex: none;
   }
-  .foot > .tag {
+  .foot > :global(.tag-chip) {
     flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .type {
-    padding: 0 var(--space-1);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
   .due,
   .checks {
@@ -127,17 +113,6 @@
     color: var(--text-primary);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .tag {
-    padding: 0 var(--space-1);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: 0.7rem;
-  }
-  .tag.colored {
-    background: var(--tag);
-    color: var(--on-color);
   }
   .more {
     color: var(--text-muted);

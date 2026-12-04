@@ -39,6 +39,7 @@ class Session {
     this.vault = new VaultStore(repoId, this.#backend.repo(repoId))
     localStorage.setItem(LAST_REPO_KEY, repoId)
     void this.vault.loadTree()
+    void this.vault.loadCatalog()
   }
 
   /** Adds a vault (a new one, or the one already in the folder) and opens it. */

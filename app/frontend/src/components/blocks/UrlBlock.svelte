@@ -2,7 +2,7 @@
   import { ExternalLink, Pencil } from 'lucide-svelte'
   import { asUrlValue, urlValue } from '../../lib/blocks/values'
   import { t } from '../../lib/i18n'
-  import { withScheme } from '../../lib/url'
+  import { canOpen, withScheme } from '../../lib/url'
   import InlineEdit from '../InlineEdit.svelte'
   import type { BlockEditorProps } from './types'
 
@@ -28,7 +28,12 @@
   <button class="empty" onclick={() => (editing = 'url')}>{t('block.url.placeholder')}</button>
 {:else}
   <div class="link">
-    <a href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />{link.caption || link.url}</a>
+    {#if canOpen(link.url)}
+      <a href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />{link.caption || link.url}</a>
+    {:else}
+      <!-- Not somewhere a browser should be sent (a script, a reference): shown, never followed. -->
+      <span class="unopenable">{link.caption || link.url}</span>
+    {/if}
     <button class="icon-btn small" title={t('block.url.edit')} aria-label={t('block.url.edit')} onclick={() => (editing = 'url')}><Pencil size={14} /></button>
     <button class="caption" onclick={() => (editing = 'caption')}>{t(link.caption ? 'block.url.edit_caption' : 'block.url.add_caption')}</button>
   </div>
@@ -47,6 +52,11 @@
     gap: var(--space-1);
     min-width: 0;
     color: var(--link);
+    overflow-wrap: anywhere;
+  }
+  .unopenable {
+    min-width: 0;
+    color: var(--text-secondary);
     overflow-wrap: anywhere;
   }
   .empty,

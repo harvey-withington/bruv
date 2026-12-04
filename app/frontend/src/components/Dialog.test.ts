@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte'
 import { createRawSnippet } from 'svelte'
 import { describe, expect, it, vi } from 'vitest'
+import { block } from './blocks/fixtures'
+import OptionsEditorDialog from './blocks/OptionsEditorDialog.svelte'
 import Dialog from './Dialog.svelte'
 
 const children = createRawSnippet(() => ({ render: () => '<p>Are you sure about this card</p>' }))
@@ -30,6 +32,19 @@ describe('Dialog', () => {
     await fireEvent.click(close!)
     await fireEvent.click(backdrop!)
     expect(onclose).toHaveBeenCalledTimes(3)
+  })
+
+  it('leaves Escape to a field inside it that is being typed in', async () => {
+    const onclose = vi.fn()
+    render(OptionsEditorDialog, { block: block('select', '', { meta: { options: ['Small'] } }), onsave: vi.fn(), onclose })
+    const field = screen.getByLabelText('New option')
+    field.focus()
+    await fireEvent.input(field, { target: { value: 'Large' } })
+    await fireEvent.keyDown(field, { key: 'Escape' })
+    expect(field).toHaveValue('')
+    expect(onclose).not.toHaveBeenCalled()
+    await fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onclose).toHaveBeenCalledTimes(1)
   })
 
   it('gives focus back to what opened it when it goes', async () => {

@@ -97,6 +97,8 @@
       <CategoryColumn
         {category}
         tags={view.tags}
+        tagColors={vault.tagColors}
+        cardTypes={vault.cardTypes}
         renaming={renaming?.id === category.id}
         folded={phone ? folded.has(category.id) : undefined}
         accepts={accepts(category)}

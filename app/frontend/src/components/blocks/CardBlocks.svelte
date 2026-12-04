@@ -14,6 +14,7 @@
   import DropLine from '../DropLine.svelte'
   import BlockBody from './BlockBody.svelte'
   import BlockShell from './BlockShell.svelte'
+  import OptionsEditorDialog from './OptionsEditorDialog.svelte'
 
   // The blocks of the open card: each in its shell, in an order that can
   // be dragged (hold Ctrl to copy). Every change is one pure function from
@@ -30,6 +31,9 @@
   const blocks = $derived(shownBlocks(detail.card.blocks))
   const folding = new Folding(untrack(() => blocks))
   const foldable = $derived(blocks.filter(isCollapsible).length)
+  /** The block whose options are being edited, by id. */
+  let optionsFor = $state<string | null>(null)
+  const optionsBlock = $derived(blocks.find((block) => block.id === optionsFor))
 
   $effect(() => {
     if (freshBlockId) untrack(() => folding.open(freshBlockId, blocks))
@@ -46,6 +50,11 @@
   async function clear(block: Block): Promise<void> {
     const sure = await askConfirm({ title: t('block.clear_title', { name: blockName(block) }), message: t('block.clear_message'), confirmLabel: t('block.clear_confirm') })
     if (sure) edit((all) => clearBlock(all, block.id))
+  }
+
+  function saveOptions(id: string, patch: BlockChange): void {
+    optionsFor = null
+    change(id, patch)
   }
 
   function promote(block: Block, target: BlockType): void {
@@ -88,13 +97,17 @@
       onclear={() => void clear(block)}
       ondelete={() => void remove(block)}
       onpromote={(target) => promote(block, target)}
-      onoptions={() => {}}
+      onoptions={() => (optionsFor = block.id)}
     >
       <BlockBody {block} fresh={block.id === freshBlockId} onchange={(patch) => change(block.id, patch)} onpromoteitem={promoteItem} />
     </BlockShell>
   {/each}
   <DropLine zone={ZONE} before={DROP_END} />
 </div>
+
+{#if optionsBlock}
+  <OptionsEditorDialog block={optionsBlock} onsave={(patch) => saveOptions(optionsBlock.id, patch)} onclose={() => (optionsFor = null)} />
+{/if}
 
 <style>
   .toolbar {

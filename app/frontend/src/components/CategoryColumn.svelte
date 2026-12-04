@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ChevronRight, Plus, Trash2 } from 'lucide-svelte'
-  import type { CategoryView, ProjectTag } from '../lib/api/contract.gen'
+  import type { CardTypeInfo, CategoryView, ProjectTag } from '../lib/api/contract.gen'
   import { draggable, dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
   import { DROP_END, type DropTarget } from '../lib/reorder'
@@ -15,6 +15,8 @@
   interface Props {
     category: CategoryView
     tags?: readonly ProjectTag[]
+    tagColors?: Readonly<Record<string, string>>
+    cardTypes?: readonly CardTypeInfo[]
     /** Show the name as an editor (a category just created starts so). */
     renaming?: boolean
     /** Fold the cards away; undefined where columns do not fold. */
@@ -31,7 +33,7 @@
     ondropcard: (item: DragItem, before: DropTarget, copy: boolean) => void
     ontogglefold?: () => void
   }
-  let { category, tags = [], renaming = false, folded, accepts, onrename, oncancelrename, onstartrename, ondescribe, ondelete, onaddcard, onopencard, ondropcard, ontogglefold }: Props = $props()
+  let { category, tags = [], tagColors = {}, cardTypes = [], renaming = false, folded, accepts, onrename, oncancelrename, onstartrename, ondescribe, ondelete, onaddcard, onopencard, ondropcard, ontogglefold }: Props = $props()
 
   let describing = $state(false)
   const zone = $derived(`cards:${category.id}`)
@@ -78,7 +80,7 @@
     <div class="cards" use:dropZone={{ id: zone, accepts, ondrop: ondropcard }}>
       {#each category.cards as card (card.id)}
         <DropLine {zone} before={card.id} />
-        <CardTile {card} categoryId={category.id} {tags} onopen={() => onopencard(card.id)} />
+        <CardTile {card} categoryId={category.id} {tags} {tagColors} type={cardTypes.find((type) => type.id === card.type)} onopen={() => onopencard(card.id)} />
       {/each}
       <DropLine {zone} before={DROP_END} />
     </div>

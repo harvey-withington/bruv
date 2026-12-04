@@ -1,0 +1,96 @@
+import { fireEvent, render, screen } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { block } from './fixtures'
+import ImageBlock from './ImageBlock.svelte'
+
+const cat = { url: 'https://a.example/cat.png', caption: 'A *fine* cat' }
+
+function setup(value: unknown) {
+  const onchange = vi.fn()
+  render(ImageBlock, { block: block('image', value), onchange })
+  return { onchange }
+}
+
+const address = () => screen.getByLabelText('Image address')
+const caption = () => screen.getByLabelText('Caption')
+
+describe('ImageBlock', () => {
+  it('is its form while it has no image, and needs an address to save', async () => {
+    const { onchange } = setup(null)
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await userEvent.type(caption(), 'A cat{Enter}')
+    expect(onchange).not.toHaveBeenCalled()
+  })
+
+  it('saves the address and caption, trimmed', async () => {
+    const { onchange } = setup(null)
+    await userEvent.type(address(), ' https://a.example/cat.png ')
+    await userEvent.type(caption(), ' A cat ')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: { url: 'https://a.example/cat.png', caption: 'A cat' } })
+  })
+
+  it('saves on Enter, leaving the caption out when there is none', async () => {
+    const { onchange } = setup(null)
+    await userEvent.type(address(), 'https://a.example/cat.png{Enter}')
+    expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: { url: 'https://a.example/cat.png' } })
+  })
+
+  it('keeps what was typed when an empty form is left', async () => {
+    const { onchange } = setup(null)
+    await userEvent.type(address(), 'https://a.example/cat.png')
+    await userEvent.tab({ shift: true })
+    expect(onchange).not.toHaveBeenCalled()
+    expect(address()).toHaveValue('https://a.example/cat.png')
+  })
+
+  it('shows the image with its caption as Markdown', () => {
+    setup(cat)
+    expect(screen.getByRole('img')).toHaveAttribute('src', cat.url)
+    expect(screen.getByText('fine').tagName).toBe('EM')
+  })
+
+  it('reads the bare address older versions wrote', () => {
+    setup('https://old.example/a.png')
+    expect(screen.getByRole('img', { name: 'Image' })).toHaveAttribute('src', 'https://old.example/a.png')
+  })
+
+  it('opens the form on a press, filled in, and saves a change', async () => {
+    const { onchange } = setup(cat)
+    await userEvent.click(screen.getByRole('img'))
+    expect(address()).toHaveValue(cat.url)
+    expect(address()).toHaveFocus()
+    await userEvent.clear(caption())
+    await userEvent.type(caption(), 'Tabby{Enter}')
+    expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: { url: cat.url, caption: 'Tabby' } })
+  })
+
+  it('saves nothing when nothing changed', async () => {
+    const { onchange } = setup(cat)
+    await userEvent.click(screen.getByRole('img'))
+    await userEvent.keyboard('{Enter}')
+    expect(onchange).not.toHaveBeenCalled()
+    expect(screen.getByRole('img')).toBeInTheDocument()
+  })
+
+  it('cancels on Escape, and lets the key go no further', async () => {
+    const { onchange } = setup(cat)
+    await userEvent.click(screen.getByRole('img'))
+    await userEvent.type(caption(), ' indeed')
+    expect(await fireEvent.keyDown(caption(), { key: 'Escape' })).toBe(false)
+    expect(onchange).not.toHaveBeenCalled()
+    expect(screen.getByRole('img')).toBeInTheDocument()
+  })
+
+  it('saves a changed image when the form is left, but not on moving between its fields', async () => {
+    const { onchange } = setup(cat)
+    await userEvent.click(screen.getByRole('img'))
+    await userEvent.tab()
+    expect(caption()).toHaveFocus()
+    expect(onchange).not.toHaveBeenCalled()
+    await userEvent.clear(caption())
+    await userEvent.click(document.body)
+    expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: { url: cat.url } })
+  })
+})

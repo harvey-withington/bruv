@@ -30,6 +30,12 @@ describe('UrlBlock', () => {
     expect(screen.getByRole('link', { name: 'https://old.example' })).toBeInTheDocument()
   })
 
+  it('never makes a link of an address a browser should not follow', () => {
+    setup({ url: 'javascript:alert(1)', caption: 'Click me' })
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('Click me')).toBeInTheDocument()
+  })
+
   it('keeps the caption when the address changes', async () => {
     const { onchange } = setup({ url: 'https://a.example', caption: 'A' })
     await userEvent.click(screen.getByRole('button', { name: 'Edit link' }))

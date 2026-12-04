@@ -91,6 +91,7 @@
        badges). Deliberately theme-independent — the chip background is
        the user's pick, not the theme's. */
     --on-color: #ffffff;
+    --on-light: #1a1a1a; /* text on a light data colour (a yellow tag) */
     --on-color-muted: rgba(255,255,255,0.75);
     --on-color-faint: rgba(255,255,255,0.5);
     --on-color-hover-bg: rgba(255,255,255,0.2);

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte'
+import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Block, Card, RepoApi } from '../../lib/api/contract.gen'
@@ -8,6 +8,7 @@ import CardBlocks from './CardBlocks.svelte'
 import { block, openCard } from './fixtures'
 
 const notes = () => block('text', 'Some notes', { label: 'Notes' })
+const size = () => block('select', 'Small', { label: 'Size', meta: { options: ['Small', 'Medium'] } })
 const steps = () => block('checklist', [{ id: 'ck-1', text: 'Book venue', done: false }], { label: 'Steps' })
 
 async function setup(blocks: Block[], repo: Partial<RepoApi> = {}) {
@@ -86,6 +87,38 @@ describe('CardBlocks', () => {
     await waitFor(() => expect(createCard).toHaveBeenCalledWith({ title: 'Book venue', type: 'task', category_id: 'todo' }))
     await waitFor(() => expect(saved()[0]!.value).toEqual([{ id: 'ck-1', text: 'Book venue', done: true }]))
     expect(toasts.items.map((toast) => toast.message)).toEqual(['Created card: Book venue'])
+  })
+
+  it('edits a block\'s options in a dialog, saving them only on Save and leaving its value alone', async () => {
+    const { saved, updateCard } = await setup([notes(), size()])
+    expect(screen.getAllByRole('button', { name: 'Edit options' })).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit options' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Size' }))
+    await userEvent.type(dialog.getByLabelText('New option'), 'Large{Enter}')
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'Allow multiple selections' }))
+    expect(updateCard).not.toHaveBeenCalled()
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saved()[1]).toMatchObject({ value: 'Small', meta: { options: ['Small', 'Medium', 'Large'], multi: true } }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('throws away option edits that are cancelled', async () => {
+    const { updateCard } = await setup([size()])
+    await userEvent.click(screen.getByRole('button', { name: 'Edit options' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Remove option' })[0]!)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(updateCard).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit options' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Small' })).toBeInTheDocument()
+  })
+
+  it('saves a pick from a select with the rest of the card', async () => {
+    const { saved } = await setup([notes(), size()])
+    await userEvent.click(screen.getByRole('button', { name: 'Small' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Medium' }))
+    await waitFor(() => expect(saved()[1]!.value).toBe('Medium'))
+    expect(saved()[0]!.value).toBe('Some notes')
   })
 
   it('says so when a save fails', async () => {

@@ -12,7 +12,7 @@ function setup(props: Record<string, unknown> = {}) {
   const handlers = {
     accepts: () => true,
     onrename: vi.fn(), oncancelrename: vi.fn(), onstartrename: vi.fn(), ondescribe: vi.fn(),
-    ondelete: vi.fn(), onaddcard: vi.fn(), onopencard: vi.fn(), ondropcard: vi.fn(), ontogglefold: vi.fn(),
+    onaccept: vi.fn(), onicon: vi.fn(), ondelete: vi.fn(), onaddcard: vi.fn(), onopencard: vi.fn(), ondropcard: vi.fn(), ontogglefold: vi.fn(),
   }
   render(CategoryColumn, { category, ...handlers, ...props })
   return handlers
@@ -67,5 +67,19 @@ describe('CategoryColumn', () => {
   it('has no fold control where columns do not fold', () => {
     setup()
     expect(screen.queryByRole('button', { name: 'Hide the cards' })).toBeNull()
+  })
+
+  it('offers its icon, and says how many of its cards a search left', async () => {
+    const { onicon } = setup({ total: 5 })
+    await userEvent.click(screen.getByRole('button', { name: 'Pick icon' }))
+    expect(onicon).toHaveBeenCalled()
+    expect(screen.getByText('2 of 5')).toBeInTheDocument()
+  })
+
+  it('hands on a change to the card types it takes', async () => {
+    const { onaccept } = setup({ cardTypes: [{ id: 'task', label: 'Task', color: '', description: '', builtin: true }] })
+    await userEvent.click(screen.getByRole('button', { name: 'Accepted card types' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Task' }))
+    expect(onaccept).toHaveBeenCalledWith(['task'])
   })
 })

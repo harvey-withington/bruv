@@ -1,7 +1,8 @@
 <script lang="ts">
   import { Plus } from 'lucide-svelte'
   import { SvelteSet } from 'svelte/reactivity'
-  import type { CategoryView } from '../lib/api/contract.gen'
+  import type { CategoryEdit, CategoryView } from '../lib/api/contract.gen'
+  import { boardFilter } from '../lib/boardFilter.svelte'
   import { askConfirm } from '../lib/confirm.svelte'
   import { dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
@@ -11,10 +12,12 @@
   import { viewport } from '../lib/viewport.svelte'
   import CategoryColumn from './CategoryColumn.svelte'
   import DropLine from './DropLine.svelte'
+  import IconPicker from './IconPicker.svelte'
   import LoadError from './LoadError.svelte'
 
   // The project on show: its categories side by side (stacked and
-  // foldable on a phone), each with its cards.
+  // foldable on a phone), each with its cards; only the cards the top
+  // bar's search leaves, while there is one.
   interface Props {
     vault: VaultStore
     onopencard: (cardId: string) => void
@@ -24,6 +27,10 @@
   const phone = $derived(viewport.layout === 'phone')
   const folded = new SvelteSet<string>()
   let renaming = $state<{ id: string; fresh: boolean } | null>(null)
+  /** The category whose icon is being chosen. */
+  let picking = $state<{ id: string; icon: string } | null>(null)
+
+  const update = (id: string, edit: CategoryEdit) => void vault.attempt('error.save', (api) => api.updateCategory(id, edit))
 
   function toggleFold(id: string): void {
     if (folded.has(id)) folded.delete(id)
@@ -91,11 +98,13 @@
   <LoadError message={t('board.error', { error: vault.viewError })} onretry={() => void vault.retryProject()} />
 {:else}
   {@const view = vault.view}
+  {@const context = { cardTypes: vault.cardTypes, tags: view.tags }}
   <div class="board" class:phone use:dropZone={{ id: 'categories', axis: phone ? 'y' : 'x', accepts: (item) => item.kind === 'category', ondrop: (item, before) => void vault.placeCategory(item.id, before) }}>
     {#each view.categories as category (category.id)}
       <DropLine zone="categories" before={category.id} axis={phone ? 'y' : 'x'} />
       <CategoryColumn
-        {category}
+        category={boardFilter.active ? { ...category, cards: category.cards.filter((card) => boardFilter.matches(card, context)) } : category}
+        total={category.cards.length}
         tags={view.tags}
         tagColors={vault.tagColors}
         cardTypes={vault.cardTypes}
@@ -105,7 +114,9 @@
         onstartrename={() => (renaming = { id: category.id, fresh: false })}
         onrename={(name) => rename(category.id, name)}
         oncancelrename={() => cancelRename(category.id)}
-        ondescribe={(description) => void vault.attempt('error.save', (api) => api.updateCategory(category.id, { description }))}
+        ondescribe={(description) => update(category.id, { description })}
+        onaccept={(accepted_types) => update(category.id, { accepted_types })}
+        onicon={() => (picking = { id: category.id, icon: category.icon ?? '' })}
         ondelete={() => void remove(category)}
         onaddcard={() => void addCard(category)}
         {onopencard}
@@ -118,6 +129,11 @@
       <Plus size={14} />{t(view.categories.length === 0 ? 'board.add_first_category' : 'board.add_category')}
     </button>
   </div>
+{/if}
+
+{#if picking}
+  {@const target = picking}
+  <IconPicker value={target.icon} onapply={(icon) => update(target.id, { icon })} onclose={() => (picking = null)} />
 {/if}
 
 <style>

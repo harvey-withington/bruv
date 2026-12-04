@@ -39,6 +39,7 @@
   header {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     min-height: var(--topbar-height);
     padding: 0 var(--space-4);
     border-bottom: 1px solid var(--border);

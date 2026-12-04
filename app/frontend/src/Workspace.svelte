@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
   import CardDialog from './components/CardDialog.svelte'
   import ProjectBoard from './components/ProjectBoard.svelte'
@@ -52,6 +53,8 @@
 
 {#snippet header()}
   <Breadcrumb path={vault?.path(route.project) ?? null} />
+  <span class="spacer"></span>
+  <BoardSearch disabled={!vault || !route.project} />
 {/snippet}
 
 <Shell {sidebar} {header}>
@@ -71,6 +74,9 @@
 {/if}
 
 <style>
+  .spacer {
+    flex: 1;
+  }
   .welcome {
     display: grid;
     place-content: center;

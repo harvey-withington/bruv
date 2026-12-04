@@ -1,7 +1,7 @@
 // What the sidebar tree does to the vault: creating, and the three kinds
 // of drop (reorder, move to another parent, copy). Kept apart from the
 // component so each can be tested without rendering.
-import type { BrandNode, ProjectNode, StreamNode } from './api/contract.gen'
+import type { BrandNode, NodeEdit, ProjectNode, StreamNode } from './api/contract.gen'
 import type { DragItem } from './dnd.svelte'
 import { t } from './i18n'
 import { DROP_END, reorder, type DropTarget, type Identified } from './reorder'
@@ -59,15 +59,16 @@ export async function createNode(vault: VaultStore, kind: NodeKind, parentId: st
   return created?.id
 }
 
-export function renameNode(vault: VaultStore, kind: NodeKind, id: string, name: string): Promise<unknown> {
-  return vault.attempt('error.rename', (api) => {
+/** Changes a brand's, stream's or project's name, description or icon. */
+export function editNode(vault: VaultStore, kind: NodeKind, id: string, edit: NodeEdit): Promise<unknown> {
+  return vault.attempt(edit.name === undefined ? 'error.save' : 'error.rename', (api) => {
     switch (kind) {
       case 'brand':
-        return api.updateBrand(id, { name })
+        return api.updateBrand(id, edit)
       case 'stream':
-        return api.updateStream(id, { name })
+        return api.updateStream(id, edit)
       case 'project':
-        return api.updateProject(id, { name })
+        return api.updateProject(id, edit)
     }
   })
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend, type Stubs } from '../lib/api/mock'
 import type { CategoryView, ProjectView } from '../lib/api/contract.gen'
+import { boardFilter } from '../lib/boardFilter.svelte'
 import { confirmState } from '../lib/confirm.svelte'
 import { VaultStore } from '../lib/vault.svelte'
 import { viewport } from '../lib/viewport.svelte'
@@ -21,7 +22,10 @@ async function setup(repo: Stubs['repo'], project: string | null = 'p1') {
   return { vault, onopencard }
 }
 
-beforeEach(() => confirmState.answer(false))
+beforeEach(() => {
+  confirmState.answer(false)
+  boardFilter.reset()
+})
 afterEach(() => (viewport.layout = 'wide'))
 
 describe('ProjectBoard', () => {
@@ -99,5 +103,23 @@ describe('ProjectBoard', () => {
     expect(screen.queryByRole('button', { name: /Card a/ })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Show the cards' }))
     expect(screen.getByRole('button', { name: /Card a/ })).toBeInTheDocument()
+  })
+
+  it('shows only the cards the search leaves, with how many of each category', async () => {
+    await setup({ getProjectView: async () => view([category('todo', 'To do', ['a', 'b']), category('done', 'Done', ['c'])]) })
+    boardFilter.query = 'card a'
+    await waitFor(() => expect(screen.queryByText('Card b')).toBeNull())
+    expect(screen.getByText('Card a')).toBeInTheDocument()
+    expect(screen.getByText('1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('0 of 1')).toBeInTheDocument()
+  })
+
+  it('saves the card types a category takes', async () => {
+    const updateCategory = vi.fn(async () => category('todo', 'To do', []))
+    const { vault } = await setup({ getProjectView: async () => view([category('todo', 'To do', [])]), updateCategory, listCardTypes: async () => [{ id: 'task', label: 'Task', color: '', description: '', builtin: true }], listCardTemplates: async () => [], getTagColors: async () => ({}) })
+    await vault.loadCatalog()
+    await userEvent.click(screen.getByRole('button', { name: 'Accepted card types' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Task' }))
+    expect(updateCategory).toHaveBeenCalledWith('todo', { accepted_types: ['task'] })
   })
 })

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { ChevronRight, Pencil, Trash2 } from 'lucide-svelte'
+  import { ChevronRight, Pencil, Smile, Trash2 } from 'lucide-svelte'
   import { draggable, type DraggableParams } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
   import Icon from './Icon.svelte'
-  import InlineEdit from './InlineEdit.svelte'
+  import NodeEditor, { type NodeChange } from './NodeEditor.svelte'
 
   // One row of the sidebar tree: a brand, a stream or a project. The row
-  // is dragged by its body; rename and delete appear on hover and focus
-  // (always, on touch).
+  // is dragged by its body; its icon, rename and delete appear on hover
+  // and focus (always, on touch). Renaming edits the description too.
   interface Props {
     name: string
     description?: string
@@ -19,22 +19,23 @@
     /** Set for rows that hold others; omit for a leaf. */
     expanded?: boolean
     selected?: boolean
-    /** Show the name as an editor instead. */
+    /** Show the name and description as an editor instead. */
     editing?: boolean
     onactivate: () => void
     onedit: () => void
-    onrename: (name: string) => void
+    oncommit: (change: NodeChange) => void
     oncancel: () => void
+    onicon: () => void
     ondelete: () => void
   }
-  let { name, description = '', icon = '', depth, drag, expanded, selected = false, editing = false, onactivate, onedit, onrename, oncancel, ondelete }: Props = $props()
+  let { name, description = '', icon = '', depth, drag, expanded, selected = false, editing = false, onactivate, onedit, oncommit, oncancel, onicon, ondelete }: Props = $props()
 
   const tooltip = $derived(description ? `${name} — ${description}` : name)
 </script>
 
 <div class="row" class:selected style:--depth={depth} use:draggable={{ ...drag, disabled: editing || drag.disabled }}>
   {#if editing}
-    <InlineEdit value={name} label={t('tree.name')} oncommit={onrename} {oncancel} />
+    <NodeEditor {name} {description} {oncommit} {oncancel} />
   {:else}
     <button class="label" title={tooltip} aria-expanded={expanded} aria-current={selected ? 'page' : undefined} onclick={onactivate}>
       {#if expanded !== undefined}
@@ -44,6 +45,7 @@
       <span class="name">{name}</span>
     </button>
     <span class="actions">
+      <button class="icon-btn" title={t('tree.icon')} aria-label={t('tree.icon_named', { name })} onclick={onicon}><Smile size={12} /></button>
       <button class="icon-btn" title={t('tree.rename')} aria-label={t('tree.rename_named', { name })} onclick={onedit}><Pencil size={12} /></button>
       <button class="icon-btn danger" title={t('common.delete')} aria-label={t('tree.delete_named', { name })} onclick={ondelete}><Trash2 size={12} /></button>
     </span>

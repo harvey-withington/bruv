@@ -128,4 +128,54 @@ describe('VaultTree', () => {
     await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('button', { name: 'Good Egg' })).toBeInTheDocument()
   })
+
+  it('keeps a just-created row whose name is accepted as it is', async () => {
+    const created = { ...base, id: 'b2', name: 'New Brand', slug: 'new-brand' }
+    let tree: Tree = { brands: [] }
+    const createBrand = vi.fn(async () => {
+      tree = { brands: [{ ...created, streams: [] }] }
+      return created
+    })
+    const deleteBrand = vi.fn(async () => {})
+    const vault = new VaultStore('r1', mockBackend({ repo: { getTree: async () => tree, createBrand, deleteBrand } }).repo('r1'))
+    await vault.loadTree()
+    render(VaultTree, { vault, selected: null, onselect: vi.fn() })
+    await userEvent.click(screen.getByRole('button', { name: 'Add brand' }))
+    await screen.findByLabelText('Name')
+    await userEvent.keyboard('{Enter}')
+    expect(await screen.findByRole('button', { name: 'New Brand' })).toBeInTheDocument()
+    expect(deleteBrand).not.toHaveBeenCalled()
+  })
+
+  it('saves a description written while renaming', async () => {
+    const updateStream = vi.fn(async () => full.brands[0]!.streams[0]!)
+    await setup(full, { updateStream })
+    await userEvent.click(screen.getByRole('button', { name: 'Rename Apps' }))
+    await userEvent.click(screen.getByLabelText('Description'))
+    await userEvent.keyboard('What we ship{Enter}')
+    expect(updateStream).toHaveBeenCalledWith('s1', { description: 'What we ship' })
+  })
+
+  it('saves the icon picked for a row', async () => {
+    const updateProject = vi.fn(async () => full.brands[0]!.streams[0]!.projects[0]!)
+    await setup(full, { updateProject })
+    await userEvent.click(screen.getByRole('button', { name: 'Pick an icon for BRUV' }))
+    const picker = within(await screen.findByRole('dialog'))
+    await userEvent.click(picker.getByRole('button', { name: 'star' }))
+    await userEvent.click(picker.getByRole('button', { name: 'Apply' }))
+    expect(updateProject).toHaveBeenCalledWith('p1', { icon: 'star' })
+  })
+
+  it('collapses and expands everything, and remembers the mode', async () => {
+    localStorage.clear()
+    await setup(full)
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(screen.queryByRole('button', { name: 'Apps' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(screen.getByRole('button', { name: 'BRUV' })).toBeInTheDocument()
+    const mode = screen.getByRole('button', { name: 'One open at a time' })
+    expect(mode.getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(mode)
+    expect(localStorage.getItem('bruv:accordionMode')).toBe('multi')
+  })
 })

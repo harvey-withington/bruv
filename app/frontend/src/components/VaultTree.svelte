@@ -1,19 +1,22 @@
 <script lang="ts">
-  import { Plus } from 'lucide-svelte'
-  import { SvelteSet } from 'svelte/reactivity'
+  import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree, Plus } from 'lucide-svelte'
   import { askConfirm } from '../lib/confirm.svelte'
   import { dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
   import { DROP_END, type DropTarget } from '../lib/reorder'
-  import { createNode, deleteNode, dropBrand, dropProject, dropStream, renameNode, type NodeKind } from '../lib/treeOps'
+  import { TreeFolding } from '../lib/treeFolding.svelte'
+  import { createNode, deleteNode, dropBrand, dropProject, dropStream, editNode, type NodeKind } from '../lib/treeOps'
   import type { VaultStore } from '../lib/vault.svelte'
   import DropLine from './DropLine.svelte'
+  import IconPicker from './IconPicker.svelte'
+  import type { NodeChange } from './NodeEditor.svelte'
   import TreeRow from './TreeRow.svelte'
 
   // The vault's brands, streams and projects. Rows are created with a
   // placeholder name and go straight into rename; Escape there throws the
   // newcomer away. Rows reorder, move between parents and (with Ctrl)
-  // copy by drag and drop.
+  // copy by drag and drop. Brands and streams fold, one branch at a time
+  // or any number (lib/treeFolding).
   interface Props {
     vault: VaultStore
     /** The project on show. */
@@ -22,28 +25,31 @@
   }
   let { vault, selected, onselect }: Props = $props()
 
-  const collapsed = new SvelteSet<string>()
+  const folding = new TreeFolding()
   let editing = $state<{ id: string; fresh: boolean } | null>(null)
+  /** The row whose icon is being chosen. */
+  let picking = $state<{ kind: NodeKind; id: string; icon: string } | null>(null)
 
   const brands = $derived(vault.tree?.brands ?? [])
-  const isOpen = (id: string) => !collapsed.has(id)
+  const isOpen = (id: string) => folding.isOpen(id)
+  const toggle = (id: string) => folding.toggle(id, vault.tree)
 
-  function toggle(id: string): void {
-    if (collapsed.has(id)) collapsed.delete(id)
-    else collapsed.add(id)
+  function setMode(mode: 'single' | 'multi'): void {
+    const path = vault.path(selected)
+    folding.setMode(mode, vault.tree, path && { brandId: path.brand.id, streamId: path.stream.id })
   }
 
   async function add(kind: NodeKind, parentId: string): Promise<void> {
     const id = await createNode(vault, kind, parentId)
     if (!id) return
-    collapsed.delete(parentId)
     await vault.loadTree()
+    if (parentId) folding.open(parentId, vault.tree)
     editing = { id, fresh: true }
   }
 
-  function rename(kind: NodeKind, id: string, name: string): void {
+  function commit(kind: NodeKind, id: string, change: NodeChange): void {
     editing = null
-    if (name) void renameNode(vault, kind, id, name)
+    if (change.name !== undefined || change.description !== undefined) void editNode(vault, kind, id, change)
   }
 
   // Backing out of naming something just created means it was not wanted.
@@ -65,11 +71,12 @@
   }
 
   const accepts = (kind: NodeKind) => (item: DragItem) => item.kind === kind
-  const rowProps = (kind: NodeKind, id: string, name: string) => ({
+  const rowProps = (kind: NodeKind, id: string, name: string, icon = '') => ({
     editing: editing?.id === id,
     onedit: () => (editing = { id, fresh: false }),
-    onrename: (next: string) => rename(kind, id, next),
+    oncommit: (change: NodeChange) => commit(kind, id, change),
     oncancel: () => cancel(kind, id),
+    onicon: () => (picking = { kind, id, icon }),
     ondelete: () => void confirmDelete(kind, id, name),
   })
 </script>
@@ -89,25 +96,34 @@
     <p class="note" role="alert">{t('tree.error', { error: vault.treeError })}</p>
     <button class="btn" onclick={() => void vault.loadTree()}>{t('common.retry')}</button>
   {:else}
+    <div class="controls" role="toolbar" aria-label={t('tree.controls')}>
+      <button class="icon-btn small" title={t('tree.expand_all')} aria-label={t('tree.expand_all')} onclick={() => folding.expandAll()}><ChevronsUpDown size={12} /></button>
+      <button class="icon-btn small" title={t('tree.collapse_all')} aria-label={t('tree.collapse_all')} onclick={() => folding.collapseAll(vault.tree)}><ChevronsDownUp size={12} /></button>
+      {#if folding.mode === 'single'}
+        <button class="icon-btn small" title={t('tree.mode_single_hint')} aria-label={t('tree.mode_single')} aria-pressed="true" onclick={() => setMode('multi')}><ListCollapse size={12} /></button>
+      {:else}
+        <button class="icon-btn small" title={t('tree.mode_multi_hint')} aria-label={t('tree.mode_single')} aria-pressed="false" onclick={() => setMode('single')}><ListTree size={12} /></button>
+      {/if}
+    </div>
     <ul use:dropZone={{ id: 'brands', accepts: accepts('brand'), ondrop: (item, before, copy) => void dropBrand(vault, item, before, copy) }}>
       {#each brands as brand (brand.id)}
         <DropLine zone="brands" before={brand.id} />
         <li>
-          <TreeRow name={brand.name} description={brand.description} icon={brand.icon} depth={0} expanded={isOpen(brand.id)} drag={{ kind: 'brand', id: brand.id, zone: 'brands' }} onactivate={() => toggle(brand.id)} {...rowProps('brand', brand.id, brand.name)} />
+          <TreeRow name={brand.name} description={brand.description} icon={brand.icon} depth={0} expanded={isOpen(brand.id)} drag={{ kind: 'brand', id: brand.id, zone: 'brands' }} onactivate={() => toggle(brand.id)} {...rowProps('brand', brand.id, brand.name, brand.icon)} />
           {#if isOpen(brand.id)}
             {@const streamZone = `streams:${brand.id}`}
             <ul use:dropZone={{ id: streamZone, accepts: accepts('stream'), ondrop: (item, before: DropTarget, copy) => void dropStream(vault, brand.id, item, before, copy) }}>
               {#each brand.streams as stream (stream.id)}
                 <DropLine zone={streamZone} before={stream.id} />
                 <li>
-                  <TreeRow name={stream.name} description={stream.description} icon={stream.icon} depth={1} expanded={isOpen(stream.id)} drag={{ kind: 'stream', id: stream.id, zone: brand.id }} onactivate={() => toggle(stream.id)} {...rowProps('stream', stream.id, stream.name)} />
+                  <TreeRow name={stream.name} description={stream.description} icon={stream.icon} depth={1} expanded={isOpen(stream.id)} drag={{ kind: 'stream', id: stream.id, zone: brand.id }} onactivate={() => toggle(stream.id)} {...rowProps('stream', stream.id, stream.name, stream.icon)} />
                   {#if isOpen(stream.id)}
                     {@const projectZone = `projects:${stream.id}`}
                     <ul use:dropZone={{ id: projectZone, accepts: accepts('project'), ondrop: (item, before: DropTarget, copy) => void dropProject(vault, stream.id, item, before, copy) }}>
                       {#each stream.projects as project (project.id)}
                         <DropLine zone={projectZone} before={project.id} />
                         <li>
-                          <TreeRow name={project.name} description={project.description} icon={project.icon} depth={2} selected={project.id === selected} drag={{ kind: 'project', id: project.id, zone: stream.id }} onactivate={() => onselect(project.id)} {...rowProps('project', project.id, project.name)} />
+                          <TreeRow name={project.name} description={project.description} icon={project.icon} depth={2} selected={project.id === selected} drag={{ kind: 'project', id: project.id, zone: stream.id }} onactivate={() => onselect(project.id)} {...rowProps('project', project.id, project.name, project.icon)} />
                         </li>
                       {/each}
                       <DropLine zone={projectZone} before={DROP_END} />
@@ -131,10 +147,19 @@
   {/if}
 </nav>
 
+{#if picking}
+  {@const row = picking}
+  <IconPicker value={row.icon} onapply={(icon) => void editNode(vault, row.kind, row.id, { icon })} onclose={() => (picking = null)} />
+{/if}
+
 <style>
   .tree {
     padding: var(--space-2);
     font-size: var(--text-sm);
+  }
+  .controls {
+    display: flex;
+    justify-content: flex-end;
   }
   ul {
     display: flex;

@@ -15,6 +15,15 @@ const (
 	TopicCardUpdated = "card.updated"
 	// TopicCardDeleted: a card is gone.
 	TopicCardDeleted = "card.deleted"
+	// TopicCardTypesChanged: a card type or a card template was added,
+	// changed or deleted. Reload both lists.
+	TopicCardTypesChanged = "cardtypes.changed"
+	// TopicTagsChanged: a project's tags changed, or the vault-wide tag
+	// colours did.
+	TopicTagsChanged = "tags.changed"
+	// TopicCommentsChanged: a comment on a card was added, changed or
+	// deleted. Reload that card's comments.
+	TopicCommentsChanged = "comments.changed"
 )
 
 // TreeChanged is TopicTreeChanged's payload: nothing but the fact.
@@ -34,5 +43,20 @@ type CardUpdated struct {
 
 // CardDeleted is TopicCardDeleted's payload.
 type CardDeleted struct {
+	CardID string `json:"card_id"`
+}
+
+// CardTypesChanged is TopicCardTypesChanged's payload: nothing but the
+// fact.
+type CardTypesChanged struct{}
+
+// TagsChanged is TopicTagsChanged's payload. An empty ProjectID means the
+// vault-wide tag colours.
+type TagsChanged struct {
+	ProjectID string `json:"project_id"`
+}
+
+// CommentsChanged is TopicCommentsChanged's payload.
+type CommentsChanged struct {
 	CardID string `json:"card_id"`
 }

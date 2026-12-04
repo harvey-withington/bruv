@@ -152,12 +152,15 @@ func (a *RepoAPI) GetCard(id string) (*CardDetail, error) {
 	return detail, nil
 }
 
-// CreateCard creates a card, filing it at the end of a category if the
-// draft names one.
+// CreateCard creates a card, with its type's fields if the draft names a
+// type, filing it at the end of a category if the draft names one.
 func (a *RepoAPI) CreateCard(draft CardDraft) (*core.Card, error) {
 	a.v.write.Lock()
 	defer a.v.write.Unlock()
 	cardType := draft.Type
+	if err := a.v.types.CheckType(cardType); err != nil {
+		return nil, err
+	}
 	if draft.CategoryID != "" {
 		category, err := a.v.category(draft.CategoryID)
 		if err != nil {
@@ -170,6 +173,16 @@ func (a *RepoAPI) CreateCard(draft CardDraft) (*core.Card, error) {
 	card, err := a.v.repo.CreateCard(cardType, strings.TrimSpace(draft.Title))
 	if err != nil {
 		return nil, err
+	}
+	if cardType != "" {
+		typed, _, err := a.v.types.ApplyType(card.ID, cardType)
+		if err != nil {
+			// A typed card without its type's fields is a half-made card:
+			// undo the create so a retry starts clean.
+			_ = a.v.repo.DeleteCard(card.ID)
+			return nil, err
+		}
+		card = typed
 	}
 	if draft.CategoryID != "" {
 		if err := a.place(card.ID, "", draft.CategoryID, ""); err != nil {
@@ -220,6 +233,10 @@ func applyEdit(card *core.Card, edit core.CardEdit) error {
 	if edit.Tags != nil {
 		changed = changed || !slices.Equal(*edit.Tags, card.Tags)
 		card.Tags = orEmpty(*edit.Tags)
+	}
+	if edit.ProjectTagIDs != nil {
+		changed = changed || !slices.Equal(*edit.ProjectTagIDs, card.ProjectTagIDs)
+		card.ProjectTagIDs = orEmpty(*edit.ProjectTagIDs)
 	}
 	if edit.Blocks != nil {
 		changed = true // blocks hold arbitrary values; comparing them costs more than the write

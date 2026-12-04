@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/harvey-withington/bruv-2.0/app/internal/cardtype"
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
 	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
@@ -22,6 +23,7 @@ type vault struct {
 	repo    *repo.Repository
 	index   *index.Index
 	hub     *events.Hub
+	types   *cardtype.Catalog
 	release func() // drops this process's claim on the folder
 
 	// write serialises changes to the hierarchy and to card placement:
@@ -66,7 +68,15 @@ func openVault(root string) (*vault, error) {
 		release()
 		return nil, err
 	}
-	return &vault{repo: r, index: idx, hub: events.NewHub(0), release: release}, nil
+	schemas, err := cardtype.NewRegistry()
+	if err != nil {
+		idx.Close()
+		release()
+		return nil, err
+	}
+	hub := events.NewHub(0)
+	types := cardtype.New(r, schemas, func() { hub.Publish(TopicCardTypesChanged, CardTypesChanged{}) })
+	return &vault{repo: r, index: idx, hub: hub, types: types, release: release}, nil
 }
 
 func (v *vault) close() {

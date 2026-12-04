@@ -57,4 +57,4 @@ var BRUV = Spec{
 // Verbs are the words a method name may start with, so the same act has
 // the same name everywhere (List, never Fetch or Load; Delete, never
 // Remove). Add one only when none of these says it.
-var Verbs = []string{"List", "Get", "Create", "Update", "Delete", "Copy", "Move", "Reorder", "Pin", "Unpin"}
+var Verbs = []string{"List", "Get", "Create", "Update", "Delete", "Copy", "Move", "Reorder", "Pin", "Unpin", "Export", "Import", "Apply", "Search"}

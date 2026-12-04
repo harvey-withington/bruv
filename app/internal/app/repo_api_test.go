@@ -287,9 +287,9 @@ func TestCreateCardFilesItAtTheEnd(t *testing.T) {
 func TestACategoryRefusesTypesItDoesNotAccept(t *testing.T) {
 	f := newFixture(t)
 	must(f.api.UpdateCategory(f.done, CategoryEdit{AcceptedTypes: ptr([]string{"task"})}))(t)
-	_, err := f.api.CreateCard(CardDraft{Title: "A", Type: "note", CategoryID: f.done})
+	_, err := f.api.CreateCard(CardDraft{Title: "A", Type: "reference", CategoryID: f.done})
 	wantCode(t, err, core.ErrInvalid)
-	id := must(f.api.CreateCard(CardDraft{Title: "A", Type: "note", CategoryID: f.todo}))(t).ID
+	id := must(f.api.CreateCard(CardDraft{Title: "A", Type: "reference", CategoryID: f.todo}))(t).ID
 	wantCode(t, f.api.MoveCard(id, f.todo, f.done, ""), core.ErrInvalid)
 	same(t, f.titles(t, f.todo), "A")
 }

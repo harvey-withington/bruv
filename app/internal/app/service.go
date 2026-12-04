@@ -65,7 +65,7 @@ func (s *Service) Repo(id string) (*RepoAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &RepoAPI{v: v}, nil
+	return &RepoAPI{v: v, repos: s.registry}, nil
 }
 
 // Events is the feed of what changes in one vault.

@@ -68,7 +68,9 @@ type CardEdit struct {
 	Description *string   `json:"description,omitempty"`
 	DueDate     *string   `json:"due_date,omitempty"`
 	Tags        *[]string `json:"tags,omitempty"`
-	Blocks      *[]Block  `json:"blocks,omitempty"`
+	// ProjectTagIDs are ids of tags the card's projects define.
+	ProjectTagIDs *[]string `json:"project_tag_ids,omitempty"`
+	Blocks        *[]Block  `json:"blocks,omitempty"`
 }
 
 // CardCommitResult reports a CommitCardEdit. Conflict means the card had

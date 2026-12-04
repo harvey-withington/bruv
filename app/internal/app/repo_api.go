@@ -10,6 +10,8 @@ import (
 // by id; where a thing lives on disk is the service's business.
 type RepoAPI struct {
 	v *vault
+	// repos is the machine's list of vaults, for what reaches into another.
+	repos *registry
 }
 
 // Tree is a vault's whole hierarchy, in display order.

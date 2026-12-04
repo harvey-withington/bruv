@@ -40,6 +40,12 @@ export interface BuildInfo {
   desktop: boolean
 }
 
+export interface BuiltinOverride {
+  color?: string
+  icon?: string
+  template_id?: string
+}
+
 export interface Card {
   id: string
   type: string
@@ -77,7 +83,15 @@ export interface CardEdit {
   description?: string | null
   due_date?: string | null
   tags?: string[] | null
+  project_tag_ids?: string[] | null
   blocks?: Block[] | null
+}
+
+export interface CardSearchResult {
+  card_id: string
+  title: string
+  type: string
+  project_context: string
 }
 
 export interface CardSummary {
@@ -92,6 +106,81 @@ export interface CardSummary {
   checklist_total: number
   attachment_count: number
   updated_at: string
+}
+
+export interface CardTemplate {
+  id: string
+  name: string
+  blocks: Block[]
+}
+
+export interface CardTemplateDraft {
+  name: string
+  blocks: Block[]
+}
+
+export interface CardTemplateEdit {
+  name?: string | null
+  blocks?: Block[] | null
+}
+
+export interface CardTypeDraft {
+  label: string
+  color?: string
+  icon?: string
+  description?: string
+  ai_hint?: string
+  template_id?: string
+}
+
+export interface CardTypeEdit {
+  label?: string | null
+  color?: string | null
+  icon?: string | null
+  description?: string | null
+  ai_hint?: string | null
+  template_id?: string | null
+}
+
+export interface CardTypeFromCardDraft {
+  label: string
+  color?: string
+  icon?: string
+  block_ids: string[]
+  keep_value_block_ids?: string[]
+}
+
+export interface CardTypeInfo {
+  id: string
+  label: string
+  color: string
+  icon?: string
+  description: string
+  ai_hint?: string
+  template_id?: string
+  builtin: boolean
+}
+
+export interface CardTypesChanged {
+}
+
+export interface CardTypesExport {
+  format: string
+  version: number
+  types: UserCardType[]
+  templates: CardTemplate[]
+  builtin_overrides?: Record<string, BuiltinOverride>
+}
+
+export type CardTypesImportMode = 'merge' | 'merge_overwrite' | 'replace'
+
+export interface CardTypesImportResult {
+  types_added: number
+  types_overwritten: number
+  types_skipped: number
+  templates_added: number
+  templates_overwritten: number
+  templates_skipped: number
 }
 
 export interface CardUpdated {
@@ -118,6 +207,23 @@ export interface CategoryEdit extends NodeEdit {
 
 export interface CategoryView extends Category {
   cards: CardSummary[]
+}
+
+export interface Comment {
+  id: string
+  author: string
+  created_at: string
+  updated_at: string
+  text: string
+}
+
+export interface CommentDraft {
+  author?: string
+  text: string
+}
+
+export interface CommentsChanged {
+  card_id: string
 }
 
 export type ContextLevel = 'brand' | 'global' | 'isolated' | 'project'
@@ -171,6 +277,17 @@ export interface ProjectTag {
   icon?: string
 }
 
+export interface ProjectTagDraft {
+  name: string
+  color?: string
+}
+
+export interface ProjectTagEdit {
+  name?: string | null
+  color?: string | null
+  icon?: string | null
+}
+
 export interface ProjectView {
   project: Project
   categories: CategoryView[]
@@ -210,11 +327,25 @@ export interface StreamNode extends Stream {
   projects: ProjectNode[]
 }
 
+export interface TagsChanged {
+  project_id: string
+}
+
 export interface Tree {
   brands: BrandNode[]
 }
 
 export interface TreeChanged {
+}
+
+export interface UserCardType {
+  id: string
+  label: string
+  color: string
+  icon?: string
+  description: string
+  ai_hint?: string
+  template_id?: string
 }
 
 export interface ServerApi {
@@ -233,6 +364,8 @@ export interface ServerApi {
 }
 
 export interface RepoApi {
+  /** ApplyCardType makes a card one of the given type and adds the type's fields the card lacks; what the card already holds is kept. Applying the type a card already has adds the fields the type has gained since. An empty typeID leaves the card untyped. */
+  applyCardType(cardID: string, typeID: string): Promise<Card>
   /** CopyBrand duplicates a brand with its streams, projects and categories. */
   copyBrand(id: string): Promise<Brand>
   /** CopyCard duplicates a card into a category, before the card named (or at the end when beforeCardID is empty). */
@@ -243,30 +376,66 @@ export interface RepoApi {
   copyStream(id: string, toBrandID: string): Promise<Stream>
   /** CreateBrand adds a brand at the end. */
   createBrand(name: string): Promise<Brand>
-  /** CreateCard creates a card, filing it at the end of a category if the draft names one. */
+  /** CreateCard creates a card, with its type's fields if the draft names a type, filing it at the end of a category if the draft names one. */
   createCard(draft: CardDraft): Promise<Card>
+  /** CreateCardComment adds a comment to a card. */
+  createCardComment(cardID: string, draft: CommentDraft): Promise<Comment>
+  /** CreateCardTemplate adds a card template to the vault. */
+  createCardTemplate(draft: CardTemplateDraft): Promise<CardTemplate>
+  /** CreateCardType adds a card type to the vault. */
+  createCardType(draft: CardTypeDraft): Promise<CardTypeInfo>
+  /** CreateCardTypeFromCard makes a card type whose fields are the chosen blocks of a card, and makes the card one of that type. */
+  createCardTypeFromCard(cardID: string, draft: CardTypeFromCardDraft): Promise<CardTypeInfo>
   /** CreateCategory adds a category at the end of a project. */
   createCategory(projectID: string, name: string): Promise<Category>
   /** CreateProject adds a project at the end of a stream. */
   createProject(streamID: string, name: string): Promise<Project>
+  /** CreateProjectTag adds a tag to a project and returns the project's tags. */
+  createProjectTag(projectID: string, draft: ProjectTagDraft): Promise<ProjectTag[]>
   /** CreateStream adds a stream at the end of a brand. */
   createStream(brandID: string, name: string): Promise<Stream>
   /** DeleteBrand deletes a brand and everything in it. Cards stay in the vault, unfiled. */
   deleteBrand(id: string): Promise<void>
   /** DeleteCard deletes a card from the vault, wherever it is filed. */
   deleteCard(id: string): Promise<void>
+  /** DeleteCardComment deletes a comment from a card. */
+  deleteCardComment(cardID: string, commentID: string): Promise<void>
+  /** DeleteCardTemplate deletes a card template. Types that used it go back to their built-in fields, or to none. */
+  deleteCardTemplate(id: string): Promise<void>
+  /** DeleteCardType deletes one of the vault's own card types. Cards of that type keep it. */
+  deleteCardType(id: string): Promise<void>
   /** DeleteCategory deletes a category. Its cards stay in the vault; those filed nowhere else become unfiled. */
   deleteCategory(id: string): Promise<void>
   /** DeleteProject deletes a project and its categories. Cards stay in the vault, unfiled. */
   deleteProject(id: string): Promise<void>
+  /** DeleteProjectTag deletes a tag from a project and returns the project's tags. */
+  deleteProjectTag(projectID: string, tagID: string): Promise<ProjectTag[]>
   /** DeleteStream deletes a stream and everything in it. Cards stay in the vault, unfiled. */
   deleteStream(id: string): Promise<void>
+  /** DeleteTagColor forgets the colour a tag has across the vault. */
+  deleteTagColor(tag: string): Promise<Record<string, string>>
+  /** ExportCardTypes returns the vault's own card types, its templates and its customisations of the built-in types as one document, for the client to save. */
+  exportCardTypes(): Promise<CardTypesExport>
   /** GetCard returns a card and the categories it is filed in. */
   getCard(id: string): Promise<CardDetail>
   /** GetProjectView returns a project's categories and their cards. */
   getProjectView(projectID: string): Promise<ProjectView>
+  /** GetTagColors returns the colour each tag name has across the vault. */
+  getTagColors(): Promise<Record<string, string>>
   /** GetTree returns the vault's whole hierarchy in one call. */
   getTree(): Promise<Tree>
+  /** ImportCardTypes brings an exported document's card types and templates into the vault. */
+  importCardTypes(doc: CardTypesExport, mode: CardTypesImportMode): Promise<CardTypesImportResult>
+  /** ImportCardTypesFromRepo brings another vault's card types and templates into this one. */
+  importCardTypesFromRepo(repoID: string, mode: CardTypesImportMode): Promise<CardTypesImportResult>
+  /** ListCardComments returns a card's comments, oldest first. */
+  listCardComments(cardID: string): Promise<Comment[]>
+  /** ListCardTemplates returns the vault's card templates. */
+  listCardTemplates(): Promise<CardTemplate[]>
+  /** ListCardTypes returns the built-in card types, as this vault has customised them, then the vault's own. */
+  listCardTypes(): Promise<CardTypeInfo[]>
+  /** ListUnfiledCards returns the cards filed in no category, the most recently changed first. */
+  listUnfiledCards(): Promise<CardSummary[]>
   /** MoveCard moves a card from one category to another, or within one, to sit before the card named (or at the end when beforeCardID is empty). */
   moveCard(id: string, fromCategoryID: string, toCategoryID: string, beforeCardID: string): Promise<void>
   /** MoveProject moves a project, with its categories, to another stream. */
@@ -283,18 +452,32 @@ export interface RepoApi {
   reorderProjects(streamID: string, ids: string[]): Promise<void>
   /** ReorderStreams sets the order of a brand's streams. */
   reorderStreams(brandID: string, ids: string[]): Promise<void>
+  /** SearchCards finds cards by their text: each word of the query matches words that start with it. A limit of zero or less means fifty. */
+  searchCards(query: string, limit: number): Promise<CardSearchResult[]>
+  /** SearchUnfiledCards is SearchCards over the cards filed in no category. */
+  searchUnfiledCards(query: string, limit: number): Promise<CardSearchResult[]>
   /** UnpinCard takes a card out of a category. The card stays in the vault. */
   unpinCard(id: string, categoryID: string): Promise<void>
   /** UpdateBrand changes a brand's name or details. */
   updateBrand(id: string, edit: BrandEdit): Promise<Brand>
   /** UpdateCard changes a card's content. Nil fields of the edit are left alone; an empty due date clears it. */
   updateCard(id: string, edit: CardEdit): Promise<Card>
+  /** UpdateCardComment changes a comment's text. */
+  updateCardComment(cardID: string, commentID: string, text: string): Promise<Comment>
+  /** UpdateCardTemplate changes a card template's name or blocks. Cards already made from it are not touched. */
+  updateCardTemplate(id: string, edit: CardTemplateEdit): Promise<CardTemplate>
+  /** UpdateCardType changes a card type. Of a built-in type only the colour, icon and template can change. */
+  updateCardType(id: string, edit: CardTypeEdit): Promise<CardTypeInfo>
   /** UpdateCategory changes a category's name, details or accepted card types. */
   updateCategory(id: string, edit: CategoryEdit): Promise<Category>
   /** UpdateProject changes a project's name or details. */
   updateProject(id: string, edit: NodeEdit): Promise<Project>
+  /** UpdateProjectTag changes a project tag's name, colour or icon and returns the project's tags. */
+  updateProjectTag(projectID: string, tagID: string, edit: ProjectTagEdit): Promise<ProjectTag[]>
   /** UpdateStream changes a stream's name or details. */
   updateStream(id: string, edit: NodeEdit): Promise<Stream>
+  /** UpdateTagColor sets the colour a tag has across the vault. An empty colour picks one for a tag that has none, and leaves one that has. */
+  updateTagColor(tag: string, color: string): Promise<Record<string, string>>
 }
 
 export interface ShellApi {
@@ -305,7 +488,7 @@ export interface ShellApi {
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
   server: ['CreateRepo', 'DeleteRepo', 'GetBuildInfo', 'ListRepos', 'ReorderRepos', 'UpdateRepo'],
-  repo: ['CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCard', 'CreateCategory', 'CreateProject', 'CreateStream', 'DeleteBrand', 'DeleteCard', 'DeleteCategory', 'DeleteProject', 'DeleteStream', 'GetCard', 'GetProjectView', 'GetTree', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'UnpinCard', 'UpdateBrand', 'UpdateCard', 'UpdateCategory', 'UpdateProject', 'UpdateStream'],
+  repo: ['ApplyCardType', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCard', 'CreateCardComment', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateProject', 'CreateProjectTag', 'CreateStream', 'DeleteBrand', 'DeleteCard', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'ExportCardTypes', 'GetCard', 'GetProjectView', 'GetTagColors', 'GetTree', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListUnfiledCards', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateBrand', 'UpdateCard', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateProject', 'UpdateProjectTag', 'UpdateStream', 'UpdateTagColor'],
   shell: ['GetLocalServer'],
 } as const
 
@@ -313,6 +496,9 @@ export const methods = {
 export interface RepoEvents {
   'card.deleted': CardDeleted
   'card.updated': CardUpdated
+  'cardtypes.changed': CardTypesChanged
+  'comments.changed': CommentsChanged
   'project.changed': ProjectChanged
+  'tags.changed': TagsChanged
   'tree.changed': TreeChanged
 }

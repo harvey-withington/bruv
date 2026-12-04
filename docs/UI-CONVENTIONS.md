@@ -260,8 +260,8 @@ are the `settingsTabs` array in `components/settingsTabs.ts`: to add a tab,
 write its component (it is given `form`) and add one line there. A tab that
 loads and saves for itself is given as `panel` and is handed nothing; on
 such a tab, with nothing changed on the others, the footer is just Close.
-A panel whose settings belong to the open vault (Capture) reads it from
-`session.vault`, and says a vault must be open when none is.
+A panel whose settings belong to the open vault (Capture, Slide
+templates) reads it from `session.vault`, and says a vault must be open when none is.
 
 - The working copy is a `SettingsForm` (`lib/settingsForm.svelte`), made
   afresh each time the dialog opens, in sections read and saved apart:
@@ -516,6 +516,44 @@ dialog starts from the vault's preferences and the user decides.
 - Settings, Capture (`CaptureSettingsPanel`) edits the open vault's
   preferences, not the server's, and saves each change as it is made; a
   change another device makes arrives over the feed (`repoprefs.changed`).
+
+## Slides
+
+A `slide_deck` block is a card's presentation: its slides, shown on the
+signed output page (`internal/remote/present.html`) and driven from the
+card. `lib/slides` holds the rules and the state (`vault.stage`),
+`components/slides` the screens.
+
+- The block's value is the deck (`asDeck`); every edit goes through the
+  functions in `deck.ts` and is saved as a whole by the block's
+  `onchange`. Where the presentation is (the slide that is up, a video
+  playing) is live state, never written to the card: `console.ts` makes
+  the next state, `stage.send` sends it, and every device follows over
+  the feed (`deck.live`, `presenting.changed`).
+- A slide is drawn by `SlideRenderer` on a fixed 1280 by 720 stage scaled
+  to its frame (`scaleToFrame`), so a preview is the output in small.
+  Text that will not fit shrinks, or scrolls when the slide says so
+  (`fitContent`). Its colours are the `--slide-*` tokens; a template's
+  own skin is data in `templates.ts`, the one slide file that may hold
+  colours. The output page keeps its own copy of the kinds and
+  templates: change both together.
+- `SlideDeckBlock` is the list (`SlideList`: drag to reorder, show, edit,
+  duplicate, delete with a confirmation) over the console
+  (`DeckConsole`). The console is always there: with no slides its
+  controls are disabled and it says so.
+- `SlideEditorDialog` edits a draft (`SlideDraft`) beside its preview;
+  nothing reaches the card until Save, and a new slide is added only
+  then. A slide can show another card (`LinkedCardField`) and take a
+  field from one of that card's blocks (`SlideFieldEditor`); the choice
+  of block stays visible, disabled, until a card is linked. Unlinking
+  the card unbinds every field.
+- A slide left on Auto takes the first template whose pattern matches its
+  link (`resolveTemplate`). Settings, Slide templates
+  (`SlideTemplateSettingsPanel`) sets the order by dragging and a pattern
+  per template for the open vault, saving each change as it is made; a
+  save that fails puts the fields back to what the vault holds.
+- Capture a post opens the capture dialog with the deck as its target, so
+  the post is added as a slide bound to its new card.
 
 ## Layouts
 

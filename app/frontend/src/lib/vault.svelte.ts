@@ -4,6 +4,7 @@
 import { Chats } from './chat/session.svelte'
 import { Captures } from './capture/captures.svelte'
 import { t } from './i18n'
+import { Stage } from './slides/stage.svelte'
 import type { RepoBackend } from './api/client'
 import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectExport, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree, TrelloBoardImport, TrelloCardImportResult, TrelloImportResult } from './api/contract.gen'
 import type { FeedState } from './api/events'
@@ -86,6 +87,7 @@ export class VaultStore {
   readonly workspaces: Workspaces
   readonly chats: Chats
   readonly captures: Captures
+  readonly stage: Stage
 
   /** The comments on the open card, oldest first. */
   comments = $state<Comment[]>([])
@@ -113,6 +115,7 @@ export class VaultStore {
     })
     this.chats = new Chats(backend.api)
     this.captures = new Captures(backend.api)
+    this.stage = new Stage(backend.api, backend.resolve)
     this.workspaces = new Workspaces(repoId, backend.api, backend.resolve, (failKey, change) => this.attempt(failKey, change))
     this.#stop = backend.subscribe({
       onEvent: (topic, payload) => this.#onEvent(topic, payload),
@@ -134,6 +137,8 @@ export class VaultStore {
     void this.#loadView(false)
     void this.#loadCard(false)
     this.workspaces.reload()
+    this.captures.cardsChanged()
+    this.stage.reset()
   }
 
   /** Reads the Inbox's two feeds again, if the Inbox has asked for them. */
@@ -572,12 +577,14 @@ export class VaultStore {
         void this.unfiled.refresh()
         this.#refreshInbox()
         this.captures.cardsChanged()
+        this.stage.cardUpdated((payload as RepoEvents['card.updated']).card)
         this.#cardUpdated(payload as RepoEvents['card.updated'])
         break
       case 'card.deleted':
         void this.unfiled.refresh()
         this.#refreshInbox()
         this.captures.cardsChanged()
+        this.stage.cardDeleted((payload as RepoEvents['card.deleted']).card_id)
         this.labels.forget((payload as RepoEvents['card.deleted']).card_id)
         this.#cardDeleted((payload as RepoEvents['card.deleted']).card_id)
         break
@@ -605,6 +612,13 @@ export class VaultStore {
         break
       case 'repoprefs.changed':
         this.captures.prefsChanged((payload as RepoEvents['repoprefs.changed']).kind)
+        this.stage.prefsChanged((payload as RepoEvents['repoprefs.changed']).kind)
+        break
+      case 'deck.live':
+        this.stage.liveChanged(payload as RepoEvents['deck.live'])
+        break
+      case 'presenting.changed':
+        this.stage.presentingChanged(payload as RepoEvents['presenting.changed'])
         break
       case 'notification.created':
       case 'notifications.changed':

@@ -50,9 +50,9 @@ describe('BlockBody', () => {
     expect(screen.getByText(/no editor for "hologram" blocks/)).toBeInTheDocument()
   })
 
-  it('keeps what a slide deck holds until it has an editor', () => {
+  it('says a slide deck is filled in on a card when it is in a template', () => {
     show('slide_deck', { slides: [] })
-    expect(screen.getByText(/no editor for "slide_deck" blocks/)).toBeInTheDocument()
+    expect(screen.getByText('A slide deck is filled in on a card.')).toBeInTheDocument()
   })
 
   it('says where files are added when a files block is in a template', () => {

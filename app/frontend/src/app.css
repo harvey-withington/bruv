@@ -26,6 +26,20 @@
     --text-md: 14px;
     --text-lg: 18px;
 
+    /* Slides are content, not app chrome: a stage looks the same in either
+       theme, so these are not overridden for light. A deck's theme and a
+       template's skin replace them slide by slide. */
+    --slide-bg: #0b0b12;
+    --slide-fg: #ffffff;
+    --slide-accent: #8b5cf6;
+    --slide-shadow: rgba(0,0,0,0.5);
+    --slide-scrim: rgba(0,0,0,0.65);
+    --slide-card-bg: #000000;
+    --slide-card-border: #2f3336;
+    --slide-card-fg: #e7e9ea;
+    --slide-card-muted: #71767b;
+    --slide-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
     /* Native widgets (select popups, scrollbars, date pickers) follow the
        theme; without this WebView2 drew dropdown lists white in dark mode. */
     color-scheme: dark;

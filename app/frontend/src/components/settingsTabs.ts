@@ -16,6 +16,7 @@ import SettingsAITab from './SettingsAITab.svelte'
 import SettingsGeneralTab from './SettingsGeneralTab.svelte'
 import SettingsNotificationsTab from './SettingsNotificationsTab.svelte'
 import SettingsProfileTab from './SettingsProfileTab.svelte'
+import SlideTemplateSettingsPanel from './slides/SlideTemplateSettingsPanel.svelte'
 
 interface TabLabel {
   id: string
@@ -38,7 +39,8 @@ export const settingsTabs: readonly SettingsTab[] = [
   // AI is two tabs because it is saved two ways: providers, models and routers at once, behaviour with the dialog.
   { id: 'ai', labelKey: 'settings.tab.ai', panel: AIModelsPanel },
   { id: 'ai-behaviour', labelKey: 'settings.tab.ai_behaviour', component: SettingsAITab, needs: ['llm'] },
-  // Capture's preferences are the open vault's, not the server's: the panel reads and saves them there.
+  // Capture's and slide templates' preferences are the open vault's, not the server's: each panel reads and saves them there.
   { id: 'capture', labelKey: 'settings.tab.capture', panel: CaptureSettingsPanel },
+  { id: 'slide-templates', labelKey: 'settings.tab.slide_templates', panel: SlideTemplateSettingsPanel },
   { id: 'devices', labelKey: 'devices.title', panel: DevicesPanel },
 ]

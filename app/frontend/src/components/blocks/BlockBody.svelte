@@ -16,6 +16,7 @@
   import TextBlock from './TextBlock.svelte'
   import ToggleBlock from './ToggleBlock.svelte'
   import UrlBlock from './UrlBlock.svelte'
+  import SlideDeckBlock from '../slides/SlideDeckBlock.svelte'
   import WorkspaceFilesBlock from '../workspace/WorkspaceFilesBlock.svelte'
   import type { BlockEditorProps, BlockHost } from './types'
 
@@ -67,6 +68,12 @@
     <WorkspaceFilesBlock {block} {onchange} {host} />
   {:else}
     <p class="empty-note">{t('block.files.template_note')}</p>
+  {/if}
+{:else if block.type === 'slide_deck'}
+  {#if host}
+    <SlideDeckBlock {block} {onchange} {host} />
+  {:else}
+    <p class="empty-note">{t('slide.template_note')}</p>
   {/if}
 {:else}
   <RawBlock {block} />

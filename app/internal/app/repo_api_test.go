@@ -277,7 +277,7 @@ func TestCreateCardFilesItAtTheEnd(t *testing.T) {
 	unfiled := must(f.api.CreateCard(CardDraft{Title: "  Loose  "}))(t)
 
 	same(t, f.titles(t, f.todo), "A", "B")
-	if unfiled.Title != "Loose" || unfiled.Type != DefaultCardType {
+	if unfiled.Title != "Loose" || unfiled.Type != "" {
 		t.Fatalf("unfiled = %+v", unfiled)
 	}
 	_, err := f.api.CreateCard(CardDraft{Title: " "})
@@ -287,9 +287,9 @@ func TestCreateCardFilesItAtTheEnd(t *testing.T) {
 func TestACategoryRefusesTypesItDoesNotAccept(t *testing.T) {
 	f := newFixture(t)
 	must(f.api.UpdateCategory(f.done, CategoryEdit{AcceptedTypes: ptr([]string{"task"})}))(t)
-	_, err := f.api.CreateCard(CardDraft{Title: "A", CategoryID: f.done})
+	_, err := f.api.CreateCard(CardDraft{Title: "A", Type: "note", CategoryID: f.done})
 	wantCode(t, err, core.ErrInvalid)
-	id := f.card(t, "A", f.todo)
+	id := must(f.api.CreateCard(CardDraft{Title: "A", Type: "note", CategoryID: f.todo}))(t).ID
 	wantCode(t, f.api.MoveCard(id, f.todo, f.done, ""), core.ErrInvalid)
 	same(t, f.titles(t, f.todo), "A")
 }

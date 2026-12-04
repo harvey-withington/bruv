@@ -9,9 +9,6 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
 )
 
-// DefaultCardType is the type of a card created without one.
-const DefaultCardType = "note"
-
 // CardSummary is a card as its tile shows it.
 type CardSummary struct {
 	ID            string     `json:"id"`
@@ -52,7 +49,7 @@ type CardDetail struct {
 // CardDraft is a card to create.
 type CardDraft struct {
 	Title string `json:"title"`
-	// Type is the card type's id; empty means DefaultCardType.
+	// Type is the card type's id; empty leaves the card untyped.
 	Type string `json:"type,omitempty"`
 	// CategoryID files the card at the end of a category; empty leaves it
 	// unfiled.
@@ -161,9 +158,6 @@ func (a *RepoAPI) CreateCard(draft CardDraft) (*core.Card, error) {
 	a.v.write.Lock()
 	defer a.v.write.Unlock()
 	cardType := draft.Type
-	if cardType == "" {
-		cardType = DefaultCardType
-	}
 	if draft.CategoryID != "" {
 		category, err := a.v.category(draft.CategoryID)
 		if err != nil {

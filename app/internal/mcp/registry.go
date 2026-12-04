@@ -71,6 +71,13 @@ var registry = map[string]tool{
 	"delete_project_tag": {effectReplace, deleteProjectTag},
 	"update_category":    {effectReplace, updateCategory},
 	"delete_category":    {effectReplace, deleteCategory},
+	// Workspaces and folder templates
+	"workspace_index":     {effectRead, workspaceIndex},
+	"workspace_status":    {effectRead, workspaceStatus},
+	"workspace_read_file": {effectRead, workspaceReadFile},
+	"read_card_file":      {effectRead, readCardFile},
+	"template_list":       {effectRead, templateList},
+	"template_params":     {effectRead, templateParams},
 	// Attachments and comments
 	"add_card_attachment": {effectAdd, addCardAttachment},
 	"get_card_attachment": {effectRead, getCardAttachment},

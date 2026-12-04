@@ -100,6 +100,14 @@ func TestToolsSayWhatIsWrong(t *testing.T) {
 		{"add_card_comment", map[string]any{"card_id": missing, "text": "x"}, "no card"},
 		{"list_card_comments", nil, "card_id is required"},
 		{"list_card_comments", map[string]any{"card_id": missing}, "no card"},
+
+		{"workspace_index", map[string]any{"brand": "Good Egg", "stream": "Apps", "project": "Nope"}, `project "Nope" not found`},
+		{"workspace_status", map[string]any{"brand": "Good Egg"}, "brand, stream and project are required"},
+		{"workspace_read_file", place, "path is required"},
+		{"read_card_file", map[string]any{"card_id": id}, "card_id and path are required"},
+		{"read_card_file", map[string]any{"card_id": id, "path": "a.md"}, "names no workspace files"},
+		{"template_params", nil, "template_id is required"},
+		{"template_params", map[string]any{"template_id": "templates/Nope"}, "not a folder template"},
 	}
 	failed := map[string]bool{}
 	for _, c := range cases {
@@ -108,7 +116,7 @@ func TestToolsSayWhatIsWrong(t *testing.T) {
 	}
 	// The tools with nothing to get wrong take no arguments.
 	for name := range registry {
-		if !failed[name] && name != "list_brands" && name != "list_card_types" && name != "recent_cards" {
+		if !failed[name] && name != "list_brands" && name != "list_card_types" && name != "recent_cards" && name != "template_list" {
 			t.Errorf("%s has no failure tested", name)
 		}
 	}

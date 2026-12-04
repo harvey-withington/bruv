@@ -89,6 +89,8 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	for _, method := range []string{http.MethodPost, http.MethodDelete, http.MethodGet} {
 		mux.Handle(method+" /repos/{repo}/mcp", assistant)
 	}
+	// A published workspace, for git to clone, fetch and push (git.go).
+	mountGit(mux, guard, svc.WorkspaceGitDir)
 	// Preflights: cors answers them before they reach a handler.
 	mux.Handle("OPTIONS /", guard(http.NotFoundHandler()))
 	if opts.Frontend != nil {

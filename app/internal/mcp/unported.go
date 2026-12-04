@@ -12,14 +12,8 @@ package mcp
 // (instructions.go; 1.0's lines are quoted below) and delete it here.
 // The tests then hold all four in step.
 //
-// 1.0's index lines, which go back between "Projects" and "Attachments
-// and comments", and after it:
+// 1.0's index line, which goes back after "Attachments and comments":
 //
-//   - Workspaces (read-only): workspace_index (a project's files),
-//     workspace_status, workspace_read_file; read_card_file (a file the
-//     card names in its Workspace Files block); template_list,
-//     template_params (folder templates; the user creates folders from
-//     them in the app).
 //   - Agents: get_card_agent, configure_card_agent, run_card_agent.
 //
 // run_card_agent is the one tool whose effect is none of registry.go's:
@@ -29,10 +23,4 @@ var unported = map[string]string{
 	"get_card_agent":       "card agents",
 	"configure_card_agent": "card agents",
 	"run_card_agent":       "card agents",
-	"workspace_index":      "workspaces",
-	"workspace_status":     "workspaces",
-	"workspace_read_file":  "workspaces",
-	"read_card_file":       "workspaces (the Workspace Files block)",
-	"template_list":        "folder templates",
-	"template_params":      "folder templates",
 }

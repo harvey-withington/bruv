@@ -79,7 +79,7 @@ func Definitions(v *app.Tools) []Tool {
 	if roster := typeRoster(v); roster != "" {
 		typeDesc = "Card type — one of: " + roster + " (matched case-insensitively by id or label; unknown types are refused)."
 	}
-	tools := slices.Concat(cardDefinitions(board, typeDesc), projectDefinitions(board), fileDefinitions(board))
+	tools := slices.Concat(cardDefinitions(board, typeDesc), projectDefinitions(board), workspaceDefinitions(board), fileDefinitions(board))
 	for i := range tools {
 		tools[i].Annotations = annotations(registry[tools[i].Name].effect)
 	}

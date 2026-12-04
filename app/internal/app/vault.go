@@ -74,6 +74,7 @@ func openVault(root string) (*vault, error) {
 		release()
 		return nil, err
 	}
+	seedFolderTemplates(r.Root)
 	idx, err := index.Open(filepath.Join(r.Root, ".bruv", "index.db"))
 	if err != nil {
 		release()

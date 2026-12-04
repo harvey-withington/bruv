@@ -76,7 +76,12 @@ func (u *urlSigner) mac(repoID, cardID, attachmentID string, exp int64) []byte {
 // url is a server-relative URL for the attachment, good for
 // attachmentURLLife.
 func (u *urlSigner) url(repoID, cardID, attachmentID string) string {
-	exp := u.now().Add(attachmentURLLife).Unix()
+	return u.urlLasting(repoID, cardID, attachmentID, attachmentURLLife)
+}
+
+// urlLasting is url with a life of the caller's choosing.
+func (u *urlSigner) urlLasting(repoID, cardID, attachmentID string, life time.Duration) string {
+	exp := u.now().Add(life).Unix()
 	return fmt.Sprintf("/repos/%s/attachments/%s/%s?exp=%d&sig=%s",
 		url.PathEscape(repoID), url.PathEscape(cardID), url.PathEscape(attachmentID),
 		exp, hex.EncodeToString(u.mac(repoID, cardID, attachmentID, exp)))

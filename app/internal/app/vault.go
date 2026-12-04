@@ -18,6 +18,7 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/index"
 	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
 	"github.com/harvey-withington/bruv-2.0/app/internal/reposync"
+	"github.com/harvey-withington/bruv-2.0/app/internal/slides"
 )
 
 // vault is one open repo: its files, its search index, its event feed and
@@ -41,6 +42,13 @@ type vault struct {
 	// trello is how Trello is reached by an import: the saved key and
 	// token; nil when the vault is opened without a service.
 	trello func() importer.Access
+	// chat is the vault's chats and the turns running in them; nil when
+	// the vault is opened without a service (chat_host.go).
+	chat *chatHost
+	// capture is what captures need beyond the vault's files (capture_host.go).
+	capture captureHost
+	// stage is what the vault is presenting; in memory only.
+	stage slides.Stage
 
 	// write serialises changes to the hierarchy and to card placement:
 	// both read several files, decide, and write several.
@@ -100,6 +108,8 @@ func openVault(root string) (*vault, error) {
 }
 
 func (v *vault) close() {
+	// Chats first: a turn may be part-way through changing a card.
+	v.chat.close()
 	// The scanner writes to cards (an alarm that fired): it goes first.
 	v.due.Stop()
 	// Then the watcher, so no change from outside is taken in by a vault

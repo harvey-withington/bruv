@@ -182,6 +182,9 @@ func (a *RepoAPI) logActivity(action, field, cardID, cardTitle, categoryID strin
 		CardTitle: cardTitle,
 	}
 	entry.ActorID, entry.Actor = a.v.actor()
+	if a.llmActor != "" {
+		entry.ActorType, entry.ActorID, entry.Actor = core.ActorLLM, a.llmActor, a.llmActor
+	}
 	if categoryID == "" {
 		categoryID = a.firstCategory(cardID)
 	}

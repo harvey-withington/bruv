@@ -76,6 +76,70 @@ export interface BuiltinOverride {
   template_id?: string
 }
 
+export interface CaptureMediaPreview {
+  kind: ClipMediaKind
+  url: string
+  posterUrl?: string
+  estBytes?: number
+  variants?: ClipMediaVariant[]
+  defaultVariantId?: string
+  note?: string
+}
+
+export interface CaptureOptions {
+  includeInDeck: boolean
+  deckCardID: string
+  deckBlockID: string
+  categoryID: string
+  title?: string
+  videoVariantId?: string
+  videoMode?: string
+  imageMode?: string
+}
+
+export interface CapturePrefs {
+  videoMode?: string
+  videoBudgetMB?: number
+  imageMode?: string
+  askMode?: string
+  triggers: CaptureTriggers
+}
+
+export interface CapturePreview {
+  url: string
+  platform: string
+  supported: boolean
+  blocked: boolean
+  blockedError?: string
+  title: string
+  author?: string
+  handle?: string
+  text?: string
+  publishedAt?: string
+  media: CaptureMediaPreview[]
+  prefs: CapturePrefs
+  shouldAsk: boolean
+  askReasons: string[]
+}
+
+export interface CaptureResult {
+  cardId: string
+  slideAppended: boolean
+  platform: string
+  pending: boolean
+  pinFailed?: boolean
+  pinError?: string
+  mediaNotes: string[]
+}
+
+export interface CaptureTriggers {
+  videoOverMB?: number
+  galleryOverCount?: number
+  unsupportedUrl?: boolean
+  blocked?: boolean
+  pinMayReject?: boolean
+}
+
 export interface Card {
   id: string
   type: string
@@ -244,6 +308,146 @@ export interface CategoryView extends Category {
   cards: CardSummary[]
 }
 
+export interface Chat {
+  chat: ChatRef
+  messages: ChatMessage[]
+  turn?: ChatTurn | null
+  model: ModelRef
+  engine: ChatEngine
+}
+
+export interface ChatChanged {
+  chat: ChatRef
+  running: boolean
+}
+
+export interface ChatEditDecision {
+  accept: string[]
+  reject: string[]
+}
+
+export type ChatEngine = 'builtin' | 'uncli'
+
+export type ChatKind = 'card' | 'project'
+
+export interface ChatMessage {
+  id: string
+  role: string
+  content: string
+  timestamp: string
+  tool_actions?: ToolAction[]
+  pin_suggestion?: PinSuggestion | null
+  pending_edits?: PendingEdit[]
+  bookmarked?: boolean
+  route?: RouteDecision | null
+  notice?: ChatNotice | null
+  usage?: ChatUsage | null
+}
+
+export interface ChatMessageDraft {
+  text: string
+  context_level?: ProjectChatContextLevel
+  populate?: boolean
+}
+
+export interface ChatMessageEdit {
+  bookmarked?: boolean | null
+}
+
+export interface ChatNotice {
+  code: string
+  budget?: number
+  used?: number
+  retry_after?: number
+}
+
+export interface ChatProgress {
+  chat: ChatRef
+  seq: number
+  call: number
+  text: string
+  used: number
+  budget: number
+  over_budget: boolean
+}
+
+export interface ChatRef {
+  kind: ChatKind
+  id: string
+}
+
+export interface ChatTurn {
+  started_at: string
+  seq: number
+  call: number
+  text: string
+  used: number
+  budget: number
+  over_budget: boolean
+}
+
+export interface ChatUsage {
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens: number
+  cache_read_tokens?: number
+  cache_write_tokens?: number
+  calls: number
+  cost_usd: number
+}
+
+export interface Clip {
+  platform: string
+  canonicalUrl: string
+  author: string
+  handle?: string
+  avatarUrl?: string
+  text: string
+  media: ClipMedia[]
+  publishedAt?: string
+  embedVideo?: EmbedVideo | null
+  extras?: Record<string, string>
+}
+
+export interface ClipFile {
+  name: string
+  base64: string
+  kind: ClipMediaKind
+}
+
+export interface ClipLink {
+  url: string
+  kind: ClipMediaKind
+}
+
+export interface ClipMedia {
+  url: string
+  kind: ClipMediaKind
+  posterUrl?: string
+  linkOnly?: boolean
+  note?: string
+  variants?: ClipMediaVariant[]
+  estBytes?: number
+}
+
+export type ClipMediaKind = 'image' | 'video'
+
+export interface ClipMediaVariant {
+  id: string
+  label: string
+  url: string
+  bitrate?: number
+  estBytes?: number
+}
+
+export interface ClipSubmission {
+  clip: Clip
+  media: ClipFile[]
+  linkMedia?: ClipLink[]
+  avatarName?: string
+  avatarBase64?: string
+}
+
 export interface Comment {
   id: string
   author: string
@@ -272,6 +476,24 @@ export type Confidence = '' | 'high' | 'low' | 'medium'
 
 export type ContextLevel = 'brand' | 'global' | 'isolated' | 'project'
 
+export interface DeckLive {
+  card_id: string
+  block_id: string
+  state: DeckLiveState
+}
+
+export interface DeckLiveState {
+  currentIndex: number
+  videoSeq?: number
+  videoAction?: string
+  videoFull?: boolean
+  scrollSeq?: number
+  scrollDir?: number
+  carouselSeq?: number
+  carouselDir?: number
+  imageFull?: boolean
+}
+
 export interface Device {
   id: string
   name: string
@@ -291,6 +513,11 @@ export interface DiscoveredModel {
   id: string
   label?: string
   tier: ModelTier
+}
+
+export interface EmbedVideo {
+  provider: string
+  id: string
 }
 
 export type ErrorCode = 'conflict' | 'internal' | 'invalid' | 'not_found' | 'unauthorized' | 'unavailable'
@@ -548,6 +775,32 @@ export interface PairingRequest {
   expires_at: string
 }
 
+export interface PendingCapture {
+  cardId: string
+  title: string
+  url: string
+  platform: string
+}
+
+export interface PendingEdit {
+  id: string
+  tool: string
+  input: Record<string, unknown>
+  label: string
+  detail: string
+  status: string
+  error?: string
+}
+
+export interface PinSuggestion {
+  category_id: string
+  category_name: string
+  breadcrumb: string
+  reason: string
+  confidence?: string
+  status: string
+}
+
 export interface Place {
   brand_id: string
   brand_name: string
@@ -575,6 +828,11 @@ export interface PreferencesEdit {
   due_date_notify?: boolean | null
   due_date_thresholds?: string[] | null
   due_date_channels?: string | null
+}
+
+export interface PresentingChanged {
+  card_id: string
+  active: boolean
 }
 
 export interface Profile {
@@ -609,6 +867,8 @@ export interface Project {
 export interface ProjectChanged {
   project_id: string
 }
+
+export type ProjectChatContextLevel = 'all' | 'metadata' | 'none'
 
 export interface ProjectExport {
   format_version: number
@@ -705,11 +965,34 @@ export interface RepoInfo {
   disabled?: boolean
 }
 
+export interface RepoPrefsChanged {
+  kind: RepoPrefsKind
+}
+
+export type RepoPrefsKind = 'capture' | 'slide_templates'
+
 export interface RouteAssessment {
   score: number
   band: ComplexityBand
   signals: RouteSignal[]
   message_tokens: number
+}
+
+export interface RouteDecision {
+  model_id?: string
+  model: string
+  model_label?: string
+  provider: string
+  provider_label?: string
+  source: string
+  router_id?: string
+  router_name?: string
+  via?: string
+  rule_index?: number
+  rule_name?: string
+  band?: string
+  score?: number | null
+  skipped?: SkippedChoice[]
 }
 
 export interface RoutePreview {
@@ -758,6 +1041,26 @@ export interface SettingsChanged {
 
 export type SettingsKind = 'llm_accounts' | 'llm_config' | 'llm_routing' | 'notify_config' | 'preferences' | 'profile'
 
+export interface SkippedChoice {
+  source: string
+  ref: string
+  why: string
+}
+
+export interface Slide {
+  id?: string
+  contentTypeId: string
+  templateId?: string
+  cardId?: string
+  values: Record<string, string>
+  bindings?: Record<string, string>
+  title?: string
+  durationSec?: number
+  notes?: string
+  thumbnail?: string
+  overflow?: string
+}
+
 export interface Stream {
   id: string
   brand_id: string
@@ -779,6 +1082,17 @@ export interface TagsChanged {
 }
 
 export type Task = 'agent_run' | 'card_chat' | 'card_populate' | 'project_chat'
+
+export interface TemplatePrefs {
+  order?: string[]
+  urlOverrides?: Record<string, string>
+}
+
+export interface ToolAction {
+  tool: string
+  input: unknown
+  result?: string
+}
 
 export type ToolsCondition = '' | 'no' | 'yes'
 
@@ -1074,6 +1388,8 @@ export interface ServerApi {
 export interface RepoApi {
   /** ApplyCardType makes a card one of the given type and adds the type's fields the card lacks; what the card already holds is kept. Applying the type a card already has adds the fields the type has gained since. An empty typeID leaves the card untyped. */
   applyCardType(cardID: string, typeID: string): Promise<Card>
+  /** ApplyChatEdits settles suggested changes on one message: the accepted are made, in the order the AI proposed them, and the rejected dropped. One the vault refuses becomes "failed" and says why; the rest still go ahead. An edit named in neither list stays pending, and one already settled is left alone. */
+  applyChatEdits(ref: ChatRef, messageID: string, decision: ChatEditDecision): Promise<Chat>
   /** CopyBrand duplicates a brand with its streams, projects and categories. */
   copyBrand(id: string): Promise<Brand>
   /** CopyCard duplicates a card into a category, before the card named (or at the end when beforeCardID is empty). */
@@ -1084,6 +1400,10 @@ export interface RepoApi {
   copyStream(id: string, toBrandID: string): Promise<Stream>
   /** CreateBrand adds a brand at the end. */
   createBrand(name: string): Promise<Brand>
+  /** CreateCapture captures the post at a URL as a card, and as a slide if the options name a deck. A post the platform won't let the server read is kept as a pending clip rather than refused. */
+  createCapture(url: string, options: CaptureOptions): Promise<CaptureResult>
+  /** CreateCaptureFromClip captures a post the clipper extension read: the same card and slide as CreateCapture, from the clip and media it sends. The extension has applied the user's choices already, so the options' video and image modes are not read. */
+  createCaptureFromClip(submission: ClipSubmission, options: CaptureOptions): Promise<CaptureResult>
   /** CreateCard creates a card, with its type's fields if the draft names a type, filing it at the end of a category if the draft names one. */
   createCard(draft: CardDraft): Promise<Card>
   /** CreateCardAttachment attaches a file to a card. */
@@ -1100,6 +1420,10 @@ export interface RepoApi {
   createCardTypeFromCard(cardID: string, draft: CardTypeFromCardDraft): Promise<CardTypeInfo>
   /** CreateCategory adds a category at the end of a project. */
   createCategory(projectID: string, name: string): Promise<Category>
+  /** CreateChatMessage sends a message and starts the AI's answer. It returns once the message is saved, with the answer still to come: see chat.progress and chat.changed. A chat that is still answering refuses another message, and when no model is set up nothing is saved. */
+  createChatMessage(ref: ChatRef, draft: ChatMessageDraft): Promise<Chat>
+  /** CreateDeckSlide adds a slide to the end of a deck, in one write of the card as it is now, so two slides added at once (or one added during an edit) never lose each other. The slide gets an id, and only the fields its content type has are kept. */
+  createDeckSlide(cardID: string, blockID: string, slide: Slide): Promise<Card>
   /** CreateProject adds a project at the end of a stream, with the category every project starts with. */
   createProject(streamID: string, name: string): Promise<Project>
   /** CreateProjectFromCard makes a project of a card: a new project in the stream named, with the card filed in its first category. The card stays wherever else it is filed. A project the card can't be filed in is not kept. */
@@ -1134,6 +1458,10 @@ export interface RepoApi {
   deleteCardType(id: string): Promise<void>
   /** DeleteCategory deletes a category, doing with its cards what the fate says: by default they stay in the vault (unfiled, if filed nowhere else); they can move to another category of the project, which must accept every one of them or nothing moves; or they can be deleted from the vault, wherever else they are filed. A project keeps at least one category: its last one can't be deleted. */
   deleteCategory(id: string, cards: CategoryCardsFate): Promise<void>
+  /** DeleteChatMessages clears a chat's history. The model it uses is kept. */
+  deleteChatMessages(ref: ChatRef): Promise<void>
+  /** DeleteChatTurn stops the AI's answer, and reports whether there was one to stop. What it had written is kept, marked as stopped. */
+  deleteChatTurn(ref: ChatRef): Promise<boolean>
   /** DeleteFolderTemplate deletes one of the vault's templates, folder and all. A template kept in a workspace, and a folder named by its path, are not the vault's to delete. */
   deleteFolderTemplate(id: string): Promise<void>
   /** DeleteProject deletes a project and its categories. Cards stay in the vault, unfiled. */
@@ -1150,6 +1478,12 @@ export interface RepoApi {
   exportCardTypes(): Promise<CardTypesExport>
   /** ExportProject returns a project as one document, for the client to save: its categories, tags, members and cards, with where each card is filed and its comments. Attachments are named, their bytes left out. */
   exportProject(projectID: string): Promise<ProjectExport>
+  /** GetCapturePlatform returns the id of the platform a URL belongs to ("twitter", "reddit", "truthsocial", "youtube"), or "" when BRUV can't capture it. It asks nothing of the network. */
+  getCapturePlatform(url: string): Promise<string>
+  /** GetCapturePrefs returns how the vault captures by default: what it does with videos and pictures, and when it asks first. A vault that has never set them gets BRUV's defaults. */
+  getCapturePrefs(): Promise<CapturePrefs>
+  /** GetCapturePreview says what capturing a URL would do: the post's media with the video qualities on offer and their sizes, and whether the vault's preferences want the user asked first. It writes nothing. */
+  getCapturePreview(url: string): Promise<CapturePreview>
   /** GetCard returns a card and the categories it is filed in. */
   getCard(id: string): Promise<CardDetail>
   /** GetCardAttachmentStamp returns a text attachment's current stamp, to tell whether it changed since it was opened. */
@@ -1158,14 +1492,22 @@ export interface RepoApi {
   getCardAttachmentText(cardID: string, attachmentID: string): Promise<WorkspaceFileContent>
   /** GetCardAttachmentURL returns a short-lived URL for an attachment's bytes, relative to the server, that needs no token. */
   getCardAttachmentURL(cardID: string, attachmentID: string): Promise<string>
+  /** GetChat returns a chat: its messages, the answer in progress if there is one, and the model it uses. A chat nobody has written in is empty. */
+  getChat(ref: ChatRef): Promise<Chat>
+  /** GetDeckLiveState returns where a deck's presentation is. A deck that hasn't been presented since the server started is at its first slide. */
+  getDeckLiveState(cardID: string, blockID: string): Promise<DeckLiveState>
   /** GetFolderTemplateInspection looks at a template, or at any folder on the machine serving the vault (by its full path) before it is made a template or imported: is it one, what does it ask for, how big is it. */
   getFolderTemplateInspection(ref: string): Promise<FolderTemplateInspection>
   /** GetFolderTemplateParams returns what a template asks for, for the form that fills it in. */
   getFolderTemplateParams(ref: string): Promise<FolderTemplateParam[]>
   /** GetFolderTemplatePreview returns what a template would make with the given values, writing nothing. */
   getFolderTemplatePreview(ref: string, values: Record<string, string>): Promise<FolderTemplatePreview>
+  /** GetPresentURL returns the address of a card's output page, relative to the server: a page that shows the card's deck full screen and follows the presenter, for a browser source in OBS or a second screen. It needs no token (the address is signed) and works for twelve hours. Add "&bg=transparent" to lay it over video. */
+  getPresentURL(cardID: string): Promise<string>
   /** GetProjectView returns a project's categories and their cards. */
   getProjectView(projectID: string): Promise<ProjectView>
+  /** GetSlideTemplatePrefs returns how the vault's slides pick a template when left on Auto: the order templates are tried in, and for any template the pattern of the URLs it is for. */
+  getSlideTemplatePrefs(): Promise<TemplatePrefs>
   /** GetTagColors returns the colour each tag name has across the vault. */
   getTagColors(): Promise<Record<string, string>>
   /** GetTree returns the vault's whole hierarchy in one call. */
@@ -1198,6 +1540,10 @@ export interface RepoApi {
   listCardTypes(): Promise<CardTypeInfo[]>
   /** ListFolderTemplates returns the vault's folder templates: those for every brand, then each brand's own. */
   listFolderTemplates(): Promise<FolderTemplate[]>
+  /** ListPendingCaptures returns the clips waiting to be completed, the most recently changed first. */
+  listPendingCaptures(): Promise<PendingCapture[]>
+  /** ListPresentingCards returns the ids of the cards whose output is on. */
+  listPresentingCards(): Promise<string[]>
   /** ListProjectFolderTemplates returns the templates usable from a project: those kept in its workspace first (they travel with the work), then the vault's. */
   listProjectFolderTemplates(projectID: string): Promise<FolderTemplate[]>
   /** ListRecentCards returns the cards changed most recently, newest first, filed or not. A limit of zero or less means eight; two hundred is the most. */
@@ -1230,6 +1576,12 @@ export interface RepoApi {
   unpinCard(id: string, categoryID: string): Promise<void>
   /** UpdateBrand changes a brand's name or details. */
   updateBrand(id: string, edit: BrandEdit): Promise<Brand>
+  /** UpdateCaptureFromClip completes a pending clip with what the clipper extension read. The card's blocks are filled in place, so the slide bound to them shows the post without being added again. */
+  updateCaptureFromClip(cardID: string, submission: ClipSubmission): Promise<CaptureResult>
+  /** UpdateCaptureFromSource completes a pending clip by reading its post again from the server. It fails when the platform still refuses: the card is left pending, as it was. */
+  updateCaptureFromSource(cardID: string): Promise<CaptureResult>
+  /** UpdateCapturePrefs replaces the vault's capture preferences. A mode left empty goes back to its default. */
+  updateCapturePrefs(prefs: CapturePrefs): Promise<CapturePrefs>
   /** UpdateCard changes a card's content. Nil fields of the edit are left alone; an empty due date clears it. */
   updateCard(id: string, edit: CardEdit): Promise<Card>
   /** UpdateCardAttachmentText saves a text attachment's content, unless the file changed since the stamp the edit names. */
@@ -1242,12 +1594,22 @@ export interface RepoApi {
   updateCardType(id: string, edit: CardTypeEdit): Promise<CardTypeInfo>
   /** UpdateCategory changes a category's name, details or accepted card types. */
   updateCategory(id: string, edit: CategoryEdit): Promise<Category>
+  /** UpdateChatMessage bookmarks a message, or takes its bookmark off. */
+  updateChatMessage(ref: ChatRef, messageID: string, edit: ChatMessageEdit): Promise<Chat>
+  /** UpdateChatModel sets the model or router a chat uses in place of its task's: "model:<id>", "router:<id>" or "tier:<name>". Empty goes back to the task's. One that has since been deleted or turned off is passed over when a turn runs, and the answer's route says so. */
+  updateChatModel(ref: ChatRef, model: ModelRef): Promise<Chat>
+  /** UpdateDeckLiveState replaces a deck's presentation state: the slide it is on, and the presenter's commands to the output. Nothing is written to the card, and every client is told at once. To start a presentation at a given slide, set it before switching the output on. */
+  updateDeckLiveState(cardID: string, blockID: string, state: DeckLiveState): Promise<void>
   /** UpdateFolderTemplate saves a template's descriptor: its name, its description and what it asks for. Saving one into a plain folder makes that folder a template. */
   updateFolderTemplate(ref: string, descriptor: FolderTemplateDescriptor): Promise<void>
+  /** UpdatePresenting switches a card's output on or off. The output page (GetPresentURL) shows the card's deck only while it is on, and waits otherwise, so it can be set up before going live. A restart switches every output off. */
+  updatePresenting(cardID: string, active: boolean): Promise<void>
   /** UpdateProject changes a project's name or details. */
   updateProject(id: string, edit: NodeEdit): Promise<Project>
   /** UpdateProjectTag changes a project tag's name, colour or icon and returns the project's tags. */
   updateProjectTag(projectID: string, tagID: string, edit: ProjectTagEdit): Promise<ProjectTag[]>
+  /** UpdateSlideTemplatePrefs replaces the vault's slide template preferences. A URL pattern is kept as it is given: it is the renderers' regular expression, and one they can't read falls back to the template's own. */
+  updateSlideTemplatePrefs(prefs: TemplatePrefs): Promise<TemplatePrefs>
   /** UpdateStream changes a stream's name or details. */
   updateStream(id: string, edit: NodeEdit): Promise<Stream>
   /** UpdateTagColor sets the colour a tag has across the vault. An empty colour picks one for a tag that has none, and leaves one that has. */
@@ -1272,7 +1634,7 @@ export interface ShellApi {
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
   server: ['ApplyPairingRequest', 'CreateLLMAccount', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
-  repo: ['ApplyCardType', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteBrand', 'DeleteCard', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteFolderTemplate', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetCard', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetProjectView', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateBrand', 'UpdateCard', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateFolderTemplate', 'UpdateProject', 'UpdateProjectTag', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
+  repo: ['ApplyCardType', 'ApplyChatEdits', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteBrand', 'DeleteCard', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
   shell: ['GetLocalServer', 'GetUIPreferences', 'UpdateUIPreferences'],
 } as const
 
@@ -1281,11 +1643,16 @@ export interface RepoEvents {
   'card.deleted': CardDeleted
   'card.updated': CardUpdated
   'cardtypes.changed': CardTypesChanged
+  'chat.changed': ChatChanged
+  'chat.progress': ChatProgress
   'comments.changed': CommentsChanged
+  'deck.live': DeckLive
   'foldertemplates.changed': FolderTemplatesChanged
   'notification.created': NotificationCreated
   'notifications.changed': NotificationsChanged
+  'presenting.changed': PresentingChanged
   'project.changed': ProjectChanged
+  'repoprefs.changed': RepoPrefsChanged
   'settings.changed': SettingsChanged
   'tags.changed': TagsChanged
   'tree.changed': TreeChanged

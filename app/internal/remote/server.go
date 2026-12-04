@@ -55,7 +55,7 @@ type Server struct {
 //
 // Open to anyone who can reach the server: /healthz and /version, the
 // pairing routes (which each ask for a secret of their own), attachment
-// URLs (signed), the manifest and the built frontend. Everything else,
+// and presentation URLs (signed), the manifest and the built frontend. Everything else,
 // the MCP endpoint included, needs a paired device's token in the
 // Authorization header.
 func NewHandler(svc *app.Service, opts Options) http.Handler {
@@ -91,6 +91,11 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	}
 	// A published workspace, for git to clone, fetch and push (git.go).
 	mountGit(mux, guard, svc.WorkspaceGitDir)
+	// What the clipper extension captured (capture.go), and the page a
+	// presentation is shown on (present.go), which is fetched by a
+	// signed address instead of a token.
+	mountCapture(mux, guard, svc.Repo)
+	mountPresent(mux, svc.PresentOutput)
 	// Preflights: cors answers them before they reach a handler.
 	mux.Handle("OPTIONS /", guard(http.NotFoundHandler()))
 	if opts.Frontend != nil {

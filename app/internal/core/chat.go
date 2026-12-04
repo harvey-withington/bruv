@@ -87,6 +87,24 @@ type ChatMessage struct {
 	// that produced nothing to show ends in a system message carrying
 	// only the notice.
 	Notice *ChatNotice `json:"notice,omitempty"`
+	// Usage is what the turn consumed and cost, on the message that
+	// closes it; nil when no call to a provider was answered.
+	Usage *ChatUsage `json:"usage,omitempty"`
+}
+
+// ChatUsage is what one turn consumed: the sum of every call it made to
+// the provider, and what those cost.
+type ChatUsage struct {
+	PromptTokens     int `json:"prompt_tokens"`
+	CompletionTokens int `json:"completion_tokens"`
+	TotalTokens      int `json:"total_tokens"`
+	CacheReadTokens  int `json:"cache_read_tokens,omitempty"`
+	CacheWriteTokens int `json:"cache_write_tokens,omitempty"`
+	// Calls is how many calls to the provider the turn made.
+	Calls int `json:"calls"`
+	// CostUSD is the turn's cost by the price list, in US dollars: the
+	// prompt at the input price, the reply at the output price.
+	CostUSD float64 `json:"cost_usd"`
 }
 
 // ChatNotice is structured so each surface words it in the user's
@@ -95,6 +113,9 @@ type ChatNotice struct {
 	Code   string `json:"code"`             // one of the ChatNotice* codes
 	Budget int    `json:"budget,omitempty"` // the turn's output budget, in tokens
 	Used   int    `json:"used,omitempty"`   // output tokens the turn used
+	// RetryAfter is how many seconds the provider asked to wait
+	// (rate_limited only); 0 when it didn't say.
+	RetryAfter int `json:"retry_after,omitempty"`
 }
 
 // Chat notice codes.
@@ -105,6 +126,10 @@ const (
 	ChatNoticeRefused       = "refused"        // the provider declined the request
 	ChatNoticeEmpty         = "empty"          // the model finished without saying anything
 	ChatNoticeStopped       = "stopped"        // the user pressed Stop
+	// The two below are on the system message a failed turn ends in; the
+	// message's content is the failure as a sentence.
+	ChatNoticeFailed      = "failed"       // the provider couldn't be reached, or refused the call
+	ChatNoticeRateLimited = "rate_limited" // the provider asked callers to slow down
 )
 
 // Text is the notice in English.
@@ -122,12 +147,18 @@ func (n ChatNotice) Text() string {
 		return "The model finished without writing a reply."
 	case ChatNoticeStopped:
 		return "Stopped."
+	case ChatNoticeFailed:
+		return "The AI couldn't answer."
+	case ChatNoticeRateLimited:
+		return "The AI provider is limiting requests; try again later."
 	default:
 		return n.Code
 	}
 }
 
-// ChatFile is the on-disk format for cards/<card-uuid>.messages.json.
+// ChatFile is the on-disk format of one chat's history
+// (chats/<repo-id>/<chat-id>.messages.json in the data folder). CardID is
+// the chat's id: a card's id, or "__project__<project-id>".
 type ChatFile struct {
 	CardID   string        `json:"card_id"`
 	Messages []ChatMessage `json:"messages"`

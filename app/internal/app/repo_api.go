@@ -15,6 +15,9 @@ type RepoAPI struct {
 	repos *registry
 	// urls signs the URLs attachments are fetched with.
 	urls *urlSigner
+	// llmActor, when set, is the model whose doing this API's changes
+	// are: the activity log files them under it, not under the user.
+	llmActor string
 }
 
 // Tree is a vault's whole hierarchy, in display order.

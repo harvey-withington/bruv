@@ -233,6 +233,8 @@ func (s *Service) vault(id string) (*vault, error) {
 	v.who = s.user
 	v.firstCategory = s.firstCategory
 	v.trello = s.trelloAccess
+	v.chat = newChatHost(s, v)
+	v.capture.notify = s.notifier.Send
 	s.vaults[id] = v
 	s.feedsMu.Lock()
 	s.feeds[id] = v.hub

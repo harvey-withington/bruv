@@ -6,20 +6,9 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-)
 
-// slideContentTypeFields lists the allowed field keys per built-in content
-// type, mirroring shared/slideContentTypes.ts, so AI-authored slides keep only
-// recognised fields. An unknown content type passes its values through as-is.
-var slideContentTypeFields = map[string][]string{
-	"title":       {"title", "subtitle"},
-	"statement":   {"statement"},
-	"quote":       {"quote", "author"},
-	"image":       {"image", "caption"},
-	"video":       {"video", "caption"},
-	"lower_third": {"name", "subtitle"},
-	"post":        {"author", "handle", "avatar", "text", "media", "video", "date", "url", "platform"},
-}
+	"github.com/harvey-withington/bruv-2.0/app/internal/slides"
+)
 
 // coerceSlideDeck normalises an AI/MCP-authored slide_deck value into the
 // {slides:[{id,contentTypeId,values,...}]} shape the frontend expects.
@@ -72,7 +61,9 @@ func coerceSlide(m map[string]any) map[string]any {
 	}
 	values := map[string]any{}
 	if rawVals, ok := m["values"].(map[string]any); ok {
-		allowed := slideContentTypeFields[contentTypeID]
+		// Only the fields the content type has are kept; one the backend
+		// doesn't know keeps them all.
+		allowed := slides.Fields(contentTypeID)
 		for k, v := range rawVals {
 			if allowed != nil && !slices.Contains(allowed, k) {
 				continue

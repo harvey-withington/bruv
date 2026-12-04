@@ -425,6 +425,19 @@ the screens.
   a folder from one inside a workspace, and `AttachWorkspaceDialog` to
   connect an existing folder or a new one from a template. A template kept
   in the workspace keeps its Delete, disabled, with the reason.
+- The Workspace Files block (`WorkspaceFilesBlock`) lists the files and
+  folders a card is about, as a tree or a list (kept in the block's
+  `display` setting). Add files opens `WorkspaceFilePickerDialog`, the tree
+  with a box on every row, on the workspace the block already uses, else
+  that of the first of the card's projects that has one; what is made
+  there is ticked. A folder the card names opens onto what it holds now.
+  An entry no longer in its workspace is struck through with "Missing"
+  and a button to choose again, never on a guess: a folder that couldn't
+  be read leaves its entries as they are (`linked.svelte.ts`). Removing an
+  entry never asks: the file stays.
+- A block that needs more than its own value takes a `host` (`BlockHost`:
+  the vault and the card). `CardBlocks` gives one; a template has none,
+  and the block says what is done on a card instead.
 - What this version can't do from inside the app (open the folder, run the
   launch command, pick a folder, clone to this device) is shown disabled
   with a line saying so.

@@ -62,7 +62,7 @@ export function mergeFileEntries(existing: readonly FileEntry[], added: readonly
   return merged
 }
 
-/** The entries with one swapped for others, which land where it was. */
+/** The entries with one swapped for others, which go last: what is shown is sorted, so where they are kept does not matter. */
 export function replaceFileEntry(existing: readonly FileEntry[], id: string, replacements: readonly FileEntry[]): FileEntry[] {
   const at = existing.findIndex((entry) => entry.id === id)
   if (at < 0) return mergeFileEntries(existing, replacements)

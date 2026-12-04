@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../lib/i18n'
   import AlarmBlock from './AlarmBlock.svelte'
   import ChoiceBlock from './ChoiceBlock.svelte'
   import DateBlock from './DateBlock.svelte'
@@ -15,7 +16,8 @@
   import TextBlock from './TextBlock.svelte'
   import ToggleBlock from './ToggleBlock.svelte'
   import UrlBlock from './UrlBlock.svelte'
-  import type { BlockEditorProps } from './types'
+  import WorkspaceFilesBlock from '../workspace/WorkspaceFilesBlock.svelte'
+  import type { BlockEditorProps, BlockHost } from './types'
 
   // The editor for a block, by its type. A type with no editor here (a
   // newer one, a retired one, or one whose editor is not built yet) is
@@ -24,8 +26,10 @@
     /** The block was added a moment ago: start where the user will type. */
     fresh?: boolean
     onpromoteitem?: (text: string) => Promise<boolean>
+    /** The card the block is on. Left out in a template. */
+    host?: BlockHost
   }
-  let { block, onchange, fresh = false, onpromoteitem }: Props = $props()
+  let { block, onchange, fresh = false, onpromoteitem, host }: Props = $props()
 </script>
 
 {#if block.type === 'text'}
@@ -58,6 +62,12 @@
   <AlarmBlock {block} {onchange} />
 {:else if block.type === 'survey'}
   <SurveyBlock {block} {onchange} />
+{:else if block.type === 'workspace_files'}
+  {#if host}
+    <WorkspaceFilesBlock {block} {onchange} {host} />
+  {:else}
+    <p class="empty-note">{t('block.files.template_note')}</p>
+  {/if}
 {:else}
   <RawBlock {block} />
 {/if}

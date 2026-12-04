@@ -15,6 +15,7 @@
   import BlockShell from './BlockShell.svelte'
   import BlockSettingsDialog from './BlockSettingsDialog.svelte'
   import OptionsEditorDialog from './OptionsEditorDialog.svelte'
+  import type { BlockHost } from './types'
 
   // A list of blocks, each in its shell, in an order that can be dragged
   // (hold Ctrl to copy). Every change is one pure function from
@@ -28,8 +29,10 @@
     freshBlockId?: string | null
     /** Makes a card of a checklist item. Left out where that makes no sense. */
     onpromoteitem?: (title: string) => Promise<boolean>
+    /** The card the blocks are on. Left out for a template. */
+    host?: BlockHost
   }
-  let { blocks: all, onedit: edit, freshBlockId = null, onpromoteitem }: Props = $props()
+  let { blocks: all, onedit: edit, freshBlockId = null, onpromoteitem, host }: Props = $props()
 
   const ZONE = 'blocks'
   const blocks = $derived(shownBlocks(all))
@@ -93,7 +96,7 @@
       onpromote={(target) => promote(block, target)}
       onoptions={() => (optionsFor = block.id)}
     >
-      <BlockBody {block} fresh={block.id === freshBlockId} onchange={(patch) => change(block.id, patch)} {onpromoteitem} />
+      <BlockBody {block} fresh={block.id === freshBlockId} onchange={(patch) => change(block.id, patch)} {onpromoteitem} {host} />
     </BlockShell>
   {/each}
   <DropLine zone={ZONE} before={DROP_END} />

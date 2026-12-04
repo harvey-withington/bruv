@@ -5,6 +5,7 @@
   import { showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
   import BlockList from './BlockList.svelte'
+  import type { BlockHost } from './types'
 
   // The blocks of the open card: every change goes to the vault, which
   // shows it at once and saves.
@@ -15,6 +16,8 @@
     freshBlockId?: string | null
   }
   let { vault, detail, freshBlockId = null }: Props = $props()
+
+  const host = $derived<BlockHost>({ vault, cardId: detail.card.id, cardTitle: detail.card.title, categoryIds: detail.category_ids })
 
   const edit = (change: BlocksEdit, failKey?: string) => void vault.editBlocks(change, failKey)
 
@@ -28,4 +31,4 @@
   }
 </script>
 
-<BlockList blocks={detail.card.blocks} onedit={edit} {freshBlockId} onpromoteitem={promoteItem} />
+<BlockList blocks={detail.card.blocks} onedit={edit} {freshBlockId} onpromoteitem={promoteItem} {host} />

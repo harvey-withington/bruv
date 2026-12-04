@@ -50,10 +50,13 @@ describe('BlockBody', () => {
     expect(screen.getByText(/no editor for "hologram" blocks/)).toBeInTheDocument()
   })
 
-  it('keeps what a slide deck or a workspace files block holds until they have editors', () => {
+  it('keeps what a slide deck holds until it has an editor', () => {
     show('slide_deck', { slides: [] })
     expect(screen.getByText(/no editor for "slide_deck" blocks/)).toBeInTheDocument()
+  })
+
+  it('says where files are added when a files block is in a template', () => {
     show('workspace_files', [])
-    expect(screen.getByText(/no editor for "workspace_files" blocks/)).toBeInTheDocument()
+    expect(screen.getByText('Files are added on a card, from the workspace of its project.')).toBeInTheDocument()
   })
 })

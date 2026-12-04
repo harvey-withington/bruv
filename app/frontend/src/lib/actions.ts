@@ -85,3 +85,71 @@ export function clickOutside(node: HTMLElement, params: ClickOutsideParams) {
     },
   }
 }
+
+/**
+ * Grows a textarea with its text, up to `max` pixels, so a one-line field
+ * can take a paragraph. Pass the bound value so it re-measures when the
+ * text is changed from outside (cleared after an add).
+ */
+export function autoGrow(node: HTMLTextAreaElement, _value?: string) {
+  const max = 200
+  function fit() {
+    node.style.height = 'auto'
+    node.style.height = `${Math.min(node.scrollHeight, max)}px`
+    node.style.overflowY = node.scrollHeight > max ? 'auto' : 'hidden'
+  }
+  node.addEventListener('input', fit)
+  fit()
+  return {
+    update: fit,
+    destroy() {
+      node.removeEventListener('input', fit)
+    },
+  }
+}
+
+export interface AnchorParams {
+  /** The element to sit under (or over, when there is no room below). */
+  anchor: HTMLElement | null
+  /** Take the anchor's width: a dropdown under its field. */
+  matchWidth?: boolean
+}
+
+const ANCHOR_GAP = 4
+const SCREEN_MARGIN = 8
+
+/** Where a box of this size goes for an anchor at `at`, in a window of this size. */
+export function anchoredPosition(at: DOMRect, width: number, height: number, screenWidth: number, screenHeight: number): { left: number; top: number } {
+  const fitsBelow = at.bottom + ANCHOR_GAP + height <= screenHeight - SCREEN_MARGIN
+  const fitsAbove = at.top - ANCHOR_GAP - height >= SCREEN_MARGIN
+  const top = fitsBelow || !fitsAbove ? at.bottom + ANCHOR_GAP : at.top - ANCHOR_GAP - height
+  const left = Math.max(SCREEN_MARGIN, Math.min(at.left, screenWidth - width - SCREEN_MARGIN))
+  return { left, top }
+}
+
+/** Keeps a fixed-position element beside its anchor as the page scrolls and resizes. */
+export function anchorTo(node: HTMLElement, params: AnchorParams) {
+  let current = params
+  function place() {
+    const anchor = current.anchor
+    if (!anchor) return
+    const at = anchor.getBoundingClientRect()
+    if (current.matchWidth) node.style.width = `${at.width}px`
+    const { left, top } = anchoredPosition(at, node.offsetWidth, node.offsetHeight, window.innerWidth, window.innerHeight)
+    node.style.left = `${left}px`
+    node.style.top = `${top}px`
+  }
+  window.addEventListener('scroll', place, true)
+  window.addEventListener('resize', place)
+  place()
+  return {
+    update(next: AnchorParams) {
+      current = next
+      place()
+    },
+    destroy() {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    },
+  }
+}

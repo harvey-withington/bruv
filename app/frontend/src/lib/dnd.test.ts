@@ -122,6 +122,26 @@ describe('dragging', () => {
     expect(ondrop).toHaveBeenCalledWith({ kind: 'card', id: 'a', zone: 'todo' }, 'c', false)
   })
 
+  it('drags a row with a handle by its handle only', () => {
+    const grip = document.createElement('span')
+    grip.className = 'grip'
+    cards[0]!.appendChild(grip)
+    cleanups[1]!() // the first card stops being draggable by its whole self
+    cleanups.push(draggable(cards[0]!, { kind: 'card', id: 'a', zone: 'todo', handle: '.grip', ghost: '.grip' }).destroy)
+
+    pointer('pointerdown', cards[0]!, { clientX: 10, clientY: 10 })
+    pointer('pointermove', window, { clientX: 10, clientY: 60 })
+    pointer('pointerup', window, { clientX: 10, clientY: 60 })
+    expect(ondrop).not.toHaveBeenCalled()
+
+    // A touch on the handle drags at once: there is nothing else it could mean.
+    pointer('pointerdown', grip, { clientX: 10, clientY: 10, pointerType: 'touch' })
+    pointer('pointermove', window, { clientX: 10, clientY: 60, pointerType: 'touch' })
+    expect(document.querySelector('.drag-ghost')?.className).toContain('grip')
+    pointer('pointerup', window, { clientX: 10, clientY: 60, pointerType: 'touch' })
+    expect(ondrop).toHaveBeenCalledWith({ kind: 'card', id: 'a', zone: 'todo' }, 'c', false)
+  })
+
   it('does not drag from a text field', () => {
     const input = document.createElement('input')
     cards[0]!.appendChild(input)

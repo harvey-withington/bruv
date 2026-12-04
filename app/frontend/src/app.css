@@ -20,6 +20,7 @@
     --sidebar-width: 260px;
     --column-width: 272px;
     --topbar-height: 48px;
+    --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
     --text-sm: 12px;
     --text-md: 14px;
     --text-lg: 18px;
@@ -294,6 +295,43 @@ input, textarea, select {
     opacity: 0.4;
     cursor: default;
 }
+/* In a row of them, where the row is the target and each is a small part. */
+.icon-btn.small {
+    width: 24px;
+    height: 24px;
+}
+
+/* A choice in a menu or dropdown (inside a Popover). */
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--hit);
+    padding: 0 var(--space-3);
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-body);
+    text-align: left;
+    cursor: pointer;
+}
+.menu-item:hover, .menu-item:focus-visible {
+    background: var(--bg-hover);
+    outline: none;
+}
+.menu-item.selected {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* A line under an editor saying there is nothing in it yet. */
+.empty-note {
+    margin: 0;
+    color: var(--text-faint);
+    font-size: var(--text-sm);
+    font-style: italic;
+}
 
 .field {
     width: 100%;
@@ -320,6 +358,27 @@ textarea.field {
     touch-action: pan-x pan-y;
     -webkit-user-select: none;
     user-select: none;
+}
+/* A row dragged by its handle is otherwise ordinary: text in it selects. */
+[data-drag-by-handle] {
+    cursor: auto;
+    touch-action: auto;
+    -webkit-user-select: auto;
+    user-select: auto;
+}
+/* The handle: the only drag handle shape in the app (see UI-CONVENTIONS). */
+.grip {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    min-height: 24px;
+    color: var(--text-faint);
+    cursor: grab;
+    touch-action: none;
+}
+.grip:hover {
+    color: var(--text-secondary);
 }
 [data-dragging="true"] {
     opacity: 0.4;

@@ -1,24 +1,29 @@
 <script lang="ts">
   import { Trash2 } from 'lucide-svelte'
   import type { CardDetail } from '../lib/api/contract.gen'
+  import type { BlockType } from '../lib/blocks/kinds'
+  import { newBlock } from '../lib/blocks/ops'
   import { askConfirm } from '../lib/confirm.svelte'
   import { t } from '../lib/i18n'
   import type { VaultStore } from '../lib/vault.svelte'
   import Dialog from './Dialog.svelte'
   import InlineEdit from './InlineEdit.svelte'
   import LoadError from './LoadError.svelte'
+  import MarkdownField from './MarkdownField.svelte'
+  import BlockPicker from './blocks/BlockPicker.svelte'
+  import CardBlocks from './blocks/CardBlocks.svelte'
 
-  // The open card. Its title and description are edited in place: Enter
-  // commits, Escape cancels the edit (and only then closes the card),
-  // Ctrl+Enter commits and closes.
+  // The open card: its title, its description and its blocks, all edited
+  // in place. Enter commits, Escape cancels the edit (and only then closes
+  // the card), Ctrl+Enter commits and closes.
   interface Props {
     vault: VaultStore
     onclose: () => void
   }
   let { vault, onclose }: Props = $props()
 
-  type Field = 'title' | 'description'
-  let editing = $state<Field | null>(null)
+  let renaming = $state(false)
+  let freshBlockId = $state<string | null>(null)
   let touched = false
 
   const detail = $derived(vault.card)
@@ -26,21 +31,31 @@
 
   // A card just created opens with its title ready to type over.
   $effect(() => {
-    if (fresh && !touched) editing = 'title'
+    if (fresh && !touched) renaming = true
   })
 
-  function save(field: Field, value: string): void {
-    const id = detail?.card.id
-    editing = null
+  function rename(title: string): void {
+    renaming = false
     touched = true
-    if (!id || (field === 'title' && !value)) return
-    void vault.attempt('error.save', (api) => api.updateCard(id, { [field]: value }))
+    if (title) void vault.editCard({ title }, 'error.rename')
   }
 
   // Escape on a new card nobody typed into means it was not wanted.
-  function cancel(): void {
-    editing = null
+  function cancelRename(): void {
+    renaming = false
     if (fresh && !touched) void discard()
+  }
+
+  function describe(description: string): void {
+    touched = true
+    void vault.editCard({ description })
+  }
+
+  function addBlock(type: BlockType): void {
+    const block = newBlock(type, t(`block.type.${type}`))
+    touched = true
+    freshBlockId = block.id
+    void vault.editBlocks((blocks) => [...blocks, block], 'error.create')
   }
 
   async function discard(): Promise<void> {
@@ -75,20 +90,18 @@
     <p class="note">{t('common.loading')}</p>
   {:else}
     <div class="card">
-      {#if editing === 'title'}
-        <InlineEdit value={detail.card.title} label={t('card.title')} oncommit={(value) => save('title', value)} oncancel={cancel} />
+      {#if renaming}
+        <InlineEdit value={detail.card.title} label={t('card.title')} oncommit={rename} oncancel={cancelRename} />
       {:else}
-        <button class="title" title={t('card.edit_title')} onclick={() => (editing = 'title')}>{detail.card.title}</button>
+        <button class="title" title={t('card.edit_title')} onclick={() => (renaming = true)}>{detail.card.title}</button>
       {/if}
 
       <h3>{t('card.description')}</h3>
-      {#if editing === 'description'}
-        <InlineEdit value={detail.card.description ?? ''} label={t('card.description')} placeholder={t('card.description_placeholder')} multiline selectAll={false} oncommit={(value) => save('description', value)} oncancel={() => (editing = null)} />
-      {:else}
-        <button class="description" class:empty={!detail.card.description} title={t('card.edit_description')} onclick={() => (editing = 'description')}>
-          {detail.card.description || t('card.description_placeholder')}
-        </button>
-      {/if}
+      <MarkdownField value={detail.card.description ?? ''} label={t('card.description')} placeholder={t('card.description_placeholder')} onsave={describe} />
+
+      {#key detail.card.id}
+        <CardBlocks {vault} {detail} {freshBlockId} />
+      {/key}
     </div>
   {/if}
   {#snippet heading()}
@@ -98,6 +111,7 @@
   {/snippet}
   {#snippet footer()}
     {#if detail}
+      <BlockPicker onpick={addBlock} />
       <span class="created">{t('card.created', { date: detail.card.created_at.slice(0, 10) })}</span>
       <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
     {/if}
@@ -125,34 +139,20 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  .title,
-  .description {
+  .title {
     width: 100%;
     padding: var(--space-1);
     background: none;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    text-align: left;
-    cursor: text;
-  }
-  .title:hover,
-  .description:hover {
-    border-color: var(--border);
-  }
-  .title {
     color: var(--text-primary);
     font-size: var(--text-lg);
     font-weight: 600;
+    text-align: left;
+    cursor: text;
   }
-  .description {
-    min-height: 4rem;
-    color: var(--text-body);
-    line-height: 1.5;
-    white-space: pre-wrap;
-  }
-  .description.empty {
-    color: var(--text-faint);
-    font-style: italic;
+  .title:hover {
+    border-color: var(--border);
   }
   h3 {
     margin: var(--space-3) 0 0;
@@ -161,7 +161,7 @@
     font-weight: 600;
   }
   .created {
-    margin-right: auto;
+    margin: 0 auto 0 var(--space-2);
     color: var(--text-muted);
     font-size: var(--text-sm);
   }

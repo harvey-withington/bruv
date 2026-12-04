@@ -8,6 +8,7 @@
 
   // An edit in place, following the keyboard contract:
   //   Enter commits (Shift+Enter is a newline in a multiline edit)
+  //   Ctrl+Enter commits and passes the key on, so the card around it closes
   //   Escape cancels, and goes no further
   //   leaving the field commits
   // On a phone a multiline edit's Enter is a newline; Done (or tapping
@@ -24,8 +25,12 @@
     placeholder?: string
     /** Start with the text selected (a name the user will likely replace). */
     selectAll?: boolean
+    /** How tall a multiline edit starts. */
+    rows?: number
+    /** Keep the text as typed instead of trimming it (prose, where a trailing newline can matter). */
+    raw?: boolean
   }
-  let { value, label, oncommit, oncancel, multiline = false, placeholder = '', selectAll = true }: Props = $props()
+  let { value, label, oncommit, oncancel, multiline = false, placeholder = '', selectAll = true, rows = 2, raw = false }: Props = $props()
 
   // The edit starts from the value it was opened with; a change to the
   // prop mid-edit must not overwrite what is being typed.
@@ -37,21 +42,23 @@
   function end(commit: boolean): void {
     if (ended) return
     ended = true
-    const next = text.trim()
-    if (commit && next !== initial.trim()) oncommit(next)
+    const next = raw ? text : text.trim()
+    if (commit && next !== (raw ? initial : initial.trim())) oncommit(next)
     else oncancel()
   }
 
   function onEnter(event: KeyboardEvent): boolean | void {
     if (event.shiftKey && multiline) return false
-    if (touchMultiline && !event.ctrlKey && !event.metaKey) return false
+    const chord = event.ctrlKey || event.metaKey
+    if (touchMultiline && !chord) return false
     end(true)
+    if (chord) return false
   }
 </script>
 
 <span class="inline-edit" class:multiline use:layer={{ onEscape: () => end(false), onEnter }}>
   {#if multiline}
-    <textarea class="field" rows="2" aria-label={label} {placeholder} bind:value={text} onblur={() => end(true)} use:focusOnMount={selectAll}></textarea>
+    <textarea class="field" {rows} aria-label={label} {placeholder} bind:value={text} onblur={() => end(true)} use:focusOnMount={selectAll}></textarea>
     {#if touchMultiline}
       <!-- pointerdown, so the commit happens before the field's blur. -->
       <button class="icon-btn" title={t('common.done')} aria-label={t('common.done')} onpointerdown={() => end(true)}><Check size={16} /></button>

@@ -69,7 +69,6 @@ describe('CardDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Buy eggs' }))
     await userEvent.keyboard('Eggs{Control>}{Enter}{/Control}')
     expect(updateCard).toHaveBeenCalledWith('c1', { title: 'Eggs' })
-    await userEvent.keyboard('{Control>}{Enter}{/Control}')
     expect(onclose).toHaveBeenCalled()
   })
 

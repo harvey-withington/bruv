@@ -3,9 +3,10 @@
 // and call its methods; they never hold their own copy of server data.
 import { t } from './i18n'
 import type { RepoBackend } from './api/client'
-import type { CardDetail, CardSummary, CategoryView, Project, ProjectView, RepoApi, RepoEvents, Stream, Brand, Tree } from './api/contract.gen'
+import type { Block, Card, CardDetail, CardEdit, CardSummary, CategoryView, Project, ProjectView, RepoApi, RepoEvents, Stream, Brand, Tree } from './api/contract.gen'
 import type { FeedState } from './api/events'
 import { DROP_END, reorder, type DropTarget } from './reorder'
+import { SaveQueue } from './saveQueue'
 import { errorMessage, showToast } from './toast.svelte'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
@@ -14,6 +15,17 @@ export interface ProjectPath {
   brand: Brand
   stream: Stream
   project: Project
+}
+
+/** The card as it will be once an edit is saved. */
+export function withEdit(card: Card, edit: CardEdit): Card {
+  const next = { ...card }
+  if (typeof edit.title === 'string') next.title = edit.title
+  if (typeof edit.description === 'string') next.description = edit.description
+  if (typeof edit.due_date === 'string') next.due_date = edit.due_date || null
+  if (edit.tags) next.tags = edit.tags
+  if (edit.blocks) next.blocks = edit.blocks
+  return next
 }
 
 export class VaultStore {
@@ -185,6 +197,58 @@ export class VaultStore {
     }
   }
 
+  // Edits to a card go through one queue per card: the card on show changes
+  // at once, saves go out one at a time, and what the server sends back is
+  // taken only when nothing newer is waiting.
+  readonly #saves = new Map<string, SaveQueue<CardEdit>>()
+
+  #queue(id: string): SaveQueue<CardEdit> {
+    let queue = this.#saves.get(id)
+    if (!queue) {
+      queue = new SaveQueue<CardEdit>(
+        async (edit) => {
+          const card = await this.#api.updateCard(id, edit)
+          if (!queue?.hasWaiting && this.card?.card.id === id) this.card = { ...this.card, card }
+        },
+        (earlier, later) => ({ ...earlier, ...later }),
+      )
+      this.#saves.set(id, queue)
+    }
+    return queue
+  }
+
+  /**
+   * Changes the open card: shown at once, saved in turn. Resolves false
+   * when the save failed; the user has been told and the card reloaded.
+   */
+  async editCard(edit: CardEdit, failKey = 'error.save'): Promise<boolean> {
+    const detail = this.card
+    if (!detail) return false
+    const id = detail.card.id
+    const queue = this.#queue(id)
+    this.card = { ...detail, card: withEdit(detail.card, edit) }
+    const failure = await queue.push(edit)
+    if (!queue.busy) this.#saves.delete(id)
+    if (failure) {
+      showToast(t(failKey, { error: errorMessage(failure.error) }), 'error')
+      if (!queue.busy && this.cardId === id) void this.#loadCard(false)
+    }
+    return failure === null
+  }
+
+  /** Changes the open card's blocks; a change that returns the same list saves nothing. */
+  async editBlocks(change: (blocks: readonly Block[]) => readonly Block[], failKey = 'error.save'): Promise<boolean> {
+    const blocks = this.card?.card.blocks
+    if (!blocks) return false
+    const next = change(blocks)
+    return next === blocks ? true : this.editCard({ blocks: [...next] }, failKey)
+  }
+
+  /** Resolves once every edit to the open card has been saved (or has failed). */
+  async cardSettled(): Promise<void> {
+    await (this.cardId ? this.#saves.get(this.cardId)?.settled() : undefined)
+  }
+
   /** Moves (or with `copy`, duplicates) a card to sit before another in a category. */
   async placeCard(cardId: string, fromCategoryId: string, toCategoryId: string, before: DropTarget, copy = false): Promise<void> {
     const beforeId = before === DROP_END ? '' : before
@@ -244,7 +308,8 @@ export class VaultStore {
       const at = category.cards.findIndex((candidate: CardSummary) => candidate.id === summary.id)
       if (at >= 0) category.cards[at] = summary
     }
-    if (this.card && this.card.card.id === card.id) this.card = { ...this.card, card }
+    // While the card's own edits are in flight their echo would undo the newer ones on show.
+    if (this.card && this.card.card.id === card.id && !this.#saves.get(card.id)?.busy) this.card = { ...this.card, card }
   }
 
   #cardDeleted(id: string): void {

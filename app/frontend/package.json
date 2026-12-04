@@ -12,7 +12,9 @@
     "test:run": "vitest run"
   },
   "dependencies": {
-    "lucide-svelte": "0.577.0"
+    "dompurify": "^3.5.1",
+    "lucide-svelte": "0.577.0",
+    "marked": "^17.0.6"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.1.1",

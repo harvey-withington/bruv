@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { clickOutside, focusOnMount, focusTrap, portal } from './actions'
+import { anchoredPosition, anchorTo, autoGrow, clickOutside, focusOnMount, focusTrap, portal } from './actions'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -74,5 +74,45 @@ describe('clickOutside', () => {
     action.destroy()
     pressDown(elsewhere)
     expect(onOutside).toHaveBeenCalledOnce()
+  })
+})
+
+describe('autoGrow', () => {
+  it('fits the textarea to its text, up to a limit', () => {
+    const area = mount('<textarea></textarea>') as HTMLTextAreaElement
+    let height = 60
+    Object.defineProperty(area, 'scrollHeight', { get: () => height })
+    const action = autoGrow(area)
+    expect(area.style.height).toBe('60px')
+    height = 900
+    area.dispatchEvent(new Event('input'))
+    expect(area.style.height).toBe('200px')
+    expect(area.style.overflowY).toBe('auto')
+    action.destroy()
+  })
+})
+
+describe('anchoring', () => {
+  const at = (top: number, left = 100): DOMRect => ({ top, left, bottom: top + 30, right: left + 80, width: 80, height: 30, x: left, y: top, toJSON: () => ({}) })
+
+  it('sits under its anchor when there is room', () => {
+    expect(anchoredPosition(at(100), 200, 150, 1000, 800)).toEqual({ left: 100, top: 134 })
+  })
+
+  it('goes above when it would run off the bottom', () => {
+    expect(anchoredPosition(at(700), 200, 150, 1000, 800)).toEqual({ left: 100, top: 546 })
+  })
+
+  it('stays below when it fits neither way, and stays on screen sideways', () => {
+    expect(anchoredPosition(at(100, 950), 200, 900, 1000, 800)).toEqual({ left: 792, top: 134 })
+  })
+
+  it('places the element and can take its anchor width', () => {
+    const anchor = mount('<button></button>')
+    anchor.getBoundingClientRect = () => at(100)
+    const box = mount('<div></div>')
+    const action = anchorTo(box, { anchor, matchWidth: true })
+    expect([box.style.left, box.style.top, box.style.width]).toEqual(['100px', '134px', '80px'])
+    action.destroy()
   })
 })

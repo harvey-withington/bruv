@@ -1,0 +1,96 @@
+import { render, screen, waitFor } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Block, Card, RepoApi } from '../../lib/api/contract.gen'
+import { confirmState } from '../../lib/confirm.svelte'
+import { toasts } from '../../lib/toast.svelte'
+import CardBlocks from './CardBlocks.svelte'
+import { block, openCard } from './fixtures'
+
+const notes = () => block('text', 'Some notes', { label: 'Notes' })
+const steps = () => block('checklist', [{ id: 'ck-1', text: 'Book venue', done: false }], { label: 'Steps' })
+
+async function setup(blocks: Block[], repo: Partial<RepoApi> = {}) {
+  const opened = await openCard(blocks, repo)
+  render(CardBlocks, { vault: opened.vault, detail: opened.vault.card! })
+  return opened
+}
+
+beforeEach(() => {
+  confirmState.answer(false)
+  toasts.items = []
+  localStorage.setItem('bruv:blockAccordionMode', 'multi')
+})
+
+describe('CardBlocks', () => {
+  it('shows each block in its shell, leaving out the description', async () => {
+    await setup([notes(), steps(), block('text', 'About', { id: 'd', key: 'description', label: 'Description' })])
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['Notes', 'Steps'])
+  })
+
+  it('saves a change to one block with all the blocks', async () => {
+    const { saved } = await setup([notes(), steps()])
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Book venue' }))
+    await waitFor(() => expect(saved()).toHaveLength(2))
+    expect(saved()[1]!.value).toEqual([{ id: 'ck-1', text: 'Book venue', done: true }])
+    expect(saved()[0]!.value).toBe('Some notes')
+  })
+
+  it('asks before deleting a block', async () => {
+    const { saved, updateCard } = await setup([notes(), steps()])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Delete block' })[0]!)
+    expect(confirmState.pending?.title).toBe('Delete block "Notes"?')
+    expect(updateCard).not.toHaveBeenCalled()
+    confirmState.answer(true)
+    await waitFor(() => expect(saved().map((item) => item.label)).toEqual(['Steps']))
+  })
+
+  it('asks before clearing a value, and keeps the block', async () => {
+    const { saved } = await setup([notes()])
+    await userEvent.click(screen.getByRole('button', { name: 'Clear value' }))
+    expect(confirmState.pending?.title).toBe('Clear everything in "Notes"?')
+    confirmState.answer(true)
+    await waitFor(() => expect(saved()[0]).toMatchObject({ label: 'Notes', value: '' }))
+  })
+
+  it('renames a block', async () => {
+    const { saved } = await setup([notes()])
+    await userEvent.click(screen.getByRole('button', { name: 'Notes' }))
+    await userEvent.keyboard('Ideas{Enter}')
+    await waitFor(() => expect(saved()[0]!.label).toBe('Ideas'))
+  })
+
+  it('folds one block at a time in single mode, and all at once from the toolbar', async () => {
+    localStorage.setItem('bruv:blockAccordionMode', 'single')
+    await setup([notes(), steps()])
+    expect(screen.getByText('Some notes')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Expand block' }))
+    expect(screen.queryByText('Some notes')).toBeNull()
+    expect(screen.getByRole('checkbox')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(screen.getByText('Some notes')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'One block open at a time' }))
+    expect(localStorage.getItem('bruv:blockAccordionMode')).toBe('multi')
+  })
+
+  it('has no toolbar for a single block', async () => {
+    await setup([notes()])
+    expect(screen.queryByRole('toolbar')).toBeNull()
+  })
+
+  it('makes a card of a checklist item, filed with this one', async () => {
+    const createCard = vi.fn(async () => ({ id: 'c2' }) as Card)
+    const { saved } = await setup([steps()], { createCard })
+    await userEvent.click(screen.getByRole('button', { name: 'Make a card of this item' }))
+    await waitFor(() => expect(createCard).toHaveBeenCalledWith({ title: 'Book venue', type: 'task', category_id: 'todo' }))
+    await waitFor(() => expect(saved()[0]!.value).toEqual([{ id: 'ck-1', text: 'Book venue', done: true }]))
+    expect(toasts.items.map((toast) => toast.message)).toEqual(['Created card: Book venue'])
+  })
+
+  it('says so when a save fails', async () => {
+    await setup([steps()], { updateCard: async () => Promise.reject(new Error('disk full')) })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Book venue' }))
+    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(["Couldn't save that: disk full"]))
+  })
+})

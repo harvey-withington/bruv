@@ -1,8 +1,11 @@
 // Drag and drop on pointer events, so one implementation serves mouse,
-// touch and pen (the HTML5 drag API never fires on touch). Nothing has a
-// drag handle: whatever is draggable is dragged by itself.
+// touch and pen (the HTML5 drag API never fires on touch). Whatever is
+// draggable is dragged by itself, with one exception: a row whose body is
+// somewhere to type or click (a block, a checklist item, an option) names
+// a `handle`, and only a press on that starts the drag.
 //
 //   <li use:draggable={{ kind: 'card', id: card.id, zone: category.id }}>
+//   <li use:draggable={{ kind: 'item', id: item.id, handle: '.grip' }}>
 //   <ul use:dropZone={{ id: category.id, accepts, ondrop }}>
 //
 // A mouse drag starts after a few pixels of movement. A touch drag starts
@@ -27,6 +30,10 @@ export interface DragTarget {
 
 export interface DraggableParams extends DragItem {
   disabled?: boolean
+  /** Selector of the only part that starts a drag; without it the whole element does. */
+  handle?: string
+  /** Selector of the part that follows the pointer; without it the whole element does. */
+  ghost?: string
 }
 
 export interface DropZoneParams {
@@ -124,9 +131,10 @@ function autoScroll(): void {
   session.frame = requestAnimationFrame(autoScroll)
 }
 
-function begin(node: HTMLElement, item: DragItem, event: PointerEvent): void {
-  const rect = node.getBoundingClientRect()
-  const ghost = node.cloneNode(true) as HTMLElement
+function begin(node: HTMLElement, item: DragItem, event: PointerEvent, ghostPart?: string): void {
+  const shown = (ghostPart && node.querySelector<HTMLElement>(ghostPart)) || node
+  const rect = shown.getBoundingClientRect()
+  const ghost = shown.cloneNode(true) as HTMLElement
   ghost.removeAttribute('data-drag-id')
   ghost.setAttribute('aria-hidden', 'true')
   ghost.classList.add('drag-ghost')
@@ -140,8 +148,8 @@ function begin(node: HTMLElement, item: DragItem, event: PointerEvent): void {
     item,
     pointerId: event.pointerId,
     ghost,
-    offsetX: event.clientX - rect.left,
-    offsetY: event.clientY - rect.top,
+    offsetX: Math.min(Math.max(event.clientX - rect.left, 0), rect.width),
+    offsetY: Math.min(Math.max(event.clientY - rect.top, 0), rect.height),
     x: event.clientX,
     y: event.clientY,
     layer: pushLayer({ onEscape: () => finish(false), onEnter: () => {} }),
@@ -203,6 +211,8 @@ export function draggable(node: HTMLElement, params: DraggableParams) {
   function sync(): void {
     node.dataset.dragKind = current.kind
     node.dataset.dragId = current.id
+    if (current.handle) node.dataset.dragByHandle = 'true'
+    else delete node.dataset.dragByHandle
   }
 
   function disarm(): void {
@@ -216,16 +226,19 @@ export function draggable(node: HTMLElement, params: DraggableParams) {
   }
 
   function start(event: PointerEvent): void {
-    begin(node, { kind: current.kind, id: current.id, zone: current.zone }, event)
+    begin(node, { kind: current.kind, id: current.id, zone: current.zone }, event, current.ghost)
   }
 
   function onDown(event: PointerEvent): void {
     if (current.disabled || session || armed) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
-    if (event.target instanceof Element && event.target.closest(EDITABLE)) return
+    if (!(event.target instanceof Element) || event.target.closest(EDITABLE)) return
     // A nested draggable (a card inside a category) takes the press itself.
-    if (event.target instanceof Element && event.target.closest('[data-drag-id]') !== node) return
-    const touch = event.pointerType !== 'mouse'
+    if (event.target.closest('[data-drag-id]') !== node) return
+    if (current.handle && !event.target.closest(current.handle)) return
+    // A handle is for nothing but dragging, so a touch on it need not wait
+    // to be told apart from a scroll.
+    const touch = event.pointerType !== 'mouse' && !current.handle
     armed = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, touch, hold: null }
     if (touch) armed.hold = setTimeout(() => armed && start(event), TOUCH_HOLD_MS)
     window.addEventListener('pointermove', onMove, true)

@@ -24,6 +24,18 @@ func TestANewProjectStartsWithACategory(t *testing.T) {
 	}
 }
 
+func TestAProjectKeepsItsLastCategory(t *testing.T) {
+	f := newFixture(t)
+	ok(t, f.api.DeleteCategory(f.done, CategoryCardsFate{}))
+	id := f.card(t, "Stays", f.todo)
+	wantCode(t, f.api.DeleteCategory(f.todo, CategoryCardsFate{DeleteCards: true}), core.ErrInvalid)
+	// Refused before anything was done with its cards.
+	same(t, f.titles(t, f.todo), "Stays")
+	if _, err := f.api.GetCard(id); err != nil {
+		t.Fatalf("the card of a category that stayed: %v", err)
+	}
+}
+
 func TestCreateProjectFromCard(t *testing.T) {
 	f := newFixture(t)
 	id := f.card(t, "Write a book", f.todo)

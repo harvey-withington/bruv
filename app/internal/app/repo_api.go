@@ -488,13 +488,21 @@ type CategoryCardsFate struct {
 // says: by default they stay in the vault (unfiled, if filed nowhere
 // else); they can move to another category of the project, which must
 // accept every one of them or nothing moves; or they can be deleted from
-// the vault, wherever else they are filed.
+// the vault, wherever else they are filed. A project keeps at least one
+// category: its last one can't be deleted.
 func (a *RepoAPI) DeleteCategory(id string, cards CategoryCardsFate) error {
 	a.v.write.Lock()
 	defer a.v.write.Unlock()
 	category, err := a.v.category(id)
 	if err != nil {
 		return err
+	}
+	siblings, err := a.v.repo.ListCategories(category.brand, category.stream, category.project)
+	if err != nil {
+		return err
+	}
+	if len(siblings) <= 1 {
+		return core.Errorf(core.ErrInvalid, "%s is the last category of %s; a project needs at least one", category.Name, category.projectName)
 	}
 	touched, err := a.settleCategoryCards(category, cards)
 	// Named before the category goes and told after, so a client reloading

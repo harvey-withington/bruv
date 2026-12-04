@@ -239,7 +239,7 @@ func TestTheTreeChangedOutsideIsReloadedAndAnnounced(t *testing.T) {
 	writeOutside(t, filepath.Join(categories, "to-do.json"), todo)
 	now := time.Now().UTC().Format(time.RFC3339)
 	writeOutside(t, filepath.Join(categories, "someday.json"), map[string]any{
-		"id": "cat-someday", "project_id": f.project, "name": "Someday", "slug": "someday", "position": 2,
+		"id": "cat-someday", "project_id": f.project, "name": "Someday", "slug": "someday", "position": 9,
 		"created_at": now, "updated_at": now,
 	})
 

@@ -41,13 +41,14 @@ func newFixture(t *testing.T) *fixture {
 	stream := must(api.CreateStream(brand.ID, "Apps"))(t)
 	project := must(api.CreateProject(stream.ID, "BRUV"))(t)
 	f.brand, f.stream, f.project = brand.ID, stream.ID, project.ID
-	// The tests name their own categories: the one a project starts with
-	// would only be in their way.
-	for _, category := range must(api.GetProjectView(project.ID))(t).Categories {
-		ok(t, api.DeleteCategory(category.ID, CategoryCardsFate{}))
-	}
+	started := must(api.GetProjectView(project.ID))(t).Categories
 	f.todo = must(api.CreateCategory(project.ID, "To do"))(t).ID
 	f.done = must(api.CreateCategory(project.ID, "Done"))(t).ID
+	// The tests name their own categories: the one a project starts with
+	// would only be in their way.
+	for _, category := range started {
+		ok(t, api.DeleteCategory(category.ID, CategoryCardsFate{}))
+	}
 
 	hub, err := svc.Events(info.ID)
 	if err != nil {

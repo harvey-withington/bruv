@@ -34,6 +34,10 @@ describe('SettingsDialog', () => {
     const { backend } = settingsBackend()
     render(SettingsDialog, { server: backend.server, shell: backend.shell, onclose: vi.fn(), initialTab: 'devices' })
     expect(await screen.findByRole('tabpanel', { name: 'Devices' })).toHaveTextContent('Pair a device')
+    // It saves for itself, so with nothing changed on the other tabs there is nothing to save.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).toBeNull())
+    await userEvent.click(screen.getByRole('tab', { name: 'General' }))
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
   it('opens on the tab asked for, and keeps what was typed when the tab changes', async () => {

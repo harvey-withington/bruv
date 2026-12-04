@@ -64,8 +64,13 @@
     {/if}
   </div>
   {#snippet footer()}
-    <button class="btn" onclick={onclose}>{t('common.cancel')}</button>
-    <button class="btn primary" disabled={busy} onclick={() => void save()}>{t('common.save')}</button>
+    {#if 'panel' in tab && !form.dirty}
+      <!-- A tab that saves for itself, and nothing waiting on the others: there is nothing to save or throw away. -->
+      <button class="btn" onclick={onclose}>{t('common.close')}</button>
+    {:else}
+      <button class="btn" onclick={onclose}>{t('common.cancel')}</button>
+      <button class="btn primary" disabled={busy} onclick={() => void save()}>{t('common.save')}</button>
+    {/if}
   {/snippet}
 </Dialog>
 

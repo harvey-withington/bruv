@@ -122,6 +122,11 @@ export class SettingsForm {
     return this.sections.some((section) => section.state === 'loading')
   }
 
+  /** Something here is waiting to be saved. */
+  get dirty(): boolean {
+    return this.sidebarWidth !== sidebarLayout.width || this.sections.some((section) => section.dirty)
+  }
+
   load(): Promise<void[]> {
     return Promise.all(this.sections.map((section) => section.load()))
   }

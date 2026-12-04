@@ -63,7 +63,7 @@ describe('ProjectBoard', () => {
     expect(createCategory).toHaveBeenCalledWith('p1', 'New Category 2')
     expect(await screen.findByLabelText('Category name')).toHaveValue('New Category 2')
     await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith('c2'))
+    await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith('c2', {}))
   })
 
   it('renames a category and saves its description', async () => {
@@ -72,19 +72,31 @@ describe('ProjectBoard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'To do' }))
     await userEvent.keyboard('Next{Enter}')
     expect(updateCategory).toHaveBeenCalledWith('todo', { name: 'Next' })
-    await userEvent.click(screen.getByRole('button', { name: 'What belongs in this category?' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Description' }))
     await userEvent.keyboard('Soon{Enter}')
     expect(updateCategory).toHaveBeenCalledWith('todo', { description: 'Soon' })
   })
 
-  it('asks before deleting a category, saying what happens to its cards', async () => {
+  it('asks before deleting an empty category', async () => {
     const deleteCategory = vi.fn(async () => {})
-    await setup({ getProjectView: async () => view([category('todo', 'To do', ['a', 'b'])]), deleteCategory })
+    await setup({ getProjectView: async () => view([category('todo', 'To do', [])]), deleteCategory })
     await userEvent.click(screen.getByRole('button', { name: 'Delete this category' }))
-    expect(confirmState.pending?.message).toContain('2 cards')
+    expect(confirmState.pending?.message).toContain('no cards')
     expect(deleteCategory).not.toHaveBeenCalled()
     confirmState.answer(true)
-    await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith('todo'))
+    await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith('todo', {}))
+  })
+
+  it('asks what becomes of the cards before deleting a category that has some', async () => {
+    const deleteCategory = vi.fn(async () => {})
+    await setup({ getProjectView: async () => view([category('todo', 'To do', ['a', 'b']), category('done', 'Done', [])]), deleteCategory })
+    await userEvent.click(screen.getAllByRole('button', { name: 'Delete this category' })[0]!)
+    expect(confirmState.pending).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: /Move them/ }))
+    await userEvent.selectOptions(screen.getByLabelText('Move the cards to'), 'Done')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(deleteCategory).toHaveBeenCalledWith('todo', { move_to_category_id: 'done' })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   })
 
   it('adds a card of the only type the category takes, and opens it to be named', async () => {

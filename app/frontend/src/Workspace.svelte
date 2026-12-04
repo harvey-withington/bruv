@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { Inbox } from 'lucide-svelte'
   import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
   import CardDialog from './components/CardDialog.svelte'
+  import InboxView from './components/InboxView.svelte'
   import ProjectBoard from './components/ProjectBoard.svelte'
   import Sidebar from './components/Sidebar.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
@@ -9,6 +11,7 @@
   import { recallProject, rememberProject } from './lib/lastProject'
   import { route } from './lib/route.svelte'
   import { session } from './lib/session.svelte'
+  import type { SidebarSlot } from './lib/shell'
   import { viewport } from './lib/viewport.svelte'
   import MobileShell from './mobile/MobileShell.svelte'
 
@@ -41,24 +44,32 @@
   }
 </script>
 
-{#snippet sidebar(navigated: () => void)}
+{#snippet sidebar(slot: SidebarSlot)}
   <Sidebar
     selected={route.project}
+    collapsed={slot.collapsed}
+    ontogglecollapse={slot.ontogglecollapse}
     onselect={(projectId) => {
       select(projectId)
-      if (projectId) navigated()
+      slot.navigated()
     }}
   />
 {/snippet}
 
 {#snippet header()}
-  <Breadcrumb path={vault?.path(route.project) ?? null} />
+  {#if vault && !route.project}
+    <span class="place"><Inbox size={14} />{t('inbox.title')}</span>
+  {:else}
+    <Breadcrumb path={vault?.path(route.project) ?? null} />
+  {/if}
   <span class="spacer"></span>
-  <BoardSearch disabled={!vault || !route.project} />
+  <BoardSearch disabled={!vault} />
 {/snippet}
 
 <Shell {sidebar} {header}>
-  {#if vault}
+  {#if vault && !route.project}
+    <InboxView {vault} onopencard={(cardId) => route.openCard(cardId)} />
+  {:else if vault}
     <ProjectBoard {vault} onopencard={(cardId) => route.openCard(cardId)} />
   {:else}
     <section class="welcome">
@@ -74,6 +85,12 @@
 {/if}
 
 <style>
+  .place {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+  }
   .spacer {
     flex: 1;
   }

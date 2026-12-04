@@ -61,7 +61,7 @@ describe('Workspace', () => {
   it('ignores a remembered project that no longer exists', async () => {
     rememberProject('r1', 'gone')
     await start()
-    expect(await screen.findByText('Pick a project on the left, or add one.')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Unfiled cards' })).toBeInTheDocument()
   })
 
   it('opens a card from the board and closes it with Escape, as Back would', async () => {

@@ -2,14 +2,15 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { createRawSnippet } from 'svelte'
 import { describe, expect, it } from 'vitest'
+import type { SidebarSlot } from '../lib/shell'
 import MobileShell from './MobileShell.svelte'
 
 const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }))
 
 function setup() {
   let navigated: () => void = () => {}
-  const sidebar = createRawSnippet<[() => void]>((close) => {
-    navigated = close()
+  const sidebar = createRawSnippet<[SidebarSlot]>((slot) => {
+    navigated = slot().navigated
     return { render: () => '<p>the tree</p>' }
   })
   render(MobileShell, { sidebar, header: snippet('<p>where you are</p>'), children: snippet('<p>the project</p>') })

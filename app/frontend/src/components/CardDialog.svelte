@@ -7,6 +7,7 @@
   import { isoToDateInput } from '../lib/dateTimeInput'
   import { t } from '../lib/i18n'
   import type { VaultStore } from '../lib/vault.svelte'
+  import CardAttachments from './CardAttachments.svelte'
   import CardComments from './CardComments.svelte'
   import CardTypePicker from './CardTypePicker.svelte'
   import Dialog from './Dialog.svelte'
@@ -127,6 +128,7 @@
         <CardBlocks {vault} {detail} {freshBlockId} />
       {/key}
 
+      <CardAttachments {vault} {detail} />
       <CardComments {vault} />
     </div>
   {/if}

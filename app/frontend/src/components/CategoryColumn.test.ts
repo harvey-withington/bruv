@@ -40,10 +40,10 @@ describe('CategoryColumn', () => {
 
   it('edits the description in place, and offers a placeholder when there is none', async () => {
     const { ondescribe } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'What belongs in this category?' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Description' }))
     await userEvent.keyboard('Things to do{Enter}')
     expect(ondescribe).toHaveBeenCalledWith('Things to do')
-    expect(screen.getByRole('button', { name: 'What belongs in this category?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Description' })).toBeInTheDocument()
   })
 
   it('adds, opens and deletes through its handlers', async () => {

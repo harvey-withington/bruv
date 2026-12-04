@@ -2,7 +2,7 @@
 // backend knows, and the one that is open. Which vault was open last is
 // remembered per device.
 import type { Backend } from './api/client'
-import type { BuildInfo, RepoDraft, RepoInfo } from './api/contract.gen'
+import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo } from './api/contract.gen'
 import { VaultStore } from './vault.svelte'
 
 export const LAST_REPO_KEY = 'bruv-last-repo'
@@ -40,6 +40,7 @@ class Session {
     localStorage.setItem(LAST_REPO_KEY, repoId)
     void this.vault.loadTree()
     void this.vault.loadCatalog()
+    void this.vault.unfiled.refresh()
   }
 
   /** Adds a vault (a new one, or the one already in the folder) and opens it. */
@@ -49,6 +50,13 @@ class Session {
     this.repos = [...this.repos, repo]
     this.open(repo.id)
     return repo
+  }
+
+  /** Changes a vault's name or description. */
+  async updateRepo(id: string, edit: RepoEdit): Promise<void> {
+    if (!this.#backend) throw new Error('no backend')
+    const updated = await this.#backend.server.updateRepo(id, edit)
+    this.repos = this.repos.map((repo) => (repo.id === id ? updated : repo))
   }
 
   get repo(): RepoInfo | null {

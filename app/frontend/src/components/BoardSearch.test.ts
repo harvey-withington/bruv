@@ -30,6 +30,6 @@ describe('BoardSearch', () => {
   it('stays visible but off with no board, saying what is missing', () => {
     render(BoardSearch, { disabled: true })
     expect(screen.getByRole('searchbox')).toHaveProperty('disabled', true)
-    expect(screen.getByRole('search').title).toBe('Search: open a project first')
+    expect(screen.getByRole('search').title).toBe('Search: open a vault first')
   })
 })

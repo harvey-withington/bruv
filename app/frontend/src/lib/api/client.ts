@@ -20,6 +20,8 @@ export class ApiError extends Error {
 export interface RepoBackend {
   api: RepoApi
   subscribe: Subscribe
+  /** Makes an address the server gave, relative to itself, into one the browser can open. */
+  resolve: (path: string) => string
 }
 
 /** Everything the UI can ask for. `shell` is null outside the desktop app. */
@@ -99,6 +101,7 @@ export function httpBackend(connection: Connection, shell: ShellApi | null, opti
     repo: (id) => ({
       api: bind<RepoApi>(methods.repo, rpc(connection, `/repos/${encodeURIComponent(id)}/rpc`, options)),
       subscribe: eventFeed(connection, id, options),
+      resolve: (path) => new URL(path, connection.url).href,
     }),
   }
 }

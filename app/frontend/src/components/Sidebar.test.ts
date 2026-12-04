@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte'
+import { render, screen, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend } from '../lib/api/mock'
@@ -89,5 +89,58 @@ describe('Sidebar', () => {
     const button = screen.getByRole('button', { name: 'Card types' })
     expect(button).toHaveProperty('disabled', true)
     expect(button.title).toBe('Card types: open a vault first')
+  })
+
+  it('shows the open vault\'s description and saves a change to it', async () => {
+    const updateRepo = vi.fn(async (id: string, edit: { description?: string | null }) => ({ ...repos[0]!, id, description: edit.description ?? '' }))
+    await session.start(
+      mockBackend({
+        server: { getBuildInfo: async () => ({ version: '2.0.0', desktop: false }), listRepos: async () => repos, updateRepo },
+        repo: { getTree: async () => ({ brands: [] }) },
+      }),
+    )
+    render(Sidebar, { selected: null, onselect: vi.fn() })
+    await userEvent.click(screen.getByRole('button', { name: 'Vault description' }))
+    await userEvent.keyboard('Everything at home{Enter}')
+    expect(updateRepo).toHaveBeenCalledWith('r1', { description: 'Everything at home' })
+    expect(await screen.findByRole('button', { name: 'Everything at home' })).toBeInTheDocument()
+  })
+
+  it('offers the Inbox, with how many cards are unfiled', async () => {
+    const onselect = vi.fn()
+    await session.start(
+      mockBackend({
+        server: { getBuildInfo: async () => ({ version: '2.0.0', desktop: false }), listRepos: async () => repos },
+        repo: { getTree: async () => ({ brands: [] }), listUnfiledCards: async () => [{ id: 'a' }, { id: 'b' }] as never },
+      }),
+    )
+    render(Sidebar, { selected: 'p1', onselect })
+    const inbox = await screen.findByRole('button', { name: /Inbox/ })
+    await waitFor(() => expect(inbox).toHaveTextContent('2'))
+    await userEvent.click(inbox)
+    expect(onselect).toHaveBeenCalledWith(null)
+  })
+
+  it('folds to a rail that keeps the Inbox and the app\'s controls', async () => {
+    const onselect = vi.fn()
+    const ontogglecollapse = vi.fn()
+    await session.start(
+      mockBackend({
+        server: { getBuildInfo: async () => ({ version: '2.0.0', desktop: false }), listRepos: async () => repos },
+        repo: { getTree: async () => ({ brands: [] }), listUnfiledCards: async () => [] },
+      }),
+    )
+    render(Sidebar, { selected: 'p1', onselect, collapsed: true, ontogglecollapse })
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Card types' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Inbox' }))
+    expect(onselect).toHaveBeenCalledWith(null)
+    await userEvent.click(screen.getByRole('button', { name: 'Expand the sidebar' }))
+    expect(ontogglecollapse).toHaveBeenCalled()
+  })
+
+  it('offers to fold only where it can', async () => {
+    await start()
+    expect(screen.queryByRole('button', { name: 'Collapse the sidebar' })).toBeNull()
   })
 })

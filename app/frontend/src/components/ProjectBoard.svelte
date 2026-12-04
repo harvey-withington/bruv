@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Plus } from 'lucide-svelte'
   import { SvelteSet } from 'svelte/reactivity'
-  import type { CategoryEdit, CategoryView } from '../lib/api/contract.gen'
+  import type { CategoryCardsFate, CategoryEdit, CategoryView } from '../lib/api/contract.gen'
   import { boardFilter } from '../lib/boardFilter.svelte'
   import { askConfirm } from '../lib/confirm.svelte'
   import { dropZone, type DragItem } from '../lib/dnd.svelte'
@@ -11,6 +11,7 @@
   import type { VaultStore } from '../lib/vault.svelte'
   import { viewport } from '../lib/viewport.svelte'
   import CategoryColumn from './CategoryColumn.svelte'
+  import DeleteCategoryDialog from './DeleteCategoryDialog.svelte'
   import DropLine from './DropLine.svelte'
   import IconPicker from './IconPicker.svelte'
   import LoadError from './LoadError.svelte'
@@ -27,6 +28,9 @@
   const phone = $derived(viewport.layout === 'phone')
   const folded = new SvelteSet<string>()
   let renaming = $state<{ id: string; fresh: boolean } | null>(null)
+  /** The category being deleted, while its cards' fate is asked. */
+  let deletingId = $state<string | null>(null)
+  const deleting = $derived(vault.view?.categories.find((category) => category.id === deletingId))
   /** The category whose icon is being chosen. */
   let picking = $state<{ id: string; icon: string } | null>(null)
 
@@ -68,17 +72,22 @@
   function cancelRename(id: string): void {
     const fresh = renaming?.id === id && renaming.fresh
     renaming = null
-    if (fresh) void vault.attempt('error.delete', (api) => api.deleteCategory(id))
+    if (fresh) void vault.attempt('error.delete', (api) => api.deleteCategory(id, {}))
   }
 
+  // An empty category just asks; one with cards asks what becomes of them.
   async function remove(category: CategoryView): Promise<void> {
-    const count = category.cards.length
-    const sure = await askConfirm({
-      title: t('category.delete_title'),
-      message: count === 0 ? t('category.delete_empty', { name: category.name }) : t('category.delete_with_cards', { name: category.name, count }),
-      confirmLabel: t('common.delete'),
-    })
-    if (sure) await vault.attempt('error.delete', (api) => api.deleteCategory(category.id))
+    if (category.cards.length > 0) {
+      deletingId = category.id
+      return
+    }
+    const sure = await askConfirm({ title: t('category.delete_title'), message: t('category.delete_empty', { name: category.name }), confirmLabel: t('common.delete') })
+    if (sure) removeWith(category.id, {})
+  }
+
+  function removeWith(id: string, fate: CategoryCardsFate): void {
+    deletingId = null
+    void vault.attempt('error.delete', (api) => api.deleteCategory(id, fate))
   }
 
   async function addCard(category: CategoryView): Promise<void> {
@@ -129,6 +138,10 @@
       <Plus size={14} />{t(view.categories.length === 0 ? 'board.add_first_category' : 'board.add_category')}
     </button>
   </div>
+{/if}
+
+{#if deleting}
+  <DeleteCategoryDialog category={deleting} others={vault.view?.categories.filter((category) => category.id !== deleting.id) ?? []} ondelete={(fate) => removeWith(deleting.id, fate)} onclose={() => (deletingId = null)} />
 {/if}
 
 {#if picking}

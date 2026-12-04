@@ -40,6 +40,7 @@ export function mockBackend(stubs: Stubs = {}): MockBackend {
     shell: stubs.shell ? scope<ShellApi>('shell', methods.shell, stubs.shell) : null,
     repo: () => ({
       api,
+      resolve: (path) => path,
       subscribe: (listener) => {
         listeners.add(listener)
         listener.onState?.('live')

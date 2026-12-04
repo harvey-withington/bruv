@@ -3,11 +3,13 @@
 // and call its methods; they never hold their own copy of server data.
 import { t } from './i18n'
 import type { RepoBackend } from './api/client'
-import type { Block, Brand, Card, CardDetail, CardEdit, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectView, RepoApi, RepoEvents, Stream, Tree } from './api/contract.gen'
+import type { Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectView, RepoApi, RepoEvents, Stream, Tree } from './api/contract.gen'
 import type { FeedState } from './api/events'
+import { readBase64 } from './files'
 import { DROP_END, reorder, type DropTarget } from './reorder'
 import { SaveQueue } from './saveQueue'
 import { errorMessage, showToast } from './toast.svelte'
+import { UnfiledCards } from './unfiled.svelte'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -36,6 +38,7 @@ export function withEdit(card: Card, edit: CardEdit): Card {
 export class VaultStore {
   readonly repoId: string
   readonly #api: RepoApi
+  readonly #resolve: (path: string) => string
   readonly #stop: () => void
 
   tree = $state<Tree | null>(null)
@@ -56,6 +59,9 @@ export class VaultStore {
   /** A card created a moment ago and not yet named: closing it untouched throws it away. */
   freshCardId = $state<string | null>(null)
 
+  /** The cards filed nowhere: the Inbox. */
+  readonly unfiled: UnfiledCards
+
   /** The comments on the open card, oldest first. */
   comments = $state<Comment[]>([])
   /** The vault's card types, built-in ones first. */
@@ -70,6 +76,8 @@ export class VaultStore {
   constructor(repoId: string, backend: RepoBackend) {
     this.repoId = repoId
     this.#api = backend.api
+    this.#resolve = backend.resolve
+    this.unfiled = new UnfiledCards(() => this.#api.listUnfiledCards())
     this.#stop = backend.subscribe({
       onEvent: (topic, payload) => this.#onEvent(topic, payload),
       onReset: () => this.reload(),
@@ -85,6 +93,7 @@ export class VaultStore {
   reload(): void {
     void this.loadTree()
     void this.loadCatalog()
+    void this.unfiled.refresh()
     void this.#loadView(false)
     void this.#loadCard(false)
   }
@@ -265,6 +274,11 @@ export class VaultStore {
     }
   }
 
+  /** The unfiled cards the vault's search finds for some words. A failure is the caller's to handle. */
+  searchUnfiled(query: string, limit: number): Promise<CardSearchResult[]> {
+    return this.#api.searchUnfiledCards(query, limit)
+  }
+
   /** Runs a change to the card types or templates, then reads them again. */
   async changeCatalog<T>(failKey: string, change: (api: RepoApi) => Promise<T>): Promise<T | undefined> {
     const result = await this.attempt(failKey, change)
@@ -366,6 +380,44 @@ export class VaultStore {
     if (done && this.cardId === id) this.comments = this.comments.filter((other) => other.id !== commentId)
   }
 
+  /** Attaches files to the open card, one at a time; a file that fails says so and the rest carry on. */
+  async attachFiles(files: readonly File[]): Promise<void> {
+    const id = this.cardId
+    if (!id) return
+    await this.cardSettled()
+    for (const file of files) {
+      try {
+        const card = await this.#api.createCardAttachment(id, { name: file.name, data: await readBase64(file) })
+        if (this.card?.card.id === id) this.card = { ...this.card, card }
+      } catch (error) {
+        showToast(t('error.attach', { name: file.name, error: errorMessage(error) }), 'error')
+      }
+    }
+  }
+
+  async removeAttachment(attachmentId: string): Promise<void> {
+    const id = this.cardId
+    if (!id) return
+    await this.cardSettled()
+    const card = await this.attempt('error.delete', (api) => api.deleteCardAttachment(id, attachmentId))
+    if (card && this.card?.card.id === id) this.card = { ...this.card, card }
+  }
+
+  /** An address for an attachment's bytes that works for a few minutes: ask again each time it is needed. */
+  async attachmentUrl(attachmentId: string): Promise<string | undefined> {
+    const id = this.cardId
+    if (!id) return undefined
+    const path = await this.attempt('error.attachment_open', (api) => api.getCardAttachmentURL(id, attachmentId))
+    return path === undefined ? undefined : this.#resolve(path)
+  }
+
+  /** The text of a text attachment of the open card. */
+  async attachmentText(attachmentId: string): Promise<string | undefined> {
+    const id = this.cardId
+    if (!id) return undefined
+    return (await this.attempt('error.attachment_open', (api) => api.getCardAttachmentText(id, attachmentId)))?.content
+  }
+
   /** Makes the open card one of a type (or of none), adding the type's fields it lacks. */
   async applyCardType(typeId: string): Promise<void> {
     const id = this.cardId
@@ -416,14 +468,18 @@ export class VaultStore {
       case 'tree.changed':
         void this.loadTree()
         void this.#loadView(false)
+        void this.unfiled.refresh()
         break
       case 'project.changed':
+        void this.unfiled.refresh()
         if ((payload as RepoEvents['project.changed']).project_id === this.projectId) void this.#loadView(false)
         break
       case 'card.updated':
+        void this.unfiled.refresh()
         this.#cardUpdated(payload as RepoEvents['card.updated'])
         break
       case 'card.deleted':
+        void this.unfiled.refresh()
         this.#cardDeleted((payload as RepoEvents['card.deleted']).card_id)
         break
       case 'comments.changed':

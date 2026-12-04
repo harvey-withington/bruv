@@ -4,13 +4,13 @@
   import { focusTrap } from '../lib/actions'
   import { t } from '../lib/i18n'
   import { layer } from '../lib/layers'
+  import type { SidebarSlot } from '../lib/shell'
 
   // The phone layout: the content fills the screen; the sidebar is a
   // drawer opened from the top bar. Every action has a fixed place in the
   // top bar: nothing floats over the content.
   interface Props {
-    /** The sidebar; it is handed a function to call when it has navigated. */
-    sidebar: Snippet<[() => void]>
+    sidebar: Snippet<[SidebarSlot]>
     /** What the top bar says about the content. */
     header: Snippet
     children: Snippet
@@ -33,7 +33,7 @@
   <div class="overlay">
     <button class="backdrop" tabindex="-1" aria-label={t('common.close')} onclick={close}></button>
     <aside aria-label={t('nav.label')} tabindex="-1" use:focusTrap use:layer={{ onEscape: close }}>
-      {@render sidebar(close)}
+      {@render sidebar({ navigated: close, collapsed: false })}
     </aside>
   </div>
 {/if}

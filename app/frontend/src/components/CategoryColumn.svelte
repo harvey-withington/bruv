@@ -6,6 +6,7 @@
   import { DROP_END, type DropTarget } from '../lib/reorder'
   import AcceptedTypes from './AcceptedTypes.svelte'
   import CardTile from './CardTile.svelte'
+  import DescriptionField from './DescriptionField.svelte'
   import DropLine from './DropLine.svelte'
   import Icon from './Icon.svelte'
   import InlineEdit from './InlineEdit.svelte'
@@ -66,24 +67,7 @@
   </header>
 
   {#if !folded}
-    {#if describing}
-      <InlineEdit
-        value={description}
-        label={t('category.description')}
-        placeholder={t('category.description_placeholder')}
-        multiline
-        selectAll={false}
-        oncommit={(next) => {
-          describing = false
-          ondescribe(next)
-        }}
-        oncancel={() => (describing = false)}
-      />
-    {:else}
-      <button class="description" class:empty={!description} title={description || t('category.describe')} onclick={() => (describing = true)}>
-        {description || t('category.description_placeholder')}
-      </button>
-    {/if}
+    <DescriptionField value={description} label={t('category.description')} placeholder={t('category.description_placeholder')} onsave={ondescribe} onediting={(editing) => (describing = editing)} />
 
     <div class="cards" use:dropZone={{ id: zone, accepts, ondrop: ondropcard }}>
       {#each category.cards as card (card.id)}
@@ -143,23 +127,6 @@
   }
   .chevron.open {
     transform: rotate(90deg);
-  }
-  .description {
-    display: -webkit-box;
-    padding: 0 var(--space-1);
-    overflow: hidden;
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    text-align: left;
-    cursor: text;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-  .description.empty {
-    font-style: italic;
   }
   .cards {
     display: flex;

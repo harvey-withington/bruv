@@ -1,0 +1,24 @@
+{
+  "name": "bruv",
+  "version": "0.1.0",
+  "description": "Your most organised best bud.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "//": [
+    "The root scripts are the one command surface: VS Code tasks, CI and Claude all call npm run dev | build | check | test.",
+    "generate rewrites the TypeScript API contract (app/frontend/src/lib/api/contract.gen.ts) from the Go API; run it after changing a method or type on an API type. npm test fails while it is out of date.",
+    "check also fails on Go files gofmt would change."
+  ],
+  "scripts": {
+    "website": "node scripts/serve-website.mjs",
+    "dev": "cd app && wails dev",
+    "build": "cd app && wails build -clean",
+    "generate": "cd app && go run ./cmd/gencontract",
+    "check": "cd app && go vet ./... && node ../scripts/gofmt-check.mjs && npm --prefix frontend run check",
+    "test": "cd app && go test ./... && npm --prefix frontend run test:run"
+  }
+}

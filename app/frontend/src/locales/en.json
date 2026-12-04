@@ -1,0 +1,14 @@
+{
+  "app.name": "BRUV",
+  "app.tagline": "Your most organised best bud.",
+  "common.dismiss": "Dismiss",
+  "common.retry": "Try again",
+  "connect.loading": "Connecting to BRUV…",
+  "error.api": "Couldn't reach BRUV: {error}",
+  "error.timeout": "BRUV took too long to answer.",
+  "error.unauthorized": "This device isn't paired with BRUV.",
+  "error.unreachable": "BRUV isn't answering. Check that it's running and that this device is on the same network.",
+  "status.desktop": "Running on this computer",
+  "status.server": "Connected to a BRUV Server",
+  "status.version": "Version {version}"
+}

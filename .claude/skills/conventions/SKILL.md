@@ -1,0 +1,95 @@
+---
+name: conventions
+description: BRUV's contributor conventions - architecture rules, frontend contract, tests and checks, and commit message format. Use before changing code in this repo or writing a commit message.
+---
+
+# BRUV conventions
+
+Read this before changing code. The README says what the app is; this says
+how changes are made so they fit. The general rules (strict types, no `any`,
+localized strings, design tokens, no native `confirm()`/`alert()`, ID-keyed
+state, ~300-line components) come from the global coding conventions and are
+not repeated here; this file holds what is specific to BRUV.
+
+## Architecture
+
+The rules a change must not break. Tests hold the first five
+(`internal/core/seams_test.go`, `internal/contract/contract_test.go`,
+`frontend/src/rules.test.ts`); see `docs/decisions/` for the reasons.
+
+- `internal/core` imports nothing from BRUV. Only `internal/bridge` imports
+  Wails. `internal/app` (the service layer) imports no transport.
+- The API is the exported methods of the API types in `internal/app`
+  (`ServerAPI`, ...) and of `bridge.Shell`. Nothing else is exported on
+  them. A method name starts with a verb from `contract.Verbs`; returns one
+  value and an optional error; every struct field that crosses has a
+  `json` tag. Failures meant for the user are `core.Errorf(kind, ...)`.
+- The TypeScript contract is generated (decision 0002): after changing an
+  API method or type, run `npm run generate`. Never edit
+  `contract.gen.ts`, and never write a type by hand that Go already has.
+- The frontend reaches the backend only through `src/lib/api`. Tests use
+  `mockBackend`, stubbing the methods they need.
+- One frontend (decision 0001): `src/components` are shared; `src/desktop`
+  and `src/mobile` hold only what differs by layout (the shells). A
+  feature is built once and must work in both before it is done.
+- Every UI is an HTTP client of `internal/remote`, the desktop window
+  included (decision 0003). `bridge.Shell` is only for what needs this
+  device: native dialogs, the window, local files.
+- Pure logic lives in Go packages and `src/lib`, with unit tests;
+  components get plain values.
+- Naming: Vault in the UI, `repo` in code. Tags, never labels. Project and
+  category, never board and column.
+
+## Frontend
+
+`docs/UI-CONVENTIONS.md` is the contract: tokens, components, props and
+keyboard behaviour. Update it in the same change as any shared component or
+pattern.
+
+## Tests and checks
+
+Run before calling a change done:
+
+```
+npm run check
+npm test
+```
+
+- A UI change is not done until it has been seen rendered: use the `run-app`
+  skill and look at the screenshot.
+- Pure logic gets a unit test. Every component has a test beside it
+  (`Foo.svelte`, `Foo.test.ts`) that renders real data and asserts the text
+  a user relies on.
+- `src/rules.test.ts` holds the frontend rules as hard limits (300-line
+  components, no `svelte-ignore`, no colour outside `app.css`, no
+  `console`, no unused or missing string, one voice for failures). Fix the
+  code, never the limit.
+
+## Writing UI text
+
+- A failure starts "Couldn't <verb> <thing>", with a straight apostrophe.
+  Never "Failed to", "Could not", "Unable to", "Error:", or an exclamation
+  mark.
+- The cause goes in a `{error}` placeholder, never string concatenation.
+- Say what to do next when there is something to do; an empty state gives a
+  next step.
+
+## Commit messages
+
+One line: a conventional-commit prefix (`feat`, `fix`, `refactor`, `docs`,
+`test`, `chore`, `ci`), then the changes as brief clauses separated by
+` / `, no body.
+
+```
+feat: drag to reorder / empty state for the library
+fix: settings no longer lost on a failed save
+```
+
+## Documentation
+
+- `README.md` is for people who run or contribute to the app.
+- `docs/decisions/` holds decision records; write one when a choice shapes
+  the architecture or rules out an alternative for a reason a later reader
+  would otherwise have to rediscover.
+- Requirements and next steps live on the BRUV card. Planning notes and
+  TODOs live in `plan/`, never in this repo.

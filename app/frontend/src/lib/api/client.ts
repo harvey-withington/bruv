@@ -1,0 +1,92 @@
+// The typed client: each scope's interface from the generated contract,
+// built from its list of method names, so a method added in Go is callable
+// here after `npm run generate` with nothing written by hand.
+import { t } from '../i18n'
+import { methods, type ErrorCode, type ServerApi, type ShellApi } from './contract.gen'
+
+/** A failed call. `code` is the kind of failure; `message` is for the user. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code: ErrorCode,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+/** Everything the UI can ask for. `shell` is null outside the desktop app. */
+export interface Backend {
+  server: ServerApi
+  shell: ShellApi | null
+}
+
+/** Sends one call by its wire name and resolves with its result. */
+export type Call = (method: string, params: unknown[]) => Promise<unknown>
+
+/** Builds a scope's interface: getCard(id) sends 'GetCard' with [id]. */
+export function bind<T>(names: readonly string[], call: Call): T {
+  const api: Record<string, (...params: unknown[]) => Promise<unknown>> = {}
+  for (const name of names) {
+    api[name.charAt(0).toLowerCase() + name.slice(1)] = (...params) => call(name, params)
+  }
+  return api as T
+}
+
+export interface Connection {
+  url: string
+  token: string
+}
+
+export interface RpcOptions {
+  fetch?: typeof fetch
+  timeoutMs?: number
+}
+
+interface RpcReply {
+  result?: unknown
+  error?: { message: string; data?: { code: ErrorCode } }
+}
+
+const DEFAULT_TIMEOUT_MS = 30_000
+let nextId = 1
+
+/** JSON-RPC over HTTP to one of the server's endpoints, such as /server/rpc. */
+export function rpc(connection: Connection, path: string, options: RpcOptions = {}): Call {
+  const send = options.fetch ?? fetch
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  return async (method, params) => {
+    const abort = new AbortController()
+    const timer = setTimeout(() => abort.abort(), timeoutMs)
+    let response: Response
+    try {
+      response = await send(connection.url + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${connection.token}` },
+        body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, params }),
+        signal: abort.signal,
+      })
+    } catch {
+      throw new ApiError(t(abort.signal.aborted ? 'error.timeout' : 'error.unreachable'), 'unavailable')
+    } finally {
+      clearTimeout(timer)
+    }
+    if (response.status === 401) throw new ApiError(t('error.unauthorized'), 'unauthorized')
+    let reply: RpcReply
+    try {
+      reply = (await response.json()) as RpcReply
+    } catch {
+      throw new ApiError(t('error.unreachable'), 'unavailable')
+    }
+    if (reply.error) throw new ApiError(reply.error.message, reply.error.data?.code ?? 'internal')
+    return reply.result
+  }
+}
+
+/** The backend at a connection, with the desktop shell if there is one. */
+export function httpBackend(connection: Connection, shell: ShellApi | null, options: RpcOptions = {}): Backend {
+  return {
+    server: bind<ServerApi>(methods.server, rpc(connection, '/server/rpc', options)),
+    shell,
+  }
+}

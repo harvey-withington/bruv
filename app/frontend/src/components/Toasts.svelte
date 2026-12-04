@@ -33,15 +33,15 @@
     gap: var(--space-2);
     max-width: 420px;
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-    background: var(--surface-raised);
+    background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-left-width: 4px;
     border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    box-shadow: 0 6px 24px var(--shadow-lg);
     pointer-events: auto;
   }
   .toast.success {
-    border-left-color: var(--accent);
+    border-left-color: var(--success);
   }
   .toast.error {
     border-left-color: var(--danger);

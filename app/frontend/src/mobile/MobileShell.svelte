@@ -25,8 +25,8 @@
     display: flex;
     align-items: center;
     min-height: var(--topbar-height);
-    padding: env(safe-area-inset-top) var(--space-4) 0;
-    background: var(--surface);
+    padding: 0 var(--space-4);
+    background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
   }
   .brand {
@@ -35,6 +35,5 @@
   main {
     min-height: 0;
     overflow: auto;
-    padding-bottom: env(safe-area-inset-bottom);
   }
 </style>

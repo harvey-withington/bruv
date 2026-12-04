@@ -1,6 +1,7 @@
 <script lang="ts">
   import LoadError from './components/LoadError.svelte'
   import ServerStatus from './components/ServerStatus.svelte'
+  import ConfirmDialog from './components/ConfirmDialog.svelte'
   import Toasts from './components/Toasts.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
   import { connect } from './lib/api/connection'
@@ -28,6 +29,7 @@
 {:catch error}
   <LoadError message={t('error.api', { error: errorMessage(error) })} onretry={() => (loading = load())} />
 {/await}
+<ConfirmDialog />
 <Toasts />
 
 <style>

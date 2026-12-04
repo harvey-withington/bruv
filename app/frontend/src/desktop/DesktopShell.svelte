@@ -23,7 +23,7 @@
   }
   .sidebar {
     padding: var(--space-4);
-    background: var(--surface);
+    background: var(--bg-surface);
     border-right: 1px solid var(--border);
   }
   .brand {

@@ -1,6 +1,8 @@
 {
   "app.name": "BRUV",
   "app.tagline": "Your most organised best bud.",
+  "common.cancel": "Cancel",
+  "common.close": "Close",
   "common.dismiss": "Dismiss",
   "common.retry": "Try again",
   "connect.loading": "Connecting to BRUV…",
@@ -8,6 +10,7 @@
   "error.timeout": "BRUV took too long to answer.",
   "error.unauthorized": "This device isn't paired with BRUV.",
   "error.unreachable": "BRUV isn't answering. Check that it's running and that this device is on the same network.",
+  "icon.unknown": "Unknown icon: {name}",
   "status.desktop": "Running on this computer",
   "status.server": "Connected to a BRUV Server",
   "status.version": "Version {version}"

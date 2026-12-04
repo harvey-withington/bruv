@@ -1,0 +1,37 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte'
+import { createRawSnippet } from 'svelte'
+import { describe, expect, it, vi } from 'vitest'
+import Dialog from './Dialog.svelte'
+
+const children = createRawSnippet(() => ({ render: () => '<p>Are you sure about this card</p>' }))
+
+describe('Dialog', () => {
+  it('is a labelled modal that holds focus', async () => {
+    render(Dialog, { title: 'Move card', onclose: () => {}, children })
+    const dialog = screen.getByRole('dialog', { name: 'Move card' })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveTextContent('Are you sure about this card')
+    await waitFor(() => expect(document.activeElement).toBe(dialog))
+  })
+
+  it('closes on Escape, the close button and the backdrop', async () => {
+    const onclose = vi.fn()
+    render(Dialog, { title: 'Move card', onclose, children })
+    await fireEvent.keyDown(document.body, { key: 'Escape' })
+    const [backdrop, close] = screen.getAllByRole('button', { name: 'Close' })
+    await fireEvent.click(close!)
+    await fireEvent.click(backdrop!)
+    expect(onclose).toHaveBeenCalledTimes(3)
+  })
+
+  it('gives focus back to what opened it when it goes', async () => {
+    const opener = document.createElement('button')
+    document.body.appendChild(opener)
+    opener.focus()
+    const { unmount } = render(Dialog, { title: 'Move card', onclose: () => {}, children })
+    await waitFor(() => expect(document.activeElement).not.toBe(opener))
+    unmount()
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+})

@@ -1,0 +1,131 @@
+<script lang="ts">
+  import { X } from 'lucide-svelte'
+  import type { Snippet } from 'svelte'
+  import { focusTrap, portal } from '../lib/actions'
+  import { t } from '../lib/i18n'
+  import { layer } from '../lib/layers'
+
+  interface Props {
+    title: string
+    onclose: () => void
+    children: Snippet
+    /** Buttons, right-aligned under the content. */
+    footer?: Snippet
+    /** Enter while nothing in the dialog handles it. Return false to decline. */
+    onenter?: (event: KeyboardEvent) => void | boolean
+    size?: 'small' | 'medium' | 'large'
+    /** alertdialog for a question that must be answered. */
+    role?: 'dialog' | 'alertdialog'
+  }
+  let { title, onclose, children, footer, onenter, size = 'medium', role = 'dialog' }: Props = $props()
+
+  const titleId = $props.id()
+</script>
+
+<div class="overlay" use:portal>
+  <button class="backdrop" tabindex="-1" aria-label={t('common.close')} onclick={onclose}></button>
+  <div class="dialog {size}" {role} aria-modal="true" aria-labelledby={titleId} tabindex="-1" use:focusTrap use:layer={{ onEscape: onclose, onEnter: onenter }}>
+    <header>
+      <h2 id={titleId}>{title}</h2>
+      <button class="close" title={t('common.close')} aria-label={t('common.close')} onclick={onclose}>
+        <X size={18} />
+      </button>
+    </header>
+    <div class="body">{@render children()}</div>
+    {#if footer}
+      <footer>{@render footer()}</footer>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-overlay);
+    border: none;
+    cursor: default;
+  }
+  .dialog {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 32px var(--shadow-lg);
+    outline: none;
+  }
+  .small {
+    max-width: 420px;
+  }
+  .medium {
+    max-width: 640px;
+  }
+  .large {
+    max-width: 960px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  }
+  h2 {
+    flex: 1;
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .close {
+    display: grid;
+    place-items: center;
+    width: var(--hit);
+    height: var(--hit);
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .close:hover {
+    background: var(--bg-subtle-hover);
+  }
+  .body {
+    min-height: 0;
+    overflow: auto;
+    padding: 0 var(--space-4) var(--space-4);
+    color: var(--text-body);
+  }
+  footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border-muted);
+  }
+
+  /* On a phone a dialog is the whole screen. */
+  @media (max-width: 640px) {
+    .overlay {
+      padding: 0;
+    }
+    .dialog {
+      max-width: none;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+    }
+  }
+</style>

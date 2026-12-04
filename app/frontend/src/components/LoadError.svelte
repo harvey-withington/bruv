@@ -33,7 +33,7 @@
     background: var(--accent);
     border: none;
     border-radius: var(--radius);
-    color: var(--accent-text);
+    color: var(--on-color);
     cursor: pointer;
   }
 </style>

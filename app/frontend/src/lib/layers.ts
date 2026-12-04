@@ -1,0 +1,103 @@
+// One ordered stack of keyboard layers. Everything that opens over the
+// page (a dialog, a menu, a picker, an edit in progress) pushes a layer
+// while it is open, and Escape and Enter go to the topmost layer only. A
+// handled key is consumed, so nothing underneath sees it: Escape closes
+// one thing at a time, from the top down.
+//
+//   Escape          -> the top layer's onEscape
+//   Enter           -> the top layer's onEnter, if it has one; otherwise
+//                      left alone (the focused control handles it)
+//   Ctrl/Cmd+Enter  -> the top layer's onEnter, if it has one; otherwise
+//                      swallowed, so the chord never reaches a layer below
+//
+// A layer declines a key by returning false (or with enabled: false); the
+// key then goes to the next layer down.
+
+export interface LayerParams {
+  /** Escape while this is the top layer. Return false to decline. */
+  onEscape: () => void | boolean
+  /** Enter, plain or with Ctrl/Cmd, while this is the top layer. Return false to decline. */
+  onEnter?: (event: KeyboardEvent) => void | boolean
+  /** Stop owning keys without closing (default true). */
+  enabled?: boolean
+}
+
+interface Layer {
+  params: LayerParams
+}
+
+const stack: Layer[] = []
+
+function consume(event: KeyboardEvent): void {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+function handle(layer: Layer, event: KeyboardEvent): boolean {
+  const { params } = layer
+  if (params.enabled === false) return false
+  if (event.key === 'Escape') {
+    if (params.onEscape() === false) return false
+    consume(event)
+    return true
+  }
+  if (params.onEnter) {
+    if (params.onEnter(event) === false) return false
+    consume(event)
+    return true
+  }
+  if (event.ctrlKey || event.metaKey) {
+    consume(event)
+    return true
+  }
+  return false
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.isComposing) return // choosing an IME candidate
+  if (event.key !== 'Escape' && event.key !== 'Enter') return
+  for (let i = stack.length - 1; i >= 0; i--) {
+    if (handle(stack[i]!, event)) return
+  }
+}
+
+export interface LayerHandle {
+  update(params: LayerParams): void
+  remove(): void
+}
+
+/** Pushes a layer; remove() takes it off wherever it is in the stack. */
+export function pushLayer(params: LayerParams): LayerHandle {
+  const entry: Layer = { params }
+  if (stack.length === 0) window.addEventListener('keydown', onKeydown, true)
+  stack.push(entry)
+  return {
+    update(next) {
+      entry.params = next
+    },
+    remove() {
+      const index = stack.indexOf(entry)
+      if (index === -1) return
+      stack.splice(index, 1)
+      if (stack.length === 0) window.removeEventListener('keydown', onKeydown, true)
+    },
+  }
+}
+
+/** Action: the layer lives as long as the element it is on. */
+export function layer(_node: HTMLElement, params: LayerParams) {
+  const handle = pushLayer(params)
+  return {
+    update(next: LayerParams) {
+      handle.update(next)
+    },
+    destroy() {
+      handle.remove()
+    },
+  }
+}
+
+/** True while anything is open over the page: single-key shortcuts stand down. */
+export function hasLayer(): boolean {
+  return stack.some((entry) => entry.params.enabled !== false)
+}

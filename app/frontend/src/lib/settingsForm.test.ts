@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadedForm } from '../components/settingsFixtures'
+import { llmConfig, loadedForm } from '../components/settingsFixtures'
 import { devicePreferences } from './devicePreferences.svelte'
 import { changedFields } from './settingsForm.svelte'
 import { sidebarLayout } from './sidebarLayout.svelte'
@@ -84,5 +84,15 @@ describe('SettingsForm', () => {
     form.changedElsewhere('preferences')
     form.changedElsewhere('notify_config')
     expect(getPreferences).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads the AI behaviour again when it changes elsewhere, and leaves what a tab keeps for itself alone', async () => {
+    const getLLMConfig = vi.fn(async () => llmConfig)
+    const { form } = await loadedForm({ server: { getLLMConfig } })
+    form.changedElsewhere('llm_accounts')
+    form.changedElsewhere('llm_routing')
+    expect(getLLMConfig).toHaveBeenCalledTimes(1)
+    form.changedElsewhere('llm_config')
+    await vi.waitFor(() => expect(getLLMConfig).toHaveBeenCalledTimes(2))
   })
 })

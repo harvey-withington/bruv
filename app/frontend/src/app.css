@@ -379,6 +379,16 @@ textarea.field {
     border-radius: var(--radius-sm);
     color: var(--danger-text);
 }
+/* Something to know before going on: not a failure, but not to be missed. */
+.form-warning {
+    margin: 0;
+    padding: var(--space-2);
+    background: var(--warning-bg);
+    border: 1px solid var(--warning-border);
+    border-radius: var(--radius-sm);
+    color: var(--warning-text);
+    font-size: var(--text-sm);
+}
 
 /* ---- drag and drop (lib/dnd.svelte.ts) -------------------------------- */
 

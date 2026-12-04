@@ -24,8 +24,8 @@ beforeEach(() => {
 describe('SettingsDialog', () => {
   it('has a tab for each registered one and opens on the first', async () => {
     await setup()
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'Notifications', 'Profile', 'Devices'])
-    expect(settingsTabs.map((tab) => tab.id)).toEqual(['general', 'notifications', 'profile', 'devices'])
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'Notifications', 'Profile', 'AI models', 'AI behaviour', 'Devices'])
+    expect(settingsTabs.map((tab) => tab.id)).toEqual(['general', 'notifications', 'profile', 'ai', 'ai-behaviour', 'devices'])
     expect(screen.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByLabelText('Default category name')).toHaveValue('Ideas')
   })
@@ -38,6 +38,17 @@ describe('SettingsDialog', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).toBeNull())
     await userEvent.click(screen.getByRole('tab', { name: 'General' }))
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+
+  it('saves how the AI behaves with the rest, and leaves Enter on a tab that saves for itself to that tab', async () => {
+    const { updateLLMConfig, onclose } = await setup({}, 'ai-behaviour')
+    await userEvent.selectOptions(screen.getByLabelText('Chat mode'), 'Chat only: no card edits')
+    await userEvent.click(screen.getByRole('tab', { name: 'Devices' }))
+    await userEvent.keyboard('{Enter}')
+    expect(onclose).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onclose).toHaveBeenCalled())
+    expect(updateLLMConfig).toHaveBeenCalledWith({ ai_mode: 'chat' })
   })
 
   it('opens on the tab asked for, and keeps what was typed when the tab changes', async () => {

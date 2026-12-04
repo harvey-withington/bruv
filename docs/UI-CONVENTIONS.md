@@ -62,6 +62,7 @@ adds only layout.
 | `.field` | A text input, textarea or select |
 | `.visually-hidden` | A label for assistive tech only |
 | `.form`, `.form-label`, `.form-hint`, `.form-failure` | A dialog's form: labels over fields, a muted hint under one, a failure as an alert at the foot. Pair with `submitOnEnter(submit)` from `lib/forms.ts` as the dialog's `onenter` |
+| `.form-warning` | Something to know before going on: not a failure, but not to be missed |
 | `.menu-item`, with `.selected` | A choice in a menu or dropdown (inside a `Popover`) |
 | `.empty-note` | A line saying there is nothing here yet |
 
@@ -250,7 +251,8 @@ feed. A new one is also a toast.
 `SettingsDialog`, opened from the gear in the sidebar's footer. Its tabs
 are the `settingsTabs` array in `components/settingsTabs.ts`: to add a tab,
 write its component (it is given `form`) and add one line there. A tab that
-loads and saves for itself leaves `needs` empty.
+loads and saves for itself is given as `panel` and is handed nothing; on
+such a tab, with nothing changed on the others, the footer is just Close.
 
 - The working copy is a `SettingsForm` (`lib/settingsForm.svelte`), made
   afresh each time the dialog opens, in sections read and saved apart:
@@ -268,6 +270,26 @@ loads and saves for itself leaves `needs` empty.
   back. The sidebar width applies on Save.
 - A setting only the desktop app can keep stays visible in a browser,
   disabled, with a line saying so.
+
+### AI
+
+Two tabs, because AI is saved two ways.
+
+- **AI models** (`components/ai/AIModelsPanel`, a `panel`) takes effect at
+  once through `lib/llm/settings.svelte`: provider accounts (`LLMProviders`,
+  drag to order; `LLMProviderForm`), each provider's models
+  (`LLMModelsList`, `LLMModelRow`, and `ModelDiscovery`, whose asking is
+  also the test of the address and key), which model serves each kind of
+  work (`LLMTaskTable`), and routers (`LLMRouters`, `RouterEditor`,
+  `RoutingRuleRow`, `RouteTryIt`). `ModelChoiceSelect` is the one picker
+  for "which model serves this".
+- **AI behaviour** (`SettingsAITab`, on the form's `llm` section) is saved
+  with the dialog.
+- An API key is write-only: a saved one is never shown, only said to be
+  set (with its last characters); one is sent only when typed, and an
+  emptied field forgets it. Changing a provider's address without typing
+  the key again forgets the key, and the form says so (`.form-warning`)
+  before saving.
 
 ## Mentions
 

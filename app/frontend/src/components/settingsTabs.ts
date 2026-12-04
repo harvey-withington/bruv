@@ -9,7 +9,9 @@
 // itself is given as `panel` instead, and is handed nothing.
 import type { Component } from 'svelte'
 import type { SectionId, SettingsForm } from '../lib/settingsForm.svelte'
+import AIModelsPanel from './ai/AIModelsPanel.svelte'
 import DevicesPanel from './DevicesPanel.svelte'
+import SettingsAITab from './SettingsAITab.svelte'
 import SettingsGeneralTab from './SettingsGeneralTab.svelte'
 import SettingsNotificationsTab from './SettingsNotificationsTab.svelte'
 import SettingsProfileTab from './SettingsProfileTab.svelte'
@@ -32,5 +34,8 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: 'general', labelKey: 'settings.tab.general', component: SettingsGeneralTab, needs: ['preferences', 'ui'] },
   { id: 'notifications', labelKey: 'settings.tab.notifications', component: SettingsNotificationsTab, needs: ['preferences', 'notify'] },
   { id: 'profile', labelKey: 'settings.tab.profile', component: SettingsProfileTab, needs: ['profile'] },
+  // AI is two tabs because it is saved two ways: providers, models and routers at once, behaviour with the dialog.
+  { id: 'ai', labelKey: 'settings.tab.ai', panel: AIModelsPanel },
+  { id: 'ai-behaviour', labelKey: 'settings.tab.ai_behaviour', component: SettingsAITab, needs: ['llm'] },
   { id: 'devices', labelKey: 'devices.title', panel: DevicesPanel },
 ]

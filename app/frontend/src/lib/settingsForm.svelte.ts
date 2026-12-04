@@ -1,17 +1,19 @@
 // The settings dialog's working copy. The settings come in sections, each
 // read and saved by itself: the server's preferences, how it sends
-// notifications, the profile, and (in the desktop app) this device's own.
+// notifications, the profile, how the AI behaves, and (in the desktop
+// app) this device's own.
 //
 // A section that could not be read is never saved, so defaults can never
 // overwrite real settings; and a save sends only what was changed, so two
 // devices editing different settings do not undo each other.
-import type { NotifyConfig, Preferences, Profile, ServerApi, SettingsKind, ShellApi, UIPreferences } from './api/contract.gen'
+import type { LLMConfig, NotifyConfig, Preferences, Profile, ServerApi, SettingsKind, ShellApi, UIPreferences } from './api/contract.gen'
 import { devicePreferences } from './devicePreferences.svelte'
+import { tidyConfigEdit } from './llm/account'
 import { sidebarLayout } from './sidebarLayout.svelte'
 import { theme } from './theme.svelte'
 import { errorMessage } from './toast.svelte'
 
-export type SectionId = 'preferences' | 'ui' | 'notify' | 'profile'
+export type SectionId = 'preferences' | 'ui' | 'notify' | 'profile' | 'llm'
 /** `absent` is a section this device has no way to keep (no desktop shell). */
 export type SectionState = 'loading' | 'ready' | 'error' | 'absent'
 
@@ -99,6 +101,8 @@ export class SettingsForm {
   readonly ui: SettingsSection<UIPreferences>
   readonly notify: SettingsSection<NotifyConfig>
   readonly profile: SettingsSection<Profile>
+  /** How the AI behaves. Its providers, models and routers save for themselves (lib/llm/settings.svelte). */
+  readonly llm: SettingsSection<LLMConfig>
   /** The sidebar's width as the dialog has it; it takes effect on Save. Every device keeps its own. */
   sidebarWidth = $state(sidebarLayout.width)
   saving = $state(false)
@@ -107,6 +111,7 @@ export class SettingsForm {
     this.preferences = new SettingsSection('settings.section.preferences', { read: () => server.getPreferences(), write: (edit) => server.updatePreferences(edit) })
     this.notify = new SettingsSection('settings.section.notify', { read: () => server.getNotifyConfig(), write: (edit) => server.updateNotifyConfig(edit) })
     this.profile = new SettingsSection('settings.section.profile', { read: () => server.getProfile(), write: (edit) => server.updateProfile(edit) })
+    this.llm = new SettingsSection('settings.section.llm', { read: () => server.getLLMConfig(), write: (edit) => server.updateLLMConfig(tidyConfigEdit(edit)) })
     this.ui = new SettingsSection('settings.section.ui', shell && { read: () => shell.getUIPreferences(), write: (edit) => shell.updateUIPreferences(edit) })
   }
 
@@ -115,7 +120,7 @@ export class SettingsForm {
   }
 
   get sections(): Section[] {
-    return [this.preferences, this.ui, this.notify, this.profile]
+    return [this.preferences, this.ui, this.notify, this.profile, this.llm]
   }
 
   get loading(): boolean {
@@ -133,8 +138,16 @@ export class SettingsForm {
 
   /** Another device changed some settings: take them, unless that section is being edited here. */
   changedElsewhere(kind: SettingsKind): void {
-    const section = kind === 'notify_config' ? this.notify : this[kind]
-    if (section.state === 'ready' && !section.dirty && !this.saving) void section.load()
+    const section = this.#sectionOf(kind)
+    if (section && section.state === 'ready' && !section.dirty && !this.saving) void section.load()
+  }
+
+  // The section a kind of change belongs to; none for what a tab keeps for itself.
+  #sectionOf(kind: SettingsKind): Section | null {
+    if (kind === 'notify_config') return this.notify
+    if (kind === 'llm_config') return this.llm
+    if (kind === 'preferences' || kind === 'profile') return this[kind]
+    return null
   }
 
   /**

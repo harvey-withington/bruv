@@ -41,9 +41,16 @@
     if (failures.length === 0) return onclose()
     showToast(t('settings.error.save', { sections: failures.map((failure) => t(failure.nameKey)).join(', '), error: failures[0]!.error }), 'error')
   }
+
+  const submit = submitOnEnter(() => void save())
+  /** Enter in a field of a tab that saves for itself is that tab's; Ctrl+Enter still saves the dialog. */
+  function onenter(event: KeyboardEvent): boolean | void {
+    if ('panel' in tab && !event.ctrlKey && !event.metaKey) return false
+    return submit(event)
+  }
 </script>
 
-<Dialog title={t('settings.title')} {onclose} onenter={submitOnEnter(() => void save())}>
+<Dialog title={t('settings.title')} {onclose} {onenter}>
   <Tabs tabs={settingsTabs.map(({ id, labelKey }) => ({ id, label: t(labelKey) }))} active={tab.id} label={t('settings.title')} onselect={(id) => (active = id)} />
   <div class="tab-body" role="tabpanel" aria-label={t(tab.labelKey)}>
     {#if failed.length > 0}

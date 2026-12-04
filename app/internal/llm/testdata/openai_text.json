@@ -1,0 +1,13 @@
+{
+  "id": "chatcmpl-01",
+  "object": "chat.completion",
+  "model": "gpt-5.5-2026-04-01",
+  "choices": [
+    {
+      "index": 0,
+      "message": { "role": "assistant", "content": "Hello, board keeper." },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": { "prompt_tokens": 31, "completion_tokens": 6, "total_tokens": 37 }
+}

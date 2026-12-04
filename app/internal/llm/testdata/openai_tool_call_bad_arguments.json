@@ -1,0 +1,26 @@
+{
+  "id": "chatcmpl-03",
+  "object": "chat.completion",
+  "model": "gpt-5.5-2026-04-01",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_c",
+            "type": "function",
+            "function": {
+              "name": "set_card_title",
+              "arguments": "{\"card_id\": \"c1\", \"title\": \"Ship"
+            }
+          }
+        ]
+      },
+      "finish_reason": "length"
+    }
+  ],
+  "usage": { "prompt_tokens": 820, "completion_tokens": 16000, "total_tokens": 16820 }
+}

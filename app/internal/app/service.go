@@ -15,6 +15,7 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
 	"github.com/harvey-withington/bruv-2.0/app/internal/importer"
+	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
 	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
 	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
 )
@@ -41,6 +42,9 @@ type Service struct {
 	// trelloClient is what Trello is asked with during an import; nil
 	// means the importer's own. Tests set one that answers for Trello.
 	trelloClient importer.Doer
+
+	// llm is the AI setup: accounts, models, routing (server_api_llm.go).
+	llm *llm.Service
 
 	settings      *settings.Store
 	notifications *notify.Store
@@ -94,12 +98,17 @@ func New(opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	models, err := llm.Open(llm.ServiceOptions{Data: opts.Data, Secrets: newSecretStore()})
+	if err != nil {
+		return nil, err
+	}
 	s := &Service{
 		build:         buildInfo(opts.Desktop),
 		registry:      reg,
 		urls:          urls,
 		access:        access,
 		data:          opts.Data,
+		llm:           models,
 		settings:      prefs,
 		notifications: notify.OpenStore(history),
 		vaults:        map[string]*vault{},

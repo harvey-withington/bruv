@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
 )
@@ -17,7 +18,11 @@ import (
 type RepoInfo struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	Path string `json:"path"`
+	// Description is the vault's own note on what it is for. Like the
+	// name it lives in the vault and travels with the folder; this is the
+	// copy last read from it.
+	Description string `json:"description,omitempty"`
+	Path        string `json:"path"`
 	// Disabled vaults stay listed but are not opened.
 	Disabled bool `json:"disabled,omitempty"`
 }
@@ -70,6 +75,18 @@ func (r *registry) get(id string) (RepoInfo, bool) {
 		return RepoInfo{}, false
 	}
 	return r.repos[i], true
+}
+
+// replace swaps the entry with info's id for info and saves the list.
+func (r *registry) replace(info RepoInfo) error {
+	return r.change(func(repos []RepoInfo) ([]RepoInfo, error) {
+		i := slices.IndexFunc(repos, func(e RepoInfo) bool { return e.ID == info.ID })
+		if i < 0 {
+			return nil, core.Errorf(core.ErrNotFound, "no vault with id %q", info.ID)
+		}
+		repos[i] = info
+		return repos, nil
+	})
 }
 
 // change applies fn to the list and saves it; fn's error aborts the change.

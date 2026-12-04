@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"io"
 	"os"
@@ -76,9 +77,13 @@ func copyFile(src, dst string) error {
 	}
 	defer out.Close()
 
-	if _, err := io.Copy(out, in); err != nil {
+	// The copy is this process's own write: the ledger learns it as it
+	// goes by, so the file watcher does not take it for an outside change.
+	digest := sha256.New()
+	if _, err := io.Copy(out, io.TeeReader(in, digest)); err != nil {
 		return err
 	}
+	known.note(dst, [sha256.Size]byte(digest.Sum(nil)))
 	return out.Sync()
 }
 

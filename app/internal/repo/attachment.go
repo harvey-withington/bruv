@@ -1,72 +1,75 @@
 package repo
 
 import (
-	"encoding/base64"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
 )
 
-// CreateCardAttachment stores a file and adds it to the card's FileAttachments list.
-// data is the base64-encoded file content. Bytes land at
-// <repo>/attachments/<cardID>/<id> with no name suffix, so the
-// server can resolve cardID+id to a file path at request time
-// without re-reading the card metadata.
-func (r *Repository) CreateCardAttachment(cardID, name, data string) (*core.Card, error) {
-	// Validate + confirm the card exists BEFORE touching the disk, so a
-	// bogus (or traversal) card ID never creates directories or writes
-	// caller-controlled bytes.
-	if err := validID(cardID); err != nil {
-		return nil, err
-	}
-	if !fileExists(r.cardFilePath(cardID)) {
-		return nil, core.Errorf(core.ErrNotFound, "no card with id %q", cardID)
-	}
-
-	decoded, err := base64.StdEncoding.DecodeString(data)
-	if err != nil {
-		return nil, fmt.Errorf("decode attachment: %w", err)
-	}
-
-	dir := r.attachmentsDirPath(cardID)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, fmt.Errorf("create attachments dir: %w", err)
-	}
-
-	id := fmt.Sprintf("att-%s", uuid.New().String())
-	if err := os.WriteFile(filepath.Join(dir, id), decoded, 0o644); err != nil {
-		return nil, fmt.Errorf("write attachment file: %w", err)
-	}
-
-	return r.UpdateCard(cardID, func(card *core.Card) {
+// CreateCardAttachment stores a file and adds it to the card's
+// FileAttachments list. Bytes land at <repo>/attachments/<cardID>/<id>
+// with no name suffix, so cardID+id resolve to a path without reading the
+// card. The file is written under the card's lock, after the card is
+// known to exist, so a bogus (or traversal) card ID never creates
+// directories or writes caller-controlled bytes, and a card deleted
+// meanwhile leaves no orphan behind.
+func (r *Repository) CreateCardAttachment(cardID, name string, data []byte) (*core.Card, error) {
+	id := "att-" + uuid.NewString()
+	path := r.AttachmentPath(cardID, id)
+	card, err := r.MutateCard(cardID, func(card *core.Card) error {
+		if err := fsutil.WriteFileAtomic(path, data, 0o644); err != nil {
+			return fmt.Errorf("write attachment file: %w", err)
+		}
 		card.FileAttachments = append(card.FileAttachments, core.FileAttachment{
 			ID:      id,
 			Name:    name,
 			Mime:    DetectMime(name),
-			Size:    int64(len(decoded)),
+			Size:    int64(len(data)),
 			AddedAt: time.Now().UTC().Format(time.RFC3339),
 		})
+		return nil
 	})
+	if err != nil {
+		// The record was not saved: bytes no card names are garbage.
+		r.removeAttachmentFile(cardID, id)
+		return nil, err
+	}
+	return card, nil
 }
 
-// DeleteCardAttachment removes a file attachment from a card and
-// deletes the underlying file from disk.
+// DeleteCardAttachment removes a file attachment from a card and deletes
+// the underlying file from disk. The record goes first: a failed write
+// then leaves the attachment whole rather than a record without a file.
 func (r *Repository) DeleteCardAttachment(cardID, attachmentID string) (*core.Card, error) {
-	return r.UpdateCard(cardID, func(card *core.Card) {
-		for i, att := range card.FileAttachments {
-			if att.ID == attachmentID {
-				_ = os.Remove(r.AttachmentPath(cardID, att.ID))
-				card.FileAttachments = append(card.FileAttachments[:i], card.FileAttachments[i+1:]...)
-				return
-			}
+	card, err := r.MutateCard(cardID, func(card *core.Card) error {
+		i := attachmentIndex(card, attachmentID)
+		if i < 0 {
+			return noAttachment(cardID, attachmentID)
 		}
+		card.FileAttachments = slices.Delete(card.FileAttachments, i, i+1)
+		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	r.removeAttachmentFile(cardID, attachmentID)
+	return card, nil
+}
+
+// removeAttachmentFile deletes an attachment's bytes, and the card's
+// attachment folder once it is empty (os.Remove refuses a folder that
+// still holds files).
+func (r *Repository) removeAttachmentFile(cardID, attachmentID string) {
+	_ = os.Remove(r.AttachmentPath(cardID, attachmentID))
+	_ = os.Remove(r.attachmentsDirPath(cardID))
 }
 
 // attachmentsDirPath returns the directory holding a card's
@@ -88,51 +91,64 @@ func (r *Repository) GetCardAttachment(cardID, attachmentID string) (*core.FileA
 	if err != nil {
 		return nil, err
 	}
-	for i := range card.FileAttachments {
-		if card.FileAttachments[i].ID == attachmentID {
-			return &card.FileAttachments[i], nil
-		}
+	i := attachmentIndex(card, attachmentID)
+	if i < 0 {
+		return nil, noAttachment(cardID, attachmentID)
 	}
-	return nil, core.Errorf(core.ErrNotFound, "no attachment with id %q on card %q", attachmentID, cardID)
+	return &card.FileAttachments[i], nil
+}
+
+func attachmentIndex(card *core.Card, attachmentID string) int {
+	return slices.IndexFunc(card.FileAttachments, func(att core.FileAttachment) bool { return att.ID == attachmentID })
+}
+
+func noAttachment(cardID, attachmentID string) error {
+	return core.Errorf(core.ErrNotFound, "no attachment with id %q on card %q", attachmentID, cardID)
+}
+
+// ServedMime is the type to serve an attachment as. The record's type was
+// frozen at upload from the extension table of that day, so one added
+// before the table learned its extension is stuck at octet-stream in the
+// card file; the name is asked again so it renders as what it is.
+func ServedMime(att *core.FileAttachment) string {
+	if att.Mime != "" && att.Mime != mimeUnknown {
+		return att.Mime
+	}
+	return DetectMime(att.Name)
+}
+
+const mimeUnknown = "application/octet-stream"
+
+// mimeByExtension is what DetectMime knows; every other extension is
+// mimeUnknown.
+var mimeByExtension = map[string]string{
+	".jpg":      "image/jpeg",
+	".jpeg":     "image/jpeg",
+	".png":      "image/png",
+	".gif":      "image/gif",
+	".webp":     "image/webp",
+	".svg":      "image/svg+xml",
+	".mp4":      "video/mp4",
+	".webm":     "video/webm",
+	".pdf":      "application/pdf",
+	".txt":      "text/plain",
+	".md":       "text/markdown",
+	".markdown": "text/markdown",
+	".csv":      "text/csv",
+	".html":     "text/html",
+	".htm":      "text/html",
+	".yaml":     "application/yaml",
+	".yml":      "application/yaml",
+	".xml":      "application/xml",
+	".json":     "application/json",
 }
 
 // DetectMime returns a MIME type guess from the file extension.
 func DetectMime(name string) string {
-	lower := strings.ToLower(name)
-	switch {
-	case strings.HasSuffix(lower, ".jpg"), strings.HasSuffix(lower, ".jpeg"):
-		return "image/jpeg"
-	case strings.HasSuffix(lower, ".png"):
-		return "image/png"
-	case strings.HasSuffix(lower, ".gif"):
-		return "image/gif"
-	case strings.HasSuffix(lower, ".webp"):
-		return "image/webp"
-	case strings.HasSuffix(lower, ".svg"):
-		return "image/svg+xml"
-	case strings.HasSuffix(lower, ".mp4"):
-		return "video/mp4"
-	case strings.HasSuffix(lower, ".webm"):
-		return "video/webm"
-	case strings.HasSuffix(lower, ".pdf"):
-		return "application/pdf"
-	case strings.HasSuffix(lower, ".txt"):
-		return "text/plain"
-	case strings.HasSuffix(lower, ".md"), strings.HasSuffix(lower, ".markdown"):
-		return "text/markdown"
-	case strings.HasSuffix(lower, ".csv"):
-		return "text/csv"
-	case strings.HasSuffix(lower, ".html"), strings.HasSuffix(lower, ".htm"):
-		return "text/html"
-	case strings.HasSuffix(lower, ".yaml"), strings.HasSuffix(lower, ".yml"):
-		return "application/yaml"
-	case strings.HasSuffix(lower, ".xml"):
-		return "application/xml"
-	case strings.HasSuffix(lower, ".json"):
-		return "application/json"
-	default:
-		return "application/octet-stream"
+	if mime, ok := mimeByExtension[strings.ToLower(filepath.Ext(name))]; ok {
+		return mime
 	}
+	return mimeUnknown
 }
 
 // duplicateAttachmentFiles copies each attachment file from the source

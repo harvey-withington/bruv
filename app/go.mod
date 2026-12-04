@@ -3,6 +3,7 @@ module github.com/harvey-withington/bruv-2.0/app
 go 1.26.0
 
 require (
+	github.com/fsnotify/fsnotify v1.9.0
 	github.com/google/uuid v1.6.0
 	github.com/wailsapp/wails/v2 v2.10.1
 	golang.org/x/sys v0.37.0

@@ -5,6 +5,7 @@
 package app
 
 import (
+	"log/slog"
 	"sync"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
@@ -19,6 +20,7 @@ var Version = "dev"
 type Service struct {
 	build    BuildInfo
 	registry *registry
+	urls     *urlSigner // signs attachment URLs
 
 	mu     sync.Mutex // guards vaults, and serialises opening one
 	vaults map[string]*vault
@@ -39,9 +41,14 @@ func New(opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	urls, err := loadURLSigner(opts.Data)
+	if err != nil {
+		return nil, err
+	}
 	return &Service{
 		build:    BuildInfo{Version: Version, Desktop: opts.Desktop},
 		registry: reg,
+		urls:     urls,
 		vaults:   map[string]*vault{},
 	}, nil
 }
@@ -65,7 +72,7 @@ func (s *Service) Repo(id string) (*RepoAPI, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &RepoAPI{v: v, repos: s.registry}, nil
+	return &RepoAPI{v: v, repos: s.registry, urls: s.urls}, nil
 }
 
 // Events is the feed of what changes in one vault.
@@ -96,7 +103,22 @@ func (s *Service) vault(id string) (*vault, error) {
 		return nil, err
 	}
 	s.vaults[id] = v
+	s.relist(entry, v.repo.Manifest)
 	return v, nil
+}
+
+// relist brings the list's copy of a vault's name and description in
+// line with the vault's own, which a sync or another machine may have
+// changed since it was last read. The vault is what counts, so a list
+// that can't be saved is no reason to refuse to open it.
+func (s *Service) relist(entry RepoInfo, manifest *core.Manifest) {
+	if manifest == nil || (entry.Name == manifest.Name && entry.Description == manifest.Description) {
+		return
+	}
+	entry.Name, entry.Description = manifest.Name, manifest.Description
+	if err := s.registry.replace(entry); err != nil {
+		slog.Warn("couldn't update the vault list from the vault", "vault", entry.ID, "err", err)
+	}
 }
 
 // release closes the vault with this id if it is open.

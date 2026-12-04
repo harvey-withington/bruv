@@ -258,19 +258,30 @@ func applyEdit(card *core.Card, edit core.CardEdit) error {
 func (a *RepoAPI) DeleteCard(id string) error {
 	a.v.write.Lock()
 	defer a.v.write.Unlock()
-	pins, err := a.v.repo.ListCardPins(id)
+	pinnedIn, err := a.removeCard(id)
 	if err != nil {
 		return err
 	}
+	a.placementChanged(pinnedIn...)
+	return nil
+}
+
+// removeCard deletes a card from the vault and the index, tells every
+// client it is gone, and returns the categories it was filed in. The
+// caller holds the write lock and says which projects changed.
+func (a *RepoAPI) removeCard(id string) ([]string, error) {
+	pins, err := a.v.repo.ListCardPins(id)
+	if err != nil {
+		return nil, err
+	}
 	if err := a.v.repo.DeleteCard(id); err != nil {
-		return err
+		return nil, err
 	}
 	if err := a.v.index.DeleteCard(id); err != nil {
-		return err
+		return nil, err
 	}
 	a.v.hub.Publish(TopicCardDeleted, CardDeleted{CardID: id})
-	a.placementChanged(categoryIDs(pins)...)
-	return nil
+	return categoryIDs(pins), nil
 }
 
 // CopyCard duplicates a card into a category, before the card named
@@ -419,20 +430,34 @@ func (a *RepoAPI) cardWritten(card *core.Card) error {
 	return nil
 }
 
-// placementChanged tells every client which projects' views are stale.
+// placementChanged tells every client that the projects holding these
+// categories have stale views.
 func (a *RepoAPI) placementChanged(categoryIDs ...string) {
+	a.projectsChanged(a.projectsOf(categoryIDs...))
+}
+
+// projectsOf is the projects the categories belong to, each once.
+// Categories that are not in the hierarchy are passed over.
+func (a *RepoAPI) projectsOf(categoryIDs ...string) []string {
 	h, err := a.v.loaded()
 	if err != nil {
-		return
+		return nil
 	}
-	var told []string
+	var projects []string
 	for _, id := range categoryIDs {
 		category, ok := h.categories[id]
-		if !ok || slices.Contains(told, category.ProjectID) {
+		if !ok || slices.Contains(projects, category.ProjectID) {
 			continue
 		}
-		told = append(told, category.ProjectID)
-		a.v.hub.Publish(TopicProjectChanged, ProjectChanged{ProjectID: category.ProjectID})
+		projects = append(projects, category.ProjectID)
+	}
+	return projects
+}
+
+// projectsChanged tells every client which projects' views are stale.
+func (a *RepoAPI) projectsChanged(projectIDs []string) {
+	for _, id := range projectIDs {
+		a.v.hub.Publish(TopicProjectChanged, ProjectChanged{ProjectID: id})
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
 )
 
 // RepoAPI is what a client can ask of one vault. Everything is addressed
@@ -12,6 +13,8 @@ type RepoAPI struct {
 	v *vault
 	// repos is the machine's list of vaults, for what reaches into another.
 	repos *registry
+	// urls signs the URLs attachments are fetched with.
+	urls *urlSigner
 }
 
 // Tree is a vault's whole hierarchy, in display order.
@@ -73,6 +76,10 @@ func (a *RepoAPI) GetTree() (Tree, error) {
 // the index's project names may be, and every client should reload.
 func (a *RepoAPI) treeChanged() {
 	a.v.forget()
+	// Read back at once rather than when next asked for: the cached tree
+	// is what the file watcher holds the disk against, to tell this change
+	// from one made outside the app (see treeOnDisk).
+	_, _ = a.v.loaded()
 	a.v.hub.Publish(TopicTreeChanged, TreeChanged{})
 }
 
@@ -448,12 +455,36 @@ func (a *RepoAPI) UpdateCategory(id string, edit CategoryEdit) (*core.Category, 
 	})
 }
 
-// DeleteCategory deletes a category. Its cards stay in the vault; those
-// filed nowhere else become unfiled.
-func (a *RepoAPI) DeleteCategory(id string) error {
+// CategoryCardsFate says what becomes of the cards in a category that is
+// being deleted. The zero value leaves them in the vault: those filed
+// nowhere else become unfiled.
+type CategoryCardsFate struct {
+	// MoveToCategoryID files the cards at the end of another category of
+	// the same project, in the order they had.
+	MoveToCategoryID string `json:"move_to_category_id,omitempty"`
+	// DeleteCards deletes the cards from the vault, wherever else they
+	// are filed.
+	DeleteCards bool `json:"delete_cards,omitempty"`
+}
+
+// DeleteCategory deletes a category, doing with its cards what the fate
+// says: by default they stay in the vault (unfiled, if filed nowhere
+// else); they can move to another category of the project, which must
+// accept every one of them or nothing moves; or they can be deleted from
+// the vault, wherever else they are filed.
+func (a *RepoAPI) DeleteCategory(id string, cards CategoryCardsFate) error {
 	a.v.write.Lock()
 	defer a.v.write.Unlock()
 	category, err := a.v.category(id)
+	if err != nil {
+		return err
+	}
+	touched, err := a.settleCategoryCards(category, cards)
+	// Named before the category goes and told after, so a client reloading
+	// a project sees it without the category. Cards moved or deleted
+	// before a failure stay so: clients hear of them either way.
+	stale := a.projectsOf(touched...)
+	defer a.projectsChanged(stale)
 	if err != nil {
 		return err
 	}
@@ -462,6 +493,86 @@ func (a *RepoAPI) DeleteCategory(id string) error {
 	}
 	a.treeChanged()
 	return a.v.refreshIndex()
+}
+
+// settleCategoryCards moves or deletes the cards of a category about to
+// be deleted, and returns the categories whose cards changed. Nothing is
+// returned, and nothing has changed, when the fate is refused.
+func (a *RepoAPI) settleCategoryCards(category categoryAt, fate CategoryCardsFate) ([]string, error) {
+	if fate == (CategoryCardsFate{}) {
+		return nil, nil
+	}
+	if fate.DeleteCards && fate.MoveToCategoryID != "" {
+		return nil, core.Errorf(core.ErrInvalid, "the cards of %s can be moved or deleted, not both", category.Name)
+	}
+	// The pin files say what the category holds; the index can lag a sync
+	// and would leave cards behind.
+	pins, err := a.v.repo.ListCardsInCategory(category.ID)
+	if err != nil {
+		return nil, err
+	}
+	if fate.DeleteCards {
+		return a.deleteCategoryCards(category, pins)
+	}
+	return a.moveCategoryCards(category, fate.MoveToCategoryID, pins)
+}
+
+// moveCategoryCards appends a category's cards to another category of
+// its project. Every card is checked against what the destination
+// accepts first, so a refusal moves nothing.
+func (a *RepoAPI) moveCategoryCards(from categoryAt, toID string, pins []core.Pin) ([]string, error) {
+	to, err := a.v.category(toID)
+	if err != nil {
+		return nil, err
+	}
+	if to.ID == from.ID || to.ProjectID != from.ProjectID {
+		return nil, core.Errorf(core.ErrInvalid, "the cards of %s can only move to another category of its project", from.Name)
+	}
+	cardIDs := make([]string, 0, len(pins))
+	for _, pin := range pins {
+		card, err := a.v.repo.GetCard(pin.CardID)
+		if err != nil {
+			continue // a pin without its card: there is nothing to move
+		}
+		if !repo.CategoryAcceptsType(&to.Category, card.Type) {
+			return nil, core.Errorf(core.ErrInvalid, "%s doesn't take %s cards (%q); nothing was moved", to.Name, card.Type, card.Title)
+		}
+		cardIDs = append(cardIDs, pin.CardID)
+	}
+	existing, err := a.v.repo.ListCardsInCategory(to.ID)
+	if err != nil {
+		return nil, err
+	}
+	end := 0
+	for _, pin := range existing {
+		end = max(end, pin.Position+1)
+	}
+	touched := []string{from.ID, to.ID}
+	for i, cardID := range cardIDs {
+		if err := a.v.repo.MoveCardToCategory(cardID, from.ID, to.ID, end+i); err != nil {
+			return touched, err
+		}
+		if err := a.reindexPins(cardID); err != nil {
+			return touched, err
+		}
+	}
+	return touched, nil
+}
+
+// deleteCategoryCards deletes a category's cards from the vault.
+func (a *RepoAPI) deleteCategoryCards(category categoryAt, pins []core.Pin) ([]string, error) {
+	touched := []string{category.ID}
+	for _, pin := range pins {
+		pinnedIn, err := a.removeCard(pin.CardID)
+		if core.CodeOf(err) == core.ErrNotFound {
+			continue // a pin without its card: there is nothing to delete
+		}
+		if err != nil {
+			return touched, err
+		}
+		touched = append(touched, pinnedIn...)
+	}
+	return touched, nil
 }
 
 // ReorderCategories sets the order of a project's categories.

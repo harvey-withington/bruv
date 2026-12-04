@@ -241,15 +241,30 @@ func mutateManifestFile(mpath string, fn func(*core.Manifest)) (*core.Manifest, 
 // requiring an open Repository, so a repo that isn't the active one can
 // still be renamed.
 func RewriteManifestName(path, name string) error {
-	if name == "" {
-		return core.Errorf(core.ErrInvalid, "a repo needs a name")
+	_, err := RewriteManifest(path, &name, nil)
+	return err
+}
+
+// RewriteManifest changes the name, the description or both in the
+// manifest at the given path WITHOUT requiring an open Repository, and
+// returns the manifest as written. Nil fields are left alone; the
+// description may be emptied, the name may not.
+func RewriteManifest(path string, name, description *string) (*core.Manifest, error) {
+	if name != nil && *name == "" {
+		return nil, core.Errorf(core.ErrInvalid, "a repo needs a name")
 	}
 	root, err := filepath.Abs(path)
 	if err != nil {
-		return fmt.Errorf("resolve path: %w", err)
+		return nil, fmt.Errorf("resolve path: %w", err)
 	}
-	_, err = mutateManifestFile(filepath.Join(root, manifestFile), func(m *core.Manifest) { m.Name = name })
-	return err
+	return mutateManifestFile(filepath.Join(root, manifestFile), func(m *core.Manifest) {
+		if name != nil {
+			m.Name = *name
+		}
+		if description != nil {
+			m.Description = *description
+		}
+	})
 }
 
 // Path helpers

@@ -177,7 +177,7 @@ func TestUnknownIdsAreNotFound(t *testing.T) {
 	wantCode(t, err, core.ErrNotFound)
 	_, err = f.api.GetProjectView("nope")
 	wantCode(t, err, core.ErrNotFound)
-	wantCode(t, f.api.DeleteCategory("nope"), core.ErrNotFound)
+	wantCode(t, f.api.DeleteCategory("nope", CategoryCardsFate{}), core.ErrNotFound)
 	_, err = f.api.CreateCard(CardDraft{Title: "x", CategoryID: "nope"})
 	wantCode(t, err, core.ErrNotFound)
 }
@@ -242,7 +242,7 @@ func TestMovingAndCopyingAcrossTheHierarchy(t *testing.T) {
 func TestDeletingACategoryUnfilesItsCards(t *testing.T) {
 	f := newFixture(t)
 	id := f.card(t, "A", f.todo)
-	ok(t, f.api.DeleteCategory(f.todo))
+	ok(t, f.api.DeleteCategory(f.todo, CategoryCardsFate{}))
 
 	detail := must(f.api.GetCard(id))(t)
 	if len(detail.CategoryIDs) != 0 {

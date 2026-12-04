@@ -176,6 +176,8 @@ func (r *Repository) DeleteCard(id string) error {
 	if err := os.Remove(cardPath); err != nil {
 		return fmt.Errorf("delete card file: %w", err)
 	}
+	// Should a sync bring the card back just as it was, that is news.
+	known.forget(cardPath)
 
 	// Remove pins directory for this card if it exists
 	pinsDir := r.pinsDirPath(id)
@@ -196,6 +198,9 @@ func (r *Repository) DeleteCard(id string) error {
 	unlockAgent := r.lockAgent(id)
 	_ = os.Remove(r.agentFilePath(id))
 	unlockAgent()
+
+	// Remove the card's attachment files: nothing else names them.
+	_ = os.RemoveAll(r.attachmentsDirPath(id))
 
 	return nil
 }

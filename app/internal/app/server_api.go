@@ -30,13 +30,17 @@ type RepoDraft struct {
 	// Name names the vault when the folder doesn't hold one yet. A folder
 	// that already holds a vault keeps its own name.
 	Name string `json:"name"`
+	// Description describes a new vault, likewise; it may be empty.
+	Description string `json:"description,omitempty"`
 }
 
-// RepoEdit changes how this machine lists a vault. Nil fields are left
-// alone.
+// RepoEdit changes a vault's name or description, which are the vault's
+// own, or whether this machine opens it. Nil fields are left alone.
 type RepoEdit struct {
-	Name     *string `json:"name,omitempty"`
-	Disabled *bool   `json:"disabled,omitempty"`
+	Name *string `json:"name,omitempty"`
+	// Description may be set to "" to clear it.
+	Description *string `json:"description,omitempty"`
+	Disabled    *bool   `json:"disabled,omitempty"`
 }
 
 // GetBuildInfo reports the version of the BRUV that answered.
@@ -64,14 +68,14 @@ func (a *ServerAPI) CreateRepo(draft RepoDraft) (RepoInfo, error) {
 		return RepoInfo{}, err
 	}
 	if manifest == nil || manifest.ID == "" {
-		opened, err := openOrInit(root, manifest != nil, strings.TrimSpace(draft.Name))
+		opened, err := openOrInit(root, manifest != nil, strings.TrimSpace(draft.Name), cleanDescription(draft.Description))
 		if err != nil {
 			return RepoInfo{}, err
 		}
 		manifest = opened.Manifest
 	}
 
-	info := RepoInfo{ID: manifest.ID, Name: manifest.Name, Path: root}
+	info := RepoInfo{ID: manifest.ID, Name: manifest.Name, Description: manifest.Description, Path: root}
 	err = a.svc.registry.change(func(repos []RepoInfo) ([]RepoInfo, error) {
 		for _, existing := range repos {
 			if existing.ID == info.ID {
@@ -84,46 +88,60 @@ func (a *ServerAPI) CreateRepo(draft RepoDraft) (RepoInfo, error) {
 }
 
 // openOrInit opens the vault at root (giving its manifest an id if it had
-// none) or creates one.
-func openOrInit(root string, exists bool, name string) (*repo.Repository, error) {
+// none) or creates one with the name and description given.
+func openOrInit(root string, exists bool, name, description string) (*repo.Repository, error) {
 	if exists {
 		return repo.Open(root)
 	}
 	if name == "" {
 		return nil, core.Errorf(core.ErrInvalid, "a new vault needs a name")
 	}
-	return repo.InitAt(root, name)
+	created, err := repo.InitAt(root, name)
+	if err != nil || description == "" {
+		return created, err
+	}
+	return created, created.UpdateManifestDescription(description)
 }
 
-// UpdateRepo renames a vault or turns it on or off. The name is the
-// vault's own, so it travels with the folder.
+// cleanDescription is a vault description as it is stored.
+func cleanDescription(text string) string {
+	return strings.TrimSpace(repo.SanitizeText(text))
+}
+
+// UpdateRepo renames a vault, changes its description, or turns it on or
+// off. The name and description are the vault's own, so they travel with
+// the folder; on or off is this machine's choice.
 func (a *ServerAPI) UpdateRepo(id string, edit RepoEdit) (RepoInfo, error) {
 	current, ok := a.svc.registry.get(id)
 	if !ok {
 		return RepoInfo{}, core.Errorf(core.ErrNotFound, "no vault with id %q", id)
 	}
-	if edit.Name != nil && *edit.Name != current.Name {
-		name := strings.TrimSpace(*edit.Name)
-		if name == "" {
+	var name, description *string
+	if edit.Name != nil {
+		trimmed := strings.TrimSpace(*edit.Name)
+		if trimmed == "" {
 			return RepoInfo{}, core.Errorf(core.ErrInvalid, "a vault needs a name")
 		}
-		if err := repo.RewriteManifestName(current.Path, name); err != nil {
+		if trimmed != current.Name {
+			name = &trimmed
+		}
+	}
+	if edit.Description != nil {
+		if cleaned := cleanDescription(*edit.Description); cleaned != current.Description {
+			description = &cleaned
+		}
+	}
+	if name != nil || description != nil {
+		manifest, err := repo.RewriteManifest(current.Path, name, description)
+		if err != nil {
 			return RepoInfo{}, err
 		}
-		current.Name = name
+		current.Name, current.Description = manifest.Name, manifest.Description
 	}
 	if edit.Disabled != nil {
 		current.Disabled = *edit.Disabled
 	}
-	err := a.svc.registry.change(func(repos []RepoInfo) ([]RepoInfo, error) {
-		i := slices.IndexFunc(repos, func(e RepoInfo) bool { return e.ID == id })
-		if i < 0 {
-			return nil, core.Errorf(core.ErrNotFound, "no vault with id %q", id)
-		}
-		repos[i] = current
-		return repos, nil
-	})
-	if err != nil {
+	if err := a.svc.registry.replace(current); err != nil {
 		return RepoInfo{}, err
 	}
 	if current.Disabled {

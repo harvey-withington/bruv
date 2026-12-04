@@ -74,5 +74,6 @@ func (r *Repository) writeUserTypeStoreLocked(store core.UserTypeStore) error {
 	if err != nil {
 		return err
 	}
+	noteWrite(r.cardTypesPath(), data)
 	return fsutil.WriteFileAtomic(r.cardTypesPath(), data, 0o644)
 }

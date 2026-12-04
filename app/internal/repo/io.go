@@ -42,6 +42,7 @@ func writeJSON(path string, v any) error {
 		return fmt.Errorf("marshal for %s: %w", path, err)
 	}
 
+	noteWrite(path, data)
 	return fsutil.WriteFileAtomic(path, data, 0o644)
 }
 
@@ -54,6 +55,12 @@ var fileLocks fsutil.KeyedMutex
 // Hold it across load → mutate → writeJSON. Not reentrant: never call
 // another locking method for the same file while holding it.
 func lockPath(path string) func() {
+	return fileLocks.Lock(pathKey(path))
+}
+
+// pathKey is one spelling for every way of naming a file, to key
+// per-file state by.
+func pathKey(path string) string {
 	key := path
 	if abs, err := filepath.Abs(path); err == nil {
 		key = abs
@@ -62,7 +69,7 @@ func lockPath(path string) func() {
 	if runtime.GOOS == "windows" {
 		key = strings.ToLower(key)
 	}
-	return fileLocks.Lock(key)
+	return key
 }
 
 // marshalSorted produces JSON with sorted map keys and consistent indentation

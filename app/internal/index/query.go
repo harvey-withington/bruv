@@ -165,3 +165,31 @@ func (idx *Index) CardCount() (int, error) {
 	err := idx.db.QueryRow("SELECT COUNT(*) FROM cards").Scan(&count)
 	return count, err
 }
+
+// HasCard reports whether the card is in the index.
+func (idx *Index) HasCard(cardID string) (bool, error) {
+	var count int
+	err := idx.db.QueryRow("SELECT COUNT(*) FROM cards WHERE id = ?", cardID).Scan(&count)
+	return count > 0, err
+}
+
+// CardPlacement is where the index holds a card to be filed: the
+// position it has in each category, by category id.
+func (idx *Index) CardPlacement(cardID string) (map[string]int, error) {
+	rows, err := idx.db.Query("SELECT category_id, position FROM pins WHERE card_id = ?", cardID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	placement := map[string]int{}
+	for rows.Next() {
+		var categoryID string
+		var position int
+		if err := rows.Scan(&categoryID, &position); err != nil {
+			return nil, err
+		}
+		placement[categoryID] = position
+	}
+	return placement, rows.Err()
+}

@@ -89,7 +89,7 @@ func TestTraversalIDsCannotEscapeRepo(t *testing.T) {
 		if err := r.DeleteCard(id); err == nil {
 			t.Errorf("DeleteCard(%q) succeeded, want error", id)
 		}
-		if _, err := r.CreateCardAttachment(id, "x.txt", "aGVsbG8="); err == nil {
+		if _, err := r.CreateCardAttachment(id, "x.txt", []byte("hello")); err == nil {
 			t.Errorf("CreateCardAttachment(%q) succeeded, want error", id)
 		}
 		if p := r.AttachmentPath(id, "att-1"); !strings.Contains(p, "\x00") {
@@ -129,7 +129,7 @@ func TestTraversalIDsCannotEscapeRepo(t *testing.T) {
 // write the bytes anyway.
 func TestCreateCardAttachmentRequiresCard(t *testing.T) {
 	r := setupTestRepo(t)
-	if _, err := r.CreateCardAttachment("no-such-card", "x.txt", "aGVsbG8="); err == nil {
+	if _, err := r.CreateCardAttachment("no-such-card", "x.txt", []byte("hello")); err == nil {
 		t.Fatal("CreateCardAttachment on missing card succeeded, want error")
 	}
 	if fileExists(filepath.Join(r.Root, "attachments", "no-such-card")) {

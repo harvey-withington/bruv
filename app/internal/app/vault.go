@@ -15,6 +15,7 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
 	"github.com/harvey-withington/bruv-2.0/app/internal/index"
 	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
+	"github.com/harvey-withington/bruv-2.0/app/internal/reposync"
 )
 
 // vault is one open repo: its files, its search index, its event feed and
@@ -24,7 +25,8 @@ type vault struct {
 	index   *index.Index
 	hub     *events.Hub
 	types   *cardtype.Catalog
-	release func() // drops this process's claim on the folder
+	watcher *reposync.Watcher // nil when the folder could not be watched
+	release func()            // drops this process's claim on the folder
 
 	// write serialises changes to the hierarchy and to card placement:
 	// both read several files, decide, and write several.
@@ -63,11 +65,6 @@ func openVault(root string) (*vault, error) {
 		release()
 		return nil, err
 	}
-	if _, err := idx.IncrementalRefresh(r.Root); err != nil {
-		idx.Close()
-		release()
-		return nil, err
-	}
 	schemas, err := cardtype.NewRegistry()
 	if err != nil {
 		idx.Close()
@@ -76,10 +73,22 @@ func openVault(root string) (*vault, error) {
 	}
 	hub := events.NewHub(0)
 	types := cardtype.New(r, schemas, func() { hub.Publish(TopicCardTypesChanged, CardTypesChanged{}) })
-	return &vault{repo: r, index: idx, hub: hub, types: types, release: release}, nil
+	v := &vault{repo: r, index: idx, hub: hub, types: types, release: release}
+	// Watched before the index is brought up to date, so nothing changes
+	// unseen between the two.
+	v.watch()
+	if _, err := idx.IncrementalRefresh(r.Root); err != nil {
+		v.close()
+		return nil, err
+	}
+	return v, nil
 }
 
 func (v *vault) close() {
+	// First, so no change from outside is taken in by a vault half shut.
+	if v.watcher != nil {
+		v.watcher.Stop()
+	}
 	v.hub.Close()
 	_ = v.index.Close()
 	v.release()

@@ -53,6 +53,12 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	mux.Handle("POST /server/rpc", guard(rpcHandler(func(*http.Request) (any, error) { return svc.Server(), nil })))
 	mux.Handle("POST /repos/{repo}/rpc", guard(rpcHandler(func(r *http.Request) (any, error) { return svc.Repo(r.PathValue("repo")) })))
 	mux.Handle("GET /repos/{repo}/events", guard(eventsHandler(func(r *http.Request) (*events.Hub, error) { return svc.Events(r.PathValue("repo")) })))
+	// No token here: the URL's signature is the authority (an <img> can't
+	// send a header), and the service checks it.
+	mux.Handle("GET /repos/{repo}/attachments/{card}/{attachment}", cors(opts.Origins, attachmentHandler(func(r *http.Request) (*app.AttachmentFile, error) {
+		query := r.URL.Query()
+		return svc.Attachment(r.PathValue("repo"), r.PathValue("card"), r.PathValue("attachment"), query.Get("exp"), query.Get("sig"))
+	})))
 	// Preflights: cors answers them before they reach a handler.
 	mux.Handle("OPTIONS /", guard(http.NotFoundHandler()))
 	if opts.Frontend != nil {

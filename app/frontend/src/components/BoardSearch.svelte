@@ -75,9 +75,11 @@
     color: var(--accent);
   }
   @media (max-width: 600px) {
+    /* A bar this narrow has no room for it beside the place and the buttons: it takes the row under them. */
     .search {
-      flex: 1 1 0;
-      justify-content: flex-end;
+      order: 10;
+      flex: 1 0 100%;
+      padding-bottom: var(--space-2);
     }
     .box {
       flex: 1 1 0;

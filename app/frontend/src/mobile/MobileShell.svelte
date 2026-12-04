@@ -46,8 +46,10 @@
   }
   header {
     display: flex;
+    /* What doesn't fit beside the place takes a row of its own (the search does). */
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0 var(--space-2);
     min-height: var(--topbar-height);
     padding: 0 var(--space-2);
     background: var(--bg-surface);

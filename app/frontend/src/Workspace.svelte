@@ -133,9 +133,6 @@
     .tags span {
       display: none;
     }
-    .spacer {
-      display: none;
-    }
   }
   .welcome {
     display: grid;

@@ -11,14 +11,16 @@
   "//": [
     "The root scripts are the one command surface: VS Code tasks, CI and Claude all call npm run dev | build | check | test.",
     "generate rewrites the TypeScript API contract (app/frontend/src/lib/api/contract.gen.ts) from the Go API; run it after changing a method or type on an API type. npm test fails while it is out of date.",
-    "check also fails on Go files gofmt would change."
+    "check also fails on Go files gofmt would change.",
+    "check and test cover the clipper extension too (clipper/, its own package: run npm install there once). build:clipper bundles it into clipper/dist."
   ],
   "scripts": {
     "website": "node scripts/serve-website.mjs",
     "dev": "cd app && wails dev",
     "build": "cd app && wails build -clean",
     "generate": "cd app && go run ./cmd/gencontract",
-    "check": "cd app && go vet ./... && node ../scripts/gofmt-check.mjs && npm --prefix frontend run check",
-    "test": "cd app && go test ./... && npm --prefix frontend run test:run"
+    "check": "cd app && go vet ./... && node ../scripts/gofmt-check.mjs && npm --prefix frontend run check && npm --prefix ../clipper run check",
+    "test": "cd app && go test ./... && npm --prefix frontend run test:run && npm --prefix ../clipper test",
+    "build:clipper": "npm --prefix clipper run build"
   }
 }

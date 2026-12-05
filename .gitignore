@@ -1,5 +1,6 @@
 # Build output
 /dist/
+/clipper/dist/
 /build/bin/
 **/build/bin/
 coverage/

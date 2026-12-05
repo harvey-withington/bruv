@@ -74,6 +74,12 @@ npm test
   components, no `svelte-ignore`, no colour outside `app.css`, no
   `console`, no unused or missing string, one voice for failures). Fix the
   code, never the limit.
+- The clipper extension (`clipper/`) is its own package: `npm install`
+  there once, and the root `check` and `test` cover it. It reaches the
+  server only through `src/lib/api.ts`, and names the server's calls only
+  in `src/lib/bruv.ts` (`clipper/src/rules.test.ts` holds this, and that
+  no string is missing or unused). It is plain TypeScript with no
+  framework, so its strings are `_locales/en/messages.json`.
 
 ## Writing UI text
 

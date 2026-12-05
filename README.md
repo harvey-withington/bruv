@@ -35,6 +35,7 @@ same ones. See the `//` note in `package.json` for wiring them to a stack.
 | Folder | What |
 |---|---|
 | `app/` | The main app |
+| `clipper/` | The browser extension that captures posts into cards and slide decks (see its README) |
 | `website/` | The landing page, published to GitHub Pages by `.github/workflows/deploy-pages.yml` |
 | `docs/` | UI conventions and decision records |
 | `scripts/` | Build and dev helpers |

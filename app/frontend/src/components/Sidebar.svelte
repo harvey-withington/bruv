@@ -4,6 +4,7 @@
   import { session } from '../lib/session.svelte'
   import { theme } from '../lib/theme.svelte'
   import { errorMessage, showToast } from '../lib/toast.svelte'
+  import AboutDialog from './AboutDialog.svelte'
   import AddVaultDialog from './AddVaultDialog.svelte'
   import CardTypesDialog from './CardTypesDialog.svelte'
   import DescriptionField from './DescriptionField.svelte'
@@ -29,6 +30,7 @@
   let adding = $state(false)
   let managingTypes = $state(false)
   let configuring = $state(false)
+  let about = $state(false)
   /** The stream a Trello board is being imported into. */
   let importingInto = $state<string | null>(null)
   const vaultId = $props.id()
@@ -110,7 +112,7 @@
   </div>
 
   <footer>
-    <span class="version" title={t(session.build?.desktop ? 'status.desktop' : 'status.server')}>{t('status.version', { version: session.build?.version ?? '' })}</span>
+    <button class="version" title={t('about.open')} onclick={() => (about = true)}>{t('status.version', { version: session.build?.version ?? '' })}</button>
     <span class="buttons">{@render controls()}</span>
   </footer>
 </div>
@@ -119,6 +121,10 @@
 {#if managingTypes && session.vault}
   {@const open = session.vault}
   <CardTypesDialog vault={open} otherVaults={usable.filter((repo) => repo.id !== open.repoId)} onclose={() => (managingTypes = false)} />
+{/if}
+
+{#if about}
+  <AboutDialog build={session.build} onclose={() => (about = false)} />
 {/if}
 
 {#if configuring && session.server}
@@ -265,7 +271,15 @@
     border-top: 1px solid var(--border);
   }
   .version {
+    padding: 0;
+    border: none;
+    background: none;
     color: var(--text-faint);
+    font: inherit;
     font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .version:hover {
+    color: var(--text-secondary);
   }
 </style>

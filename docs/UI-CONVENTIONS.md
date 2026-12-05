@@ -121,6 +121,8 @@ adds only layout.
 | `NotificationBell` | `onopencard` | The top bar's bell with its unread count; opens `NotificationPanel` in a `Popover`, or a `Dialog` on a phone. State in `lib/notifications.svelte` |
 | `SettingsDialog` | `server`, `shell`, `onclose`, `initialTab?` | The settings, in tabs; see Settings below |
 | `SecretField` | `id`, `value` (bindable), `placeholder?` | A password or token: hidden, with a button to show it |
+| `FolderField` | `id`, `value` (bindable), `label`, `placeholder?`, `disabled?`, `autofocus?`, `onkeydown?` | A folder's full path, with Browse opening the system's dialog in the desktop app; `label` is that dialog's title. See This computer below |
+| `AboutDialog` | `build`, `onclose` | Which BRUV this is, Check for updates and Open data folder; see This computer below |
 | `RadioRows` | `legend`, `rows` (`{value, label, hint?}`), `value`, `onchange`, `disabled?` | One choice out of a few, a row each with room to say what it means. The mark follows `value`: a choice the owner turns down stays unmarked |
 | `ChipsField` | `values`, `label`, `onchange`, `placeholder?` | A short list of words as chips: Enter or the plus adds, a chip's X removes, Escape empties what is typed |
 | `agents/AgentDialog` | `vault`, `cardId`, `cardTitle`, `onclose` | A card's agent: settings in tabs, run now and stop, run history; see Agents below |
@@ -450,9 +452,30 @@ the screens.
 - A block that needs more than its own value takes a `host` (`BlockHost`:
   the vault and the card). `CardBlocks` gives one; a template has none,
   and the block says what is done on a card instead.
-- What this version can't do from inside the app (open the folder, run the
-  launch command, pick a folder, clone to this device) is shown disabled
-  with a line saying so.
+- What happens on the computer the files are on (open a file in its own
+  program, show it in its folder, open the workspace's folder, run its
+  launch command) goes through `lib/thisComputer.svelte`; see This
+  computer below. Cloning to this device isn't in this version: it is
+  shown disabled with a line saying so.
+
+## This computer
+
+`thisComputer` (`lib/thisComputer.svelte`) is what the app can do on the
+computer its user sits at, through the desktop shell: `open`, `reveal`,
+`launch`, `openDataFolder`, `chooseFolder`, `checkForUpdates`. A failure
+is a toast in the usual voice; no component calls the shell for these
+itself.
+
+- `thisComputer.available` is true only in the desktop app. In a browser
+  whatever needs it stays on show, disabled, with a tooltip or a line
+  saying it is only in the desktop app.
+- A folder's path is always a `FolderField`: typed or pasted, with Browse
+  beside it opening the system's own folder dialog.
+- `AboutDialog` opens from the version at the foot of the sidebar: the
+  version and when it was built, Check for updates (asked only when
+  pressed; nothing is downloaded) and Open data folder.
+- Tests get a desktop session from `desktopSession(shell)` in
+  `lib/thisComputer.fixtures`.
 
 ## Chat
 

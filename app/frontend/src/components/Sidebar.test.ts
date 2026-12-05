@@ -73,7 +73,8 @@ describe('Sidebar', () => {
 
   it('shows which BRUV answered', async () => {
     await start()
-    expect(screen.getByText('Version 2.0.0')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Version 2.0.0' }))
+    expect(screen.getByRole('dialog', { name: 'About BRUV' })).toBeInTheDocument()
   })
 
   it('opens the card types of the open vault, offering the other vaults to import from', async () => {

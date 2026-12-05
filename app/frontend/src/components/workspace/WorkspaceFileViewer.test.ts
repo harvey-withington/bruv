@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoApi } from '../../lib/api/contract.gen'
 import { confirmState } from '../../lib/confirm.svelte'
+import { session } from '../../lib/session.svelte'
+import { desktopSession } from '../../lib/thisComputer.fixtures'
 import { toasts } from '../../lib/toast.svelte'
 import { attached, workspaceVault } from '../../lib/workspace/fixtures'
 import WorkspaceFileViewer from './WorkspaceFileViewer.svelte'
@@ -19,6 +21,7 @@ async function setup(path = 'notes/today.md', repo: Partial<RepoApi> = {}) {
 const editor = () => screen.findByRole('textbox', { name: /^Text of / })
 
 beforeEach(() => {
+  session.close()
   toasts.items = []
   confirmState.answer(false)
 })
@@ -105,9 +108,22 @@ describe('WorkspaceFileViewer', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't open song.wav: song.wav is not a text file")
   })
 
-  it('keeps what the device cannot do yet visible and off', async () => {
+  it('in a browser keeps what only the desktop app can do visible, off, and says why', async () => {
     await setup()
-    expect(screen.getByRole('button', { name: 'Open in its own program' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Show in its folder' })).toBeDisabled()
+    for (const name of ['Open in its own program', 'Show in its folder']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled()
+      expect(screen.getByRole('button', { name })).toHaveAttribute('title', 'Only in the desktop app, on the computer the files are on.')
+    }
+  })
+
+  it('in the desktop app opens the file in its own program and shows it in its folder', async () => {
+    const applyWorkspaceOpen = vi.fn(async () => {})
+    const applyWorkspaceReveal = vi.fn(async () => {})
+    await desktopSession({ applyWorkspaceOpen, applyWorkspaceReveal })
+    await setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Open in its own program' }))
+    expect(applyWorkspaceOpen).toHaveBeenCalledExactlyOnceWith('r1', 'p1', 'notes/today.md')
+    await userEvent.click(screen.getByRole('button', { name: 'Show in its folder' }))
+    expect(applyWorkspaceReveal).toHaveBeenCalledExactlyOnceWith('r1', 'p1', 'notes/today.md')
   })
 })

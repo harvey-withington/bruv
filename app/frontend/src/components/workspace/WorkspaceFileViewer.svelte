@@ -3,6 +3,7 @@
   import { onDestroy, onMount, untrack } from 'svelte'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { t } from '../../lib/i18n'
+  import { thisComputer } from '../../lib/thisComputer.svelte'
   import { showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
   import { DocumentSession, type ConflictChoice } from '../../lib/workspace/document.svelte'
@@ -33,6 +34,9 @@
 
   const name = $derived(baseName(file.path))
   const markdown = $derived(isMarkdown(file.path))
+  const place = $derived({ repoId: vault.repoId, projectId: file.projectId, path: file.path })
+  /** What a button for this computer says when hovered: what it does, or why it can't. */
+  const onComputer = (key: string): string => t(thisComputer.available ? key : 'workspace.device.desktop_only')
   let chosen = $state<Layout>(LAYOUTS.find((option) => option.id === localStorage.getItem(LAYOUT_KEY))?.id ?? 'split')
   const layout = $derived(markdown ? chosen : 'edit')
 
@@ -100,8 +104,8 @@
         {/each}
       </span>
     {/if}
-    <button class="icon-btn" disabled title={t('workspace.device.open_file_unavailable')} aria-label={t('workspace.device.open_file')}><ExternalLink size={16} /></button>
-    <button class="icon-btn" disabled title={t('workspace.device.reveal_unavailable')} aria-label={t('workspace.device.reveal')}><FolderSearch size={16} /></button>
+    <button class="icon-btn" disabled={!thisComputer.available} title={onComputer('workspace.device.open_file')} aria-label={t('workspace.device.open_file')} onclick={() => void thisComputer.open(place)}><ExternalLink size={16} /></button>
+    <button class="icon-btn" disabled={!thisComputer.available} title={onComputer('workspace.device.reveal')} aria-label={t('workspace.device.reveal')} onclick={() => void thisComputer.reveal(place)}><FolderSearch size={16} /></button>
   {/snippet}
 
   {#if session.status === 'loading'}

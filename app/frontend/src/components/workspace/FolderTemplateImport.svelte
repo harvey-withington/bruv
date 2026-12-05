@@ -4,6 +4,7 @@
   import { t } from '../../lib/i18n'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
+  import FolderField from '../FolderField.svelte'
 
   // Brings a template folder into the vault's library: a folder on the
   // machine serving the vault, by its full path, for every brand or for
@@ -63,7 +64,7 @@
   <legend class="form-label">{t('foldertemplate.import.title')}</legend>
   <label class="visually-hidden" for="{id}-path">{t('foldertemplate.import.path')}</label>
   <div class="row">
-    <input id="{id}-path" class="field" type="text" autocomplete="off" spellcheck="false" placeholder={t('foldertemplate.import.placeholder')} bind:value={path} {onkeydown} />
+    <FolderField id="{id}-path" label={t('foldertemplate.import.path')} placeholder={t('foldertemplate.import.placeholder')} bind:value={path} {onkeydown} />
     <select class="field brand" aria-label={t('foldertemplate.import.for')} bind:value={brandId}>
       <option value="">{t('foldertemplate.scope.global')}</option>
       {#each brands as brand (brand.id)}
@@ -100,10 +101,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     clear: both;
-  }
-  .row input {
-    flex: 1 1 220px;
-    width: auto;
   }
   .brand {
     flex: 0 1 160px;

@@ -8,6 +8,7 @@
   import type { VaultStore } from '../../lib/vault.svelte'
   import { TemplateFill } from '../../lib/workspace/templates.svelte'
   import Dialog from '../Dialog.svelte'
+  import FolderField from '../FolderField.svelte'
   import FolderTemplateList from './FolderTemplateList.svelte'
   import TemplateForm from './TemplateForm.svelte'
 
@@ -104,9 +105,8 @@
   {:else if step === 'folder'}
     <form class="form" onsubmit={(event) => event.preventDefault()}>
       <label class="form-label" for="{id}-path">{t('workspace.attach.folder')}</label>
-      <input id="{id}-path" class="field mono" type="text" autocomplete="off" spellcheck="false" data-autofocus disabled={busy} placeholder={t('workspace.attach.folder_placeholder')} bind:value={path} />
+      <FolderField id="{id}-path" label={t('workspace.attach.folder')} autofocus disabled={busy} placeholder={t('workspace.attach.folder_placeholder')} bind:value={path} />
       <p class="form-hint">{t(local ? 'workspace.attach.folder_hint_local' : 'workspace.attach.folder_hint_server')}</p>
-      <p class="form-hint">{t('workspace.attach.no_picker')}</p>
     </form>
   {:else if step === 'templates'}
     <FolderTemplateList {vault} onchoose={choose} />
@@ -115,7 +115,7 @@
       <h3>{template.name}</h3>
       <TemplateForm {fill} disabled={busy} />
       <label class="form-label" for="{id}-target">{t('workspace.attach.target')}</label>
-      <input id="{id}-target" class="field mono" type="text" autocomplete="off" spellcheck="false" disabled={busy} placeholder={template.default_target_path ? t('foldertemplate.fill.target_default', { path: template.default_target_path }) : t('workspace.attach.target_placeholder')} bind:value={target} />
+      <FolderField id="{id}-target" label={t('workspace.attach.target')} disabled={busy} placeholder={template.default_target_path ? t('foldertemplate.fill.target_default', { path: template.default_target_path }) : t('workspace.attach.target_placeholder')} bind:value={target} />
       <p class="form-hint">{t(local ? 'workspace.attach.target_hint_local' : 'workspace.attach.target_hint_server')}</p>
     </form>
   {/if}
@@ -167,8 +167,5 @@
   h3 {
     margin: 0;
     font-size: var(--text-md);
-  }
-  .mono {
-    font-family: var(--font-mono);
   }
 </style>

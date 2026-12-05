@@ -4,6 +4,7 @@
   import { t } from '../lib/i18n'
   import { errorMessage } from '../lib/toast.svelte'
   import Dialog from './Dialog.svelte'
+  import FolderField from './FolderField.svelte'
 
   // Adds a vault: a folder that already holds one is opened as it is; any
   // other folder gets a new vault with the name given.
@@ -40,7 +41,7 @@
 <Dialog title={t('vault.add_title')} size="small" {onclose} onenter={submitOnEnter(() => void submit())}>
   <form class="form" onsubmit={(event) => event.preventDefault()}>
     <label class="form-label" for="{pathId}-path">{t('vault.folder')}</label>
-    <input id="{pathId}-path" class="field" type="text" autocomplete="off" spellcheck="false" bind:value={path} />
+    <FolderField id="{pathId}-path" label={t('vault.folder')} disabled={busy} bind:value={path} />
     <p class="form-hint">{t(local ? 'vault.folder_hint_local' : 'vault.folder_hint_server')}</p>
 
     <label class="form-label" for="{pathId}-name">{t('vault.name')}</label>

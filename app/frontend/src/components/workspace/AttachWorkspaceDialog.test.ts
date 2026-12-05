@@ -53,8 +53,8 @@ describe('AttachWorkspaceDialog', () => {
     expect(screen.getByText('Connect a folder that is already on the computer that serves this vault.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /An existing folder/ }))
     expect(screen.getByText("The folder's full path on the computer that serves this vault, not on this device.")).toBeInTheDocument()
-    // No picker yet: the dialog says so, so nobody looks for one.
-    expect(screen.getByText(/^This version has no folder picker yet/)).toBeInTheDocument()
+    // A browser cannot pick a folder on another computer: Browse stays, off.
+    expect(screen.getByRole('button', { name: 'Browse' })).toBeDisabled()
   })
 
   it("keeps a refusal in the dialog, in the server's words", async () => {

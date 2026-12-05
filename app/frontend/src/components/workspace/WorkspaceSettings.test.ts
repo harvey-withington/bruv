@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Workspace } from '../../lib/api/contract.gen'
+import { session } from '../../lib/session.svelte'
+import { desktopSession } from '../../lib/thisComputer.fixtures'
 import { attached, workspace, workspaceVault } from '../../lib/workspace/fixtures'
 import WorkspaceSettings from './WorkspaceSettings.svelte'
 
@@ -11,6 +13,8 @@ async function setup(patch: Partial<Workspace> = {}) {
   render(WorkspaceSettings, { vault, workspace: workspace(patch) })
   return { updateWorkspace }
 }
+
+beforeEach(() => session.close())
 
 describe('WorkspaceSettings', () => {
   it('saves the launch command once it is typed', async () => {
@@ -35,11 +39,31 @@ describe('WorkspaceSettings', () => {
     expect(screen.queryByRole('group', { name: 'Common commands' })).toBeNull()
   })
 
-  it('keeps what the device cannot do yet visible, and says why', async () => {
-    await setup()
+  it('in a browser keeps what only the desktop app can do visible, off, and says why', async () => {
+    await setup({ launch_command: 'code .' })
     expect(screen.getByRole('button', { name: 'Open folder' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled()
-    expect(screen.getByText("Opening the folder and running the command from BRUV aren't in this version yet.")).toBeInTheDocument()
+    expect(screen.getByText('Only in the desktop app, on the computer the files are on.')).toBeInTheDocument()
+  })
+
+  it('in the desktop app opens the folder and runs the launch command', async () => {
+    const applyWorkspaceOpen = vi.fn(async () => {})
+    const applyWorkspaceLaunch = vi.fn(async () => {})
+    await desktopSession({ applyWorkspaceOpen, applyWorkspaceLaunch })
+    await setup({ launch_command: 'code .' })
+    expect(screen.getByText("Launch runs code . in the workspace's folder.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Open folder' }))
+    expect(applyWorkspaceOpen).toHaveBeenCalledExactlyOnceWith('r1', 'p1', '')
+    await userEvent.click(screen.getByRole('button', { name: 'Launch' }))
+    expect(applyWorkspaceLaunch).toHaveBeenCalledExactlyOnceWith('r1', 'p1')
+  })
+
+  it('in the desktop app cannot launch until there is a command, and says so', async () => {
+    await desktopSession()
+    await setup()
+    expect(screen.getByRole('button', { name: 'Open folder' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled()
+    expect(screen.getByText('Set a launch command above to launch the workspace from here.')).toBeInTheDocument()
   })
 
   it('commits what BRUV writes only for a published workspace', async () => {

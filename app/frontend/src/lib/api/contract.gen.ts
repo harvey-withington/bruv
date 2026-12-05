@@ -1411,6 +1411,28 @@ export interface WorkspaceChanged {
   project_id: string
 }
 
+export interface WorkspaceCheckout {
+  workspace_id: string
+  has_copy: boolean
+  local_path: string
+  branch: string
+  status: string
+  progress: string
+  error: string
+  dirty: boolean
+  ahead: number
+  behind: number
+  diverged: boolean
+  git_available: boolean
+}
+
+export interface WorkspaceCheckoutDraft {
+  repo_id: string
+  workspace_id: string
+  name: string
+  parent: string
+}
+
 export interface WorkspaceClaim {
   device: string
   instance_id?: string
@@ -1503,6 +1525,11 @@ export interface WorkspaceState {
   attached: boolean
   workspace?: Workspace | null
   index?: WorkspaceOverview | null
+}
+
+export interface WorkspaceSync {
+  status: string
+  detail: string
 }
 
 export interface ServerApi {
@@ -1872,6 +1899,14 @@ export interface RepoApi {
 export interface ShellApi {
   /** ApplyDataFolderOpen opens the folder BRUV keeps its own files in on this computer: settings, the list of vaults, paired devices. */
   applyDataFolderOpen(): Promise<void>
+  /** ApplyWorkspaceCheckoutMerge merges the server's commits into this computer's copy, once both have changed. A merge that conflicts is undone, and the answer names the files. */
+  applyWorkspaceCheckoutMerge(repoID: string, workspaceID: string): Promise<WorkspaceSync>
+  /** ApplyWorkspaceCheckoutOpen opens the folder of this computer's copy of a workspace. */
+  applyWorkspaceCheckoutOpen(repoID: string, workspaceID: string): Promise<void>
+  /** ApplyWorkspaceCheckoutPull brings this computer's copy up to date with the server. When both have changed nothing is moved, and the answer says so. */
+  applyWorkspaceCheckoutPull(repoID: string, workspaceID: string): Promise<WorkspaceSync>
+  /** ApplyWorkspaceCheckoutPush sends this computer's copy to the server, committing its edits first. The server refuses while it has commits or edits of its own, and the answer says which. */
+  applyWorkspaceCheckoutPush(repoID: string, workspaceID: string): Promise<WorkspaceSync>
   /** ApplyWorkspaceLaunch runs the launch command in a workspace's settings, in the workspace's folder. */
   applyWorkspaceLaunch(repoID: string, projectID: string): Promise<void>
   /** ApplyWorkspaceOpen opens a file or folder of a project's workspace in the program this computer uses for it. An empty path opens the workspace's own folder. */
@@ -1880,8 +1915,12 @@ export interface ShellApi {
   applyWorkspaceReveal(repoID: string, projectID: string, path: string): Promise<void>
   /** CreateConnection saves a server this desktop app has just been paired with, with the token it gave. Paired again with a server already saved, the entry takes the new token. */
   createConnection(draft: ConnectionDraft): Promise<ConnectionInfo>
+  /** CreateWorkspaceCheckout starts cloning a published workspace onto this computer and returns at once; GetWorkspaceCheckout follows how far it is. */
+  createWorkspaceCheckout(draft: WorkspaceCheckoutDraft): Promise<WorkspaceCheckout>
   /** DeleteConnection forgets a saved server and the token it gave. The server still lists this device until it is unpaired there. If it was the server in use, the app's own is. */
   deleteConnection(id: string): Promise<void>
+  /** DeleteWorkspaceCheckout forgets this computer's copy of a workspace. The folder and everything in it stay where they are. */
+  deleteWorkspaceCheckout(repoID: string, workspaceID: string): Promise<void>
   /** GetActiveServer returns the address and token of the server the window is to use: the saved server that was chosen, else the one inside this desktop app. */
   getActiveServer(): Promise<ActiveServer>
   /** GetFolderChoice asks the user for a folder on this computer, in the system's own dialog. It returns "" when the dialog is closed without choosing. */
@@ -1890,6 +1929,8 @@ export interface ShellApi {
   getUIPreferences(): Promise<UIPreferences>
   /** GetUpdateCheck asks the releases page whether a newer BRUV is out. It is asked only when the user asks: BRUV never checks on its own. Nothing is downloaded. */
   getUpdateCheck(): Promise<UpdateCheck>
+  /** GetWorkspaceCheckout reports whether this computer has its own copy of a workspace on the server in use, and how the copy stands: cloning, what is not committed, what is still to send and to get. It asks nothing of the server. */
+  getWorkspaceCheckout(repoID: string, workspaceID: string): Promise<WorkspaceCheckout>
   /** ListConnections lists the other BRUV Servers this desktop app has been paired with, and which is in use. The app's own server is not in the list: it is in use when none is. */
   listConnections(): Promise<ConnectionList>
   /** UpdateActiveConnection chooses the server the window uses from its next load: a saved server by its id, or "" for the one inside this desktop app. */
@@ -1904,7 +1945,7 @@ export interface ShellApi {
 export const methods = {
   server: ['ApplyPairingRequest', 'CreateLLMAccount', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
-  shell: ['ApplyDataFolderOpen', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'DeleteConnection', 'GetActiveServer', 'GetFolderChoice', 'GetUIPreferences', 'GetUpdateCheck', 'ListConnections', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateUIPreferences'],
+  shell: ['ApplyDataFolderOpen', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetUIPreferences', 'GetUpdateCheck', 'GetWorkspaceCheckout', 'ListConnections', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateUIPreferences'],
 } as const
 
 /** What each topic of the repo event feed carries. */

@@ -18,6 +18,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv-2.0/app/internal/checkout"
 	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/logging"
@@ -78,7 +79,11 @@ func Run(frontend fs.FS, trayIcon []byte) error {
 	if err != nil {
 		return err
 	}
-	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, ui: ui, svc: svc, data: data}
+	copies, err := checkout.Open(data)
+	if err != nil {
+		return err
+	}
+	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data}
 	store, err := openBounds(data)
 	if err != nil {
 		return err

@@ -28,7 +28,8 @@ const (
 // touched; signing is off because a service has no key to sign with.
 var asBRUV = []string{"-c", "user.name=BRUV", "-c", "user.email=bruv@localhost", "-c", "commit.gpgsign=false"}
 
-// gitCommand is git run in dir.
+// GitCommand is git run in dir. It is exported for the package that runs
+// git on this device's copies of a workspace.
 //
 // safe.directory: BRUV as a service often runs as another user than the
 // folder's owner, and git refuses a repository someone else owns. The
@@ -36,7 +37,7 @@ var asBRUV = []string{"-c", "user.name=BRUV", "-c", "user.email=bruv@localhost",
 // `*` rather than the path because git compares the path's spelling
 // (slashes, case) on Windows; the command only ever runs in the folder
 // the workspace's record names.
-func gitCommand(ctx context.Context, dir string, config []string, args ...string) *exec.Cmd {
+func GitCommand(ctx context.Context, dir string, config []string, args ...string) *exec.Cmd {
 	full := append([]string{"-C", dir, "-c", "safe.directory=*"}, config...)
 	cmd := exec.CommandContext(ctx, "git", append(full, args...)...)
 	hideWindow(cmd)
@@ -48,7 +49,7 @@ func gitCommand(ctx context.Context, dir string, config []string, args ...string
 func gitQuery(ctx context.Context, dir string, args ...string) (string, bool) {
 	ctx, cancel := context.WithTimeout(ctx, gitQueryTimeout)
 	defer cancel()
-	out, err := gitCommand(ctx, dir, nil, args...).Output()
+	out, err := GitCommand(ctx, dir, nil, args...).Output()
 	if err != nil {
 		return "", false
 	}
@@ -61,7 +62,7 @@ func gitQuery(ctx context.Context, dir string, args ...string) (string, bool) {
 func gitRun(ctx context.Context, dir string, timeout time.Duration, config []string, args ...string) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	cmd := gitCommand(ctx, dir, config, args...)
+	cmd := GitCommand(ctx, dir, config, args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if _, err := cmd.Output(); err != nil {

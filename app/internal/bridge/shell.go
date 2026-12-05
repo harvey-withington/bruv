@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv-2.0/app/internal/checkout"
 	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/device"
@@ -17,7 +18,9 @@ type Shell struct {
 	local localServer
 	// servers are the other servers this app has been paired with.
 	servers *connections.Store
-	ui      *settings.UIStore
+	// copies are this computer's own copies of workspaces on them.
+	copies *checkout.Copies
+	ui     *settings.UIStore
 	// svc is the service in this process, asked where a vault's files
 	// are on this machine.
 	svc  *app.Service

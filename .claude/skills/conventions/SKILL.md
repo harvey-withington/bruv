@@ -55,6 +55,12 @@ The rules a change must not break. Tests hold the first five
   `clientdata/connections.json`). The window asks the shell which
   (`GetActiveServer`) and names a saved one only by id: a saved server's
   token never crosses back to the window except as the one in use.
+- A workspace on another server is cloned onto this computer and kept in
+  step by `internal/checkout`, with the machine's own git, run by the
+  shell: the server only speaks git, and no file passes through the API.
+  The token goes with each command in a header, never into the copy's
+  config. Where the copies are is the device's own
+  (`clientdata/workspace-checkouts.json`).
 - Everything in a vault is addressed by id (decision 0004); slugs and
   paths stay inside `internal/app` and `internal/repo`. A change to
   several fields is one `UpdateX(id, XEdit)` whose nil fields are left

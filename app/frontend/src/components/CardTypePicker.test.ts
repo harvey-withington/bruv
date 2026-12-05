@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { card, openVault } from './cardFixtures'
+import { card, cardTypes, openVault } from './cardFixtures'
 import CardTypePicker from './CardTypePicker.svelte'
 
 async function setup(detail: Parameters<typeof openVault>[0] = {}) {
@@ -24,6 +24,14 @@ describe('CardTypePicker', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Reference' }))
     expect(applyCardType).toHaveBeenCalledWith('c1', 'reference')
     await waitFor(() => expect(vault.card?.card.type).toBe('reference'))
+  })
+
+  it("opens on an older vault whose own types repeat a built-in's id, listing it once", async () => {
+    const own = { id: 'task', label: 'Task', color: '#6366f1', description: 'Something to actually do.', builtin: false }
+    const { vault } = await openVault({}, { listCardTypes: async () => [...cardTypes, own] })
+    render(CardTypePicker, { vault, detail: vault.card! })
+    await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual(['None', 'Task', 'Reference', 'Create card type from this card…'])
   })
 
   it('does nothing when the type picked is the one it has', async () => {

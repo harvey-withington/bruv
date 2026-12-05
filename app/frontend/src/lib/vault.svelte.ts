@@ -173,7 +173,10 @@ export class VaultStore {
   async #loadCardTypes(): Promise<void> {
     try {
       const [types, templates] = await Promise.all([this.#api.listCardTypes(), this.#api.listCardTemplates()])
-      this.cardTypes = types
+      // Each id once, the first kept: a server from before it did this itself
+      // listed an older vault's own "task" beside the built-in one, and a
+      // repeated id stops every list keyed by it (the type menu among them).
+      this.cardTypes = types.filter((type, index) => types.findIndex((other) => other.id === type.id) === index)
       this.cardTemplates = templates
     } catch (error) {
       showToast(t('error.load_types', { error: errorMessage(error) }), 'error')

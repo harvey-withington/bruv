@@ -92,6 +92,16 @@ describe('CardDialog', () => {
     expect(onclose).toHaveBeenCalled()
   })
 
+  it('keeps a new card whose title was left as it is by clicking elsewhere in it', async () => {
+    const deleteCard = vi.fn(async () => {})
+    const { onclose } = await setup({ deleteCard }, true)
+    await userEvent.click(screen.getByRole('button', { name: 'Add a description…' }))
+    expect(screen.getByTitle('Edit the title')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(deleteCard).not.toHaveBeenCalled()
+    expect(onclose).not.toHaveBeenCalled()
+  })
+
   it('keeps a new card once it has been named, whatever is cancelled after', async () => {
     const deleteCard = vi.fn(async () => {})
     await setup({ deleteCard, updateCard: vi.fn(async () => card) }, true)

@@ -20,8 +20,8 @@
     label: string
     /** Called with the trimmed text. Not called when nothing changed. */
     oncommit: (value: string) => void
-    /** Called when the edit ends without a change: Escape, or no change. */
-    oncancel: () => void
+    /** Called when the edit ends without a change: Escape (`escaped`), or nothing was changed. */
+    oncancel: (escaped: boolean) => void
     multiline?: boolean
     placeholder?: string
     /** Start with the text selected (a name the user will likely replace). */
@@ -47,7 +47,7 @@
     ended = true
     const next = raw ? text : text.trim()
     if (commit && next !== (raw ? initial : initial.trim())) oncommit(next)
-    else oncancel()
+    else oncancel(!commit)
   }
 
   // Focus going to the mention picker is not the end of the edit.

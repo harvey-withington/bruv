@@ -62,9 +62,11 @@
   }
 
   // Escape on a new card nobody typed into means it was not wanted.
-  function cancelRename(): void {
+  // Leaving the title as it is (a click on the description, say) keeps it.
+  function cancelRename(escaped: boolean): void {
     renaming = false
-    if (fresh && !touched) void discard()
+    if (escaped && fresh && !touched) void discard()
+    touched = true
   }
 
   function describe(description: string): void {

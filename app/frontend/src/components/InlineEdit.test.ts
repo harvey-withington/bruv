@@ -36,7 +36,7 @@ describe('InlineEdit', () => {
     window.addEventListener('keydown', outer)
     const { oncommit, oncancel } = setup()
     await userEvent.keyboard('typed{Escape}')
-    expect(oncancel).toHaveBeenCalledTimes(1)
+    expect(oncancel).toHaveBeenCalledExactlyOnceWith(true)
     expect(oncommit).not.toHaveBeenCalled()
     expect(outer.mock.calls.some(([event]) => (event as KeyboardEvent).key === 'Escape')).toBe(false)
     window.removeEventListener('keydown', outer)
@@ -53,7 +53,7 @@ describe('InlineEdit', () => {
     const { oncommit, oncancel } = setup()
     await userEvent.keyboard('{Enter}')
     expect(oncommit).not.toHaveBeenCalled()
-    expect(oncancel).toHaveBeenCalledTimes(1)
+    expect(oncancel).toHaveBeenCalledExactlyOnceWith(false)
   })
 
   it('takes Shift+Enter as a newline in a multiline edit, and Enter as commit', async () => {

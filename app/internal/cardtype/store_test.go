@@ -52,3 +52,34 @@ func TestFindOrCreateTypeMatchesLoosely(t *testing.T) {
 		t.Errorf("built-in lookup = %q, want task", id)
 	}
 }
+
+// An older vault may hold a type of its own with a built-in's id (1.0
+// seeded a "task"): it is listed once, as the built-in.
+func TestATypeWithABuiltinsIDIsListedOnce(t *testing.T) {
+	s, r := newMergeCatalog(t)
+	s.ListTypes() // seeded
+	if _, err := r.UpdateUserTypeStore(func(store *core.UserTypeStore) error {
+		store.Types = append(store.Types,
+			core.UserCardType{ID: "task", Label: "Task", Color: "#6366f1"},
+			core.UserCardType{ID: "thought", Label: "Thought", Color: "#8b5cf6"},
+			core.UserCardType{ID: "thought", Label: "Thought again", Color: "#000000"},
+		)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	types, err := s.LoadTypes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]core.CardTypeInfo{}
+	for _, info := range types {
+		if _, twice := seen[info.ID]; twice {
+			t.Errorf("%s is listed twice", info.ID)
+		}
+		seen[info.ID] = info
+	}
+	if !seen["task"].Builtin || seen["thought"].Label != "Thought" {
+		t.Errorf("task = %+v, thought = %+v", seen["task"], seen["thought"])
+	}
+}

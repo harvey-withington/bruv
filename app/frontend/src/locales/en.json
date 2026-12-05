@@ -469,6 +469,7 @@
   "capture.why.unsupported": "You asked to decide about addresses BRUV can't capture.",
   "capture.why.video_large": "You asked to decide about large videos.",
   "capture.with_deck": "Wherever the deck is pinned",
+  "card.chat_resize": "Resize the card and its chat",
   "card.checklist_count": "✓ {done}/{total}",
   "card.checklist_progress": "{done} of {total} checklist items done",
   "card.close": "Close card detail",

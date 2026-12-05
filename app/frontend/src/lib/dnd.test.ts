@@ -81,6 +81,18 @@ describe('dragging', () => {
     expect(cards[0]!.dataset.dragging).toBeUndefined()
   })
 
+  it('drops any text the press had begun to select once the drag starts', () => {
+    const removeAllRanges = vi.fn()
+    vi.spyOn(window, 'getSelection').mockReturnValue({ removeAllRanges } as unknown as Selection)
+    pointer('pointerdown', cards[0]!, { clientX: 10, clientY: 10 })
+    pointer('pointermove', window, { clientX: 12, clientY: 11 })
+    expect(removeAllRanges).not.toHaveBeenCalled()
+    pointer('pointermove', window, { clientX: 10, clientY: 60 })
+    expect(removeAllRanges).toHaveBeenCalled()
+    pointer('pointerup', window, { clientX: 10, clientY: 60 })
+    vi.restoreAllMocks()
+  })
+
   it('copies when Ctrl is held at the drop', () => {
     pointer('pointerdown', cards[1]!, { clientX: 10, clientY: 50 })
     pointer('pointermove', window, { clientX: 10, clientY: 5, ctrlKey: true })

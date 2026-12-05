@@ -1,7 +1,8 @@
 <script lang="ts">
   import { X } from 'lucide-svelte'
   import { onDestroy, type Snippet } from 'svelte'
-  import { focusTrap, portal } from '../lib/actions'
+  import { fade } from 'svelte/transition'
+  import { focusTrap, movable, portal } from '../lib/actions'
   import { t } from '../lib/i18n'
   import { pushLayer } from '../lib/layers'
 
@@ -29,6 +30,8 @@
   let { title, onclose, children, heading, footer, onenter, size = 'medium', bare = false, role = 'dialog' }: Props = $props()
 
   const titleId = $props.id()
+  /** 1.0's fade out. */
+  const OUT_MS = 150
 
   // Escape always ends here, whatever onclose happens to return
   // (`() => (open = false)` returns false, which a layer reads as "not mine").
@@ -48,9 +51,10 @@
   onDestroy(keys.remove)
 </script>
 
-<div class="overlay" use:portal>
+<!-- Fades in and out as 1.0's did; moved by its title bar (the open card's own header, for a bare one). -->
+<div class="overlay" use:portal out:fade|global={{ duration: OUT_MS }}>
   <button class="backdrop" tabindex="-1" aria-label={t('common.close')} onclick={onclose}></button>
-  <div class="dialog {size}" {role} aria-modal="true" aria-label={heading || bare ? title : undefined} aria-labelledby={heading || bare ? undefined : titleId} tabindex="-1" use:focusTrap>
+  <div class="dialog {size}" {role} aria-modal="true" aria-label={heading || bare ? title : undefined} aria-labelledby={heading || bare ? undefined : titleId} tabindex="-1" use:focusTrap use:movable={'header'}>
     {#if bare}
       {@render children()}
     {:else}
@@ -89,6 +93,7 @@
     background: var(--bg-overlay);
     border: none;
     cursor: default;
+    animation: fade-in var(--duration-normal) var(--ease-out);
   }
   .dialog {
     position: relative;
@@ -101,6 +106,7 @@
     border-radius: 10px;
     box-shadow: 0 8px 32px var(--shadow-lg);
     outline: none;
+    animation: fade-in-scale var(--duration-moderate) var(--ease-out);
   }
   .small {
     max-width: 420px;
@@ -121,6 +127,7 @@
     height: 85vh;
     margin-top: calc(3rem - var(--space-4));
     overflow: hidden;
+    animation-duration: var(--duration-slow);
   }
   header {
     display: flex;

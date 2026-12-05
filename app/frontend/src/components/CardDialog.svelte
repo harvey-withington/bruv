@@ -6,6 +6,7 @@
   import type { BlockType } from '../lib/blocks/kinds'
   import { newBlock } from '../lib/blocks/ops'
   import { chatPanel } from '../lib/chat/panel.svelte'
+  import { cardSplit } from '../lib/cardSplit.svelte'
   import { askConfirm } from '../lib/confirm.svelte'
   import { t } from '../lib/i18n'
   import { offline } from '../lib/offline.svelte'
@@ -23,8 +24,7 @@
   import PinPanel from './PinPanel.svelte'
   import PromoteCardDialog from './PromoteCardDialog.svelte'
   import CardAgent from './agents/CardAgent.svelte'
-  import SlideOutPanel from './SlideOutPanel.svelte'
-  import ChatPanel from './chat/ChatPanel.svelte'
+  import CardChat from './CardChat.svelte'
 
   // The open card, laid out as 1.0's: its type and title, where it is
   // pinned, the Details, Agent and Runs tabs, attachments and comments
@@ -56,8 +56,6 @@
   const editor = $derived(vault.agents.editor)
   const chatting = $derived(chatPanel.card && !away)
   const phone = $derived(viewport.layout === 'phone')
-  /** The chat beside the card, as wide as 1.0's. */
-  const CHAT_WIDTH = 480
 
   // Each card opens on its details, its agent read so the tab can say whether it has one.
   $effect(() => {
@@ -153,7 +151,7 @@
 
 <Dialog title={detail?.card.title ?? t('card.title')} size="card" bare onclose={() => void close()} {onenter}>
   <div class="split" class:chatting>
-    <div class="main">
+    <div class="main" style:width={phone ? undefined : `${cardSplit.main}px`}>
       {#if vault.cardState === 'error'}
         <LoadError message={t('card.error', { error: vault.cardError })} onretry={leave} />
       {:else if !detail}
@@ -182,16 +180,7 @@
       {/if}
     </div>
     {#if chatting && detail}
-      <!-- The chat's close button closes the card, as 1.0's did; on a phone, where the chat hides the card, it goes back to the card. -->
-      <SlideOutPanel width={phone ? null : CHAT_WIDTH}>
-        <div class="chat">
-          {#if phone}
-            <ChatPanel {vault} chat={{ kind: 'card', id: detail.card.id }} subject={detail.card.title} onclose={() => chatPanel.toggleCard()} />
-          {:else}
-            <ChatPanel {vault} chat={{ kind: 'card', id: detail.card.id }} subject={detail.card.title} closeLabel={t('card.close')} onclose={() => void close()} />
-          {/if}
-        </div>
-      </SlideOutPanel>
+      <CardChat {vault} {detail} onclose={() => void close()} />
     {/if}
   </div>
 </Dialog>
@@ -214,21 +203,13 @@
     height: 100%;
     min-height: 0;
   }
-  /* The card keeps its width; the chat slides out beside it and the dialog grows to hold both. */
+  /* The card keeps its width (cardSplit); the chat slides out beside it and the dialog grows to hold both. */
   .main {
     display: flex;
-    flex: 0 1 880px;
+    flex: 0 1 auto;
     flex-direction: column;
-    width: 880px;
     min-width: 350px;
     overflow: hidden;
-  }
-  .chat {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    border-left: 1px solid var(--border-muted);
   }
   .loading {
     margin: 0;

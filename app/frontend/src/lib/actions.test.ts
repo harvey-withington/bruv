@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { anchoredPosition, anchorTo, autoGrow, clickOutside, focusOnMount, focusTrap, gridKeys, portal } from './actions'
+import { anchoredPosition, anchorTo, autoGrow, clickOutside, focusOnMount, focusTrap, gridKeys, movable, portal } from './actions'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -164,5 +164,43 @@ describe('gridKeys', () => {
     a.focus()
     expect(press(a, 'Enter')).toBe(true)
     expect(document.activeElement).toBe(a)
+  })
+})
+
+describe('movable', () => {
+  function press(type: string, target: EventTarget, x: number, y: number): void {
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y }))
+  }
+  function dialog(): HTMLElement {
+    const node = mount('<div><header><h2>Title</h2><button>Close</button></header><p>Body</p></div>')
+    node.getBoundingClientRect = () => ({ left: 100, top: 50, right: 500, bottom: 350, width: 400, height: 300, x: 100, y: 50, toJSON: () => ({}) })
+    return node
+  }
+
+  it('moves by its title bar, pinned where it is dropped', () => {
+    const node = dialog()
+    const action = movable(node, 'header')
+    press('pointerdown', node.querySelector('h2')!, 120, 60)
+    expect(document.body.dataset.moving).toBe('true')
+    press('pointermove', window, 220, 160)
+    expect(node.style.position).toBe('fixed')
+    expect([node.style.left, node.style.top]).toEqual(['200px', '150px'])
+    press('pointerup', window, 220, 160)
+    expect(document.body.dataset.moving).toBeUndefined()
+    press('pointermove', window, 400, 400)
+    expect(node.style.left).toBe('200px')
+    action.destroy()
+  })
+
+  it('leaves a press on a button in the bar, or anywhere else, alone', () => {
+    const node = dialog()
+    const action = movable(node, 'header')
+    for (const target of [node.querySelector('button')!, node.querySelector('p')!]) {
+      press('pointerdown', target, 120, 60)
+      press('pointermove', window, 220, 160)
+      expect(node.style.position).toBe('')
+      press('pointerup', window, 220, 160)
+    }
+    action.destroy()
   })
 })

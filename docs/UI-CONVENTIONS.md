@@ -79,14 +79,14 @@ adds only layout.
 |---|---|---|
 | `Toasts` | none; driven by `showToast(message, kind)` from `lib/toast.svelte` | Kinds `info`, `success`, `error`. Errors stay until dismissed; the rest go after 4 s |
 | `LoadError` | `message`, `onretry`, `ways?` (`{label, run}`) | A view that couldn't load, with Try again, and a button for each other way out. Never show a failed load as an empty view |
-| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `bare?`, `role` | Modal: focus trap, scrim, Escape closes. Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name). `bare` leaves the whole layout, close button included, to the content. Size `card` (1.0's card: 85vh tall, near the top, as wide as its content) |
+| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `bare?`, `role` | Modal: focus trap, scrim, Escape closes. Fades in and out as 1.0's did, and moves when dragged by its title bar (`use:movable`). Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name). `bare` leaves the whole layout, close button included, to the content. Size `card` (1.0's card: 85vh tall, near the top, as wide as its content) |
 | `ConfirmDialog` | none; driven by `askConfirm({title, message?, confirmLabel, danger?})` from `lib/confirm.svelte` | Mounted once in `App`. Resolves true or false |
 | `Icon` | `value`, `size` | An entity's icon: a Lucide name, an image, either tinted. An unknown name shows a "?" |
 | `InlineEdit` | `value`, `label`, `oncommit`, `oncancel(escaped)`, `multiline?`, `placeholder?`, `selectAll?` | The one edit-in-place field; owns the keyboard contract below. `oncancel` says whether it was Escape or only nothing changed: a new card is thrown away on the first, never on the second |
 | `DropLine` | `zone`, `before`, `axis` | Where a dragged item would land; takes no room |
 | `Breadcrumb` | `path` | Brand › Stream › Project |
 | `TreeRow` | `name`, `depth`, `drag`, `expanded?`, `selected?`, `editing?`, handlers | One sidebar row, 1.0's: full-width highlight, brand bold, stream muted. Icon, rename and delete sit over its right end on hover and focus (always on touch), the name fading under them |
-| `VaultTree` | `vault`, `selected`, `onselect`, `onimport(streamId)` | Brands, streams and projects, with text-only `+ Add …` rows. Its fold controls sit on the rule above it. `onimport` is the Trello button beside a stream's Add project, shown on hover |
+| `VaultTree` | `vault`, `selected`, `onselect`, `onimport(streamId)` | Brands, streams and projects, with text-only `+ Add …` rows. Its fold controls (`FoldToolbar`) sit on the rule above it. `onimport` is the Trello button beside a stream's Add project, shown on hover |
 | `Sidebar` | `selected`, `onselect`, `collapsed?`, `ontogglecollapse?` | 1.0's sidebar: logo, `VaultChip`, the vault's description, Inbox and Agents, the tree, `SidebarFooter`. Folded, a rail of icons |
 | `VaultChip` | `compact?` | Server/vault chip and the back button; both open `VaultPicker` |
 | `VaultPicker` | `onclose`, `start?` | 1.0's connection & repo picker: a `PickerServer` block per server, the one in use listing its vaults; Add a server (desktop only, else visible but off) |
@@ -94,6 +94,8 @@ adds only layout.
 | `PickerVaultRow` | `repo`, `onopened` | One vault: on/off dot, open, disable/enable, rename in place, remove from the list (confirmed; the folder stays) |
 | `SidebarFooter` | `collapsed?` | Profile; offline cards, theme, About, Settings |
 | `AppScreens` | none; driven by `lib/appScreens.svelte` | Settings (on a tab), Card types and About, opened from the top bar and the sidebar alike. Mounted once in `Workspace` |
+| `FoldToolbar` | `label`, `expandLabel`, `collapseLabel`, `single`, `modeLabel`, `modeHint`, `onexpand`, `oncollapse`, `ontogglemode` | 1.0's small boxed group on a dividing line: expand all, collapse all, one open at a time or many. It sits on the top edge of its container (position: relative), at the right. Used by `VaultTree` and `BlockList` |
+| `Splitter` | `label`, `value`, `min`, `max`, `step?`, `reversed?`, `at?`, `onresize(value)`, `ondrag(clientX)`, `onkeep()` | The edge between two panes, as a slider: dragged, or arrowed when focused. Nothing selects while it is dragged. `reversed` when it sizes the pane to its right. Used by `DesktopShell`, `SidePanel` and `CardChat` |
 | `SlideOutPanel` | `width` (px, or null to fill), `children` | 1.0's card chat slide: grows out of the edge beside it on open, shrinks back on close (width and opacity, 240ms); its content keeps its final width. No slide when filling, or with reduced motion |
 | `VaultWelcome` | none; reads `session` | What a first run shows with no vault open. It never makes a vault: it offers Add a vault… and Connect to a server… (off in a browser, saying why), each opening `VaultPicker` straight onto adding (`start`) |
 | `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
@@ -138,7 +140,7 @@ adds only layout.
 | `MentionPicker` | `vault` | The one `@` picker, mounted once in `Workspace`; see Mentions below |
 | `ProjectTagsDialog` | `vault`, `onclose` | The tags of the project on show: one field narrows and creates; each row (`ProjectTagRow`) renames, re-colours, sets an icon, deletes |
 | `PromoteCardDialog` | `vault`, `card`, `onpromoted`, `onclose` | Makes a project of a card |
-| `blocks/BlockList` | `blocks`, `onedit(change, failKey?)`, `freshBlockId?`, `onpromoteitem?` | Any list of blocks, edited as a whole: a card's (`CardBlocks`) or a template's. Options and settings dialogs open from each block's header |
+| `blocks/BlockList` | `blocks`, `onedit(change, failKey?)`, `freshBlockId?`, `onpromoteitem?` | Any list of blocks, edited as a whole: a card's (`CardBlocks`) or a template's. 1.0's rule runs above them, with a `FoldToolbar` on it once two blocks fold. Options and settings dialogs open from each block's header |
 | `blocks/BlockSettingsDialog` | `block`, `onsave(change)`, `onclose` | A number's limits and unit, a rating's stars (`lib/blocks/settings.ts`). A draft until Save |
 | `Tabs` | `tabs` (`{id, label}`), `active`, `label`, `onselect` | A row of tabs; the caller renders what the active one shows |
 | `InboxView` | `vault`, `onopencard`, `onshowproject` | The Inbox: unfiled cards, recently updated, activity; see Inbox below |
@@ -281,7 +283,7 @@ phone, or when the view is under 860 px wide, one at a time behind `Tabs`.
 badge, title, chat toggle, close), `PinPanel`, the Details / Agent / Runs
 tabs (`CardTabBar`), the tab's body (it alone scrolls), `CardMetaPanel`
 and `CardFooter`. The chat slides out to the right of it all, as in 1.0
-(`SlideOutPanel`), and the dialog grows to hold it. There is only one close
+(`CardChat` in a `SlideOutPanel`), and the dialog grows to hold it. The edge between them drags (a `Splitter`) to share the width, 1.0's 880 and 380 px to start, neither below 300; the widths are kept on the device (`lib/cardSplit.svelte`). There is only one close
 button: the card header's, or with the chat open the chat's, at the far
 right; either closes the card. On a phone the chat takes the card's place
 and its close goes back to the card.
@@ -837,6 +839,9 @@ with mouse, touch and pen. Nothing has a drag handle.
   copies.
 - The list reorders at once (`lib/reorder`), then the server is told; a
   failure toasts and reloads.
+- Nothing is ever selected during a drag, a resize or a dialog's move: the
+  drag clears what the press began to select, and `body[data-dragging]`,
+  `[data-resizing]` and `[data-moving]` turn selection off (app.css).
 
 ## Keyboard
 

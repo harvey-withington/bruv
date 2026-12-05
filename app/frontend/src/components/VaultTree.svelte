@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree, Upload } from 'lucide-svelte'
+  import { Upload } from 'lucide-svelte'
+  import FoldToolbar from './FoldToolbar.svelte'
   import { askConfirm } from '../lib/confirm.svelte'
   import { dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
@@ -101,15 +102,17 @@
     <p class="note" role="alert">{t('tree.error', { error: vault.treeError })}</p>
     <button class="btn" onclick={() => void vault.loadTree()}>{t('common.retry')}</button>
   {:else}
-    <div class="controls" role="toolbar" aria-label={t('tree.controls')}>
-      <button title={t('tree.expand_all')} aria-label={t('tree.expand_all')} onclick={() => folding.expandAll()}><ChevronsUpDown size={12} /></button>
-      <button title={t('tree.collapse_all')} aria-label={t('tree.collapse_all')} onclick={() => folding.collapseAll(vault.tree)}><ChevronsDownUp size={12} /></button>
-      {#if folding.mode === 'single'}
-        <button title={t('tree.mode_single_hint')} aria-label={t('tree.mode_single')} aria-pressed="true" onclick={() => setMode('multi')}><ListCollapse size={12} /></button>
-      {:else}
-        <button title={t('tree.mode_multi_hint')} aria-label={t('tree.mode_single')} aria-pressed="false" onclick={() => setMode('single')}><ListTree size={12} /></button>
-      {/if}
-    </div>
+    <FoldToolbar
+      label={t('tree.controls')}
+      expandLabel={t('tree.expand_all')}
+      collapseLabel={t('tree.collapse_all')}
+      single={folding.mode === 'single'}
+      modeLabel={t('tree.mode_single')}
+      modeHint={t(folding.mode === 'single' ? 'tree.mode_single_hint' : 'tree.mode_multi_hint')}
+      onexpand={() => folding.expandAll()}
+      oncollapse={() => folding.collapseAll(vault.tree)}
+      ontogglemode={() => setMode(folding.mode === 'single' ? 'multi' : 'single')}
+    />
     <ul class="rows" use:dropZone={{ id: 'brands', accepts: accepts('brand'), ondrop: (item, before, copy) => void dropBrand(vault, item, before, copy) }}>
       {#each brands as brand (brand.id)}
         <DropLine zone="brands" before={brand.id} />
@@ -166,37 +169,6 @@
     flex-direction: column;
     min-height: 0;
     font-size: 0.85rem;
-  }
-  .controls {
-    position: absolute;
-    top: 0;
-    right: 0.5rem;
-    z-index: 1;
-    display: flex;
-    gap: 0.15rem;
-    padding: 0 0.1rem;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-muted);
-    border-radius: 4px;
-    transform: translateY(-50%);
-  }
-  .controls button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.1rem;
-    background: none;
-    border: none;
-    border-radius: 3px;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition:
-      color var(--duration-fast),
-      background var(--duration-fast);
-  }
-  .controls button:hover {
-    background: var(--bg-elevated);
-    color: var(--text-strong);
   }
   ul {
     display: flex;

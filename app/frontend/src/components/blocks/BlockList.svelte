@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree } from 'lucide-svelte'
   import { untrack } from 'svelte'
   import type { Block } from '../../lib/api/contract.gen'
   import { Folding } from '../../lib/blocks/folding.svelte'
@@ -11,6 +10,7 @@
   import { t } from '../../lib/i18n'
   import { DROP_END, type DropTarget } from '../../lib/reorder'
   import DropLine from '../DropLine.svelte'
+  import FoldToolbar from '../FoldToolbar.svelte'
   import BlockBody from './BlockBody.svelte'
   import BlockShell from './BlockShell.svelte'
   import BlockSettingsDialog from './BlockSettingsDialog.svelte'
@@ -71,17 +71,22 @@
   const drop = (item: DragItem, before: DropTarget, copy: boolean) => edit((all) => placeBlock(all, item.id, before, copy))
 </script>
 
-{#if foldable > 1}
-  <div class="toolbar" role="toolbar" aria-label={t('block.toolbar')}>
-    <button class="icon-btn small" title={t('block.expand_all')} aria-label={t('block.expand_all')} onclick={() => folding.expandAll()}><ChevronsUpDown size={14} /></button>
-    <button class="icon-btn small" title={t('block.collapse_all')} aria-label={t('block.collapse_all')} onclick={() => folding.collapseAll(blocks)}><ChevronsDownUp size={14} /></button>
-    {#if folding.mode === 'single'}
-      <button class="icon-btn small" title={t('block.mode_single_hint')} aria-label={t('block.mode_single')} aria-pressed="true" onclick={() => folding.setMode('multi', blocks)}><ListCollapse size={14} /></button>
-    {:else}
-      <button class="icon-btn small" title={t('block.mode_multi_hint')} aria-label={t('block.mode_single')} aria-pressed="false" onclick={() => folding.setMode('single', blocks)}><ListTree size={14} /></button>
-    {/if}
-  </div>
-{/if}
+<!-- 1.0's rule above the blocks, its fold controls on it once there are two to fold. -->
+<div class="rule">
+  {#if foldable > 1}
+    <FoldToolbar
+      label={t('block.toolbar')}
+      expandLabel={t('block.expand_all')}
+      collapseLabel={t('block.collapse_all')}
+      single={folding.mode === 'single'}
+      modeLabel={t('block.mode_single')}
+      modeHint={t(folding.mode === 'single' ? 'block.mode_single_hint' : 'block.mode_multi_hint')}
+      onexpand={() => folding.expandAll()}
+      oncollapse={() => folding.collapseAll(blocks)}
+      ontogglemode={() => folding.setMode(folding.mode === 'single' ? 'multi' : 'single', blocks)}
+    />
+  {/if}
+</div>
 
 <div class="blocks" use:dropZone={{ id: ZONE, accepts, ondrop: drop }}>
   {#each blocks as block (block.id)}
@@ -109,11 +114,12 @@
 {/if}
 
 <style>
-  .toolbar {
-    display: flex;
-    justify-content: flex-end;
+  .rule {
+    position: relative;
     width: 100%;
-    border-bottom: 1px solid var(--border-muted);
+    height: 0;
+    margin: 0.75rem 0;
+    border-top: 1px solid var(--border-muted);
   }
   .blocks {
     display: flex;

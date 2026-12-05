@@ -141,6 +141,9 @@ function begin(node: HTMLElement, item: DragItem, event: PointerEvent, ghostPart
   Object.assign(ghost.style, { position: 'fixed', left: '0', top: '0', width: `${rect.width}px`, height: `${rect.height}px`, margin: '0', pointerEvents: 'none', zIndex: '9999' })
   document.body.appendChild(ghost)
   node.dataset.dragging = 'true'
+  // Text the press began to select before the drag was told apart from a
+  // click goes; while it lasts nothing selects (app.css).
+  window.getSelection()?.removeAllRanges()
   document.body.dataset.dragging = item.kind
 
   session = {

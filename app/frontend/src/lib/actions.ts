@@ -194,3 +194,63 @@ export function anchorTo(node: HTMLElement, params: AnchorParams) {
     },
   }
 }
+
+/** Where a press can't start moving a dialog: what it means to click. */
+const PRESSABLE = 'button, input, textarea, select, a, [contenteditable], [tabindex]:not([tabindex="-1"]), [role="button"], [role="link"]'
+
+/**
+ * Action: the element can be moved by dragging its handle (the first
+ * element matching `handle` inside it), as 1.0's dialogs were by their
+ * title bar. A press on anything clickable in the handle stays a click.
+ * Moved once, the element is pinned where it was dropped (position:
+ * fixed); until then it stays wherever its layout puts it. Not on a narrow
+ * screen, where a dialog is the whole of it.
+ */
+export function movable(node: HTMLElement, handle: string) {
+  let from: { pointerId: number; dx: number; dy: number } | null = null
+
+  function onDown(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (matchMedia('(max-width: 640px)').matches) return
+    const target = event.target
+    if (!(target instanceof Element) || target.closest(PRESSABLE)) return
+    const bar = node.querySelector(handle)
+    if (!bar?.contains(target)) return
+    const rect = node.getBoundingClientRect()
+    Object.assign(node.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, margin: '0' })
+    from = { pointerId: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top }
+    document.body.dataset.moving = 'true'
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    event.preventDefault()
+  }
+
+  function onMove(event: PointerEvent): void {
+    if (!from || event.pointerId !== from.pointerId) return
+    node.style.left = `${event.clientX - from.dx}px`
+    node.style.top = `${event.clientY - from.dy}px`
+  }
+
+  function onUp(event: PointerEvent): void {
+    if (!from || event.pointerId !== from.pointerId) return
+    stop()
+  }
+
+  function stop(): void {
+    from = null
+    delete document.body.dataset.moving
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+  }
+
+  node.dataset.movable = handle
+  node.addEventListener('pointerdown', onDown)
+  return {
+    destroy() {
+      node.removeEventListener('pointerdown', onDown)
+      stop()
+    },
+  }
+}

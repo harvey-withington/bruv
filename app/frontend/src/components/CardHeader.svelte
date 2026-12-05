@@ -13,7 +13,9 @@
   // (click it to rename), and at the right the chat toggle and close.
   // With the chat open, the close button is the chat's, at the far right
   // of the dialog: there is only ever one. Working offline there is no
-  // type or chat: both need the server.
+  // type or chat: both need the server. The strip is the dialog's title
+  // bar: dragged where nothing is to be clicked (beside the title), it
+  // moves the card.
   interface Props {
     vault: VaultStore
     detail: CardDetail
@@ -54,6 +56,7 @@
     gap: 0.75rem;
     padding: 1rem 1.25rem;
     border-bottom: 1px solid var(--border-muted);
+    cursor: grab;
   }
   .title {
     display: flex;
@@ -61,7 +64,7 @@
     min-width: 0;
   }
   .name {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     padding: 0;
     background: none;
@@ -105,5 +108,10 @@
   }
   .action.active {
     color: var(--accent);
+  }
+  @media (max-width: 640px) {
+    header {
+      cursor: auto;
+    }
   }
 </style>

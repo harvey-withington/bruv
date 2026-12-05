@@ -30,6 +30,18 @@ describe('Dialog', () => {
     expect(screen.queryByTitle('Close')).toBeNull()
   })
 
+  it('moves when dragged by its title bar', async () => {
+    render(Dialog, { title: 'Move card', onclose: () => {}, children })
+    const dialog = screen.getByRole('dialog', { name: 'Move card' })
+    const title = screen.getByText('Move card')
+    const press = (type: string, target: EventTarget, x: number) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: 20 }))
+    press('pointerdown', title, 10)
+    press('pointermove', window, 60)
+    press('pointerup', window, 60)
+    expect(dialog.style.position).toBe('fixed')
+    expect(dialog.style.left).toBe('50px')
+  })
+
   it('closes on Escape, the close button and the backdrop', async () => {
     const onclose = vi.fn()
     render(Dialog, { title: 'Move card', onclose, children })

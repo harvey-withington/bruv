@@ -444,6 +444,49 @@ textarea.field {
     -webkit-user-select: none;
     user-select: none;
 }
+/* While something is dragged, or a pane resized (Splitter), no text
+   anywhere is selected by the moving pointer. */
+body[data-dragging],
+body[data-dragging] *,
+body[data-resizing],
+body[data-resizing] *,
+body[data-moving],
+body[data-moving] * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+}
+body[data-resizing] * {
+    cursor: col-resize !important;
+}
+/* A dialog's title bar moves it (actions.ts, movable). */
+[data-movable] > header {
+    cursor: grab;
+}
+body[data-moving] * {
+    cursor: grabbing !important;
+}
+@media (max-width: 640px) {
+    [data-movable] > header {
+        cursor: auto;
+    }
+}
+
+/* ---- shared animations (1.0's) ------------------------------------------ */
+
+@keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+@keyframes fade-in-scale {
+    from { opacity: 0; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0s !important;
+    }
+}
+
 /* A row dragged by its handle is otherwise ordinary: text in it selects. */
 [data-drag-by-handle] {
     cursor: auto;

@@ -116,9 +116,12 @@ func (c *Catalog) loadSeededStore() (core.UserTypeStore, error) {
 }
 
 // typeInfos lists the built-in types (with the store's overrides) then
-// the store's user types.
+// the store's user types. Each id is listed once: an older vault may
+// hold a user type with a built-in's id (1.0 seeded a "task" of its
+// own), and the built-in, which every lookup finds first, is the one.
 func (c *Catalog) typeInfos(store core.UserTypeStore) []core.CardTypeInfo {
 	result := make([]core.CardTypeInfo, 0, len(BuiltinTypes)+len(store.Types))
+	listed := make(map[string]bool, cap(result))
 	for _, b := range BuiltinTypes {
 		info := b
 		if c.registry != nil {
@@ -138,9 +141,14 @@ func (c *Catalog) typeInfos(store core.UserTypeStore) []core.CardTypeInfo {
 			}
 		}
 		result = append(result, info)
+		listed[b.ID] = true
 	}
 	for _, t := range store.Types {
+		if listed[t.ID] {
+			continue
+		}
 		result = append(result, userTypeInfo(t))
+		listed[t.ID] = true
 	}
 	return result
 }

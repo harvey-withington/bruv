@@ -1,0 +1,45 @@
+package launch
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestChoose(t *testing.T) {
+	type want struct {
+		mode mode
+		rest []string
+	}
+	for name, c := range map[string]struct {
+		args    []string
+		env     string
+		managed bool
+		want    want
+	}{
+		"a double click":                          {nil, "", false, want{desktop, nil}},
+		"--server":                                {[]string{"--server", "-addr", "0.0.0.0:9870"}, "", false, want{server, []string{"-addr", "0.0.0.0:9870"}}},
+		"-server, anywhere in the line":           {[]string{"-addr", ":1", "-server"}, "", false, want{server, []string{"-addr", ":1"}}},
+		"the environment":                         {[]string{"-addr", ":1"}, "server", false, want{server, []string{"-addr", ":1"}}},
+		"another mode in the environment is none": {nil, "desktop", false, want{desktop, nil}},
+		"service":                                 {[]string{"service", "install", "-repo", "D:/v"}, "", false, want{serviceCommand, []string{"install", "-repo", "D:/v"}}},
+		"repo":                                    {[]string{"repo", "list"}, "", false, want{repoCommand, []string{"list"}}},
+		"repo, though the environment asks for the server": {[]string{"repo", "list"}, "server", false, want{repoCommand, []string{"list"}}},
+		// Started by the service manager, it is the server whatever the line says.
+		"started by the system":                {[]string{"--server", "-addr", ":1", "-data", "D:/d"}, "", true, want{managedServer, []string{"-addr", ":1", "-data", "D:/d"}}},
+		"started by the system, with no flags": {nil, "", true, want{managedServer, []string{}}},
+	} {
+		getenv := func(string) string { return c.env }
+		gotMode, gotRest := choose(c.args, getenv, c.managed)
+		if gotMode != c.want.mode || (len(gotRest)+len(c.want.rest) > 0 && !reflect.DeepEqual(gotRest, c.want.rest)) {
+			t.Errorf("%s: %v %v, want %v %v", name, gotMode, gotRest, c.want.mode, c.want.rest)
+		}
+	}
+}
+
+func TestChooseLeavesItsArgumentsAsTheyWere(t *testing.T) {
+	args := []string{"--server", "-addr", ":1"}
+	choose(args, func(string) string { return "" }, false)
+	if !reflect.DeepEqual(args, []string{"--server", "-addr", ":1"}) {
+		t.Errorf("args = %v", args)
+	}
+}

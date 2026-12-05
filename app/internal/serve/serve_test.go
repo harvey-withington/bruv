@@ -1,4 +1,4 @@
-package main
+package serve
 
 import (
 	"io"
@@ -19,11 +19,11 @@ func env(vars map[string]string) func(string) string {
 }
 
 func TestParseConfigDefaults(t *testing.T) {
-	c, err := parseConfig(nil, env(nil), io.Discard)
+	c, err := Parse(Binary{Name: "bruv-server"}, nil, env(nil), io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.addr != defaultAddr || !c.localPair || c.token != "" || c.data != "" {
+	if c.addr != DefaultAddr || !c.localPair || c.token != "" || c.data != "" {
 		t.Errorf("defaults = %+v", c)
 	}
 	if !slices.Equal(c.origins, remote.DesktopOrigins) {
@@ -33,7 +33,7 @@ func TestParseConfigDefaults(t *testing.T) {
 
 func TestParseConfigFlagsWinOverTheEnvironment(t *testing.T) {
 	vars := map[string]string{envAddr: "0.0.0.0:1", envOrigins: "https://env.example", envToken: "dev"}
-	c, err := parseConfig(nil, env(vars), io.Discard)
+	c, err := Parse(Binary{Name: "bruv-server"}, nil, env(vars), io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestParseConfigFlagsWinOverTheEnvironment(t *testing.T) {
 		t.Errorf("from the environment = %+v", c)
 	}
 
-	c, err = parseConfig([]string{"-addr", "127.0.0.1:2", "-origins", " https://a.example/ , https://b.example,https://a.example", "-config", "D:/data", "-repo", "D:/vault", "-frontend", "dist", "-local-pair=false"}, env(vars), io.Discard)
+	c, err = Parse(Binary{Name: "bruv-server"}, []string{"-addr", "127.0.0.1:2", "-origins", " https://a.example/ , https://b.example,https://a.example", "-config", "D:/data", "-repo", "D:/vault", "-frontend", "dist", "-local-pair=false"}, env(vars), io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestParseConfigRefusesWhatItCannotUse(t *testing.T) {
 		"a stray argument":         {"serve"},
 		"an unknown flag":          {"-nope"},
 	} {
-		if _, err := parseConfig(args, env(nil), io.Discard); err == nil {
+		if _, err := Parse(Binary{Name: "bruv-server"}, args, env(nil), io.Discard); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 	}
@@ -74,15 +74,15 @@ func TestRunServesPairsAndStops(t *testing.T) {
 	if err := os.MkdirAll(vault, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	c, err := parseConfig([]string{"-addr", "127.0.0.1:0", "-data", data}, env(nil), io.Discard)
+	c, err := Parse(Binary{Name: "bruv-server"}, []string{"-addr", "127.0.0.1:0", "-data", data}, env(nil), io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	stop := make(chan os.Signal, 1)
+	stop := make(chan struct{})
 	urls := make(chan string, 1)
 	done := make(chan error, 1)
-	go func() { done <- run(c, stop, func(url string) { urls <- url }) }()
+	go func() { done <- Run(c, stop, func(url string) { urls <- url }) }()
 
 	var url string
 	select {
@@ -110,7 +110,7 @@ func TestRunServesPairsAndStops(t *testing.T) {
 	}
 	resp.Body.Close()
 
-	stop <- os.Interrupt
+	close(stop)
 	select {
 	case err := <-done:
 		if err != nil {
@@ -125,16 +125,16 @@ func TestRunServesPairsAndStops(t *testing.T) {
 }
 
 func TestRunSaysWhenTheAddressIsTaken(t *testing.T) {
-	c, _ := parseConfig([]string{"-addr", "127.0.0.1:0", "-data", t.TempDir()}, env(nil), io.Discard)
-	stop := make(chan os.Signal, 1)
+	c, _ := Parse(Binary{Name: "bruv-server"}, []string{"-addr", "127.0.0.1:0", "-data", t.TempDir()}, env(nil), io.Discard)
+	stop := make(chan struct{})
 	urls := make(chan string, 1)
 	done := make(chan error, 1)
-	go func() { done <- run(c, stop, func(url string) { urls <- url }) }()
+	go func() { done <- Run(c, stop, func(url string) { urls <- url }) }()
 	url := <-urls
-	defer func() { stop <- os.Interrupt; <-done }()
+	defer func() { close(stop); <-done }()
 
-	second, _ := parseConfig([]string{"-addr", strings.TrimPrefix(url, "http://"), "-data", t.TempDir()}, env(nil), io.Discard)
-	err := run(second, make(chan os.Signal), nil)
+	second, _ := Parse(Binary{Name: "bruv-server"}, []string{"-addr", strings.TrimPrefix(url, "http://"), "-data", t.TempDir()}, env(nil), io.Discard)
+	err := Run(second, make(chan struct{}), nil)
 	if err == nil || !strings.Contains(err.Error(), "already in use") {
 		t.Fatalf("a taken address = %v", err)
 	}

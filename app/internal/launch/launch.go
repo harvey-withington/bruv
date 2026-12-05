@@ -1,0 +1,85 @@
+// Package launch decides what the one BRUV program is this time it is
+// started: the desktop app, the server in a terminal, the server as a
+// service the system started, or one of the command lines that manage the
+// service and its list of vaults.
+package launch
+
+import (
+	"fmt"
+	"io/fs"
+	"os"
+	"slices"
+
+	"github.com/harvey-withington/bruv-2.0/app/internal/bridge"
+	"github.com/harvey-withington/bruv-2.0/app/internal/daemon"
+	"github.com/harvey-withington/bruv-2.0/app/internal/repocli"
+	"github.com/harvey-withington/bruv-2.0/app/internal/serve"
+)
+
+// name is what the program calls itself in usage and errors.
+const name = "bruv"
+
+// envMode set to "server" does what the --server argument does, for
+// where arguments are awkward to pass.
+const envMode = "BRUV_MODE"
+
+type mode int
+
+const (
+	desktop        mode = iota // the app in its window
+	server                     // the server, in a terminal
+	managedServer              // the server, started by the system's service manager
+	serviceCommand             // service install | uninstall | start | ...
+	repoCommand                // repo list | add | ...
+)
+
+// serverFlags are the spellings of the argument that asks for the server.
+var serverFlags = []string{daemon.ServerFlag, "-server"}
+
+// choose says which the program is, and the arguments left for it.
+// managed is whether the system's service manager started the process:
+// that comes first, since a service has no display to fall back to.
+func choose(args []string, getenv func(string) string, managed bool) (mode, []string) {
+	withoutFlag := slices.DeleteFunc(slices.Clone(args), func(arg string) bool { return slices.Contains(serverFlags, arg) })
+	switch {
+	case managed:
+		return managedServer, withoutFlag
+	case len(args) > 0 && args[0] == "service":
+		return serviceCommand, args[1:]
+	case len(args) > 0 && args[0] == "repo":
+		return repoCommand, args[1:]
+	case len(withoutFlag) != len(args) || getenv(envMode) == "server":
+		return server, withoutFlag
+	}
+	return desktop, args
+}
+
+// Main runs the program and returns its exit code. frontend is the built
+// frontend the program carries.
+func Main(args []string, frontend fs.FS) int {
+	binary := serve.Binary{Name: name, Frontend: frontend}
+	chosen, rest := choose(args, os.Getenv, daemon.Managed())
+	if chosen != desktop && chosen != managedServer {
+		// The desktop program is built without a console of its own.
+		attachConsole()
+	}
+	switch chosen {
+	case managedServer:
+		if err := daemon.Run(binary, rest); err != nil {
+			fmt.Fprintf(os.Stderr, "%s: %v\n", name, err)
+			return 1
+		}
+		return 0
+	case serviceCommand:
+		return daemon.NewCommander(os.Stdout, os.Stderr).Run(rest)
+	case repoCommand:
+		return repocli.Run(rest, os.Stdout, os.Stderr)
+	case server:
+		return serve.Main(binary, rest)
+	}
+	if err := bridge.Run(frontend); err != nil {
+		fmt.Fprintf(os.Stderr, "%s: %v\n", name, err)
+		return 1
+	}
+	return 0
+}

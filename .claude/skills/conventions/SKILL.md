@@ -35,6 +35,15 @@ The rules a change must not break. Tests hold the first five
 - Every UI is an HTTP client of `internal/remote`, the desktop window
   included (decision 0003). `bridge.Shell` is only for what needs this
   device: native dialogs, the window, local files.
+- One program, several ways to run it: `internal/launch` chooses between
+  the desktop app (`internal/bridge`), the server in a terminal
+  (`--server`, `internal/serve`), the server as a service the system
+  started and the `service` commands that install it (`internal/daemon`,
+  the only package that imports the service library), and the `repo`
+  commands that keep a server's list of vaults (`internal/repocli`).
+  `cmd/bruv-server` is the same server without the frontend built in, for
+  development. Whatever runs logs through `internal/logging`, to a file a
+  day in the data folder's `logs/`.
 - Everything in a vault is addressed by id (decision 0004); slugs and
   paths stay inside `internal/app` and `internal/repo`. A change to
   several fields is one `UpdateX(id, XEdit)` whose nil fields are left

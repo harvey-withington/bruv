@@ -7,6 +7,9 @@ package bridge
 import (
 	"context"
 	"io/fs"
+	"log/slog"
+	"os"
+	"time"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
+	"github.com/harvey-withington/bruv-2.0/app/internal/logging"
 	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
 	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
 )
@@ -27,6 +31,11 @@ func Run(frontend fs.FS) error {
 	if err != nil {
 		return err
 	}
+	stopLog, err := logging.Start(data, os.Stderr, time.Now())
+	if err != nil {
+		slog.Warn("the log is not being kept in a file", "error", err)
+	}
+	defer stopLog()
 	svc, err := app.New(app.Options{Desktop: true, Data: data})
 	if err != nil {
 		return err
@@ -64,6 +73,7 @@ func Run(frontend fs.FS) error {
 	}
 	defer server.Close()
 
+	slog.Info("BRUV is running", "version", app.Version, "url", server.URL(), "data", data.Root())
 	shell := &Shell{local: LocalServer{URL: server.URL(), Token: token}, ui: ui, svc: svc, data: data}
 	return wails.Run(&options.App{
 		Title:       "BRUV",

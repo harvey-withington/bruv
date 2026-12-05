@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/workspace"
 )
 
 // Publishing a workspace: the machine holding its folder makes it a git

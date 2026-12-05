@@ -20,7 +20,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // Video/image mode values. Kept as strings (not ints) so the on-disk file

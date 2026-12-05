@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/duedate"
-	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/duedate"
+	"github.com/harvey-withington/bruv/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/settings"
 )
 
 // clock is a time the test sets, read by the service's scanners.

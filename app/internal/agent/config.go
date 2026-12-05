@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // The tools only an agent has: about its own run, and the open web beyond

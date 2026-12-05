@@ -1,6 +1,6 @@
 package llm
 
-import "github.com/harvey-withington/bruv-2.0/app/internal/core"
+import "github.com/harvey-withington/bruv/app/internal/core"
 
 // RoutePreviewRequest asks how a router would treat a message. It
 // carries the settings being edited rather than naming what is saved, so

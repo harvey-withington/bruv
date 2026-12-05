@@ -4,8 +4,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/capture"
-	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/capture"
+	"github.com/harvey-withington/bruv/app/internal/notify"
 )
 
 // sourceCapture is where a pending clip's notification says it came from

@@ -3,8 +3,8 @@ package app
 import (
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/events"
-	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/notify"
 )
 
 // events drains what the feed has delivered so far, whole.

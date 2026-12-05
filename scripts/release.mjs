@@ -19,7 +19,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const app = join(root, 'app')
 const bin = join(app, 'build', 'bin')
 const dist = join(root, 'dist')
-const stamped = 'github.com/harvey-withington/bruv-2.0/app/internal/app'
+const stamped = 'github.com/harvey-withington/bruv/app/internal/app'
 const PROGRAM = 'bruv.exe'
 const INSTALLER = 'bruv-amd64-installer.exe'
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	ft "github.com/harvey-withington/bruv-2.0/app/internal/foldertemplate"
+	ft "github.com/harvey-withington/bruv/app/internal/foldertemplate"
 )
 
 func ptr(s string) *string { return &s }

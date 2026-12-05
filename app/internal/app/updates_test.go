@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/events"
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
-	"github.com/harvey-withington/bruv-2.0/app/internal/update"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/update"
 )
 
 // fakeUpdater stands in for the updater task: Start records the call,

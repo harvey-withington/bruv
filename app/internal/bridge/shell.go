@@ -1,12 +1,12 @@
 package bridge
 
 import (
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/checkout"
-	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/device"
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/checkout"
+	"github.com/harvey-withington/bruv/app/internal/connections"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/device"
+	"github.com/harvey-withington/bruv/app/internal/settings"
 )
 
 // Shell is what only the desktop app can do for its window: things that

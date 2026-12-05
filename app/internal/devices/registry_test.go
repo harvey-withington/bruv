@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // clock is a time a test moves by hand.

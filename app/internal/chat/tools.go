@@ -3,8 +3,8 @@ package chat
 import (
 	"context"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 // Toolset is what a model may do during a turn: the tools it is shown and

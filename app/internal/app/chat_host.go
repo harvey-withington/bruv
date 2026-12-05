@@ -5,10 +5,10 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/chat"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
-	"github.com/harvey-withington/bruv-2.0/app/internal/webtool"
+	"github.com/harvey-withington/bruv/app/internal/chat"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/webtool"
 )
 
 // ChatToolsRequest describes the turn a set of tools is wanted for.

@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 // step is one answer of a scripted provider: a reply, or a failure.

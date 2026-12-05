@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/workspace"
 )
 
 // episode is a template asking for one "name", which names its folder

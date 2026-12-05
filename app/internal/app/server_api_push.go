@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/devices"
-	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
-	"github.com/harvey-withington/bruv-2.0/app/internal/push"
+	"github.com/harvey-withington/bruv/app/internal/devices"
+	"github.com/harvey-withington/bruv/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/push"
 )
 
 // Notifications with BRUV closed: a browser subscribes its device to the

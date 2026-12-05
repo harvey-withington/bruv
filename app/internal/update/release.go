@@ -16,7 +16,7 @@ import (
 
 // ReleasesURL lists BRUV 2's releases, newest first. A var so tests can
 // point it at a server of their own.
-var ReleasesURL = "https://api.github.com/repos/harvey-withington/bruv-2.0/releases?per_page=20"
+var ReleasesURL = "https://api.github.com/repos/harvey-withington/bruv/releases?per_page=20"
 
 // SetupName is a release's installer, as scripts/release.mjs names it:
 // the same in every release, so a link to the latest one stays good.

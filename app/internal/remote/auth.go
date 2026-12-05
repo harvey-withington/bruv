@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/devices"
+	"github.com/harvey-withington/bruv/app/internal/devices"
 )
 
 // Authenticator says which paired device a token belongs to.

@@ -1,6 +1,6 @@
 package repo
 
-import "github.com/harvey-withington/bruv-2.0/app/internal/core"
+import "github.com/harvey-withington/bruv/app/internal/core"
 
 // SplitPendingEdits partitions a message's edits into two ordered
 // lists: those the user opted to accept (via acceptIDs) and those that

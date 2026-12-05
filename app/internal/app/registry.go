@@ -8,9 +8,9 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // RepoInfo is one vault this machine knows: where it is, and what it is

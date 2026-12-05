@@ -14,8 +14,8 @@ import (
 	"os"
 	"unicode/utf8"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // MaxTextAttachmentBytes caps what the editor will open or save: the same

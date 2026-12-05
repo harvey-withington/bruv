@@ -5,8 +5,8 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/chat"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/chat"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 // Staging: when the user reviews the AI's changes first, a write is not

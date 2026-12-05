@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // TrayFlag starts the desktop app in the tray, with no window: how the

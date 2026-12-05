@@ -3,7 +3,7 @@ package agent
 import (
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // Verdict is what the scheduler should do about an agent at a moment.

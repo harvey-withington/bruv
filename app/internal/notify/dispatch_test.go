@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/settings"
 )
 
 func TestParseChannels(t *testing.T) {

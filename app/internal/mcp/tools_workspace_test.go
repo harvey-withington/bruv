@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/workspace"
 )
 
 // workspace connects a folder holding files to the fixture's project

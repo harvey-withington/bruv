@@ -1,7 +1,7 @@
 package bridge
 
 import (
-	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
+	"github.com/harvey-withington/bruv/app/internal/connections"
 )
 
 // The servers the desktop app can use: its own, inside this process, and

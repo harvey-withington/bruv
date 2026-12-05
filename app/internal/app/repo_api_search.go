@@ -3,7 +3,7 @@ package app
 import (
 	"slices"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/index"
+	"github.com/harvey-withington/bruv/app/internal/index"
 )
 
 // CardSearchResult is one card a search found, best match first.

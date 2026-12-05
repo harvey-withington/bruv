@@ -3,7 +3,7 @@ package app
 import (
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // ProjectFromCard says what project to make of a card.

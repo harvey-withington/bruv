@@ -8,9 +8,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
-	"github.com/harvey-withington/bruv-2.0/app/internal/reposync"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/reposync"
 )
 
 // watch starts taking in what changes in the vault's folder from outside

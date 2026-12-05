@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
-	"github.com/harvey-withington/bruv-2.0/app/internal/slides"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/slides"
 )
 
 const mb = 1 << 20

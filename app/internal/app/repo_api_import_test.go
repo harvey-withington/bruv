@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/importer"
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/importer"
+	"github.com/harvey-withington/bruv/app/internal/settings"
 )
 
 // trelloBoard is a small Trello board export: two open lists, a closed

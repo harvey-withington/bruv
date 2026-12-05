@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	ft "github.com/harvey-withington/bruv-2.0/app/internal/foldertemplate"
+	ft "github.com/harvey-withington/bruv/app/internal/foldertemplate"
 )
 
 // Folder templates: an ordinary folder with a `.ft/template.json` (see

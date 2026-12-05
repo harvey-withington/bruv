@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/workspace"
 )
 
 var ctx = context.Background()

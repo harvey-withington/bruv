@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/capture"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/slides"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/capture"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/slides"
 )
 
 // send posts a body to the server as a client holding the token would.

@@ -23,11 +23,11 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/logging"
-	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/logging"
+	"github.com/harvey-withington/bruv/app/internal/remote"
 )
 
 // The environment variables that set what a flag doesn't.

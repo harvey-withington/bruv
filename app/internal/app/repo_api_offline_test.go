@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // What a device needs of the vault to take home what it did offline.

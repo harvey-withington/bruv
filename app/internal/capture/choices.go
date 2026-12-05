@@ -3,7 +3,7 @@ package capture
 import (
 	"fmt"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/repo"
 )
 
 // What is taken of a clip's media is the user's decision, not BRUV's:

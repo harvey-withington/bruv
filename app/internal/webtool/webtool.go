@@ -25,7 +25,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 const (

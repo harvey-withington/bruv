@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
-	"github.com/harvey-withington/bruv-2.0/app/internal/mcpclient"
+	"github.com/harvey-withington/bruv/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/mcpclient"
 )
 
 // Every vault a test opens gets a due-date scanner. Left to itself it

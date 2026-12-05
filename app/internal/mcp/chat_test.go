@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/chat"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/chat"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 // cardChat is the tools of a chat about a card of the fixture's vault.

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/app"
 )
 
 // The tray icon's own words. They are the only text the desktop shell

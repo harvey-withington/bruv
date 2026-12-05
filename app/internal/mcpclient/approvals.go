@@ -8,7 +8,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // Approvals is this machine's record of which MCP servers may run: for

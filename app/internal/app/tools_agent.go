@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/agent"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/agent"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 // A card's agent as a model's tools read and change it. A model names

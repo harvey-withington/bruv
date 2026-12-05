@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/repo"
 )
 
 // ApplyType makes a card of the given type and non-destructively merges

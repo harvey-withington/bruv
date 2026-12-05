@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/launch"
+	"github.com/harvey-withington/bruv/app/internal/launch"
 )
 
 //go:embed all:frontend/dist

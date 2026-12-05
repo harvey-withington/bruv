@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/events"
-	"github.com/harvey-withington/bruv-2.0/app/internal/reposync"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/reposync"
 )
 
 // root is the vault's folder, for a test to change it as another program

@@ -1,6 +1,6 @@
 package repo
 
-import "github.com/harvey-withington/bruv-2.0/app/internal/core"
+import "github.com/harvey-withington/bruv/app/internal/core"
 
 // CategoryFlat is one category along with the Brand/Stream/Project
 // chain it sits inside, for callers that need every category with its

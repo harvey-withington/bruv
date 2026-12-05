@@ -4,7 +4,7 @@
 // contract_test.go fails when the generated file is out of date.
 package contract
 
-const module = "github.com/harvey-withington/bruv-2.0/app"
+const module = "github.com/harvey-withington/bruv/app"
 
 // Output is the generated file, relative to the app folder.
 const Output = "frontend/src/lib/api/contract.gen.ts"

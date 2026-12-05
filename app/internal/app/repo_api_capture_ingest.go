@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/capture"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/slides"
+	"github.com/harvey-withington/bruv/app/internal/capture"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/slides"
 )
 
 // ingest is a clip on its way into the vault, whoever read it.

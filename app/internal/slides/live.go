@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // DeckLiveState is where a deck's presentation is: which slide is up, and

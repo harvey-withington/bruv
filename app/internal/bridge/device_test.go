@@ -9,10 +9,10 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/device"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/device"
 )
 
 // deviceShell is a shell over a real service with one project, whose

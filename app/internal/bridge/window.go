@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // The window's size and place, remembered between runs. They are this

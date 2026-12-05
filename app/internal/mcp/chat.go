@@ -6,11 +6,11 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/chat"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
-	"github.com/harvey-withington/bruv-2.0/app/internal/webtool"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/chat"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/webtool"
 )
 
 // BRUV's own chats use the tools this server offers everyone else, held

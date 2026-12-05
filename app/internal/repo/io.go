@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // SanitizeText replaces reserved internal characters in user-supplied text.

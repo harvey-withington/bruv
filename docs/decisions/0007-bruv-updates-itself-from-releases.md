@@ -11,7 +11,7 @@ BRUV 2 installs for every user, in Program Files, because the optional BRUV Serv
 
 ## Decision
 
-- A release build (stamped with a semantic version) looks at the GitHub releases of `harvey-withington/bruv-2.0` 30 seconds after it starts and every 6 hours after. The newest valid version that carries both `bruv-amd64-installer.exe` and `SHA256SUMS.txt` counts. Pre-releases count; drafts don't. A development build never looks.
+- A release build (stamped with a semantic version) looks at the GitHub releases of `harvey-withington/bruv` 30 seconds after it starts and every 6 hours after. The newest valid version that carries both `bruv-amd64-installer.exe` and `SHA256SUMS.txt` counts. Pre-releases count; drafts don't. A development build never looks.
 - What BRUV does about a newer release is a server preference (`updates`). `auto`, the default, installs it by itself once BRUV is idle: no agent running, no chat answering, and no call from any device for 10 minutes. `notify` only says it's there; `off` doesn't look.
 - The installer, which runs as an administrator once, registers the scheduled task "BRUV 2 update". The task runs `bruv.exe update apply` as SYSTEM, and its access list lets any signed-in user start it but only an administrator change it. Starting it is all the app does.
 - The task decides everything itself. It finds the newest release, downloads the installer into `update\` beside the program (in Program Files, so only an administrator can write there) and checks its SHA-256. It installs only if the release is newer than the installed program. Nothing a user could put in its way is ever run as SYSTEM.
@@ -27,4 +27,4 @@ BRUV 2 installs for every user, in Program Files, because the optional BRUV Serv
 - An install that predates the task, or a copy run from elsewhere, can't update itself. It says so and offers the download.
 - Other systems only report a newer release; nothing installs there.
 - If the desktop app and the service run on one machine, both look and either may start the task. The task allows one run at a time, and a second run finds nothing newer.
-- This can't be fully tested before the first real release from the bruv-2.0 repository. It is verified there, with "Verify 9e for real".
+- This can't be fully tested before the first real release from the 2.0 code in the bruv repository. It is verified there, with "Verify 9e for real".

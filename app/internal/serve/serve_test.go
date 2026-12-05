@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/devices"
-	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
+	"github.com/harvey-withington/bruv/app/internal/devices"
+	"github.com/harvey-withington/bruv/app/internal/remote"
 )
 
 func env(vars map[string]string) func(string) string {

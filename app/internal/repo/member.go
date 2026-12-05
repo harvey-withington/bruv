@@ -3,7 +3,7 @@ package repo
 import (
 	"fmt"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // ListProjectMembers reads the project-scoped members.json registry.

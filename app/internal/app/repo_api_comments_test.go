@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 const noSuchCard = "00000000-0000-4000-8000-000000000000"

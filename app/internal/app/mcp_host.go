@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/chat"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
-	"github.com/harvey-withington/bruv-2.0/app/internal/mcpclient"
+	"github.com/harvey-withington/bruv/app/internal/chat"
+	"github.com/harvey-withington/bruv/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/mcpclient"
 )
 
 // A vault's MCP servers: programs on this machine whose tools its agents

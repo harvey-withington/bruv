@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/app"
 )
 
 // A chat works inside one project: the one it is about, or the one its

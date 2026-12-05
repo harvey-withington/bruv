@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
 )
 
 // fakeWindow is a window that is wherever it was last put, and writes

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/app"
 )
 
 // Every tool's main failure: it is an answer the model can read ("error:

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/events"
 )
 
 // drain returns what the feed has delivered so far.

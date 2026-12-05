@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"unicode/utf8"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // MaxReadBytes is the largest file opened as text. The editor is for

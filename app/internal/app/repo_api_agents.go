@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/agent"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/agent"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/repo"
 )
 
 // CardAgent is a card's agent: how it is set up, whether it is running,

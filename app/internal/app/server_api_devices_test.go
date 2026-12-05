@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/devices"
-	"github.com/harvey-withington/bruv-2.0/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/devices"
+	"github.com/harvey-withington/bruv/app/internal/events"
 )
 
 func TestDevicesAreListedRenamedAndUnpaired(t *testing.T) {

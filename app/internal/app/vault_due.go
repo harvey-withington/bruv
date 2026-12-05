@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/duedate"
-	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/duedate"
+	"github.com/harvey-withington/bruv/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/repo"
 )
 
 // Where a notification came from (notify.Notification.Source).

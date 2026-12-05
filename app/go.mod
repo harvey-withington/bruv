@@ -1,4 +1,4 @@
-module github.com/harvey-withington/bruv-2.0/app
+module github.com/harvey-withington/bruv/app
 
 go 1.26.0
 

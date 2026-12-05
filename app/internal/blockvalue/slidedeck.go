@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/slides"
+	"github.com/harvey-withington/bruv/app/internal/slides"
 )
 
 // coerceSlideDeck normalises an AI/MCP-authored slide_deck value into the

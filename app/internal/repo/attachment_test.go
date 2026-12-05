@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 func attachTo(t *testing.T, r *Repository, cardID, name, content string) core.FileAttachment {

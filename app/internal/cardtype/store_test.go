@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // Concurrent card-type writes each land: the store is read-modified-

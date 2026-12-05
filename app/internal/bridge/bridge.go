@@ -18,14 +18,14 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/checkout"
-	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/device"
-	"github.com/harvey-withington/bruv-2.0/app/internal/logging"
-	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/checkout"
+	"github.com/harvey-withington/bruv/app/internal/connections"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/device"
+	"github.com/harvey-withington/bruv/app/internal/logging"
+	"github.com/harvey-withington/bruv/app/internal/remote"
+	"github.com/harvey-withington/bruv/app/internal/settings"
 )
 
 // windowDevice is the name the desktop window is paired under.

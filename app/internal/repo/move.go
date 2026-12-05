@@ -5,7 +5,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // MoveProject moves a project directory from one stream to another (possibly across brands).

@@ -10,12 +10,12 @@ import (
 	"os"
 	"slices"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/bridge"
-	"github.com/harvey-withington/bruv-2.0/app/internal/daemon"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repocli"
-	"github.com/harvey-withington/bruv-2.0/app/internal/serve"
-	"github.com/harvey-withington/bruv-2.0/app/internal/update"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/bridge"
+	"github.com/harvey-withington/bruv/app/internal/daemon"
+	"github.com/harvey-withington/bruv/app/internal/repocli"
+	"github.com/harvey-withington/bruv/app/internal/serve"
+	"github.com/harvey-withington/bruv/app/internal/update"
 )
 
 // name is what the program calls itself in usage and errors.

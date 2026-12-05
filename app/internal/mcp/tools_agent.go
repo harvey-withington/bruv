@@ -3,8 +3,8 @@ package mcp
 import (
 	"errors"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/agent"
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/agent"
+	"github.com/harvey-withington/bruv/app/internal/app"
 )
 
 // Agent tools: read, set up and start a card's agent. Reading and

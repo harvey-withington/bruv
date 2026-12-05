@@ -5,11 +5,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/duedate"
-	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/duedate"
+	"github.com/harvey-withington/bruv/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/settings"
 )
 
 // GetPreferences returns the server's preferences: the settings every

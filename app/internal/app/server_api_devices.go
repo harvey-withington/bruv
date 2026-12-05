@@ -4,9 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/devices"
-	"github.com/harvey-withington/bruv-2.0/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/devices"
+	"github.com/harvey-withington/bruv/app/internal/events"
 )
 
 // access is who may connect to this server: the paired devices, pairing

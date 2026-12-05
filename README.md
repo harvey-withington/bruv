@@ -8,7 +8,7 @@ Your most organised best bud.
 ## Install
 
 Download the latest release from
-[GitHub Releases](https://github.com/harvey-withington/bruv-2.0/releases/latest).
+[GitHub Releases](https://github.com/harvey-withington/bruv/releases/latest).
 
 - `bruv-amd64-installer.exe` installs the desktop app and, if you tick
   it, BRUV Server as a service started with the computer (it asks for

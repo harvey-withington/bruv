@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // account is a provider account as llm_accounts.json holds it. APIKey is

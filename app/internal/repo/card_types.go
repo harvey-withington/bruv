@@ -12,8 +12,8 @@ import (
 	"errors"
 	"os"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // GetUserTypeStore reads the repo-scoped card types store. Returns an

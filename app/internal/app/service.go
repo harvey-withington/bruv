@@ -12,15 +12,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/events"
-	"github.com/harvey-withington/bruv-2.0/app/internal/importer"
-	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
-	"github.com/harvey-withington/bruv-2.0/app/internal/mcpclient"
-	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
-	"github.com/harvey-withington/bruv-2.0/app/internal/push"
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/importer"
+	"github.com/harvey-withington/bruv/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/mcpclient"
+	"github.com/harvey-withington/bruv/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/push"
+	"github.com/harvey-withington/bruv/app/internal/settings"
 )
 
 // Version is stamped by the build (-ldflags -X); "dev" otherwise.

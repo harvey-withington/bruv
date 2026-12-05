@@ -3,8 +3,8 @@ package app
 import (
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/cardtype"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/cardtype"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // CardTypeDraft is a card type to create. Its id is made from the label.

@@ -3,7 +3,7 @@ package llm
 import (
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // AIMode is what the AI may do with what it proposes.

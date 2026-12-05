@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // Tools that file a card, and tools that change a project rather than a

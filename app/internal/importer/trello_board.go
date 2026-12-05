@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/repo"
 )
 
 // ArchiveMode says what becomes of a board's closed (archived) lists and

@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/mcpclient"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/mcpclient"
 )
 
 // MCPServers is the vault's MCP servers as this machine sees them.

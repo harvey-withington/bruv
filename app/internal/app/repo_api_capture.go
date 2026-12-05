@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/capture"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/capture"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/notify"
 )
 
 // Capturing a post: its address becomes a "Social Post" card holding the

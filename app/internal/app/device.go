@@ -3,8 +3,8 @@ package app
 import (
 	"os"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/workspace"
 )
 
 // What the desktop shell asks of the service to act on this machine's

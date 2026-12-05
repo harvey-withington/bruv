@@ -3,7 +3,7 @@ package llm
 import (
 	"sync"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
 )
 
 // Service is the AI setup of one BRUV: how the AI behaves, the provider

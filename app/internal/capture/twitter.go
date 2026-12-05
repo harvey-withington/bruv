@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/repo"
 )
 
 // Twitter/X, read from the syndication endpoint the embedded-tweet widget

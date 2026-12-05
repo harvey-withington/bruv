@@ -78,10 +78,11 @@ jobs:
           tag_name: ${{ env.TAG }}
           name: BRUV ${{ env.TAG }}
           draft: true
-          # Not worked out from the version's suffix: while every release
-          # is an alpha, marking them pre-releases would leave
-          # /releases/latest (the README's and the website's download
-          # link, and the app's update check) with nothing to point at.
-          prerelease: false
+          # A tag with a suffix (v2.0.0-beta.1) is a pre-release. 2.0's
+          # update check counts pre-releases; 1.0's reads
+          # /releases/latest, which skips them, as do the README's and the
+          # website's download links. So 1.0 installs, and new visitors,
+          # are offered 2.0 only once a plain version (v2.0.0) is out.
+          prerelease: ${{ contains(env.TAG, '-') }}
           files: dist/*
           generate_release_notes: true

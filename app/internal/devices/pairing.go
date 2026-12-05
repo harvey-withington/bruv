@@ -13,7 +13,7 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // Pairing by code: a device that is already paired opens a code, shown

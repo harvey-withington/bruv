@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/mcpclient"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/mcpclient"
+	"github.com/harvey-withington/bruv/app/internal/repo"
 )
 
 // fakeMCPRegistry stands in for a vault's MCP servers: it starts no

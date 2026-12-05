@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
+	"github.com/harvey-withington/bruv/app/internal/workspace"
 )
 
 // Git's smart HTTP protocol for a published workspace:

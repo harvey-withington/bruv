@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/cardtype"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/cardtype"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // Tools that make things: the levels of the hierarchy, cards, card types.

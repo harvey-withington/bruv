@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/device"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/device"
 )
 
 // What the shell does on the machine its user is sitting at. In the

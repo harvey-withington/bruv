@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/app"
 )
 
 func TestAttachments(t *testing.T) {

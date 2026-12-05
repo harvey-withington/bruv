@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-const module = "github.com/harvey-withington/bruv-2.0/app/"
+const module = "github.com/harvey-withington/bruv/app/"
 
 // The seams that keep the layers apart: core imports nothing from BRUV,
 // only the bridge imports Wails, and the service layer knows no transport.

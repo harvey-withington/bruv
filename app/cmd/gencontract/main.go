@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/contract"
+	"github.com/harvey-withington/bruv/app/internal/contract"
 )
 
 func main() {

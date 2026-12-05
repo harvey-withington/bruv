@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/blockvalue"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/blockvalue"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // The rules by which a model's arguments change a card in place. Each

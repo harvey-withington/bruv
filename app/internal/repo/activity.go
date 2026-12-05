@@ -24,7 +24,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // activityDirPath returns the directory holding all per-actor shards.

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // Coerce turns val into the shape blocks of blockType store. Types whose

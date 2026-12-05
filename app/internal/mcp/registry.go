@@ -1,6 +1,6 @@
 package mcp
 
-import "github.com/harvey-withington/bruv-2.0/app/internal/app"
+import "github.com/harvey-withington/bruv/app/internal/app"
 
 // effect is what a tool does to the vault. The zero value is a tool
 // nobody classified, and fails safe: it counts as a write and is listed

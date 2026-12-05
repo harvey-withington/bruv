@@ -3,7 +3,7 @@ package llm
 import (
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // world is a setup to resolve against: two accounts, the second

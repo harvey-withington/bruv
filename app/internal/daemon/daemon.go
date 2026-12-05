@@ -12,7 +12,7 @@ import (
 
 	"github.com/kardianos/service"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/serve"
+	"github.com/harvey-withington/bruv/app/internal/serve"
 )
 
 const (

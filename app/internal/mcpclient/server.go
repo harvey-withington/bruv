@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // HealthStatus describes the current state of a server subprocess for

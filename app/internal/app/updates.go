@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
-	"github.com/harvey-withington/bruv-2.0/app/internal/update"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/update"
 )
 
 // Updates (decision 0007). A release build looks for a newer release

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // A model names a place in the vault by its names (brand, stream,

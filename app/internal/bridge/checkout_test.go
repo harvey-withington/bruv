@@ -10,14 +10,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
-	"github.com/harvey-withington/bruv-2.0/app/internal/checkout"
-	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
-	"github.com/harvey-withington/bruv-2.0/app/internal/device"
-	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
-	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
+	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/checkout"
+	"github.com/harvey-withington/bruv/app/internal/connections"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/device"
+	"github.com/harvey-withington/bruv/app/internal/remote"
+	"github.com/harvey-withington/bruv/app/internal/workspace"
 )
 
 // elsewhere is a desktop shell using another BRUV Server: a real one,

@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // RevalidateStats tracks what was repaired during a revalidation pass.

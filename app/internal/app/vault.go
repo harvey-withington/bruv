@@ -9,16 +9,16 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/cardtype"
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	"github.com/harvey-withington/bruv-2.0/app/internal/duedate"
-	"github.com/harvey-withington/bruv-2.0/app/internal/events"
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
-	"github.com/harvey-withington/bruv-2.0/app/internal/importer"
-	"github.com/harvey-withington/bruv-2.0/app/internal/index"
-	"github.com/harvey-withington/bruv-2.0/app/internal/repo"
-	"github.com/harvey-withington/bruv-2.0/app/internal/reposync"
-	"github.com/harvey-withington/bruv-2.0/app/internal/slides"
+	"github.com/harvey-withington/bruv/app/internal/cardtype"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/duedate"
+	"github.com/harvey-withington/bruv/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/importer"
+	"github.com/harvey-withington/bruv/app/internal/index"
+	"github.com/harvey-withington/bruv/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/reposync"
+	"github.com/harvey-withington/bruv/app/internal/slides"
 )
 
 // vault is one open repo: its files, its search index, its event feed and

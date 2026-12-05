@@ -1,6 +1,6 @@
 package app
 
-import "github.com/harvey-withington/bruv-2.0/app/internal/notify"
+import "github.com/harvey-withington/bruv/app/internal/notify"
 
 // NotificationSummary counts the notification history.
 type NotificationSummary struct {

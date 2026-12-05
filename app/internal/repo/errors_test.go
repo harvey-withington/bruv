@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // Failures a user can cause carry the kind the UI reacts to, and the

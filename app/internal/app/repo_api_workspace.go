@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
-	ft "github.com/harvey-withington/bruv-2.0/app/internal/foldertemplate"
-	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
+	"github.com/harvey-withington/bruv/app/internal/core"
+	ft "github.com/harvey-withington/bruv/app/internal/foldertemplate"
+	"github.com/harvey-withington/bruv/app/internal/workspace"
 )
 
 // A project's workspace: a folder of real files connected to it, on the

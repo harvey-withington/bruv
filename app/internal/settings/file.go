@@ -16,7 +16,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/fsutil"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // file is one settings file holding a T. Keys in the file that T doesn't

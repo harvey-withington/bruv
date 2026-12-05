@@ -3,7 +3,7 @@ package cardtype
 import (
 	"github.com/google/uuid"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/core"
 )
 
 // seedTypes are pre-installed as user types on first run.

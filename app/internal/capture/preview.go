@@ -1,6 +1,6 @@
 package capture
 
-import "github.com/harvey-withington/bruv-2.0/app/internal/repo"
+import "github.com/harvey-withington/bruv/app/internal/repo"
 
 // A preview says what capturing an address would do, and writes nothing.
 // It reports facts (this video is 85 MB at its smallest, 3.5 GB at its

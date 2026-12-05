@@ -1,6 +1,7 @@
 // One open vault as the UI sees it: the tree, the project on show, the
 // open card, kept current by the vault's event feed. Components read this
 // and call its methods; they never hold their own copy of server data.
+import { untrack } from 'svelte'
 import { Chats } from './chat/session.svelte'
 import { Agents } from './agents/agents.svelte'
 import { Captures } from './capture/captures.svelte'
@@ -191,9 +192,13 @@ export class VaultStore {
     }
   }
 
-  /** Puts a project on show, or none. */
+  /**
+   * Puts a project on show, or none; the one on show again only if it
+   * failed to load. Untracked: an effect that calls this must not run again
+   * because the load failed, or it would ask the server again for ever.
+   */
   async showProject(id: string | null): Promise<void> {
-    if (id === this.projectId && this.viewState !== 'error') return
+    if (untrack(() => id === this.projectId && this.viewState !== 'error')) return
     this.projectId = id
     this.view = null
     await this.#loadView(true)

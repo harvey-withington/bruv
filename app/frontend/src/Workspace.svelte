@@ -51,11 +51,14 @@
   })
 
   // A vault opened with nothing in the address goes back to the project
-  // it was last showing, if that project still exists.
+  // it was last showing, if that project still exists. One opened with
+  // the address of a project it doesn't have (one of the vault open
+  // before, on another server say) shows its Inbox.
   let restored = ''
   $effect(() => {
     if (!vault || vault.treeState !== 'ready' || restored === vault.repoId) return
     restored = vault.repoId
+    if (route.project && !vault.path(route.project)) route.replace({ project: null, card: null })
     const last = recallProject(vault.repoId)
     if (!route.project && !route.card && last && vault.path(last)) route.replace({ project: last, card: null })
   })

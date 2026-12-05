@@ -71,6 +71,26 @@ describe('Workspace', () => {
     expect(await screen.findByRole('region', { name: 'Unpinned cards' })).toBeInTheDocument()
   })
 
+  it("shows the Inbox when the address names a project this vault doesn't have (the last vault's, on another server)", async () => {
+    route.replace({ project: 'elsewhere', card: null })
+    await start()
+    expect(await screen.findByRole('region', { name: 'Unpinned cards' })).toBeInTheDocument()
+    expect(location.hash).not.toContain('elsewhere')
+  })
+
+  it('says a project could not be loaded, asking the server once until Try again', async () => {
+    const getProjectView = vi.fn(async () => {
+      throw new Error('the disk is full')
+    })
+    route.replace({ project: 'p1', card: null })
+    await start(undefined, { getProjectView })
+    expect(await screen.findByText(/the disk is full/)).toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(getProjectView).toHaveBeenCalledOnce()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(getProjectView).toHaveBeenCalledTimes(2))
+  })
+
   it('opens a card from the board and closes it with Escape, as Back would', async () => {
     route.replace({ project: 'p1', card: null })
     await start()

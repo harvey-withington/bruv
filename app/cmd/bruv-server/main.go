@@ -132,6 +132,7 @@ func run(c config, stop <-chan os.Signal, ready func(url string)) error {
 		return err
 	}
 	defer svc.Close()
+	svc.OpenVaults()
 
 	if c.repo != "" {
 		// Already listed is what was wanted.

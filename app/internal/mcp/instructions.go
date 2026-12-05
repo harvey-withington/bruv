@@ -9,10 +9,9 @@ import "strings"
 // complete.
 //
 // The words are 1.0's, "board" for a vault included: they are written for
-// a model, and existing clients were tuned against them. Left out until
-// their parts exist: the lines for the unported tools (unported.go), and
-// the note on changes that come back "staged" (a chat whose changes are
-// reviewed first; 1.0's core/boardtools/instructions.go has it).
+// a model, and existing clients were tuned against them. Left out: the
+// note on changes that come back "staged", which only a chat whose
+// changes are reviewed first sees, and a chat is told that itself.
 func Instructions(vaultName string) string {
 	return strings.ReplaceAll(instructions, "{board}", vaultName)
 }
@@ -29,6 +28,7 @@ Tools, one line each:
 - Projects: update_project (name, description, icon); create_project_tag, update_project_tag, delete_project_tag (the project's tag vocabulary; tagging cards is add_card_tags); update_category, delete_category (only when asked).
 - Workspaces (read-only): workspace_index (a project's files), workspace_status, workspace_read_file; read_card_file (a file the card names in its Workspace Files block); template_list, template_params (folder templates; the user creates folders from them in the app).
 - Attachments and comments: add_card_attachment, get_card_attachment; add_card_comment, list_card_comments.
+- Agents: get_card_agent, configure_card_agent, run_card_agent.
 
 Which tool when:
 - New checklist: add_card_blocks with type "checklist" and its items. More items on an existing one: add_checklist_items. Ticking or rewriting items: update_card, passing the whole list back as {id, text, done} so the others keep their ids and ticks.

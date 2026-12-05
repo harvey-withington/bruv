@@ -42,6 +42,10 @@ func Summary(name string, a args, result string) string {
 		return "Create card: " + title
 	case "set_card_title":
 		return "Title → " + title
+	case "configure_card_agent":
+		return "Set up the card's agent"
+	case "run_card_agent":
+		return "Started the card's agent"
 	case "set_card_description":
 		if a.str("description") == "" {
 			return "Cleared the description"

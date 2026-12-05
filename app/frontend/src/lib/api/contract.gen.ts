@@ -17,6 +17,107 @@ export interface Activity {
   place: Place | null
 }
 
+export interface AgentChanged {
+  card_id: string
+  running: boolean
+}
+
+export interface AgentConfig {
+  enabled: boolean
+  goal: string
+  schedule: string
+  allowed_tools: string[]
+  status: AgentStatus
+  notify_on?: string[]
+  notify_channel?: string
+  llm?: string
+  llm_account_id?: string
+  llm_model?: string
+  last_run_at?: string | null
+  next_run_at?: string | null
+  max_tokens_budget?: number
+  max_turns?: number
+  run_started_at?: string | null
+  min_interval_minutes?: number
+  max_retries?: number
+  retry_count?: number
+  retry_backoff_minutes?: number
+  cost_budget_usd?: number
+  cost_spent_usd?: number
+  start_date?: string | null
+  end_date?: string | null
+  active_window_start?: string
+  active_window_end?: string
+  one_shot?: boolean
+  timezone?: string
+}
+
+export interface AgentOptions {
+  tools: AgentTool[]
+  notify_on: string[]
+  notify_channels: string[]
+}
+
+export interface AgentRun {
+  id: string
+  card_id: string
+  started_at: string
+  finished_at?: string | null
+  status: string
+  summary?: string
+  tool_calls?: ToolAction[]
+  error?: string
+  tokens_used?: number
+  cost_usd?: number
+  model_used?: string
+  provider_used?: string
+  route?: RouteDecision | null
+}
+
+export interface AgentRunEntry extends AgentRun {
+  card_title: string
+}
+
+export interface AgentScheduler {
+  paused: boolean
+  running: number
+}
+
+export interface AgentSchedulerChanged {
+  paused: boolean
+  running: number
+}
+
+export interface AgentStats {
+  agents: number
+  enabled: number
+  runs: number
+  succeeded: number
+  failed: number
+  tokens: number
+  cost_usd: number
+  cost_today: number
+  cost_week: number
+  cost_by_model: ModelCost[]
+}
+
+export type AgentStatus = 'disabled' | 'failed' | 'idle' | 'running'
+
+export interface AgentSummary {
+  card_id: string
+  card_title: string
+  config: AgentConfig
+  running: boolean
+  last_run?: AgentRun | null
+}
+
+export interface AgentTool {
+  id: string
+  description: string
+  group: string
+  writes: boolean
+}
+
 export interface AttachmentDraft {
   name: string
   data: string
@@ -155,6 +256,14 @@ export interface Card {
   members?: string[]
   blocks: Block[]
   file_attachments?: FileAttachment[]
+}
+
+export interface CardAgent {
+  card_id: string
+  exists: boolean
+  config: AgentConfig
+  running: boolean
+  runs: AgentRun[]
 }
 
 export interface CardDeleted {
@@ -687,6 +796,11 @@ export interface LocalServer {
   token: string
 }
 
+export interface ModelCost {
+  model: string
+  cost_usd: number
+}
+
 export type ModelRef = string
 
 export type ModelTier = 'balanced' | 'fast' | 'powerful'
@@ -1033,6 +1147,15 @@ export interface RoutingRule {
   keywords?: string[]
   tools?: ToolsCondition
   target: ModelRef
+}
+
+export interface SchedulePreview {
+  schedule: string
+  start_date?: string | null
+  end_date?: string | null
+  active_window_start?: string
+  active_window_end?: string
+  timezone?: string
 }
 
 export interface SettingsChanged {
@@ -1398,6 +1521,8 @@ export interface RepoApi {
   copyProject(id: string, toStreamID: string): Promise<Project>
   /** CopyStream duplicates a stream, with its projects and categories, into a brand. */
   copyStream(id: string, toBrandID: string): Promise<Stream>
+  /** CreateAgentRun runs a card's agent now, whatever its schedule says. The run is not waited for: agent.changed says when it starts and ends. The agent must be switched on and have a goal, and can have only one run at a time. */
+  createAgentRun(cardID: string): Promise<void>
   /** CreateBrand adds a brand at the end. */
   createBrand(name: string): Promise<Brand>
   /** CreateCapture captures the post at a URL as a card, and as a slide if the options name a deck. A post the platform won't let the server read is kept as a pending clip rather than refused. */
@@ -1444,10 +1569,16 @@ export interface RepoApi {
   createWorkspaceFolderFromTemplate(projectID: string, ref: string, targetPath: string, cardID: string, values: Record<string, string>): Promise<string>
   /** CreateWorkspaceFromTemplate generates a new folder from a template and connects it to the project as its workspace. targetParent is the folder, on the machine serving the vault, to generate under, by its full path; empty is the template's own default target. */
   createWorkspaceFromTemplate(projectID: string, ref: string, targetParent: string, values: Record<string, string>): Promise<Workspace>
+  /** DeleteAgentHistory clears the run history of a card's agent. Its settings stay. */
+  deleteAgentHistory(cardID: string): Promise<void>
+  /** DeleteAgentRun stops the run of a card's agent, waiting or under way, and reports whether there was one to stop. A stopped run is recorded as cancelled, not failed. */
+  deleteAgentRun(cardID: string): Promise<boolean>
   /** DeleteBrand deletes a brand and everything in it. Cards stay in the vault, unfiled. */
   deleteBrand(id: string): Promise<void>
   /** DeleteCard deletes a card from the vault, wherever it is filed. */
   deleteCard(id: string): Promise<void>
+  /** DeleteCardAgent removes a card's agent and its run history, stopping a run under way. The card is left a plain card. */
+  deleteCardAgent(cardID: string): Promise<void>
   /** DeleteCardAttachment deletes an attachment from a card, and its file. */
   deleteCardAttachment(cardID: string, attachmentID: string): Promise<Card>
   /** DeleteCardComment deletes a comment from a card. */
@@ -1478,6 +1609,12 @@ export interface RepoApi {
   exportCardTypes(): Promise<CardTypesExport>
   /** ExportProject returns a project as one document, for the client to save: its categories, tags, members and cards, with where each card is filed and its comments. Attachments are named, their bytes left out. */
   exportProject(projectID: string): Promise<ProjectExport>
+  /** GetAgentOptions returns what an agent's settings may be chosen from: the tools it may be given, and when and where it may notify. */
+  getAgentOptions(): Promise<AgentOptions>
+  /** GetAgentScheduler returns whether the vault's scheduled runs are paused, and how many runs are waiting or under way. */
+  getAgentScheduler(): Promise<AgentScheduler>
+  /** GetAgentStats returns what the vault's agents have done and cost, over the run history each still holds. */
+  getAgentStats(): Promise<AgentStats>
   /** GetCapturePlatform returns the id of the platform a URL belongs to ("twitter", "reddit", "truthsocial", "youtube"), or "" when BRUV can't capture it. It asks nothing of the network. */
   getCapturePlatform(url: string): Promise<string>
   /** GetCapturePrefs returns how the vault captures by default: what it does with videos and pictures, and when it asks first. A vault that has never set them gets BRUV's defaults. */
@@ -1486,6 +1623,8 @@ export interface RepoApi {
   getCapturePreview(url: string): Promise<CapturePreview>
   /** GetCard returns a card and the categories it is filed in. */
   getCard(id: string): Promise<CardDetail>
+  /** GetCardAgent returns a card's agent: its settings, whether it is running, and its run history. A card with no agent reads as one switched off with nothing set. */
+  getCardAgent(cardID: string): Promise<CardAgent>
   /** GetCardAttachmentStamp returns a text attachment's current stamp, to tell whether it changed since it was opened. */
   getCardAttachmentStamp(cardID: string, attachmentID: string): Promise<WorkspaceFileStamp>
   /** GetCardAttachmentText returns a text attachment's content, and the stamp to save it against. */
@@ -1532,6 +1671,12 @@ export interface RepoApi {
   importFolderTemplate(srcDir: string, brandID: string): Promise<FolderTemplate>
   /** ListActivity returns the most recent things done to cards in this vault, newest first, from every machine that shares it. A limit of zero or less means fifty; a thousand is the most. Nothing announces a new entry by itself: whatever is logged also publishes card.updated, card.deleted, project.changed or comments.changed. */
   listActivity(limit: number): Promise<Activity[]>
+  /** ListAgentRuns returns the latest runs of every agent in the vault, the latest first. A limit of 0 is 100. */
+  listAgentRuns(limit: number): Promise<AgentRunEntry[]>
+  /** ListAgentScheduleRuns returns the next few times a schedule would run, fewer when its end date comes sooner. A schedule that can't be read is refused with why. */
+  listAgentScheduleRuns(preview: SchedulePreview): Promise<string[]>
+  /** ListAgents returns every agent in the vault, by its card's title. */
+  listAgents(): Promise<AgentSummary[]>
   /** ListCardComments returns a card's comments, oldest first. */
   listCardComments(cardID: string): Promise<Comment[]>
   /** ListCardTemplates returns the vault's card templates. */
@@ -1574,6 +1719,8 @@ export interface RepoApi {
   searchUnfiledCards(query: string, limit: number): Promise<CardSearchResult[]>
   /** UnpinCard takes a card out of a category. The card stays in the vault. */
   unpinCard(id: string, categoryID: string): Promise<void>
+  /** UpdateAgentScheduler pauses the vault's scheduled runs, or lets them go again. Runs under way carry on, and a run asked for by hand still starts. A restart lets them go. */
+  updateAgentScheduler(paused: boolean): Promise<AgentScheduler>
   /** UpdateBrand changes a brand's name or details. */
   updateBrand(id: string, edit: BrandEdit): Promise<Brand>
   /** UpdateCaptureFromClip completes a pending clip with what the clipper extension read. The card's blocks are filled in place, so the slide bound to them shows the post without being added again. */
@@ -1584,6 +1731,8 @@ export interface RepoApi {
   updateCapturePrefs(prefs: CapturePrefs): Promise<CapturePrefs>
   /** UpdateCard changes a card's content. Nil fields of the edit are left alone; an empty due date clears it. */
   updateCard(id: string, edit: CardEdit): Promise<Card>
+  /** UpdateCardAgent saves a card's agent as the editor holds it, making the agent if the card had none. When it last ran, what it has cost and whether it is running are the server's to say and are kept as they are; sending a cost of 0 resets what it has cost. The next run is worked out from the schedule. */
+  updateCardAgent(cardID: string, config: AgentConfig): Promise<CardAgent>
   /** UpdateCardAttachmentText saves a text attachment's content, unless the file changed since the stamp the edit names. */
   updateCardAttachmentText(cardID: string, attachmentID: string, edit: AttachmentTextEdit): Promise<WorkspaceSaveResult>
   /** UpdateCardComment changes a comment's text. */
@@ -1634,12 +1783,14 @@ export interface ShellApi {
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
   server: ['ApplyPairingRequest', 'CreateLLMAccount', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
-  repo: ['ApplyCardType', 'ApplyChatEdits', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteBrand', 'DeleteCard', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
+  repo: ['ApplyCardType', 'ApplyChatEdits', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
   shell: ['GetLocalServer', 'GetUIPreferences', 'UpdateUIPreferences'],
 } as const
 
 /** What each topic of the repo event feed carries. */
 export interface RepoEvents {
+  'agent.changed': AgentChanged
+  'agentscheduler.changed': AgentSchedulerChanged
   'card.deleted': CardDeleted
   'card.updated': CardUpdated
   'cardtypes.changed': CardTypesChanged

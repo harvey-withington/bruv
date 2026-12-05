@@ -92,7 +92,8 @@ func TestDefinitionsNameTheVaultsCardTypes(t *testing.T) {
 
 func TestAnnotations(t *testing.T) {
 	f := newFixture(t)
-	// readOnly, destructive, idempotent; nothing here is open-world.
+	// readOnly, destructive, idempotent. Only starting an agent's run is
+	// open-world: the run can reach the web through the agent's tools.
 	want := map[string][3]bool{
 		"get_card":            {true, false, true},
 		"search_cards":        {true, false, true},
@@ -107,6 +108,8 @@ func TestAnnotations(t *testing.T) {
 		"set_card_title":      {false, true, true},
 		"unpin_card":          {false, true, true},
 		"delete_category":     {false, true, true},
+		"get_card_agent":      {true, false, true},
+		"run_card_agent":      {false, true, false},
 	}
 	for _, def := range Definitions(f.vault) {
 		a := def.Annotations
@@ -114,8 +117,8 @@ func TestAnnotations(t *testing.T) {
 			t.Errorf("%s: every hint must be spelled out, got %+v", def.Name, a)
 			continue
 		}
-		if *a.OpenWorldHint {
-			t.Errorf("%s is open-world", def.Name)
+		if *a.OpenWorldHint != (def.Name == "run_card_agent") {
+			t.Errorf("%s: open-world = %v", def.Name, *a.OpenWorldHint)
 		}
 		if *a.ReadOnlyHint == IsWrite(def.Name) {
 			t.Errorf("%s: readOnly = %v but IsWrite = %v", def.Name, *a.ReadOnlyHint, IsWrite(def.Name))

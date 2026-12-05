@@ -240,8 +240,24 @@ func (s *Service) vault(id string) (*vault, error) {
 	s.feeds[id] = v.hub
 	s.feedsMu.Unlock()
 	s.watchDueDates(v)
+	s.watchAgents(v)
 	s.relist(entry, v.repo.Manifest)
 	return v, nil
+}
+
+// OpenVaults opens every vault that is turned on, so what a vault does
+// by the clock (its agents, its due dates) happens whether or not anyone
+// has looked at it since the server started. A vault that won't open is
+// left for whoever next asks for it to be told why.
+func (s *Service) OpenVaults() {
+	for _, entry := range s.registry.list() {
+		if entry.Disabled {
+			continue
+		}
+		if _, err := s.vault(entry.ID); err != nil {
+			slog.Warn("couldn't open a vault at start", "vault", entry.ID, "err", err)
+		}
+	}
 }
 
 // relist brings the list's copy of a vault's name and description in

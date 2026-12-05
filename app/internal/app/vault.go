@@ -45,6 +45,9 @@ type vault struct {
 	// chat is the vault's chats and the turns running in them; nil when
 	// the vault is opened without a service (chat_host.go).
 	chat *chatHost
+	// agents is the vault's agents and their runs; nil when the vault is
+	// opened without a service (agent_host.go).
+	agents *agentHost
 	// capture is what captures need beyond the vault's files (capture_host.go).
 	capture captureHost
 	// stage is what the vault is presenting; in memory only.
@@ -108,8 +111,10 @@ func openVault(root string) (*vault, error) {
 }
 
 func (v *vault) close() {
-	// Chats first: a turn may be part-way through changing a card.
+	// Chats and agents first: a turn or a run may be part-way through
+	// changing a card.
 	v.chat.close()
+	v.agents.close()
 	// The scanner writes to cards (an alarm that fired): it goes first.
 	v.due.Stop()
 	// Then the watcher, so no change from outside is taken in by a vault

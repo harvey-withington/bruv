@@ -108,6 +108,18 @@ func TestToolsSayWhatIsWrong(t *testing.T) {
 		{"read_card_file", map[string]any{"card_id": id, "path": "a.md"}, "names no workspace files"},
 		{"template_params", nil, "template_id is required"},
 		{"template_params", map[string]any{"template_id": "templates/Nope"}, "not a folder template"},
+
+		{"get_card_agent", nil, "card_id is required"},
+		{"get_card_agent", map[string]any{"card_id": missing}, "no card"},
+		{"configure_card_agent", map[string]any{"goal": "x"}, "card_id is required"},
+		{"configure_card_agent", map[string]any{"card_id": id}, "no agent settings given"},
+		{"configure_card_agent", map[string]any{"card_id": id, "enabled": true}, "goal"},
+		{"configure_card_agent", map[string]any{"card_id": id, "schedule": "whenever"}, "schedule"},
+		{"configure_card_agent", map[string]any{"card_id": id, "allowed_tools": []any{"run_card_agent"}}, "must never start or reconfigure agents"},
+		{"configure_card_agent", map[string]any{"card_id": id, "allowed_tools": []any{"nope"}}, "unknown allowed_tools"},
+		{"configure_card_agent", map[string]any{"card_id": id, "llm": "model:nope"}, "is not a configured model or router"},
+		{"run_card_agent", nil, "card_id is required"},
+		{"run_card_agent", map[string]any{"card_id": id}, "agent"},
 	}
 	failed := map[string]bool{}
 	for _, c := range cases {

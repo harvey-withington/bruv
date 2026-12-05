@@ -284,6 +284,9 @@ func (a *RepoAPI) removeCard(id string) ([]string, error) {
 	if card, err := a.v.repo.GetCard(id); err == nil {
 		title = card.Title
 	}
+	// Its agent goes with it: the run under way, and the history kept
+	// outside the vault.
+	a.forgetAgent(id)
 	if err := a.v.repo.DeleteCard(id); err != nil {
 		return nil, err
 	}

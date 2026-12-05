@@ -31,6 +31,7 @@ func Run(frontend fs.FS) error {
 		return err
 	}
 	defer svc.Close()
+	svc.OpenVaults()
 	// The window is a paired device like any other, enrolled here in
 	// process: its token is kept in this device's own zone, so the same
 	// device comes back at each start.

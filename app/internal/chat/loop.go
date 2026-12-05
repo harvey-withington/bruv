@@ -33,6 +33,10 @@ type Turn struct {
 	// runs out, sent as a user message, so the model writes its report
 	// instead of Fallback standing in for it.
 	WrapUp string
+	// Halt is asked after every round of tool calls whether the turn
+	// should end there, and why: a run that keeps failing is going
+	// nowhere. Empty goes on; nil never ends a turn.
+	Halt   func() string
 	Budget Budget
 
 	Provider llm.Provider
@@ -57,6 +61,8 @@ type Outcome struct {
 	Usage llm.Usage
 	// Exhausted is true when MaxIter ran out before the model finished.
 	Exhausted bool
+	// Halted is why Turn.Halt ended the turn; empty when it didn't.
+	Halted string
 	// Err is the provider failure the turn ended on, for a caller that
 	// retries (see llm.IsRateLimit); the message already says it.
 	Err error
@@ -126,6 +132,13 @@ func Run(ctx context.Context, turn Turn) Outcome {
 		messages = append(messages, s.runTools(ctx, resp.ToolCalls)...)
 		if stopped(ctx) {
 			return s.finish("", s.meter.notice(core.ChatNoticeStopped))
+		}
+		if turn.Halt != nil {
+			if reason := turn.Halt(); reason != "" {
+				out := s.finish(resp.Content, s.meter.overNotice())
+				out.Halted = reason
+				return out
+			}
 		}
 		for _, nudge := range turn.Tools.Nudges(resp.ToolCalls, s.edits) {
 			messages = append(messages, llm.Message{Role: llm.RoleUser, Content: nudge})

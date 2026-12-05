@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -387,4 +388,29 @@ func (r *Repository) DeleteAgent(cardID string) error {
 		}
 	}
 	return nil
+}
+
+// ListAgentCardIDs is the id of every card that has an agent file, in
+// name order.
+func (r *Repository) ListAgentCardIDs() ([]string, error) {
+	entries, err := os.ReadDir(filepath.Join(r.Root, cardsDir))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("list agents: %w", err)
+	}
+	const suffix = ".agent.json"
+	var ids []string
+	for _, entry := range entries {
+		if name := entry.Name(); !entry.IsDir() && strings.HasSuffix(name, suffix) {
+			ids = append(ids, strings.TrimSuffix(name, suffix))
+		}
+	}
+	return ids, nil
+}
+
+// HasAgent reports whether a card has an agent file.
+func (r *Repository) HasAgent(cardID string) bool {
+	return validID(cardID) == nil && fileExists(r.agentFilePath(cardID))
 }

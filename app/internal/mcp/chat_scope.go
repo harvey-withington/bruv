@@ -75,6 +75,9 @@ var scopes = map[string]scopeRule{
 	"get_card_attachment":  scopeCard,
 	"add_card_comment":     scopeCard,
 	"list_card_comments":   scopeCard,
+	"get_card_agent":       scopeCard,
+	"configure_card_agent": scopeCard,
+	"run_card_agent":       scopeCard,
 }
 
 // reach is what a chat's tools may touch: its project (nil for a card

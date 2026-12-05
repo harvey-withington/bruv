@@ -17,6 +17,8 @@ import (
 // keys go to one that lasts as long as the service.
 func TestMain(m *testing.M) {
 	dueFirstScan = time.Hour
+	// Agents are looked at when a test means to (agents.sched.Tick).
+	agentPollInterval = time.Hour
 	newSecretStore = func() llm.SecretStore { return llm.NewMemorySecrets() }
 	os.Exit(m.Run())
 }

@@ -13,6 +13,9 @@ const (
 	effectAdd                 // only adds (a card, a comment); again adds again
 	effectAddOnce             // only adds, and again changes nothing more (tags, pins)
 	effectReplace             // overwrites or removes a value; again changes nothing more
+	// effectRun starts something that runs on by itself and can reach
+	// outside the vault (an agent's run, through the agent's own tools).
+	effectRun
 )
 
 // tool is one tool: what it does to the vault, and how it runs. What run
@@ -83,6 +86,10 @@ var registry = map[string]tool{
 	"get_card_attachment": {effectRead, getCardAttachment},
 	"add_card_comment":    {effectAdd, addCardComment},
 	"list_card_comments":  {effectRead, listCardComments},
+	// Agents
+	"get_card_agent":       {effectRead, getCardAgent},
+	"configure_card_agent": {effectReplace, configureCardAgent},
+	"run_card_agent":       {effectRun, runCardAgent},
 }
 
 // IsWrite reports whether a tool changes the vault. A chat whose changes
@@ -96,9 +103,9 @@ func annotations(e effect) *Annotations {
 		return nil
 	}
 	readOnly := e == effectRead
-	destructive := e == effectReplace
-	idempotent := e != effectAdd
-	openWorld := false
+	destructive := e == effectReplace || e == effectRun
+	idempotent := e != effectAdd && e != effectRun
+	openWorld := e == effectRun
 	return &Annotations{
 		ReadOnlyHint:    &readOnly,
 		DestructiveHint: &destructive,

@@ -127,6 +127,21 @@ func TestATurnThatRunsOutOfCallsFallsBackOrWrapsUp(t *testing.T) {
 	}
 }
 
+func TestATurnIsHaltedBetweenRoundsWhenItsOwnerSaysSo(t *testing.T) {
+	tools := &fakeTools{}
+	halt := func() string {
+		if len(tools.calls()) >= 2 {
+			return "two calls is enough"
+		}
+		return ""
+	}
+	provider := &script{t: t, steps: []step{calls(tool("a", "read", map[string]any{"n": 1})), calls(tool("b", "read", map[string]any{"n": 2}))}}
+	out := Run(context.Background(), Turn{History: asked("Go"), Provider: provider, Tools: tools, MaxIter: 9, Halt: halt})
+	if out.Halted != "two calls is enough" || out.Exhausted || len(out.Message.ToolActions) != 2 || len(provider.requests()) != 2 {
+		t.Fatalf("outcome = %+v", out)
+	}
+}
+
 func TestBudgets(t *testing.T) {
 	// Hard: each call may use what is left, and a spent budget ends the turn.
 	provider := &script{t: t, steps: []step{

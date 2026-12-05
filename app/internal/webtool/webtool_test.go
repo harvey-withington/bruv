@@ -130,3 +130,23 @@ func TestOnlyPublicAddressesAreReached(t *testing.T) {
 		t.Errorf("fetching this machine: %q %v", text, err)
 	}
 }
+
+func TestRequestSendsToAnAPIAndReturnsWhateverItAnswers(t *testing.T) {
+	api := &web{status: http.StatusNotFound, contentType: "application/json", body: `{"error":"no such thing"}`}
+	text, err := New(api).Request(context.Background(), "post", " https://api.example.com/things ", `{"name":"x"}`)
+	if err != nil || text != "HTTP 404\n"+`{"error":"no such thing"}` {
+		t.Fatalf("text = %q, %v", text, err)
+	}
+	got := api.seen[0]
+	if got.Method != http.MethodPost || got.URL.String() != "https://api.example.com/things" || got.Header.Get("Content-Type") != "application/json" || api.form != `{"name":"x"}` {
+		t.Errorf("request = %s %s %q", got.Method, got.URL, api.form)
+	}
+	for _, bad := range [][2]string{{"PATCH", "https://example.com"}, {"GET", "ftp://example.com"}, {"GET", ""}} {
+		if _, err := New(api).Request(context.Background(), bad[0], bad[1], ""); err == nil {
+			t.Errorf("%s %q was sent", bad[0], bad[1])
+		}
+	}
+	if len(api.seen) != 1 {
+		t.Errorf("%d requests were sent", len(api.seen))
+	}
+}

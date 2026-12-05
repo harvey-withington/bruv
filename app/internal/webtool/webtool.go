@@ -20,6 +20,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -172,6 +173,54 @@ func (c *Client) Fetch(ctx context.Context, address string) (string, error) {
 		body = string(r[:maxText]) + "\n...(truncated)"
 	}
 	return body, nil
+}
+
+// Methods are the HTTP methods Request sends.
+var Methods = []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete}
+
+// Request sends an HTTP request to an API and returns its status and
+// what it answered, cut to what a model can use. A body is sent as JSON.
+// An answer that says the request failed (404, 500) is still an answer:
+// an API says what went wrong in it.
+func (c *Client) Request(ctx context.Context, method, address, body string) (string, error) {
+	method = strings.ToUpper(strings.TrimSpace(method))
+	address = strings.TrimSpace(address)
+	slog.Info("http_request", "method", method, "url", address)
+	if !slices.Contains(Methods, method) {
+		return "", fmt.Errorf("method must be one of %s", strings.Join(Methods, ", "))
+	}
+	parsed, err := url.Parse(address)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return "", fmt.Errorf("%q is not an http or https URL", address)
+	}
+	ctx, cancel := context.WithTimeout(ctx, callTime)
+	defer cancel()
+	var reader io.Reader
+	if body != "" {
+		reader = strings.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, address, reader)
+	if err != nil {
+		return "", fmt.Errorf("invalid request: %w", err)
+	}
+	req.Header.Set("User-Agent", userAgent)
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("request failed: %w", err)
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	if err != nil {
+		return "", fmt.Errorf("read response: %w", err)
+	}
+	text := string(raw)
+	if r := []rune(text); len(r) > maxText {
+		text = string(r[:maxText]) + "\n...(truncated)"
+	}
+	return fmt.Sprintf("HTTP %d\n%s", resp.StatusCode, text), nil
 }
 
 // Search returns the top results for a query, each with its title, URL

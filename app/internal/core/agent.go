@@ -58,17 +58,20 @@ const (
 
 // AgentRun records a single execution of a card's agent.
 type AgentRun struct {
-	ID           string       `json:"id"`
-	CardID       string       `json:"card_id"`
-	StartedAt    time.Time    `json:"started_at"`
-	FinishedAt   *time.Time   `json:"finished_at,omitempty"`
-	Status       string       `json:"status"`
-	Summary      string       `json:"summary,omitempty"`
-	ToolCalls    []ToolAction `json:"tool_calls,omitempty"`
-	Error        string       `json:"error,omitempty"`
-	TokensUsed   int          `json:"tokens_used,omitempty"`
-	ModelUsed    string       `json:"model_used,omitempty"`
-	ProviderUsed string       `json:"provider_used,omitempty"`
+	ID         string       `json:"id"`
+	CardID     string       `json:"card_id"`
+	StartedAt  time.Time    `json:"started_at"`
+	FinishedAt *time.Time   `json:"finished_at,omitempty"`
+	Status     string       `json:"status"`
+	Summary    string       `json:"summary,omitempty"`
+	ToolCalls  []ToolAction `json:"tool_calls,omitempty"`
+	Error      string       `json:"error,omitempty"`
+	TokensUsed int          `json:"tokens_used,omitempty"`
+	// CostUSD is what the run cost, as priced when it ran; 0 on a run
+	// recorded before runs kept it, which is then estimated from its tokens.
+	CostUSD      float64 `json:"cost_usd,omitempty"`
+	ModelUsed    string  `json:"model_used,omitempty"`
+	ProviderUsed string  `json:"provider_used,omitempty"`
 	// Route is the full model decision; ModelUsed/ProviderUsed stay for
 	// cost roll-ups and runs recorded before routing existed.
 	Route *RouteDecision `json:"route,omitempty"`

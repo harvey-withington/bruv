@@ -92,7 +92,7 @@ adds only layout.
 | `VaultPicker` | `onclose`, `start?` | 1.0's connection & repo picker: a `PickerServer` block per server, the one in use listing its vaults; Add a server (desktop only, else visible but off) |
 | `PickerServer` | `name`, `local`, `active`, `count`, `children`, `onadd?`, `onuse?`, `switching?`, `onrename?`, `onremove?` | One server block: folds, In use or Use, add a vault, rename and forget a saved server |
 | `PickerVaultRow` | `repo`, `onopened` | One vault: on/off dot, open, disable/enable, rename in place, remove from the list (confirmed; the folder stays) |
-| `SidebarFooter` | `collapsed?` | Profile; offline cards, theme, About, Settings |
+| `SidebarFooter` | `collapsed?` | Profile; offline cards, theme, About, Settings. Profile carries a dot while the server's profile has no name to sign activity with (`lib/profile.svelte`) |
 | `AppScreens` | none; driven by `lib/appScreens.svelte` | Settings (on a tab), Card types and About, opened from the top bar and the sidebar alike. Mounted once in `Workspace` |
 | `FoldToolbar` | `label`, `expandLabel`, `collapseLabel`, `single`, `modeLabel`, `modeHint`, `onexpand`, `oncollapse`, `ontogglemode` | 1.0's small boxed group on a dividing line: expand all, collapse all, one open at a time or many. It sits on the top edge of its container (position: relative), at the right. Used by `VaultTree` and `BlockList` |
 | `Splitter` | `label`, `value`, `min`, `max`, `step?`, `reversed?`, `at?`, `onresize(value)`, `ondrag(clientX)`, `onkeep()` | The edge between two panes, as a slider: dragged, or arrowed when focused. Nothing selects while it is dragged. `reversed` when it sizes the pane to its right. Used by `DesktopShell`, `SidePanel` and `CardChat` |
@@ -297,8 +297,8 @@ and its close goes back to the card.
   Inbox it lists every pin, or offers "Pin to..." when there are none.
   Moving the pin it is seen from, or pinning a card seen from nowhere,
   takes the card (and the board) there.
-- `CardTypePicker` offers the types the category it is seen from takes;
-  all of them from the Inbox.
+- `CardTypePicker` offers the types every category the card is pinned in
+  takes (one that names none takes any), and always the type it has.
 - Working offline the card is content only: no type, pins, tabs, chat,
   promote, share or delete (see Offline cards).
 

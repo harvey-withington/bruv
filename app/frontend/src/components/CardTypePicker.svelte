@@ -10,8 +10,9 @@
   // The open card's type, as 1.0 showed it: a badge in the type's colour
   // that opens the list of types to change to, with a button in it that
   // re-applies the type. Changing type adds the new type's fields and
-  // keeps what the card already holds. Where the category the card was
-  // opened from takes only some types, only those are offered.
+  // keeps what the card already holds. Only the types every category the
+  // card is pinned in takes are offered (one that names none takes any);
+  // the type it has is always listed, so it can be seen and kept.
   interface Props {
     vault: VaultStore
     detail: CardDetail
@@ -24,9 +25,8 @@
 
   const current = $derived(vault.cardType(detail.card.type))
   const allowed = $derived.by(() => {
-    const from = vault.cardCategoryId
-    const accepted = (from && vault.categoryPath(from)?.category.accepted_types) || []
-    return accepted.length > 0 ? vault.cardTypes.filter((type) => accepted.includes(type.id)) : vault.cardTypes
+    const limits = detail.category_ids.map((id) => vault.categoryPath(id)?.category.accepted_types ?? []).filter((accepted) => accepted.length > 0)
+    return vault.cardTypes.filter((type) => type.id === detail.card.type || limits.every((accepted) => accepted.includes(type.id)))
   })
 
   function pick(type: CardTypeInfo | null): void {

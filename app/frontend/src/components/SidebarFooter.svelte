@@ -3,6 +3,7 @@
   import { appScreens } from '../lib/appScreens.svelte'
   import { t } from '../lib/i18n'
   import { offline, offlineView } from '../lib/offline.svelte'
+  import { profile } from '../lib/profile.svelte'
   import { theme } from '../lib/theme.svelte'
 
   // The app's own controls along the bottom of the sidebar, as 1.0's: your
@@ -20,7 +21,11 @@
 </script>
 
 <footer class:collapsed>
-  <button class="foot" title={t('settings.tab.profile')} aria-label={t('settings.tab.profile')} onclick={() => appScreens.openSettings('profile')}><UserCircle size={16} /></button>
+  <!-- A dot while the profile has no name to sign activity with. -->
+  <button class="foot" title={t(profile.unnamed ? 'profile.unnamed' : 'settings.tab.profile')} aria-label={t(profile.unnamed ? 'profile.unnamed' : 'settings.tab.profile')} onclick={() => appScreens.openSettings('profile')}>
+    <UserCircle size={16} />
+    {#if profile.unnamed}<span class="dot"></span>{/if}
+  </button>
   <span class="gap"></span>
   {#if offline.scope}
     <button class="foot" title={t('offline.open_hint', { count: offline.cards.length })} aria-label={t('offline.open')} onclick={() => offlineView.show()}><CloudOff size={16} /></button>
@@ -46,7 +51,17 @@
   .gap {
     flex: 1;
   }
+  .dot {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
   .foot {
+    position: relative;
     display: flex;
     align-items: center;
     padding: 0.35rem;

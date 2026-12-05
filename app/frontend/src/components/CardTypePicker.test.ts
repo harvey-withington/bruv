@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { card, cardTypes, openVault } from './cardFixtures'
+import { card, cardTypes, openVault, tree } from './cardFixtures'
 import CardTypePicker from './CardTypePicker.svelte'
 
 async function setup(detail: Parameters<typeof openVault>[0] = {}) {
@@ -41,12 +41,31 @@ describe('CardTypePicker', () => {
     expect(applyCardType).not.toHaveBeenCalled()
   })
 
-  it('offers only the types the category it was opened from takes, as 1.0 did', async () => {
+  it('offers only the types every category the card is pinned in takes', async () => {
+    const menu = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
+      const items = screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())
+      await userEvent.keyboard('{Escape}')
+      return items
+    }
+    // To do takes any type: every one is offered.
+    await setup({ category_ids: ['todo'] })
+    expect(await menu()).toEqual(['None', 'Task', 'Reference', 'Create card type from this card…'])
+  })
+
+  it('narrows to what a pinned category takes, whichever it was opened from', async () => {
     const { vault } = await setup({ category_ids: ['todo', 'done'] })
+    vault.openedFrom = { cardId: 'c1', categoryId: 'todo' }
     await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
-    expect(screen.getAllByRole('menuitem')).toHaveLength(4)
-    await userEvent.keyboard('{Escape}')
-    vault.openedFrom = { cardId: 'c1', categoryId: 'done' }
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual(['None', 'Task', 'Create card type from this card…'])
+  })
+
+  it('keeps the type a card has on offer where its categories agree on none', async () => {
+    const project = tree.brands[0]!.streams[0]!.projects[0]!
+    const library = { ...project.categories[1]!, id: 'library', name: 'Library', accepted_types: ['reference'] }
+    const withLibrary = { brands: [{ ...tree.brands[0]!, streams: [{ ...tree.brands[0]!.streams[0]!, projects: [{ ...project, categories: [...project.categories, library] }] }] }] }
+    const { vault } = await openVault({ category_ids: ['done', 'library'] }, { getTree: async () => withLibrary })
+    render(CardTypePicker, { vault, detail: vault.card! })
     await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual(['None', 'Task', 'Create card type from this card…'])
   })

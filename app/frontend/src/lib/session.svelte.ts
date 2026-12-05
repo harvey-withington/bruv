@@ -9,6 +9,7 @@ import { devicePreferences } from './devicePreferences.svelte'
 import { ai } from './llm/ai.svelte'
 import { notifications } from './notifications.svelte'
 import { offline, offlineView, withOffline, workingOffline } from './offline.svelte'
+import { profile } from './profile.svelte'
 import { updates } from './updates.svelte'
 import { VaultStore } from './vault.svelte'
 
@@ -88,6 +89,7 @@ class Session {
 
   #settingsChanged(kind: SettingsKind): void {
     ai.settingsChanged(kind)
+    if (kind === 'profile') void profile.load()
     for (const listener of this.#settingsListeners) listener(kind)
   }
 
@@ -104,6 +106,7 @@ class Session {
     this.#backend = backend
     notifications.connect(backend.server)
     updates.connect(backend.server)
+    profile.connect(backend.server)
     ai.connect(backend.server)
     void devicePreferences.load(backend.shell)
     const [build, repos] = await Promise.all([backend.server.getBuildInfo(), backend.server.listRepos()])
@@ -200,6 +203,7 @@ class Session {
     access.detach()
     notifications.disconnect()
     updates.disconnect()
+    profile.disconnect()
     ai.disconnect()
   }
 

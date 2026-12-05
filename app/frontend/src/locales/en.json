@@ -1363,6 +1363,7 @@
   "pins.unpin_last": "The card will move to the Inbox. It stays in the vault.",
   "pins.unpin_title": "Unpin from \"{name}\"?",
   "place.show": "Show {name}",
+  "profile.unnamed": "Profile: add your name, which signs your activity and comments",
   "project_tags.color": "Change colour of {name}",
   "project_tags.create": "Create \"{name}\"",
   "project_tags.delete": "Delete tag {name}",

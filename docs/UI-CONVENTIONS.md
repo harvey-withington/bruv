@@ -469,8 +469,16 @@ the screens.
 - What happens on the computer the files are on (open a file in its own
   program, show it in its folder, open the workspace's folder, run its
   launch command) goes through `lib/thisComputer.svelte`; see This
-  computer below. Cloning to this device isn't in this version: it is
-  shown disabled with a line saying so.
+  computer below.
+- The desktop app using another server keeps its own copy of a published
+  workspace: `WorkspaceLocalCopy` (props `repoId`, `workspace`, `name`),
+  under Publishing, over a `LocalCopy` (`lib/workspace/localCopy.svelte`).
+  Clone to this device (into the usual folder, or one chosen), then Get
+  changes, Send changes, Merge when both have changed, Open copy and
+  Forget. How each ended is one sentence naming the server, never git's
+  own words. A clone is the one thing polled (`FOLLOW_MS`). In a browser,
+  with the app's own server, without git, or unpublished, Clone stays,
+  disabled, with the line that says which.
 
 ## This computer
 

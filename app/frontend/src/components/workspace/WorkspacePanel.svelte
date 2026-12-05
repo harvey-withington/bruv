@@ -91,7 +91,7 @@
         <WorkspaceSettings {vault} {workspace} />
       </PanelSection>
       <PanelSection section="publishing" title={t('workspace.publish.section')} badge={t(`workspace.publish.state.${publishState(workspace.git_serve)}`)}>
-        <WorkspacePublishing {vault} {workspace} />
+        <WorkspacePublishing {vault} {workspace} name={projectName} />
       </PanelSection>
       </div>
     {/if}

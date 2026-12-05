@@ -1,7 +1,7 @@
 // What the workspace tests share: a workspace, the files in it, and a
 // vault whose backend answers for them.
 import { vi } from 'vitest'
-import type { FolderTemplate, FolderTemplateInspection, RepoApi, Workspace, WorkspaceEntry, WorkspaceOverview, WorkspacePublishReport, WorkspaceState } from '../api/contract.gen'
+import type { FolderTemplate, FolderTemplateInspection, RepoApi, Workspace, WorkspaceCheckout, WorkspaceEntry, WorkspaceOverview, WorkspacePublishReport, WorkspaceState } from '../api/contract.gen'
 import { mockBackend } from '../api/mock'
 import { VaultStore } from '../vault.svelte'
 
@@ -29,6 +29,9 @@ export const template = (id: string, patch: Partial<FolderTemplate> = {}): Folde
 })
 
 /** What the machine holding a folder finds there before publishing it: a plain folder of three files. */
+/** How this computer's copy of a workspace stands: none, until told otherwise. */
+export const checkout = (patch: Partial<WorkspaceCheckout> = {}): WorkspaceCheckout => ({ workspace_id: 'w1', has_copy: false, local_path: '', branch: '', status: 'idle', progress: '', error: '', dirty: false, ahead: 0, behind: 0, diverged: false, git_available: true, ...patch })
+
 export const publishReport = (patch: Partial<WorkspacePublishReport> = {}): WorkspacePublishReport => ({ path: 'D:/work/song', git_available: true, git_version: 'git version 2.47.0', state: '', is_repo: false, has_commits: false, uncommitted_paths: 0, has_gitignore: false, files: 3, bytes: 2048, truncated: false, ...patch })
 
 /** What looking at a template (or a folder that might be one) says. */

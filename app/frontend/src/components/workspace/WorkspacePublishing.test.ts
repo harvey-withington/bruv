@@ -12,7 +12,7 @@ const messages = () => toasts.items.map((toast) => toast.message)
 async function setup(patch: Partial<Workspace> = {}) {
   const updateWorkspace = vi.fn(async () => workspace(patch))
   const { vault } = await workspaceVault(attached(patch), { updateWorkspace, getWorkspacePublishReport: async () => publishReport() })
-  render(WorkspacePublishing, { vault, workspace: workspace(patch) })
+  render(WorkspacePublishing, { vault, workspace: workspace(patch), name: 'Song Alpha' })
   return { updateWorkspace }
 }
 
@@ -75,9 +75,10 @@ describe('WorkspacePublishing', () => {
     expect(screen.getByRole('button', { name: 'Try again…' })).toBeInTheDocument()
   })
 
-  it('keeps cloning from inside BRUV visible, off, with what to do instead', async () => {
+  it("has this computer's copy below, which only the desktop app using another server can make", async () => {
     await setup()
+    expect(screen.getByRole('region', { name: "This computer's copy" })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clone to this device' })).toBeDisabled()
-    expect(screen.getByText(/^Cloning from inside BRUV isn't in this version yet/)).toBeInTheDocument()
+    expect(screen.getByText(/^Only in the desktop app, when it uses another BRUV Server/)).toBeInTheDocument()
   })
 })

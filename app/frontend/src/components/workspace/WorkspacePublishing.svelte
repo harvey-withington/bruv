@@ -7,17 +7,21 @@
   import type { VaultStore } from '../../lib/vault.svelte'
   import { cloneCommand, publishState, TOKEN_PLACEHOLDER } from '../../lib/workspace/publish'
   import Spinner from '../Spinner.svelte'
+  import WorkspaceLocalCopy from './WorkspaceLocalCopy.svelte'
   import WorkspacePublishDialog from './WorkspacePublishDialog.svelte'
 
   // Publishing a workspace over git, so another device can clone a working
   // copy. The machine holding the folder prepares it in the background;
   // how far it is arrives by the vault's feed. Once ready, the address to
-  // clone from is shown, with how to pass a device's token.
+  // clone from is shown, with how to pass a device's token. Below it is
+  // this computer's own copy, which the desktop app clones by itself.
   interface Props {
     vault: VaultStore
     workspace: Workspace
+    /** The project's name: what this computer's copy is called after. */
+    name: string
   }
-  let { vault, workspace }: Props = $props()
+  let { vault, workspace, name }: Props = $props()
 
   let asking = $state(false)
   const stage = $derived(publishState(workspace.git_serve))
@@ -67,10 +71,7 @@
   <button class="btn" onclick={() => (asking = true)}><GitBranch size={14} />{t(stage === 'error' ? 'workspace.publish.retry' : 'workspace.publish.open')}</button>
 {/if}
 
-<div class="device">
-  <button class="btn" disabled>{t('workspace.device.clone')}</button>
-  <p class="form-hint">{t('workspace.device.clone_unavailable')}</p>
-</div>
+<WorkspaceLocalCopy repoId={vault.repoId} {workspace} {name} />
 
 {#if asking}
   <WorkspacePublishDialog {vault} projectId={workspace.project_id} onclose={() => (asking = false)} />
@@ -107,13 +108,5 @@
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
     user-select: all;
-  }
-  .device {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-1);
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-muted);
   }
 </style>

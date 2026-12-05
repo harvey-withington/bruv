@@ -86,6 +86,22 @@ describe('VaultStore', () => {
     expect(vault.viewState).toBe('ready')
   })
 
+  it('sees the open card from the column it was opened from, else from its pin on the board', async () => {
+    const card = { id: 'a', type: 'note', title: 'a', created_at: NOW, updated_at: NOW, context_level: 'project' as const, due_date: null, tags: [], blocks: [] }
+    const { vault } = open({
+      getProjectView: async () => projectView([category('todo', []), category('done', ['a'])]),
+      getCard: async () => ({ card, category_ids: ['elsewhere', 'done'] }),
+    })
+    await vault.openCard('a')
+    expect(vault.cardCategoryId).toBeNull() // no board on show: the Inbox
+    await vault.showProject('p1')
+    expect(vault.cardCategoryId).toBe('done')
+    vault.openedFrom = { cardId: 'a', categoryId: 'todo' }
+    expect(vault.cardCategoryId).toBe('todo')
+    vault.openedFrom = { cardId: 'other', categoryId: 'todo' }
+    expect(vault.cardCategoryId).toBe('done')
+  })
+
   it('patches a tile and the open card from a card update, and drops a deleted card', async () => {
     const card = { id: 'a', type: 'note', title: 'a', created_at: NOW, updated_at: NOW, context_level: 'project' as const, due_date: null, tags: [], blocks: [] }
     const { vault, backend } = open({

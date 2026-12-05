@@ -1,37 +1,34 @@
 <script lang="ts">
-  import { Bot, BotMessageSquare, FolderUp, Trash2 } from 'lucide-svelte'
+  import { ClipboardList, History, Timer } from 'lucide-svelte'
+  import { untrack } from 'svelte'
   import type { CardDetail, PromotedProject } from '../lib/api/contract.gen'
   import { agentScreens } from '../lib/agents/dialog.svelte'
   import type { BlockType } from '../lib/blocks/kinds'
   import { newBlock } from '../lib/blocks/ops'
   import { chatPanel } from '../lib/chat/panel.svelte'
   import { askConfirm } from '../lib/confirm.svelte'
-  import { isoToDateInput } from '../lib/dateTimeInput'
   import { t } from '../lib/i18n'
   import { offline } from '../lib/offline.svelte'
+  import { route } from '../lib/route.svelte'
   import type { VaultStore } from '../lib/vault.svelte'
-  import CardAttachments from './CardAttachments.svelte'
-  import CardComments from './CardComments.svelte'
-  import CardShareMenu from './CardShareMenu.svelte'
-  import CardTypePicker from './CardTypePicker.svelte'
+  import CardDetails from './CardDetails.svelte'
+  import CardFooter from './CardFooter.svelte'
+  import CardHeader from './CardHeader.svelte'
+  import CardMetaPanel from './CardMetaPanel.svelte'
+  import CardTabBar from './CardTabBar.svelte'
   import Dialog from './Dialog.svelte'
-  import InlineEdit from './InlineEdit.svelte'
   import LoadError from './LoadError.svelte'
-  import MarkdownField from './MarkdownField.svelte'
   import OfflineCardNotice from './OfflineCardNotice.svelte'
-  import OfflineToggle from './OfflineToggle.svelte'
   import PinPanel from './PinPanel.svelte'
   import PromoteCardDialog from './PromoteCardDialog.svelte'
-  import SaveIndicator from './SaveIndicator.svelte'
-  import TagsField from './TagsField.svelte'
-  import AgentDialog from './agents/AgentDialog.svelte'
+  import CardAgent from './agents/CardAgent.svelte'
   import ChatPanel from './chat/ChatPanel.svelte'
-  import BlockPicker from './blocks/BlockPicker.svelte'
-  import CardBlocks from './blocks/CardBlocks.svelte'
 
-  // The open card: its title, its description and its blocks, all edited
-  // in place. Enter commits, Escape cancels the edit (and only then closes
-  // the card), Ctrl+Enter commits and closes.
+  // The open card, laid out as 1.0's: its type and title, where it is
+  // pinned, the Details, Agent and Runs tabs, attachments and comments
+  // below, and the footer; the chat about it opens to the right. Enter
+  // commits an edit, Escape cancels it (and only then closes the card),
+  // Ctrl+Enter commits and closes.
   interface Props {
     vault: VaultStore
     onclose: () => void
@@ -40,20 +37,50 @@
   }
   let { vault, onclose, onpromoted }: Props = $props()
 
+  type Tab = 'details' | 'agent' | 'runs'
+  let tab = $state<Tab>('details')
+  /** The agent's tabs stay mounted once seen, so a draft survives a look at the details. */
+  let agentSeen = $state(false)
   let renaming = $state(false)
   let freshBlockId = $state<string | null>(null)
   let promoting = $state(false)
   let touched = false
 
   const detail = $derived(vault.card)
-  /** Working offline: what needs the server (where the card is filed, its type, chat, agents, sharing) is left out. */
+  const cardId = $derived(detail?.card.id ?? null)
+  /** Working offline: what needs the server (where the card is pinned, its type, agent, chat, sharing) is left out. */
   const away = $derived(offline.working)
   const fresh = $derived(detail !== null && vault.freshCardId === detail.card.id)
+  const editor = $derived(vault.agents.editor)
+  const chatting = $derived(chatPanel.card && !away)
+
+  // Each card opens on its details, its agent read so the tab can say whether it has one.
+  $effect(() => {
+    const id = cardId
+    tab = 'details'
+    agentSeen = false
+    if (!id || away) return
+    untrack(() => vault.agents.edit(id))
+    return () => vault.agents.close()
+  })
+
+  // Asked for from the agents overview: the card opens on its agent, once it is the card on show.
+  $effect(() => {
+    if (agentScreens.card && !away && cardId !== null && cardId === route.card) {
+      show('agent')
+      agentScreens.closeCard()
+    }
+  })
 
   // A card just created opens with its title ready to type over.
   $effect(() => {
     if (fresh && !touched) renaming = true
   })
+
+  function show(next: Tab): void {
+    tab = next
+    if (next !== 'details') agentSeen = true
+  }
 
   function rename(title: string): void {
     renaming = false
@@ -74,22 +101,18 @@
     void vault.editCard({ description })
   }
 
-  /** The due date is a day; it is kept as that day's first moment, UTC. */
-  function setDue(day: string): void {
-    void vault.editCard({ due_date: day ? `${day}T00:00:00Z` : '' })
-  }
-
   function addBlock(type: BlockType): void {
     const block = newBlock(type, t(`block.type.${type}`))
     touched = true
     freshBlockId = block.id
+    show('details')
     void vault.editBlocks((blocks) => [...blocks, block], 'error.create')
   }
 
   async function discard(): Promise<void> {
     const id = detail?.card.id
     if (!id) return
-    close()
+    leave()
     await vault.attempt('error.delete', (api) => api.deleteCard(id))
   }
 
@@ -98,9 +121,14 @@
     if (sure) await discard()
   }
 
-  function close(): void {
+  /** What was typed into the agent and not saved is not thrown away without asking. */
+  async function close(): Promise<void> {
+    if (editor?.dirty && !(await askConfirm({ title: t('agent.discard_title'), message: t('agent.discard_message'), confirmLabel: t('agent.discard'), danger: true }))) return
+    leave()
+  }
+
+  function leave(): void {
     vault.freshCardId = null
-    agentScreens.closeCard()
     onclose()
   }
 
@@ -108,82 +136,53 @@
   // already committed on the way (it is the layer above).
   function onenter(event: KeyboardEvent): boolean | void {
     if (!(event.ctrlKey || event.metaKey)) return false
-    close()
+    void close()
   }
+
+  const tabs = $derived([
+    { id: 'details', label: t('card.tab.details'), icon: ClipboardList },
+    { id: 'agent', label: t('card.tab.agent'), icon: Timer, dot: editor?.running ? ('running' as const) : editor?.agent?.exists ? ('set' as const) : undefined },
+    { id: 'runs', label: t('card.tab.runs'), icon: History },
+  ])
 </script>
 
-<Dialog title={detail?.card.title ?? t('card.title')} size={chatPanel.card ? 'wide' : 'large'} onclose={close} {onenter}>
-  {#if vault.cardState === 'error'}
-    <LoadError message={t('card.error', { error: vault.cardError })} onretry={close} />
-  {:else if !detail}
-    <p class="note">{t('common.loading')}</p>
-  {:else}
-    <div class="split" class:chatting={chatPanel.card}>
-    <div class="card">
-      {#if renaming}
-        <InlineEdit value={detail.card.title} label={t('card.title')} oncommit={rename} oncancel={cancelRename} />
+<Dialog title={detail?.card.title ?? t('card.title')} size={chatting ? 'card-wide' : 'card'} bare onclose={() => void close()} {onenter}>
+  <div class="split" class:chatting>
+    <div class="main">
+      {#if vault.cardState === 'error'}
+        <LoadError message={t('card.error', { error: vault.cardError })} onretry={leave} />
+      {:else if !detail}
+        <p class="loading">{t('common.loading')}</p>
       {:else}
-        <button class="title" title={t('card.edit_title')} onclick={() => (renaming = true)}>{detail.card.title}</button>
-      {/if}
-
-      <OfflineCardNotice {vault} cardId={detail.card.id} />
-      {#if !away}<PinPanel {vault} {detail} />{/if}
-
-      <div class="fields">
-        <label>
-          <span>{t('card.due')}</span>
-          <input class="field" type="date" value={isoToDateInput(detail.card.due_date)} onchange={(event) => setDue(event.currentTarget.value)} />
-        </label>
-        <div class="tags">
-          <span>{t('card.tags')}</span>
-          <TagsField tags={detail.card.tags} projectTags={vault.view?.tags} tagColors={vault.tagColors} onchange={(tags) => void vault.editCard({ tags })} />
+        <CardHeader {vault} {detail} {renaming} onstartrename={() => (renaming = true)} onrename={rename} oncancelrename={cancelRename} onclose={() => void close()} />
+        <OfflineCardNotice {vault} cardId={detail.card.id} />
+        {#if !away}
+          <PinPanel {vault} {detail} />
+          <div class="tabs"><CardTabBar {tabs} active={tab} label={t('card.tabs')} onselect={(id) => show(id as Tab)} /></div>
+          {#if agentSeen && editor}
+            <div class="body" hidden={tab === 'details'} role="tabpanel" aria-label={t(`card.tab.${tab}`)}>
+              <CardAgent {vault} {editor} cardTitle={detail.card.title} view={tab === 'runs' ? 'runs' : 'agent'} />
+            </div>
+          {/if}
+        {/if}
+        <div class="body" hidden={!away && tab !== 'details'}>
+          <CardDetails {vault} {detail} {freshBlockId} ondescribe={describe} />
         </div>
-      </div>
-
-      <h3>{t('card.description')}</h3>
-      <MarkdownField value={detail.card.description ?? ''} label={t('card.description')} placeholder={t('card.description_placeholder')} onsave={describe} />
-
-      {#key detail.card.id}
-        <CardBlocks {vault} {detail} {freshBlockId} />
-      {/key}
-
-      <CardAttachments {vault} {detail} />
-      <CardComments {vault} />
+        {#if away || tab === 'details'}
+          {#key detail.card.id}
+            <CardMetaPanel {vault} {detail} onaddblock={addBlock} />
+          {/key}
+        {/if}
+        <CardFooter {vault} {detail} onpromote={() => (promoting = true)} ondelete={() => void remove(detail)} />
+      {/if}
     </div>
-    {#if chatPanel.card}
+    {#if chatting && detail}
       <div class="chat">
         <ChatPanel {vault} chat={{ kind: 'card', id: detail.card.id }} subject={detail.card.title} onclose={() => chatPanel.toggleCard()} />
       </div>
     {/if}
-    </div>
-  {/if}
-  {#snippet heading()}
-    {#if detail && !away}
-      <CardTypePicker {vault} {detail} />
-    {/if}
-  {/snippet}
-  {#snippet footer()}
-    {#if detail}
-      <BlockPicker onpick={addBlock} />
-      <span class="created">{t('card.created', { date: detail.card.created_at.slice(0, 10) })}</span>
-      <SaveIndicator saving={vault.cardSaving} />
-      <OfflineToggle cardId={detail.card.id} title={detail.card.title} />
-      {#if !away}
-        <button class="icon-btn" aria-pressed={chatPanel.card} title={t('chat.open_card')} aria-label={t('chat.open_card')} onclick={() => chatPanel.toggleCard()}><BotMessageSquare size={16} /></button>
-        <button class="icon-btn" title={t('agent.open')} aria-label={t('agent.open')} onclick={() => agentScreens.openCard()}><Bot size={16} /></button>
-        <CardShareMenu {vault} />
-        <button class="icon-btn" title={t('promote.open')} aria-label={t('promote.open')} onclick={() => (promoting = true)}><FolderUp size={16} /></button>
-        <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
-      {/if}
-    {/if}
-  {/snippet}
+  </div>
 </Dialog>
-
-{#if agentScreens.card && detail}
-  {#key detail.card.id}
-    <AgentDialog {vault} cardId={detail.card.id} cardTitle={detail.card.title} onclose={() => agentScreens.closeCard()} />
-  {/key}
-{/if}
 
 {#if promoting && detail}
   <PromoteCardDialog
@@ -198,88 +197,54 @@
 {/if}
 
 <style>
-  .split.chatting {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
-    gap: var(--space-4);
-    align-items: start;
-  }
-  /* The chat stays in view while the card beside it scrolls. */
-  .chat {
-    position: sticky;
-    top: 0;
-    height: min(70vh, 680px);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-  }
-  @media (max-width: 600px) {
-    /* No room for both: the chat takes the card's place until it is closed. */
-    .split.chatting {
-      display: block;
-    }
-    .split.chatting .card {
-      display: none;
-    }
-    /* The footer has no room for the date beside its buttons. */
-    .created {
-      display: none;
-    }
-  }
-  .note {
-    margin: 0;
-    color: var(--text-muted);
-  }
-  .card {
+  .split {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
+    height: 100%;
+    min-height: 0;
   }
-  .fields {
+  .main {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    width: 100%;
-  }
-  .fields label,
-  .tags {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-  }
-  .tags {
     flex: 1;
-    min-width: 12rem;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
   }
-  .fields input {
-    width: auto;
+  .split.chatting .main {
+    flex: 0 0 min(880px, 60%);
   }
-  .title {
-    width: 100%;
-    padding: var(--space-1);
-    background: none;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    color: var(--text-primary);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    text-align: left;
-    cursor: text;
+  .chat {
+    flex: 1;
+    min-width: 0;
+    border-left: 1px solid var(--border-muted);
   }
-  .title:hover {
-    border-color: var(--border);
-  }
-  h3 {
-    margin: var(--space-3) 0 0;
+  .loading {
+    margin: 0;
+    padding: 2rem;
     color: var(--text-muted);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    text-align: center;
   }
-  .created {
-    margin: 0 auto 0 var(--space-2);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
+  .tabs {
+    flex-shrink: 0;
+    padding: 0 1.25rem;
+    border-bottom: 1px solid var(--border-muted);
+  }
+  .body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 0;
+    padding: 1rem 1.25rem;
+    overflow-y: auto;
+  }
+  .body[hidden] {
+    display: none;
+  }
+  /* On a phone there is no room for both: the chat takes the card's place until it is closed. */
+  @media (max-width: 640px) {
+    .split.chatting .main {
+      display: none;
+    }
   }
 </style>

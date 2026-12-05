@@ -15,8 +15,10 @@
     placeholder: string
     onsave: (text: string) => void
     editing?: boolean
+    /** Long text is held to a few lines, with a way to see it all; uncapped, it shows in full (the card's description, as in 1.0). */
+    capped?: boolean
   }
-  let { value, label, placeholder, onsave, editing = $bindable(false) }: Props = $props()
+  let { value, label, placeholder, onsave, editing = $bindable(false), capped = true }: Props = $props()
 
   let expanded = $state(false)
   let overflowing = $state(false)
@@ -24,7 +26,7 @@
 
   $effect(() => {
     void value // re-measure when the text changes
-    if (display && !expanded) overflowing = display.scrollHeight > display.clientHeight + 1
+    if (display && capped && !expanded) overflowing = display.scrollHeight > display.clientHeight + 1
   })
 
   function onKeydown(event: KeyboardEvent): void {
@@ -42,7 +44,7 @@
 {#if editing}
   <InlineEdit {value} {label} {placeholder} multiline raw mention rows={4} selectAll={false} oncommit={commit} oncancel={() => (editing = false)} />
 {:else}
-  <div class="prose" class:expanded class:overflowing bind:this={display} role="button" tabindex="0" title={t('markdown.edit', { label })} onclick={() => (editing = true)} onkeydown={onKeydown}>
+  <div class="prose" class:capped class:expanded class:overflowing bind:this={display} role="button" tabindex="0" title={t('markdown.edit', { label })} onclick={() => (editing = true)} onkeydown={onKeydown}>
     {#if value}
       <Markdown text={value} ontoggle={onsave} />
     {:else}
@@ -57,20 +59,25 @@
 {/if}
 
 <style>
+  /* 1.0's description: a hover background says it can be edited. */
   .prose {
     width: 100%;
-    max-height: 200px;
-    overflow: auto;
-    padding: var(--space-1);
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    padding: 0.5rem;
+    border-radius: 6px;
     color: var(--text-body);
+    font-size: 0.9rem;
+    line-height: 1.5;
     cursor: text;
+    transition: background var(--duration-fast);
   }
   .prose:hover,
   .prose:focus-visible {
-    border-color: var(--border);
+    background: var(--bg-elevated);
     outline: none;
+  }
+  .prose.capped {
+    max-height: 200px;
+    overflow: auto;
   }
   .prose.expanded {
     max-height: none;

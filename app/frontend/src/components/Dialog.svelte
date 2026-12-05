@@ -19,11 +19,14 @@
     footer?: Snippet
     /** Enter while nothing in the dialog handles it. Return false to decline. */
     onenter?: (event: KeyboardEvent) => void | boolean
-    size?: 'small' | 'medium' | 'large' | 'wide'
+    /** card: 1.0's card dialog, 880px wide and most of the window tall, near the top; card-wide has room for the chat beside it. */
+    size?: 'small' | 'medium' | 'large' | 'wide' | 'card' | 'card-wide'
+    /** The content lays out the whole dialog, header and close button included (the open card does). */
+    bare?: boolean
     /** alertdialog for a question that must be answered. */
     role?: 'dialog' | 'alertdialog'
   }
-  let { title, onclose, children, heading, footer, onenter, size = 'medium', role = 'dialog' }: Props = $props()
+  let { title, onclose, children, heading, footer, onenter, size = 'medium', bare = false, role = 'dialog' }: Props = $props()
 
   const titleId = $props.id()
 
@@ -47,7 +50,10 @@
 
 <div class="overlay" use:portal>
   <button class="backdrop" tabindex="-1" aria-label={t('common.close')} onclick={onclose}></button>
-  <div class="dialog {size}" {role} aria-modal="true" aria-label={heading ? title : undefined} aria-labelledby={heading ? undefined : titleId} tabindex="-1" use:focusTrap>
+  <div class="dialog {size}" {role} aria-modal="true" aria-label={heading || bare ? title : undefined} aria-labelledby={heading || bare ? undefined : titleId} tabindex="-1" use:focusTrap>
+    {#if bare}
+      {@render children()}
+    {:else}
     <header>
       {#if heading}
         <div class="heading">{@render heading()}</div>
@@ -61,6 +67,7 @@
     <div class="body">{@render children()}</div>
     {#if footer}
       <footer>{@render footer()}</footer>
+    {/if}
     {/if}
   </div>
 </div>
@@ -106,6 +113,20 @@
   }
   .wide {
     max-width: 1320px;
+  }
+  .card,
+  .card-wide {
+    align-self: start;
+    max-width: 95vw;
+    height: 85vh;
+    margin-top: calc(3rem - var(--space-4));
+    overflow: hidden;
+  }
+  .card {
+    width: 880px;
+  }
+  .card-wide {
+    width: 1440px;
   }
   header {
     display: flex;
@@ -168,6 +189,11 @@
       height: 100%;
       border: none;
       border-radius: 0;
+    }
+    .card,
+    .card-wide {
+      width: 100%;
+      margin-top: 0;
     }
   }
 </style>

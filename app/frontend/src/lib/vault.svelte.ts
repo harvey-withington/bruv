@@ -69,6 +69,8 @@ export class VaultStore {
   cardSaving = $state(false)
   /** A card created a moment ago and not yet named: closing it untouched throws it away. */
   freshCardId = $state<string | null>(null)
+  /** The category a card was opened from (its column on the board), as 1.0 kept it: the card dialog leads with the card's pin there and offers the types it takes. */
+  openedFrom = $state<{ cardId: string; categoryId: string } | null>(null)
 
   /** What a link to a card says now: its current title and place. */
   readonly labels: CardLabels
@@ -293,6 +295,17 @@ export class VaultStore {
   /** Every project in the vault, each with what it sits in. */
   projectPaths(): ProjectPath[] {
     return (this.tree?.brands ?? []).flatMap((brand) => brand.streams.flatMap((stream) => stream.projects.map((project) => ({ brand, stream, project }))))
+  }
+
+  /**
+   * The category the open card is seen from: the one it was opened from,
+   * else its pin on the board on show; none in the Inbox.
+   */
+  get cardCategoryId(): string | null {
+    const detail = this.card
+    if (!detail) return null
+    if (this.openedFrom?.cardId === detail.card.id) return this.openedFrom.categoryId
+    return detail.category_ids.find((id) => this.category(id) !== null) ?? null
   }
 
   category(id: string): CategoryView | null {

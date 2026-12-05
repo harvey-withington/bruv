@@ -91,7 +91,7 @@
   }
 </script>
 
-<button class="btn" bind:this={button} disabled={busy} aria-haspopup="menu" aria-expanded={open} title={t(busy ? 'transfer.busy' : 'transfer.share_hint')} onclick={() => (open = !open)}>
+<button class="share" bind:this={button} disabled={busy} aria-haspopup="menu" aria-expanded={open} title={t(busy ? 'transfer.busy' : 'transfer.share_hint')} onclick={() => (open = !open)}>
   {#if busy}<Spinner />{:else}<Share2 size={14} />{/if}{t('transfer.share')}
 </button>
 
@@ -103,3 +103,27 @@
     <button class="menu-item" role="menuitem" onclick={() => void run(merge)}><FileInput size={14} />{t('transfer.merge')}</button>
   </Popover>
 {/if}
+
+<style>
+  /* 1.0's footer button: muted text that lights up on hover. */
+  .share {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .share:hover:not(:disabled),
+  .share:focus-visible {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+  .share:disabled {
+    cursor: default;
+  }
+</style>

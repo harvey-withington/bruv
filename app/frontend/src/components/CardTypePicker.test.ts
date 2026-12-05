@@ -12,15 +12,15 @@ async function setup(detail: Parameters<typeof openVault>[0] = {}) {
 }
 
 describe('CardTypePicker', () => {
-  it('shows the card type by its label', async () => {
+  it('shows the card type by its label, as the badge that changes it', async () => {
     await setup()
-    expect(screen.getByRole('button', { name: 'Change card type' })).toHaveTextContent('Task')
+    expect(screen.getByRole('button', { name: 'Change card type' }).parentElement).toHaveTextContent('Task')
   })
 
   it('offers None and every type, and applies the one picked', async () => {
     const { vault, applyCardType } = await setup()
     await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual(['None', 'Task', 'Reference', 'New type from this card…'])
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual(['None', 'Task', 'Reference', 'Create card type from this card…'])
     await userEvent.click(screen.getByRole('menuitem', { name: 'Reference' }))
     expect(applyCardType).toHaveBeenCalledWith('c1', 'reference')
     await waitFor(() => expect(vault.card?.card.type).toBe('reference'))
@@ -33,10 +33,14 @@ describe('CardTypePicker', () => {
     expect(applyCardType).not.toHaveBeenCalled()
   })
 
-  it('offers only the types its categories take', async () => {
-    await setup({ category_ids: ['todo', 'done'] })
+  it('offers only the types the category it was opened from takes, as 1.0 did', async () => {
+    const { vault } = await setup({ category_ids: ['todo', 'done'] })
     await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual(['None', 'Task', 'New type from this card…'])
+    expect(screen.getAllByRole('menuitem')).toHaveLength(4)
+    await userEvent.keyboard('{Escape}')
+    vault.openedFrom = { cardId: 'c1', categoryId: 'done' }
+    await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual(['None', 'Task', 'Create card type from this card…'])
   })
 
   it('re-applies the type a card has, and has nothing to re-apply without one', async () => {
@@ -53,7 +57,7 @@ describe('CardTypePicker', () => {
   it('offers to make a new type of the card', async () => {
     await setup()
     await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
-    await userEvent.click(screen.getByRole('menuitem', { name: 'New type from this card…' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Create card type from this card…' }))
     expect(screen.getByRole('dialog', { name: 'New type from this card' })).toBeTruthy()
     expect(screen.queryByRole('menu')).toBeNull()
   })

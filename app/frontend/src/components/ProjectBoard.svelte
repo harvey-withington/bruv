@@ -97,7 +97,13 @@
   // The card a file made opens, as one just added does.
   async function importCard(category: CategoryView): Promise<void> {
     const id = await importer.run(vault, category)
-    if (id) onopencard(id)
+    if (id) openFrom(category.id, id)
+  }
+
+  /** Opens a card, remembering the column it was opened from. */
+  function openFrom(categoryId: string, cardId: string): void {
+    vault.openedFrom = { cardId, categoryId }
+    onopencard(cardId)
   }
 
   async function addCard(category: CategoryView): Promise<void> {
@@ -105,7 +111,7 @@
     const card = await vault.attempt('error.create', (api) => api.createCard({ title: t('card.new'), category_id: category.id, type: only }))
     if (!card) return
     vault.freshCardId = card.id
-    onopencard(card.id)
+    openFrom(category.id, card.id)
   }
 </script>
 
@@ -141,7 +147,7 @@
         importing={importer.busyCategoryId === category.id}
         onimport={() => void importCard(category)}
         onaddcard={() => void addCard(category)}
-        {onopencard}
+        onopencard={(cardId) => openFrom(category.id, cardId)}
         ondropcard={(item: DragItem, before: DropTarget, copy: boolean) => void vault.placeCard(item.id, item.zone ?? '', category.id, before, copy)}
         ontogglefold={() => toggleFold(category.id)}
       />

@@ -103,27 +103,28 @@
 {/if}
 
 <style>
+  /* 1.0's tags row: chips, then a small boxed field. */
   .tags {
     display: flex;
     flex: 1;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0.3rem;
     min-width: 0;
   }
   input {
-    flex: 1;
-    min-width: 8rem;
-    min-height: 24px;
-    padding: 0 var(--space-1);
-    background: none;
-    border: none;
-    border-bottom: 1px solid transparent;
+    flex-shrink: 1;
+    width: 100px;
+    padding: 0.25rem 0.4rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 4px;
     color: var(--text-primary);
+    font-size: 0.75rem;
   }
   input:focus {
     outline: none;
-    border-bottom-color: var(--accent);
+    border-color: var(--accent);
   }
   .offers {
     min-width: 12rem;

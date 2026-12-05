@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte'
+import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend, type Stubs } from '../lib/api/mock'
@@ -49,6 +49,12 @@ describe('ProjectBoard', () => {
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['To do', 'Done'])
     await userEvent.click(screen.getByRole('button', { name: /Card a/ }))
     expect(onopencard).toHaveBeenCalledWith('a')
+  })
+
+  it('remembers the column a card was opened from', async () => {
+    const { vault } = await setup({ getProjectView: async () => view([category('todo', 'To do', ['a']), category('done', 'Done', ['a'])]) })
+    await userEvent.click(within(screen.getByRole('region', { name: 'Done' })).getByRole('button', { name: /Card a/ }))
+    expect(vault.openedFrom).toEqual({ cardId: 'a', categoryId: 'done' })
   })
 
   it('adds a category and goes straight into naming it; Escape throws it away', async () => {

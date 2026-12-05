@@ -1,11 +1,14 @@
-import { render, screen, waitFor } from '@testing-library/svelte'
+import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend, type Stubs } from '../lib/api/mock'
 import type { Card } from '../lib/api/contract.gen'
+import { agentScreens } from '../lib/agents/dialog.svelte'
+import { agentVault } from '../lib/agents/fixtures'
 import { confirmState } from '../lib/confirm.svelte'
 import { offline } from '../lib/offline.svelte'
 import { goOffline, keptVault, offlineVault } from '../lib/offline.fixtures'
+import { route } from '../lib/route.svelte'
 import { VaultStore } from '../lib/vault.svelte'
 import CardDialog from './CardDialog.svelte'
 
@@ -29,7 +32,7 @@ describe('CardDialog', () => {
     await setup()
     expect(screen.getByRole('dialog', { name: 'Buy eggs' })).toBeInTheDocument()
     expect(screen.getByText('Created 2026-12-25')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add a description…' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a more detailed description…' })).toBeInTheDocument()
   })
 
   it('renames the card in place', async () => {
@@ -51,7 +54,7 @@ describe('CardDialog', () => {
   it('edits the description, with Shift+Enter for a new line', async () => {
     const updateCard = vi.fn(async () => card)
     await setup({ updateCard })
-    await userEvent.click(screen.getByRole('button', { name: 'Add a description…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add a more detailed description…' }))
     await userEvent.keyboard('Free range{Shift>}{Enter}{/Shift}if possible{Enter}')
     expect(updateCard).toHaveBeenCalledWith('c1', { description: 'Free range\nif possible' })
   })
@@ -95,7 +98,7 @@ describe('CardDialog', () => {
   it('keeps a new card whose title was left as it is by clicking elsewhere in it', async () => {
     const deleteCard = vi.fn(async () => {})
     const { onclose } = await setup({ deleteCard }, true)
-    await userEvent.click(screen.getByRole('button', { name: 'Add a description…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add a more detailed description…' }))
     expect(screen.getByTitle('Edit the title')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     expect(deleteCard).not.toHaveBeenCalled()
@@ -106,7 +109,7 @@ describe('CardDialog', () => {
     const deleteCard = vi.fn(async () => {})
     await setup({ deleteCard, updateCard: vi.fn(async () => card) }, true)
     await userEvent.keyboard('Milk{Enter}')
-    await userEvent.click(screen.getByRole('button', { name: 'Add a description…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add a more detailed description…' }))
     await userEvent.keyboard('{Escape}')
     expect(deleteCard).not.toHaveBeenCalled()
   })
@@ -135,7 +138,7 @@ describe('CardDialog', () => {
 
   it('shows the chat about the card beside it, and remembers that it does', async () => {
     await setup({ getChat: async () => ({ chat: { kind: 'card', id: 'c1' }, messages: [], turn: null, model: '', engine: 'builtin' }) })
-    const toggle = screen.getByRole('button', { name: 'Chat with the AI about this card' })
+    const toggle = screen.getByRole('button', { name: 'Toggle chat' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull()
     await userEvent.click(toggle)
@@ -150,10 +153,54 @@ describe('CardDialog', () => {
     const tree = { brands: [{ id: 'b1', name: 'Good Egg', streams: [{ id: 's1', name: 'Apps', projects: [] }] }] }
     const { vault, onpromoted } = await setup({ getTree: async () => tree as never, createProjectFromCard: async () => promoted as never })
     await vault.loadTree()
-    await userEvent.click(screen.getByRole('button', { name: 'Promote to project' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Promote' }))
+    await userEvent.click(screen.getByTitle('Promote this card to its own project'))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Promote to project' })).getByRole('button', { name: 'Promote' }))
     await waitFor(() => expect(onpromoted).toHaveBeenCalledExactlyOnceWith(promoted))
     expect(screen.queryByRole('dialog', { name: 'Promote to project' })).toBeNull()
+  })
+
+  it('has the Details, Agent and Runs tabs, and keeps an unsaved agent from being lost on close', async () => {
+    const { vault, getCardAgent } = agentVault({ getCard: async () => ({ card, category_ids: [] }), listCardComments: async () => [] })
+    await vault.openCard('c1')
+    const onclose = vi.fn()
+    render(CardDialog, { vault, onclose, onpromoted: vi.fn() })
+    expect(screen.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(getCardAgent).toHaveBeenCalledWith('c1'))
+    await userEvent.click(screen.getByRole('tab', { name: 'Agent' }))
+    const goal = await screen.findByRole('textbox', { name: 'Goal' })
+    await userEvent.type(goal, '!')
+    await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Agent' }))
+    expect(screen.getByRole('textbox', { name: 'Goal' })).toHaveValue('Check the fares to Bali.!')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
+    await waitFor(() => expect(confirmState.pending?.title).toBe('Discard your changes?'))
+    confirmState.answer(false)
+    await Promise.resolve()
+    expect(onclose).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
+    confirmState.answer(true)
+    await waitFor(() => expect(onclose).toHaveBeenCalledOnce())
+  })
+
+  it('opens on the agent when asked from the agents overview', async () => {
+    const { vault } = agentVault({ getCard: async () => ({ card, category_ids: [] }), listCardComments: async () => [] })
+    route.replace({ project: null, card: 'c1' })
+    agentScreens.openCard()
+    await vault.openCard('c1')
+    render(CardDialog, { vault, onclose: vi.fn(), onpromoted: vi.fn() })
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Agent' })).toHaveAttribute('aria-selected', 'true'))
+    expect(agentScreens.card).toBe(false)
+    route.replace({ project: null, card: null })
+  })
+
+  it('keeps attachments and comments folded below until a tab is picked', async () => {
+    await setup()
+    expect(screen.queryByRole('button', { name: 'Drop files here or click to attach' })).toBeNull()
+    await userEvent.click(screen.getByRole('tab', { name: 'Comments' }))
+    expect(screen.getByRole('tabpanel', { name: 'Comments' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Attachments' }))
+    expect(screen.getByRole('button', { name: 'Drop files here or click to attach' })).toBeInTheDocument()
   })
 
   it('keeps the card on this device from the footer', async () => {
@@ -172,7 +219,8 @@ describe('CardDialog', () => {
     await vault.openCard('c1')
     render(CardDialog, { vault, onclose: vi.fn(), onpromoted: vi.fn() })
     expect(screen.getByRole('dialog', { name: 'Post' })).toBeInTheDocument()
-    for (const name of ['Delete', 'Promote to project', 'Share']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Agent' })).toBeNull()
+    for (const name of ['Delete', 'Promote', 'Share', 'Toggle chat', 'Change card type']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     await userEvent.click(screen.getByTitle('Edit the title'))
     await userEvent.keyboard('Post, edited on the train{Enter}')
     expect(await screen.findByText(/Changes are saved on this device/)).toBeInTheDocument()

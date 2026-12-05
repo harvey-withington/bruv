@@ -79,7 +79,7 @@ adds only layout.
 |---|---|---|
 | `Toasts` | none; driven by `showToast(message, kind)` from `lib/toast.svelte` | Kinds `info`, `success`, `error`. Errors stay until dismissed; the rest go after 4 s |
 | `LoadError` | `message`, `onretry`, `ways?` (`{label, run}`) | A view that couldn't load, with Try again, and a button for each other way out. Never show a failed load as an empty view |
-| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `role` | Modal: focus trap, scrim, Escape closes. Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name) |
+| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `bare?`, `role` | Modal: focus trap, scrim, Escape closes. Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name). `bare` leaves the whole layout, close button included, to the content. Sizes `card` (1.0's card: 880px wide, 85vh tall, near the top) and `card-wide` (room for the chat beside it) |
 | `ConfirmDialog` | none; driven by `askConfirm({title, message?, confirmLabel, danger?})` from `lib/confirm.svelte` | Mounted once in `App`. Resolves true or false |
 | `Icon` | `value`, `size` | An entity's icon: a Lucide name, an image, either tinted. An unknown name shows a "?" |
 | `InlineEdit` | `value`, `label`, `oncommit`, `oncancel(escaped)`, `multiline?`, `placeholder?`, `selectAll?` | The one edit-in-place field; owns the keyboard contract below. `oncancel` says whether it was Escape or only nothing changed: a new card is thrown away on the first, never on the second |
@@ -98,7 +98,14 @@ adds only layout.
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
 | `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `importing?`, `accepts`, handlers | A category and its cards. `onimport` is its header's import button; `importing` shows it busy |
 | `CardTile` | `card`, `categoryId`, `tags`, `onopen` | 1.0's card: type badge and due date, the title on one line, then `✓ done/total` and tags |
-| `CardDialog` | `vault`, `onclose`, `onpromoted` | The open card |
+| `CardDialog` | `vault`, `onclose`, `onpromoted` | The open card, laid out as 1.0's (see The open card below) |
+| `CardHeader` | `vault`, `detail`, `renaming`, `onstartrename`, `onrename`, `oncancelrename`, `onclose` | The open card's top strip: `CardTypePicker`, the title, the chat toggle and close |
+| `CardTypePicker` | `vault`, `detail` | 1.0's type badge button: opens the types to change to (those the opened-from category takes), re-applies the type from the button inside it |
+| `PinPanel` | `vault`, `detail` | 1.0's pin strip under the card's title; see The open card below |
+| `CardTabBar` | `tabs` (`id`, `label`, `icon`, `count?`, `dot?`), `active`, `label`, `onselect` | 1.0's card tabs: small uppercase labels with icons, accent underline. Details/Agent/Runs and Attachments/Comments |
+| `CardDetails` | `vault`, `detail`, `freshBlockId`, `ondescribe` | The Details tab: due date and tags side by side, the description in full, the blocks |
+| `CardMetaPanel` | `vault`, `detail`, `onaddblock` | The strip above the footer: Attachments and Comments tabs, folded on each open, and the green Add a block on its top edge |
+| `CardFooter` | `vault`, `detail`, `onpromote`, `ondelete` | Created date; saving, Keep on this device, Promote, Share and Delete as 1.0's muted text buttons |
 | `CardShareMenu` | `vault` | The open card's Share button and menu; see Card files below |
 | `ImportConfirmDialog` | `typeName`, `categoryName`, `reason`, `choices`, `onanswer` | Asked before a card file is imported whose type cannot be used; see Card files below |
 | `TrelloImportDialog` | `vault`, `server`, `streamId`, `onimported(result)`, `onclose` | Makes a project of a Trello board's export; see Trello and project files below |
@@ -118,7 +125,7 @@ adds only layout.
 | `ColorPicker` | `value`, `onapply`, `onclose` | Choosing any colour; see below |
 | `Popover` | `anchor`, `label`, `onclose`, `children`, `matchWidth?`, `role?`, `onenter?` | A menu, picker or dropdown beside the control that opened it: over everything, Escape or a press elsewhere closes it. Focus a field inside it after mount (it moves itself to `<body>`) |
 | `Markdown` | `text`, `inline?`, `ontoggle?` | User text as sanitized Markdown. Card and project links open in the app; a card link shows the card's current title. `ontoggle` makes tasks tickable |
-| `MarkdownField` | `value`, `label`, `placeholder`, `onsave`, `editing?` | Prose shown as Markdown and edited in place; `@` mentions on |
+| `MarkdownField` | `value`, `label`, `placeholder`, `onsave`, `editing?`, `capped?` | Prose shown as Markdown and edited in place; `@` mentions on. A hover background says it can be edited. Capped (the default) holds long text to a few lines with Show it all; the card's description is uncapped |
 | `DraftField` | `value`, `label`, `oncommit`, `placeholder?`, `multiline?`, `type?`, `min?`, `max?` | A field that is always there to type in (a caption, a number); same keyboard contract as `InlineEdit` |
 | `AddRow` | `label`, `placeholder`, `onadd`, `singleLine?`, `action?`, `mention?` | Adding one thing after another: Enter adds and leaves the field ready for the next |
 | `DescriptionField` | `value`, `label`, `placeholder`, `onsave`, `onediting?` | A line or two about something, clamped to two lines and edited in place; empty, it shows its placeholder |
@@ -141,7 +148,7 @@ adds only layout.
 | `AboutDialog` | `build`, `onclose` | Which BRUV this is, Check for updates and Open data folder; see This computer below |
 | `RadioRows` | `legend`, `rows` (`{value, label, hint?}`), `value`, `onchange`, `disabled?` | One choice out of a few, a row each with room to say what it means. The mark follows `value`: a choice the owner turns down stays unmarked |
 | `ChipsField` | `values`, `label`, `onchange`, `placeholder?` | A short list of words as chips: Enter or the plus adds, a chip's X removes, Escape empties what is typed |
-| `agents/AgentDialog` | `vault`, `cardId`, `cardTitle`, `onclose` | A card's agent: settings in tabs, run now and stop, run history; see Agents below |
+| `agents/CardAgent` | `vault`, `editor`, `cardTitle`, `view` (`agent` or `runs`) | The open card's Agent and Runs tabs: settings in steps, run now and stop, run history; see Agents below |
 | `agents/AgentsDialog` | `vault`, `onclose`, `onopen(cardId)` | Every agent in the vault: overview, run history, analytics |
 | `agents/AgentToolPicker` | `options`, `allowed`, `onchange(allowed)`, `failure?` | The tools an agent may use, ticked in groups |
 | `mcp/MCPServersPanel` | none (reads `session.vault.mcp`) | Settings, MCP servers: the vault's servers, with Add and Restart all |
@@ -264,6 +271,27 @@ phone, or when the view is under 860 px wide, one at a time behind `Tabs`.
   words.
 - Times are `relativeTime` (`lib/relativeTime.ts`): "just now", "5m ago",
   "2h ago", "3d ago", then the date; the full time is the tooltip.
+
+## The open card
+
+`CardDialog` is 1.0's card detail, top to bottom: `CardHeader` (type
+badge, title, chat toggle, close), `PinPanel`, the Details / Agent / Runs
+tabs (`CardTabBar`), the tab's body (it alone scrolls), `CardMetaPanel`
+and `CardFooter`. The chat opens to the right of it all (`card-wide`).
+
+- The card is seen from a category, as in 1.0: the column it was opened
+  from (`vault.openedFrom`, set by `ProjectBoard`), else its pin on the
+  board on show; from the Inbox, none (`vault.cardCategoryId`).
+- Seen from a category, `PinPanel` leads with a chip for it (accent while
+  the card is pinned there; a click unpins after asking, or pins back),
+  a move button, and "Other pins (n)" folding the rest away. From the
+  Inbox it lists every pin, or offers "Pin to..." when there are none.
+  Moving the pin it is seen from, or pinning a card seen from nowhere,
+  takes the card (and the board) there.
+- `CardTypePicker` offers the types the category it is seen from takes;
+  all of them from the Inbox.
+- Working offline the card is content only: no type, pins, tabs, chat,
+  promote, share or delete (see Offline cards).
 
 ## Notifications
 
@@ -698,11 +726,14 @@ tools it is given. `lib/agents` holds the state (`vault.agents`: the
 shows), `components/agents` the screens, and `lib/agents/dialog.svelte`
 which of the two screens is open.
 
-- `AgentDialog` opens over the card from the Agent button in the card's
-  footer. Its tabs are Setup, Schedule, Permissions, Limits and Runs.
-  The settings are a draft until Save: the footer says "Not saved yet",
-  Revert goes back to what the server holds, and closing with changes
-  asks first. A card with no agent reads as one switched off with
+- The card's Agent tab (`CardAgent`) holds the settings in steps: Setup,
+  Schedule, Permissions, Limits; its Runs tab the history. The card reads
+  its agent as it opens, so the Agent tab carries a dot when there is one
+  (pulsing while it runs). The agents overview opens a card on its Agent
+  tab (`agentScreens.openCard`). The settings are a draft until Save:
+  "Not saved yet" shows beside Save, Revert goes back to what the server
+  holds, and the draft survives a look at Details; closing the card with
+  changes asks first. A card with no agent reads as one switched off with
   nothing set; saving makes it, Remove (confirmed) takes it away.
 - Run now and Stop (`AgentStatusBar`) act on the agent as saved. Run now
   is disabled, with a line saying what is missing, while the agent has

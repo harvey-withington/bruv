@@ -2,19 +2,19 @@ import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentVault, cardAgent, config, run } from '../../lib/agents/fixtures'
-import type { CardAgent, RepoApi } from '../../lib/api/contract.gen'
+import type { CardAgent as Agent, RepoApi } from '../../lib/api/contract.gen'
 import { mockBackend } from '../../lib/api/mock'
 import { aiServer } from '../../lib/chat/fixtures'
 import { confirmState } from '../../lib/confirm.svelte'
 import { ai } from '../../lib/llm/ai.svelte'
 import { toasts } from '../../lib/toast.svelte'
-import AgentDialog from './AgentDialog.svelte'
+import CardAgent from './CardAgent.svelte'
 
-function setup(agent?: CardAgent, repo: Partial<RepoApi> = {}) {
+function setup(agent?: Agent, repo: Partial<RepoApi> = {}, view: 'agent' | 'runs' = 'agent') {
   const made = agentVault(repo, { agent })
-  const onclose = vi.fn()
-  render(AgentDialog, { vault: made.vault, cardId: 'c1', cardTitle: 'Fares', onclose })
-  return { ...made, onclose }
+  const editor = made.vault.agents.edit('c1')
+  render(CardAgent, { vault: made.vault, editor, cardTitle: 'Fares', view })
+  return { ...made, editor }
 }
 
 const messages = () => toasts.items.map((toast) => toast.message)
@@ -25,10 +25,9 @@ beforeEach(() => {
   confirmState.answer(false)
 })
 
-describe('AgentDialog', () => {
+describe('CardAgent', () => {
   it('shows a card’s agent, and saves what is changed', async () => {
     const { updateCardAgent } = setup()
-    expect(await screen.findByRole('dialog', { name: 'Agent: Fares' })).toBeInTheDocument()
     const goal = await screen.findByRole('textbox', { name: 'Goal' })
     expect(goal).toHaveValue('Check the fares to Bali.')
     const save = screen.getByRole('button', { name: 'Save' })
@@ -51,8 +50,8 @@ describe('AgentDialog', () => {
     expect(goal).toHaveValue('x')
   })
 
-  it('goes between its tabs', async () => {
-    setup(cardAgent({ runs: [run('r1')] }))
+  it('goes between its steps', async () => {
+    setup()
     await screen.findByRole('textbox', { name: 'Goal' })
     await userEvent.click(screen.getByRole('tab', { name: 'Schedule' }))
     expect(screen.getByRole('textbox', { name: 'Schedule' })).toHaveValue('6h')
@@ -60,22 +59,12 @@ describe('AgentDialog', () => {
     expect(await screen.findByRole('checkbox', { name: /Web search/ })).toBeChecked()
     await userEvent.click(screen.getByRole('tab', { name: 'Limits' }))
     expect(screen.getByRole('spinbutton', { name: /Turns a run/ })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('tab', { name: 'Runs (1)' }))
-    expect(within(screen.getByRole('list', { name: 'Runs' })).getByText('Bali from $85.')).toBeInTheDocument()
   })
 
-  it('asks before throwing away what is not saved', async () => {
-    const { onclose } = setup()
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Goal' }), '!')
-    await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(confirmState.pending?.title).toBe('Discard your changes?'))
-    confirmState.answer(false)
-    await Promise.resolve()
-    expect(onclose).not.toHaveBeenCalled()
-    await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(confirmState.pending).not.toBeNull())
-    confirmState.answer(true)
-    await waitFor(() => expect(onclose).toHaveBeenCalledOnce())
+  it('shows the runs on the Runs view', async () => {
+    setup(cardAgent({ runs: [run('r1')] }), {}, 'runs')
+    expect(within(await screen.findByRole('list', { name: 'Runs' })).getByText('Bali from $85.')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Goal' })).toBeNull()
   })
 
   it('removes the agent once that is confirmed, and has nothing to remove on a card without one', async () => {

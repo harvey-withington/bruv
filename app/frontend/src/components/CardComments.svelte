@@ -32,7 +32,6 @@
 </script>
 
 <section aria-label={t('comments.title')}>
-  <h3>{t('comments.title')}{#if vault.comments.length > 0}<span class="count">{vault.comments.length}</span>{/if}</h3>
   {#each vault.comments as comment (comment.id)}
     <article>
       <header>
@@ -62,21 +61,6 @@
     flex-direction: column;
     gap: var(--space-2);
     width: 100%;
-  }
-  h3 {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: var(--space-3) 0 0;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-  .count {
-    padding: 0 var(--space-1);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    font-weight: 400;
   }
   article {
     padding: var(--space-2);

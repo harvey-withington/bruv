@@ -58,7 +58,6 @@
 </script>
 
 <section class:over aria-label={t('attachments.title')} {ondragover} ondragleave={() => (over = false)} {ondrop}>
-  <h3>{t('attachments.title')}{#if attachments.length > 0}<span class="count">{attachments.length}</span>{/if}</h3>
   {#if attachments.length > 0}
     <ul>
       {#each attachments as attachment (attachment.id)}
@@ -94,21 +93,6 @@
     outline: 2px dashed var(--accent);
     outline-offset: 4px;
   }
-  h3 {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: var(--space-3) 0 0;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-  .count {
-    padding: 0 var(--space-1);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    font-weight: 400;
-  }
   ul {
     margin: 0;
     padding: 0;
@@ -142,16 +126,18 @@
     flex: none;
     font-size: var(--text-sm);
   }
+  /* 1.0's drop zone. */
   .drop {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
-    min-height: var(--hit);
+    gap: 0.4rem;
+    padding: 0.75rem;
     background: none;
     border: 1px dashed var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: 6px;
     color: var(--text-muted);
+    font-size: 0.8rem;
     cursor: pointer;
   }
   .drop:hover {

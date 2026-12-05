@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronDown, CopyPlus, RefreshCw } from 'lucide-svelte'
+  import { ArrowLeftRight, ChevronDown, Plus } from 'lucide-svelte'
   import type { CardDetail, CardTypeInfo } from '../lib/api/contract.gen'
   import { t } from '../lib/i18n'
   import type { VaultStore } from '../lib/vault.svelte'
@@ -7,10 +7,11 @@
   import Popover from './Popover.svelte'
   import TypeBadge from './TypeBadge.svelte'
 
-  // The open card's type: a badge that opens the list of types to change
-  // to. Changing type adds the new type's fields and keeps what the card
-  // already holds. Where the card sits in categories that take only some
-  // types, only those are offered.
+  // The open card's type, as 1.0 showed it: a badge in the type's colour
+  // that opens the list of types to change to, with a button in it that
+  // re-applies the type. Changing type adds the new type's fields and
+  // keeps what the card already holds. Where the category the card was
+  // opened from takes only some types, only those are offered.
   interface Props {
     vault: VaultStore
     detail: CardDetail
@@ -19,12 +20,13 @@
 
   let open = $state(false)
   let creating = $state(false)
-  let button = $state<HTMLElement | null>(null)
+  let badge = $state<HTMLElement | null>(null)
 
   const current = $derived(vault.cardType(detail.card.type))
   const allowed = $derived.by(() => {
-    const limits = detail.category_ids.map((id) => vault.categoryPath(id)?.category.accepted_types ?? []).filter((types) => types.length > 0)
-    return vault.cardTypes.filter((type) => limits.every((types) => types.includes(type.id)))
+    const from = vault.cardCategoryId
+    const accepted = (from && vault.categoryPath(from)?.category.accepted_types) || []
+    return accepted.length > 0 ? vault.cardTypes.filter((type) => accepted.includes(type.id)) : vault.cardTypes
   })
 
   function pick(type: CardTypeInfo | null): void {
@@ -34,21 +36,25 @@
   }
 </script>
 
-<button class="picker" bind:this={button} aria-haspopup="menu" aria-expanded={open} title={t('card.type.change')} aria-label={t('card.type.change')} onclick={() => (open = !open)}>
-  <TypeBadge id={detail.card.type} type={current} /><ChevronDown size={12} />
-</button>
-{#if detail.card.type}
-  <button class="icon-btn small" title={t('card.type.reapply_hint')} aria-label={t('card.type.reapply')} onclick={() => void vault.applyCardType(detail.card.type)}><RefreshCw size={12} /></button>
-{/if}
+<span class="badge" class:colored={detail.card.type !== ''} style:--type={detail.card.type ? (current?.color ?? 'var(--text-muted)') : undefined} bind:this={badge}>
+  <button class="open" aria-haspopup="menu" aria-expanded={open} title={t('card.type.change')} aria-label={t('card.type.change')} onclick={() => (open = !open)}></button>
+  <span class="label" aria-hidden="true">{current?.label ?? (detail.card.type || t('card.no_type'))}</span>
+  {#if detail.card.type}
+    <button class="reapply" title={t('card.type.reapply_hint')} aria-label={t('card.type.reapply')} onclick={() => void vault.applyCardType(detail.card.type)}><ArrowLeftRight size={10} /></button>
+  {/if}
+  <span class="chevron" aria-hidden="true"><ChevronDown size={10} /></span>
+</span>
 
 {#if open}
-  <Popover anchor={button} label={t('card.type.change')} role="menu" onclose={() => (open = false)}>
-    <button class="menu-item" class:selected={!detail.card.type} role="menuitem" onclick={() => pick(null)}><TypeBadge id="" /></button>
-    {#each allowed as type (type.id)}
-      <button class="menu-item" class:selected={type.id === detail.card.type} role="menuitem" title={type.description} onclick={() => pick(type)}><TypeBadge id={type.id} {type} /></button>
-    {/each}
-    <hr />
-    <button class="menu-item" role="menuitem" title={t('types.from_card_hint')} onclick={() => ((open = false), (creating = true))}><CopyPlus size={14} />{t('types.from_card')}</button>
+  <Popover anchor={badge} label={t('card.type.change')} role="menu" onclose={() => (open = false)}>
+    <div class="options">
+      <button class="option" class:active={!detail.card.type} role="menuitem" onclick={() => pick(null)}><TypeBadge id="" /></button>
+      {#each allowed as type (type.id)}
+        <button class="option" class:active={type.id === detail.card.type} role="menuitem" title={type.description} onclick={() => pick(type)}><TypeBadge id={type.id} {type} /></button>
+      {/each}
+      <hr />
+      <button class="option action" role="menuitem" title={t('types.from_card_hint')} onclick={() => ((open = false), (creating = true))}><Plus size={12} />{t('types.from_card')}</button>
+    </div>
   </Popover>
 {/if}
 
@@ -57,19 +63,102 @@
 {/if}
 
 <style>
-  .picker {
+  /* 1.0's type badge button: white on the type's colour; no type is muted. */
+  .badge {
+    position: relative;
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
-    gap: 2px;
-    min-height: 24px;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    background: var(--bg-elevated);
+    border: 1px solid transparent;
+    border-radius: 3px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition:
+      opacity var(--duration-normal),
+      border-color var(--duration-normal);
+  }
+  .badge.colored {
+    background: var(--type);
+    color: var(--on-color);
+  }
+  .badge:hover {
+    border-color: var(--border);
+    opacity: 0.85;
+  }
+  /* The whole badge opens the list; the re-apply button sits above it. */
+  .open {
+    position: absolute;
+    inset: 0;
     padding: 0;
     background: none;
     border: none;
-    color: var(--text-muted);
+    border-radius: inherit;
     cursor: pointer;
   }
+  .label,
+  .chevron {
+    pointer-events: none;
+  }
+  .chevron {
+    display: inline-flex;
+    margin-left: -0.1rem;
+    color: var(--on-color-faint);
+  }
+  .reapply {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin: -0.1rem 0;
+    padding: 0.1rem 0.2rem;
+    background: transparent;
+    border: none;
+    border-radius: 2px;
+    color: var(--on-color-muted);
+    cursor: pointer;
+    transition:
+      color var(--duration-normal),
+      background var(--duration-normal);
+  }
+  .reapply:hover {
+    background: var(--on-color-hover-bg);
+    color: var(--on-color);
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    min-width: 120px;
+  }
+  .option {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: background var(--duration-fast);
+  }
+  .option:hover,
+  .option.active {
+    background: var(--bg-hover);
+  }
+  .action {
+    gap: 0.4rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .action:hover {
+    color: var(--text-primary);
+  }
   hr {
-    margin: var(--space-1) 0;
+    margin: 0.25rem 0;
     border: none;
     border-top: 1px solid var(--border-muted);
   }

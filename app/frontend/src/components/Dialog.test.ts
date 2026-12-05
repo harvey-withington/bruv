@@ -24,6 +24,12 @@ describe('Dialog', () => {
     expect(screen.queryByRole('heading', { name: 'Buy eggs' })).toBeNull()
   })
 
+  it('leaves the whole layout to the content when bare, keeping its name', () => {
+    render(Dialog, { title: 'Buy eggs', onclose: () => {}, children, bare: true, size: 'card' })
+    expect(screen.getByRole('dialog', { name: 'Buy eggs' })).toHaveTextContent('Are you sure about this card')
+    expect(screen.queryByTitle('Close')).toBeNull()
+  })
+
   it('closes on Escape, the close button and the backdrop', async () => {
     const onclose = vi.fn()
     render(Dialog, { title: 'Move card', onclose, children })

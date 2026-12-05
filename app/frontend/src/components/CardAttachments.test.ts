@@ -29,7 +29,7 @@ describe('CardAttachments', () => {
     expect(screen.getByText('photo.png')).toBeInTheDocument()
     expect(screen.getByText('1.5 KB')).toBeInTheDocument()
     expect(screen.getByText('12 B')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Drop files here, or click to attach' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Drop files here or click to attach' })).toBeInTheDocument()
   })
 
   it('attaches the files picked, one call each, and shows them', async () => {

@@ -13,11 +13,11 @@
   let { look, onremove }: Props = $props()
 </script>
 
-<span class="tag-chip" class:colored={look.color} style:--tag={look.color}>
+<span class="tag-chip" class:colored={look.color} class:removable={onremove} style:--tag={look.color}>
   {#if look.icon}<Icon value={look.icon} size={10} />{/if}
   <span class="name">{look.name}</span>
   {#if onremove}
-    <button title={t('tags.remove', { name: look.name })} aria-label={t('tags.remove', { name: look.name })} onclick={onremove}><X size={10} /></button>
+    <button title={t('tags.remove', { name: look.name })} aria-label={t('tags.remove', { name: look.name })} onclick={onremove}><X size={12} /></button>
   {/if}
 </span>
 
@@ -38,6 +38,13 @@
   .tag-chip.colored {
     background: var(--tag);
   }
+  /* On the open card, 1.0's larger chip. */
+  .tag-chip.removable {
+    gap: 0.3rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+  }
   .name {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -55,5 +62,13 @@
   }
   button:hover {
     opacity: 1;
+  }
+  .removable button {
+    padding: 0;
+    color: var(--on-color-muted);
+    opacity: 1;
+  }
+  .removable button:hover {
+    color: var(--danger-light);
   }
 </style>

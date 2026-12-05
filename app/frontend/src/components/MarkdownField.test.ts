@@ -15,6 +15,12 @@ describe('MarkdownField', () => {
     expect(screen.getByText('prose').tagName).toBe('STRONG')
   })
 
+  it('offers no way to see more when uncapped: it all shows', () => {
+    render(MarkdownField, { value: 'Long\n\n'.repeat(60), label: 'Description', placeholder: '', onsave: vi.fn(), capped: false })
+    expect(screen.getByTitle('Click to edit: Description')).not.toHaveClass('capped')
+    expect(screen.queryByRole('button', { name: 'Show it all' })).toBeNull()
+  })
+
   it('shows a placeholder when there is no text', () => {
     setup('')
     expect(screen.getByRole('button', { name: 'Add notes…' })).toBeInTheDocument()

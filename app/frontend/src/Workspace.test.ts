@@ -41,9 +41,11 @@ beforeEach(() => {
 afterEach(() => (viewport.layout = 'wide'))
 
 describe('Workspace', () => {
-  it('welcomes a first run, with the way to add a vault in reach', async () => {
+  it('welcomes a first run, making no vault and offering to add one or connect to a server', async () => {
     await start([])
     expect(screen.getByText('Your most organised best bud.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a vault…' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Connect to a server…' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Back to the connection & vault picker' }))
     expect(screen.getByRole('button', { name: 'Add a vault' })).toBeInTheDocument()
   })

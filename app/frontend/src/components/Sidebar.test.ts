@@ -38,7 +38,7 @@ describe('Sidebar', () => {
 
   it('with no vault, says how to start, and keeps the Inbox and the agents visible but off', async () => {
     await start([])
-    expect(screen.getByText('Add a vault to get started: a folder where BRUV keeps your cards.')).toBeInTheDocument()
+    expect(screen.getByText('Add a vault, or connect to a BRUV Server, to get started.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Inbox' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Agents' })).toBeDisabled()
   })

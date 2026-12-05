@@ -89,11 +89,12 @@ adds only layout.
 | `VaultTree` | `vault`, `selected`, `onselect`, `onimport(streamId)` | Brands, streams and projects, with text-only `+ Add …` rows. Its fold controls sit on the rule above it. `onimport` is the Trello button beside a stream's Add project, shown on hover |
 | `Sidebar` | `selected`, `onselect`, `collapsed?`, `ontogglecollapse?` | 1.0's sidebar: logo, `VaultChip`, the vault's description, Inbox and Agents, the tree, `SidebarFooter`. Folded, a rail of icons |
 | `VaultChip` | `compact?` | Server/vault chip and the back button; both open `VaultPicker` |
-| `VaultPicker` | `onclose` | 1.0's connection & repo picker: a `PickerServer` block per server, the one in use listing its vaults; Add a server (desktop only, else visible but off) |
+| `VaultPicker` | `onclose`, `start?` | 1.0's connection & repo picker: a `PickerServer` block per server, the one in use listing its vaults; Add a server (desktop only, else visible but off) |
 | `PickerServer` | `name`, `local`, `active`, `count`, `children`, `onadd?`, `onuse?`, `switching?`, `onrename?`, `onremove?` | One server block: folds, In use or Use, add a vault, rename and forget a saved server |
 | `PickerVaultRow` | `repo`, `onopened` | One vault: on/off dot, open, disable/enable, rename in place, remove from the list (confirmed; the folder stays) |
 | `SidebarFooter` | `collapsed?` | Profile; offline cards, theme, About, Settings |
 | `AppScreens` | none; driven by `lib/appScreens.svelte` | Settings (on a tab), Card types and About, opened from the top bar and the sidebar alike. Mounted once in `Workspace` |
+| `VaultWelcome` | none; reads `session` | What a first run shows with no vault open. It never makes a vault: it offers Add a vault… and Connect to a server… (off in a browser, saying why), each opening `VaultPicker` straight onto adding (`start`) |
 | `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
 | `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `importing?`, `accepts`, handlers | A category and its cards. `onimport` is its header's import button; `importing` shows it busy |

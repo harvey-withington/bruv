@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Plus } from 'lucide-svelte'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import type { ConnectionInfo } from '../lib/api/contract.gen'
   import { askConfirm } from '../lib/confirm.svelte'
   import { t } from '../lib/i18n'
@@ -22,12 +22,14 @@
   // saying why.
   interface Props {
     onclose: () => void
+    /** Opens straight onto adding a vault or a server (the first-run welcome's buttons). */
+    start?: 'vault' | 'server'
   }
-  let { onclose }: Props = $props()
+  let { onclose, start }: Props = $props()
 
   const servers = new ServerList(session.shell, () => session.restart())
-  let addingVault = $state(false)
-  let addingServer = $state(false)
+  let addingVault = $state(untrack(() => start === 'vault'))
+  let addingServer = $state(untrack(() => start === 'server') && servers.available)
 
   onMount(() => void servers.load())
 

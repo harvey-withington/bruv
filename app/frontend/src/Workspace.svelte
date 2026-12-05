@@ -15,6 +15,7 @@
   import ProjectExportButton from './components/ProjectExportButton.svelte'
   import ProjectTagsDialog from './components/ProjectTagsDialog.svelte'
   import Sidebar from './components/Sidebar.svelte'
+  import VaultWelcome from './components/VaultWelcome.svelte'
   import WorkspaceFileViewer from './components/workspace/WorkspaceFileViewer.svelte'
   import SidePanel from './components/workspace/SidePanel.svelte'
   import WorkspacePanel from './components/workspace/WorkspacePanel.svelte'
@@ -133,11 +134,7 @@
       {/if}
     </div>
   {:else}
-    <section class="welcome">
-      <h1>{t('app.name')}</h1>
-      <p>{t('app.tagline')}</p>
-      <p class="hint">{t('vault.none_hint')}</p>
-    </section>
+    <VaultWelcome />
   {/if}
 </Shell>
 {/if}
@@ -231,26 +228,5 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
-  }
-  .welcome {
-    display: grid;
-    place-content: center;
-    gap: var(--space-2);
-    height: 100%;
-    padding: var(--space-6);
-    text-align: center;
-  }
-  h1,
-  p {
-    margin: 0;
-  }
-  h1 {
-    font-size: var(--text-lg);
-  }
-  p {
-    color: var(--text-muted);
-  }
-  .hint {
-    font-size: var(--text-sm);
   }
 </style>

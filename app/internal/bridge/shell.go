@@ -1,6 +1,12 @@
 package bridge
 
-import "github.com/harvey-withington/bruv-2.0/app/internal/settings"
+import (
+	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
+	"github.com/harvey-withington/bruv-2.0/app/internal/device"
+	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
+	"github.com/harvey-withington/bruv-2.0/app/internal/update"
+)
 
 // Shell is what only the desktop app can do for its window: things that
 // need this device rather than the server. It is bound to the frontend as
@@ -9,6 +15,16 @@ import "github.com/harvey-withington/bruv-2.0/app/internal/settings"
 type Shell struct {
 	local LocalServer
 	ui    *settings.UIStore
+	// svc is the service in this process, asked where a vault's files
+	// are on this machine.
+	svc  *app.Service
+	data datadir.Dir
+	// pick is the window's dialogs; nil until the window is up.
+	pick picker
+	// run and check stand in for starting a program and asking the
+	// releases page, in tests.
+	run   func(device.Command) error
+	check func(version string) update.UpdateCheck
 }
 
 // LocalServer is how the desktop window reaches the app's own server.

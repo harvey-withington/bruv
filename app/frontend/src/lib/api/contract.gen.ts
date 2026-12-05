@@ -1339,6 +1339,16 @@ export interface UIPreferencesEdit {
   document_outline?: boolean | null
 }
 
+export interface UpdateCheck {
+  status: string
+  current_version: string
+  latest_version?: string
+  release_url?: string
+  release_notes?: string
+  published_at?: string
+  error?: string
+}
+
 export interface Usage {
   prompt_tokens: number
   completion_tokens: number
@@ -1835,10 +1845,22 @@ export interface RepoApi {
 }
 
 export interface ShellApi {
+  /** ApplyDataFolderOpen opens the folder BRUV keeps its own files in on this computer: settings, the list of vaults, paired devices. */
+  applyDataFolderOpen(): Promise<void>
+  /** ApplyWorkspaceLaunch runs the launch command in a workspace's settings, in the workspace's folder. */
+  applyWorkspaceLaunch(repoID: string, projectID: string): Promise<void>
+  /** ApplyWorkspaceOpen opens a file or folder of a project's workspace in the program this computer uses for it. An empty path opens the workspace's own folder. */
+  applyWorkspaceOpen(repoID: string, projectID: string, path: string): Promise<void>
+  /** ApplyWorkspaceReveal shows a file of a project's workspace in this computer's file manager. */
+  applyWorkspaceReveal(repoID: string, projectID: string, path: string): Promise<void>
+  /** GetFolderChoice asks the user for a folder on this computer, in the system's own dialog. It returns "" when the dialog is closed without choosing. */
+  getFolderChoice(title: string): Promise<string>
   /** GetLocalServer returns the address and token of the server inside this desktop app. */
   getLocalServer(): Promise<LocalServer>
   /** GetUIPreferences returns this device's own presentation settings: theme, language, layout. Each device keeps its own, whichever server it talks to; a browser without a shell keeps them in its own storage. */
   getUIPreferences(): Promise<UIPreferences>
+  /** GetUpdateCheck asks the releases page whether a newer BRUV is out. It is asked only when the user asks: BRUV never checks on its own. Nothing is downloaded. */
+  getUpdateCheck(): Promise<UpdateCheck>
   /** UpdateUIPreferences changes this device's presentation settings and returns them as saved. */
   updateUIPreferences(edit: UIPreferencesEdit): Promise<UIPreferences>
 }
@@ -1847,7 +1869,7 @@ export interface ShellApi {
 export const methods = {
   server: ['ApplyPairingRequest', 'CreateLLMAccount', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
-  shell: ['GetLocalServer', 'GetUIPreferences', 'UpdateUIPreferences'],
+  shell: ['ApplyDataFolderOpen', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'GetFolderChoice', 'GetLocalServer', 'GetUIPreferences', 'GetUpdateCheck', 'UpdateUIPreferences'],
 } as const
 
 /** What each topic of the repo event feed carries. */

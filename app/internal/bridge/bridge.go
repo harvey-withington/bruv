@@ -5,6 +5,7 @@
 package bridge
 
 import (
+	"context"
 	"io/fs"
 
 	"github.com/wailsapp/wails/v2"
@@ -63,7 +64,7 @@ func Run(frontend fs.FS) error {
 	}
 	defer server.Close()
 
-	shell := &Shell{local: LocalServer{URL: server.URL(), Token: token}, ui: ui}
+	shell := &Shell{local: LocalServer{URL: server.URL(), Token: token}, ui: ui, svc: svc, data: data}
 	return wails.Run(&options.App{
 		Title:       "BRUV",
 		Width:       1280,
@@ -72,5 +73,8 @@ func Run(frontend fs.FS) error {
 		MinHeight:   480,
 		AssetServer: &assetserver.Options{Assets: frontend},
 		Bind:        []any{shell},
+		OnStartup: func(ctx context.Context) {
+			shell.pick = wailsPicker{ctx: ctx}
+		},
 	})
 }

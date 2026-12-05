@@ -3,6 +3,14 @@
 
 export type AIMode = 'chat' | 'edit' | 'suggest'
 
+export interface ActiveServer {
+  url: string
+  token: string
+  local: boolean
+  connection_id: string
+  name: string
+}
+
 export interface Activity {
   id: string
   timestamp: string
@@ -584,6 +592,28 @@ export interface ComplexityThresholds {
 
 export type Confidence = '' | 'high' | 'low' | 'medium'
 
+export interface ConnectionDraft {
+  name: string
+  url: string
+  device_token: string
+}
+
+export interface ConnectionEdit {
+  name?: string | null
+}
+
+export interface ConnectionInfo {
+  id: string
+  name: string
+  url: string
+  added_at: string
+}
+
+export interface ConnectionList {
+  active: string
+  connections: ConnectionInfo[]
+}
+
 export type ContextLevel = 'brand' | 'global' | 'isolated' | 'project'
 
 export interface DeckLive {
@@ -794,11 +824,6 @@ export interface LLMRouting {
 export interface LLMStatus {
   configured: boolean
   key_storage: KeyStorage
-}
-
-export interface LocalServer {
-  url: string
-  token: string
 }
 
 export interface MCPServerSpec {
@@ -1853,14 +1878,24 @@ export interface ShellApi {
   applyWorkspaceOpen(repoID: string, projectID: string, path: string): Promise<void>
   /** ApplyWorkspaceReveal shows a file of a project's workspace in this computer's file manager. */
   applyWorkspaceReveal(repoID: string, projectID: string, path: string): Promise<void>
+  /** CreateConnection saves a server this desktop app has just been paired with, with the token it gave. Paired again with a server already saved, the entry takes the new token. */
+  createConnection(draft: ConnectionDraft): Promise<ConnectionInfo>
+  /** DeleteConnection forgets a saved server and the token it gave. The server still lists this device until it is unpaired there. If it was the server in use, the app's own is. */
+  deleteConnection(id: string): Promise<void>
+  /** GetActiveServer returns the address and token of the server the window is to use: the saved server that was chosen, else the one inside this desktop app. */
+  getActiveServer(): Promise<ActiveServer>
   /** GetFolderChoice asks the user for a folder on this computer, in the system's own dialog. It returns "" when the dialog is closed without choosing. */
   getFolderChoice(title: string): Promise<string>
-  /** GetLocalServer returns the address and token of the server inside this desktop app. */
-  getLocalServer(): Promise<LocalServer>
   /** GetUIPreferences returns this device's own presentation settings: theme, language, layout. Each device keeps its own, whichever server it talks to; a browser without a shell keeps them in its own storage. */
   getUIPreferences(): Promise<UIPreferences>
   /** GetUpdateCheck asks the releases page whether a newer BRUV is out. It is asked only when the user asks: BRUV never checks on its own. Nothing is downloaded. */
   getUpdateCheck(): Promise<UpdateCheck>
+  /** ListConnections lists the other BRUV Servers this desktop app has been paired with, and which is in use. The app's own server is not in the list: it is in use when none is. */
+  listConnections(): Promise<ConnectionList>
+  /** UpdateActiveConnection chooses the server the window uses from its next load: a saved server by its id, or "" for the one inside this desktop app. */
+  updateActiveConnection(id: string): Promise<ActiveServer>
+  /** UpdateConnection renames a saved server. */
+  updateConnection(id: string, edit: ConnectionEdit): Promise<ConnectionInfo>
   /** UpdateUIPreferences changes this device's presentation settings and returns them as saved. */
   updateUIPreferences(edit: UIPreferencesEdit): Promise<UIPreferences>
 }
@@ -1869,7 +1904,7 @@ export interface ShellApi {
 export const methods = {
   server: ['ApplyPairingRequest', 'CreateLLMAccount', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
-  shell: ['ApplyDataFolderOpen', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'GetFolderChoice', 'GetLocalServer', 'GetUIPreferences', 'GetUpdateCheck', 'UpdateUIPreferences'],
+  shell: ['ApplyDataFolderOpen', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'DeleteConnection', 'GetActiveServer', 'GetFolderChoice', 'GetUIPreferences', 'GetUpdateCheck', 'ListConnections', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateUIPreferences'],
 } as const
 
 /** What each topic of the repo event feed carries. */

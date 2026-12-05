@@ -50,6 +50,11 @@ The rules a change must not break. Tests hold the first five
   and place are remembered (`window.go`), a second start brings the first
   window forward, and on Windows closing it hides it to the tray
   (`tray.go`), whose menu has the only Quit.
+- The desktop app uses its own server or another it is paired with
+  (`internal/connections`, kept in the data folder's
+  `clientdata/connections.json`). The window asks the shell which
+  (`GetActiveServer`) and names a saved one only by id: a saved server's
+  token never crosses back to the window except as the one in use.
 - Everything in a vault is addressed by id (decision 0004); slugs and
   paths stay inside `internal/app` and `internal/repo`. A change to
   several fields is one `UpdateX(id, XEdit)` whose nil fields are left

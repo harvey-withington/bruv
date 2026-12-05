@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/device"
 	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
@@ -13,8 +14,10 @@ import (
 // window.go.bridge.Shell, and like the API types in internal/app its
 // exported methods are part of the generated contract.
 type Shell struct {
-	local LocalServer
-	ui    *settings.UIStore
+	local localServer
+	// servers are the other servers this app has been paired with.
+	servers *connections.Store
+	ui      *settings.UIStore
 	// svc is the service in this process, asked where a vault's files
 	// are on this machine.
 	svc  *app.Service
@@ -27,16 +30,10 @@ type Shell struct {
 	check func(version string) update.UpdateCheck
 }
 
-// LocalServer is how the desktop window reaches the app's own server.
-type LocalServer struct {
-	URL   string `json:"url"`
-	Token string `json:"token"`
-}
-
-// GetLocalServer returns the address and token of the server inside this
-// desktop app.
-func (s *Shell) GetLocalServer() LocalServer {
-	return s.local
+// localServer is how the desktop window reaches the app's own server.
+type localServer struct {
+	URL   string
+	Token string
 }
 
 // GetUIPreferences returns this device's own presentation settings:

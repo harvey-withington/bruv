@@ -18,6 +18,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
+	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/logging"
 	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
@@ -73,7 +74,11 @@ func Run(frontend fs.FS, trayIcon []byte) error {
 	defer server.Close()
 
 	slog.Info("BRUV is running", "version", app.Version, "url", server.URL(), "data", data.Root())
-	shell := &Shell{local: LocalServer{URL: server.URL(), Token: token}, ui: ui, svc: svc, data: data}
+	servers, err := connections.Open(data)
+	if err != nil {
+		return err
+	}
+	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, ui: ui, svc: svc, data: data}
 	store, err := openBounds(data)
 	if err != nil {
 		return err

@@ -85,7 +85,8 @@ nothing rots) and is sent again automatically with backoff (1 min, doubling
 to at most an hour), or right away via **Retry now** in the popup. Queued
 clips never expire: each one stays listed in the popup with its state and
 last error until it succeeds or you discard it. The server makes a card in
-one step, so a clip that failed left nothing half-made behind. While the
+one step, and once only for a clip, so sending one again never leaves a
+half-made card or a second one. While the
 server is down the popup greys out what it can't do, rather than
 pretending.
 

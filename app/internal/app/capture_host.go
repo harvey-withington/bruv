@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"sync"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/capture"
@@ -25,6 +26,62 @@ type captureHost struct {
 	// two completions of one pending clip (the extension in two browsers,
 	// a retry racing it) can't both store its media.
 	filling sync.Map
+
+	// jobs remembers what became of the clips the extension sent under a
+	// job id, so one sent again (its answer was lost on the way) gets the
+	// same answer instead of a second card.
+	jobsMu   sync.Mutex
+	jobs     map[string]*clipJob
+	jobOrder []string
+}
+
+// maxClipJobs is how many sent clips are remembered. An answer is lost
+// to one clip at a time; this only has to outlast the retries of a few.
+const maxClipJobs = 256
+
+// clipJob is one clip sent under a job id: being made into a card, or
+// made.
+type clipJob struct {
+	done   chan struct{}
+	result *CaptureResult
+}
+
+// perJob runs capture for a job id once. A second call with the same id
+// waits for the first and is given its result; a capture that failed is
+// forgotten, so sending it again tries again.
+func (h *captureHost) perJob(id string, capture func() (*CaptureResult, error)) (*CaptureResult, error) {
+	h.jobsMu.Lock()
+	if job, known := h.jobs[id]; known {
+		h.jobsMu.Unlock()
+		<-job.done
+		if job.result != nil {
+			return job.result, nil
+		}
+		return h.perJob(id, capture) // the first try failed: this one is its own
+	}
+	if h.jobs == nil {
+		h.jobs = map[string]*clipJob{}
+	}
+	job := &clipJob{done: make(chan struct{})}
+	h.jobs[id] = job
+	h.jobOrder = append(h.jobOrder, id)
+	if len(h.jobOrder) > maxClipJobs {
+		delete(h.jobs, h.jobOrder[0])
+		h.jobOrder = h.jobOrder[1:]
+	}
+	h.jobsMu.Unlock()
+
+	result, err := capture()
+	h.jobsMu.Lock()
+	if err != nil {
+		delete(h.jobs, id)
+		h.jobOrder = slices.DeleteFunc(h.jobOrder, func(other string) bool { return other == id })
+	} else {
+		job.result = result
+	}
+	h.jobsMu.Unlock()
+	close(job.done)
+	return result, err
 }
 
 // fetcher is the client captures fetch with.

@@ -555,6 +555,7 @@ export interface ClipSubmission {
   linkMedia?: ClipLink[]
   avatarName?: string
   avatarBase64?: string
+  jobId?: string
 }
 
 export interface Comment {

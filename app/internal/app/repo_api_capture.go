@@ -90,6 +90,10 @@ type ClipSubmission struct {
 	// AvatarName and AvatarBase64 are the author's picture, if any.
 	AvatarName   string `json:"avatarName,omitempty"`
 	AvatarBase64 string `json:"avatarBase64,omitempty"`
+	// JobID names this clip for the extension, which sends one again when
+	// it never heard back. A new card is made once for each job id; sent
+	// again, the clip is answered with what the first sending made.
+	JobID string `json:"jobId,omitempty"`
 }
 
 // PendingCapture is a clip waiting to be completed.
@@ -167,8 +171,14 @@ func (a *RepoAPI) CreateCaptureFromClip(submission ClipSubmission, options Captu
 		return nil, err
 	}
 	in.options = options
-	result, _, err := a.ingestClip(in)
-	return result, err
+	create := func() (*CaptureResult, error) {
+		result, _, err := a.ingestClip(in)
+		return result, err
+	}
+	if job := strings.TrimSpace(submission.JobID); job != "" {
+		return a.v.capture.perJob(job, create)
+	}
+	return create()
 }
 
 // UpdateCaptureFromSource completes a pending clip by reading its post

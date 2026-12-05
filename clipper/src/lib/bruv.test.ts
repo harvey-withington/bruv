@@ -57,6 +57,7 @@ describe('captures', () => {
       linkMedia: sent.linkMedia,
       avatarName: 'a.jpg',
       avatarBase64: 'BBBB',
+      jobId: 'job-1',
       options: { includeInDeck: true, deckCardID: 'deck', deckBlockID: 'blk', categoryID: 'k1', title: 'Mine' },
     })
   })
@@ -78,6 +79,7 @@ describe('captures', () => {
     await completeCapture(settings(), 'c5', job())
     expect(calls[0]?.body).toMatchObject({ cardId: 'c5', clip: job().clip, media: [] })
     expect(calls[0]?.body).not.toHaveProperty('options')
+    expect(calls[0]?.body).not.toHaveProperty('jobId')
   })
 
   it('lists the clips waiting to be completed, and deletes one', async () => {

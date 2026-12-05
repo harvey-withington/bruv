@@ -179,8 +179,8 @@ export function cardTitle(clip: ClipResult): string {
 export type ClipOutcome = { cardID: string; slideAppended: boolean; pinFailed: boolean }
 
 // executeJob sends one job to BRUV. The server makes the card and
-// everything on it in one step, so a job that fails left nothing behind
-// and can simply be sent again.
+// everything on it in one step, and once only for a job, so a job that
+// fails, or whose answer is lost, can simply be sent again.
 export async function executeJob(s: ClipperSettings, job: ClipJob): Promise<ClipOutcome> {
   const result = await createCapture(s, job)
   return { cardID: result.cardId, slideAppended: result.slideAppended, pinFailed: result.pinFailed === true }

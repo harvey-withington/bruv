@@ -325,6 +325,27 @@ func TestTheClipperExtensionCapturesAndCompletesWithWhatItRead(t *testing.T) {
 		t.Errorf("video = %v", blockOf(t, card, "video").Value)
 	}
 
+	// The same clip sent again under its job id (the answer was lost on
+	// the way) is the same card, not another.
+	named := submission
+	named.JobID = "job-1"
+	first := must(f.api.CreateCaptureFromClip(named, CaptureOptions{}))(t)
+	again := must(f.api.CreateCaptureFromClip(named, CaptureOptions{}))(t)
+	named.JobID = "job-2"
+	other := must(f.api.CreateCaptureFromClip(named, CaptureOptions{}))(t)
+	if again.CardID != first.CardID || other.CardID == first.CardID {
+		t.Errorf("sent again: %s then %s; another job: %s", first.CardID, again.CardID, other.CardID)
+	}
+	// One that failed is forgotten, so sending it again tries again.
+	bad := ClipSubmission{JobID: "job-3"}
+	if _, err := f.api.CreateCaptureFromClip(bad, CaptureOptions{}); err == nil {
+		t.Error("a clip with no platform was taken")
+	}
+	bad.Clip = submission.Clip
+	if retried := must(f.api.CreateCaptureFromClip(bad, CaptureOptions{}))(t); retried.CardID == "" {
+		t.Error("a job that failed couldn't be sent again")
+	}
+
 	// A category that takes other types leaves the card unfiled, and says so.
 	must(f.api.UpdateCategory(f.todo, CategoryEdit{AcceptedTypes: ptr([]string{"task"})}))(t)
 	bounced := must(f.api.CreateCaptureFromClip(submission, CaptureOptions{CategoryID: f.todo}))(t)

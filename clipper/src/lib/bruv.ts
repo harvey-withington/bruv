@@ -75,10 +75,13 @@ function submission(job: ClipJob): Record<string, unknown> {
 // createCapture makes a card from a clip: typed, tagged, filed where the
 // settings say and, when asked, added to the deck as a slide. The server
 // does all of it in one step, so a clip either lands whole or not at all.
+// It goes under the job's id: sent again because the answer never came,
+// it is answered with the card the first sending made, not a second one.
 export function createCapture(s: ClipperSettings, job: ClipJob): Promise<CaptureResult> {
   const deck = job.includeInDeck ? s.deckTarget : null
   return postCapture<CaptureResult>(s, {
     ...submission(job),
+    jobId: job.id,
     options: {
       includeInDeck: deck !== null,
       // The deck is sent even for a card that isn't going in it: a card

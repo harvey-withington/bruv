@@ -1,12 +1,14 @@
 <script lang="ts">
   import { t } from '../lib/i18n'
   import type { SettingsForm } from '../lib/settingsForm.svelte'
+  import DeviceNotifications from './DeviceNotifications.svelte'
   import DueDateSettings from './DueDateSettings.svelte'
   import SecretField from './SecretField.svelte'
   import Toggle from './Toggle.svelte'
 
-  // Settings, Notifications: how the server reaches you beyond the app
-  // itself (email, a webhook), and the due-date reminders it sends.
+  // Settings, Notifications: whether this device hears of them with BRUV
+  // closed, how the server reaches you beyond the app itself (email, a
+  // webhook), and the due-date reminders it sends.
   interface Props {
     form: SettingsForm
   }
@@ -15,6 +17,11 @@
   const id = $props.id()
   const notify = $derived(form.notify.draft)
 </script>
+
+<section aria-labelledby="{id}-device">
+  <h3 id="{id}-device">{t('push.title')}</h3>
+  <DeviceNotifications />
+</section>
 
 <section aria-labelledby="{id}-due">
   <h3 id="{id}-due">{t('settings.due.title')}</h3>

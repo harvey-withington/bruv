@@ -1,6 +1,7 @@
 <script lang="ts">
   import { CHANNELS, parseChannels, THRESHOLDS, withChannel, withThreshold, type Channel } from '../lib/dueDateSettings'
   import { t } from '../lib/i18n'
+  import { session } from '../lib/session.svelte'
   import type { SettingsForm } from '../lib/settingsForm.svelte'
   import Toggle from './Toggle.svelte'
 
@@ -15,10 +16,13 @@
   const notify = $derived(form.notify.draft)
   const channels = $derived(parseChannels(preferences?.due_date_channels ?? ''))
 
+  // The system's own notifications are shown by the server's computer, so
+  // only a server that is the desktop app has somewhere to show them.
+  const systemReady = $derived(session.build?.desktop ?? false)
+
   /** What a channel still needs before anything can be sent through it; '' when it is ready. */
   function missing(channel: Channel): string {
-    // No build shows the system's own notifications yet: the server has nothing to hand them to.
-    if (channel === 'system') return t('settings.due.system_missing')
+    if (channel === 'system') return systemReady ? '' : t('settings.due.system_missing')
     if (!channels.includes(channel)) return ''
     if (channel === 'email' && !(notify?.smtp_host && notify.smtp_to_addr)) return t('settings.due.email_missing')
     if (channel === 'webhook' && !notify?.webhook_url) return t('settings.due.webhook_missing')
@@ -47,7 +51,7 @@
     {#each CHANNELS as channel (channel)}
       {@const need = missing(channel)}
       <label>
-        <input type="checkbox" disabled={channel === 'system'} checked={channels.includes(channel)} onchange={(event) => (preferences.due_date_channels = withChannel(preferences.due_date_channels, channel, event.currentTarget.checked))} />
+        <input type="checkbox" disabled={channel === 'system' && !systemReady} checked={channels.includes(channel)} onchange={(event) => (preferences.due_date_channels = withChannel(preferences.due_date_channels, channel, event.currentTarget.checked))} />
         {t(`settings.due.channel.${channel}`)}
         {#if need}<span class="need">{need}</span>{/if}
       </label>

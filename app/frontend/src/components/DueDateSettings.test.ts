@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { session } from '../lib/session.svelte'
+import { desktopSession } from '../lib/thisComputer.fixtures'
 import DueDateSettings from './DueDateSettings.svelte'
 import { loadedForm } from './settingsFixtures'
 
@@ -9,6 +11,10 @@ async function setup() {
   render(DueDateSettings, { form: made.form })
   return made
 }
+
+beforeEach(() => {
+  session.close()
+})
 
 describe('DueDateSettings', () => {
   it('shows when and how reminders are sent, the app itself always', async () => {
@@ -39,12 +45,22 @@ describe('DueDateSettings', () => {
     expect(screen.queryByText('Set the SMTP host and the To address below first.')).toBeNull()
   })
 
-  it('keeps the system channel visible but off, saying why', async () => {
+  it('keeps the system channel visible but off on a server with no screen, saying why', async () => {
     await setup()
     const system = screen.getByLabelText(/^System notification/)
     expect(system).toBeDisabled()
     expect(system).toBeChecked()
-    expect(screen.getByText('Not available in this version yet.')).toBeInTheDocument()
+    expect(screen.getByText(/Only where the server is the desktop app/)).toBeInTheDocument()
+  })
+
+  it('offers the system channel where the server is the desktop app', async () => {
+    await desktopSession()
+    const { form } = await setup()
+    const system = screen.getByLabelText(/^System notification/)
+    expect(system).toBeEnabled()
+    expect(screen.queryByText(/Only where the server is the desktop app/)).toBeNull()
+    await userEvent.click(system)
+    expect(form.preferences.draft?.due_date_channels).toBe('in-app')
   })
 
   it('keeps the choices visible but off while reminders are off', async () => {

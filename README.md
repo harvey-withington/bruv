@@ -49,7 +49,10 @@ bruv.exe repo list | add <folder> | enable | disable | rename | remove
 ```
 
 - It speaks plain HTTP. Put it on a network you trust (a tailnet), or
-  keep it on loopback behind something that adds HTTPS.
+  keep it on loopback behind something that adds HTTPS. A phone can only
+  be sent notifications with BRUV closed (Settings, Notifications, On
+  this device) when it reaches the server over HTTPS: browsers allow
+  that nowhere else.
 - The first device connects with the connection token in
   `bootstrap-token.txt` in the server's data folder; after that, devices
   are paired from one that is already in.

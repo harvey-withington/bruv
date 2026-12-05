@@ -264,6 +264,17 @@ feed. A new one is also a toast.
 - Mark read or unread and Delete on a row act at once (a row removal, so
   no confirm); Clear asks first. Mark all read and Clear stay visible,
   disabled, when there is nothing for them to do.
+- With BRUV closed they reach a browser by Web Push: `lib/push.svelte`
+  (`DevicePush`, given the browser as a `PushBrowser` so tests pass their
+  own) and the worker `public/sw.js`, which only shows what is pushed and
+  handles no requests. `DeviceNotifications` is the switch, in Settings,
+  Notifications: always shown, disabled with the reason in the desktop
+  app, on plain HTTP, in a browser without push, and where the site is
+  blocked. A tapped notification asks the open page to go to its card
+  (`followNotificationTaps`, started in `main.ts`).
+- The System channel is the server's computer showing a notification of
+  its own, so it is offered only where the server is the desktop app
+  (`session.build.desktop`).
 
 ## Settings
 

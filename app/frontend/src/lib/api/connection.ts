@@ -1,6 +1,7 @@
-// Finding the backend. In the desktop app the window asks its shell where
-// the app's own server is; in a browser the page's own server is the
-// backend, with the token this device was given when it was paired.
+// Finding the backend. In the desktop app the window asks its shell which
+// server is in use: the app's own, or another it has been paired with. In
+// a browser the page's own server is the backend, with the token this
+// device was given when it was paired.
 //
 // The token is kept in localStorage: a phone's installed app must still
 // be paired the next time it is opened, which rules out sessionStorage
@@ -64,15 +65,15 @@ function reconnectWhenOnline(backend: Backend): void {
 
 /**
  * The backend for this window, or null in a browser that has not been
- * paired. `onUnauthorized` is called when the server stops knowing a
- * browser's token; the desktop window's token is the app's own business.
+ * paired. `onUnauthorized` is called when the server stops knowing this
+ * device's token: a browser's, or the desktop app's with another server.
+ * The desktop window's token with its own server is the app's business.
  */
-export async function connect(onUnauthorized?: () => void): Promise<Backend | null> {
-  const shell = desktopShell()
+export async function connect(onUnauthorized?: () => void, shell: ShellApi | null = desktopShell()): Promise<Backend | null> {
   let backend: Backend
   if (shell) {
-    const local = await shell.getLocalServer()
-    backend = httpBackend({ url: local.url, token: local.token }, shell)
+    const active = await shell.getActiveServer()
+    backend = httpBackend({ url: active.url, token: active.token, local: active.local, name: active.name, onUnauthorized: active.local ? undefined : onUnauthorized }, shell)
   } else {
     const token = localStorage.getItem(TOKEN_KEY) ?? ''
     if (!token) return null

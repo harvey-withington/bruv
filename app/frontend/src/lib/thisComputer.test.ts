@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend } from './api/mock'
 import { session } from './session.svelte'
-import { desktopSession } from './thisComputer.fixtures'
+import { desktopSession, elsewhere } from './thisComputer.fixtures'
 import { thisComputer } from './thisComputer.svelte'
 import { toasts } from './toast.svelte'
 
@@ -20,6 +20,17 @@ describe('thisComputer', () => {
     expect(thisComputer.available).toBe(false)
     await desktopSession()
     expect(thisComputer.available).toBe(true)
+  })
+
+  it("is local only while the desktop app uses its own server: another server's files are not on this computer", async () => {
+    expect(thisComputer.local).toBe(false)
+    await desktopSession()
+    expect(thisComputer.local).toBe(true)
+    await desktopSession({}, elsewhere)
+    expect(thisComputer.available).toBe(true)
+    expect(thisComputer.local).toBe(false)
+    expect(session.serverName).toBe('Home')
+    expect(session.serverUrl).toBe('http://ripped:9870')
   })
 
   it('opens, reveals and launches through the shell', async () => {

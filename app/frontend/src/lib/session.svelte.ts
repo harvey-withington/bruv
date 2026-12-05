@@ -22,10 +22,28 @@ class Session {
   /** This browser is not a paired device: the connect screen stands in for the app. */
   unpaired = $state(false)
 
-  /** True in the desktop app, where folders on this computer can be picked. */
+  /** True in the desktop app. */
   get desktop(): boolean {
     return this.#backend?.shell != null
   }
+
+  /** True in the desktop app using its own server: the vaults' folders are on this computer. */
+  get local(): boolean {
+    return this.#backend?.local ?? false
+  }
+
+  /** What the saved server in use is called; '' on the app's own server and in a browser. */
+  get serverName(): string {
+    return this.#backend?.serverName ?? ''
+  }
+
+  /** Where the server in use is; '' before there is one. */
+  get serverUrl(): string {
+    return this.#backend?.url ?? ''
+  }
+
+  /** Connects the window afresh: App sets it, and it is called once another server is chosen. */
+  restart: () => Promise<void> = async () => {}
 
   /** The server's own API (notifications, settings), once connected. */
   get server(): ServerApi | null {

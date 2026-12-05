@@ -9,8 +9,9 @@ import { session } from './lib/session.svelte'
 vi.mock('./lib/api/connection', async (original) => ({ ...(await original<typeof import('./lib/api/connection')>()), connect: vi.fn() }))
 
 const soon = () => new Date(Date.now() + 5 * 60_000).toISOString()
-const backend = (server: NonNullable<Parameters<typeof mockBackend>[0]>['server'] = {}) =>
-  mockBackend({ server: { getBuildInfo: async () => ({ version: '2.0.0', desktop: true }), listRepos: async () => [], listPairingRequests: async () => [], ...server } })
+type Stubs = NonNullable<Parameters<typeof mockBackend>[0]>
+const backend = (server: Stubs['server'] = {}, rest: Omit<Stubs, 'server'> = {}) =>
+  mockBackend({ ...rest, server: { getBuildInfo: async () => ({ version: '2.0.0', desktop: true }), listRepos: async () => [], listPairingRequests: async () => [], ...server } })
 
 beforeEach(() => {
   vi.mocked(connect).mockReset()
@@ -71,6 +72,43 @@ describe('App', () => {
     unpaired?.()
     expect(await screen.findByRole('heading', { name: 'Connect to BRUV' })).toBeInTheDocument()
     expect(screen.queryByText('Version 2.0.0')).not.toBeInTheDocument()
+  })
+
+  it('in the desktop app using another server that is out of reach, offers its own instead', async () => {
+    const updateActiveConnection = vi.fn(async () => ({ url: 'http://127.0.0.1:9870', token: 't', local: true, connection_id: '', name: '' }))
+    const remote = backend({ getBuildInfo: () => Promise.reject(new ApiError("BRUV isn't answering.", 'unavailable')) }, { shell: { updateActiveConnection }, local: false, serverName: 'Home' })
+    vi.mocked(connect).mockResolvedValueOnce(remote)
+    vi.mocked(connect).mockResolvedValue(backend({}, { shell: {} }))
+    render(App)
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't reach BRUV: BRUV isn't answering.")
+    await fireEvent.click(screen.getByRole('button', { name: 'Use this computer' }))
+    expect(updateActiveConnection).toHaveBeenCalledExactlyOnceWith('')
+    expect(await screen.findByText('Version 2.0.0')).toBeInTheDocument()
+  })
+
+  it('offers no other server when the one out of reach is its own', async () => {
+    vi.mocked(connect).mockResolvedValue(backend({ getBuildInfo: () => Promise.reject(new ApiError("BRUV isn't answering.", 'unavailable')) }, { shell: {} }))
+    render(App)
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('button', { name: 'Use this computer' })).toBeNull()
+  })
+
+  it('in the desktop app says so when another server has unpaired it, rather than asking for a code', async () => {
+    vi.mocked(connect).mockImplementation(async (onUnauthorized) =>
+      backend(
+        {
+          getBuildInfo: async () => {
+            onUnauthorized?.()
+            throw new ApiError("This device isn't paired with BRUV.", 'unauthorized')
+          },
+        },
+        { shell: {}, local: false, serverName: 'Home' },
+      ),
+    )
+    render(App)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Home no longer knows this device: it was unpaired there.')
+    expect(screen.queryByRole('heading', { name: 'Connect to BRUV' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Use this computer' })).toBeInTheDocument()
   })
 
   it('asks whether a waiting device may come in, over the app', async () => {

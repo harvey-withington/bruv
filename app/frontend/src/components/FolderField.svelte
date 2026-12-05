@@ -4,8 +4,9 @@
   import { thisComputer } from '../lib/thisComputer.svelte'
 
   // A folder's full path: typed or pasted, or picked in the system's own
-  // dialog where there is one (the desktop app). In a browser the Browse
-  // button stays, disabled, and says why.
+  // dialog where the folder is on this computer (the desktop app using its
+  // own server). Anywhere else the Browse button stays, disabled, and
+  // says why.
   interface Props {
     id: string
     value: string
@@ -31,7 +32,7 @@
 
 <div class="folder-field">
   <input {id} class="field" type="text" autocomplete="off" spellcheck="false" data-autofocus={autofocus ? '' : undefined} {disabled} {placeholder} bind:value {onkeydown} />
-  <button type="button" class="btn" disabled={disabled || browsing || !thisComputer.available} title={thisComputer.available ? undefined : t('computer.browse_unavailable')} onclick={() => void browse()}><FolderOpen size={14} />{t('computer.browse')}</button>
+  <button type="button" class="btn" disabled={disabled || browsing || !thisComputer.local} title={thisComputer.local ? undefined : t('computer.browse_unavailable')} onclick={() => void browse()}><FolderOpen size={14} />{t('computer.browse')}</button>
 </div>
 
 <style>

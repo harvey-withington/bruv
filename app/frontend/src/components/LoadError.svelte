@@ -1,16 +1,26 @@
 <script lang="ts">
   import { t } from '../lib/i18n'
 
+  // Something couldn't be loaded: why, and a way to try again. Where
+  // there is another way out, it is offered beside it.
   interface Props {
     message: string
     onretry: () => void
+    /** Another way out: its button's label, and what it does. */
+    otherLabel?: string
+    onother?: () => void
   }
-  let { message, onretry }: Props = $props()
+  let { message, onretry, otherLabel, onother }: Props = $props()
 </script>
 
 <div class="load-error" role="alert">
   <p>{message}</p>
-  <button onclick={onretry}>{t('common.retry')}</button>
+  <div class="ways">
+    <button onclick={onretry}>{t('common.retry')}</button>
+    {#if otherLabel && onother}
+      <button class="other" onclick={onother}>{otherLabel}</button>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -26,6 +36,17 @@
   p {
     max-width: 420px;
     margin: 0;
+  }
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    justify-content: center;
+  }
+  .other {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
   }
   button {
     min-height: var(--hit);

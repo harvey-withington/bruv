@@ -1,8 +1,10 @@
 // What BRUV can do on the computer its user is sitting at: open a file in
 // its own program, show it in the file manager, run a workspace's launch
 // command, ask for a folder in the system's own dialog. Only the desktop
-// app can; in a browser `available` is false, and what needs it stays on
-// show, disabled, saying so.
+// app can (`available`), and what is about a vault's files only while it
+// is using its own server (`local`): connected to another server, the
+// files are on that server's computer. What can't be done stays on show,
+// disabled, saying so.
 import type { UpdateCheck } from './api/contract.gen'
 import { t } from './i18n'
 import { session } from './session.svelte'
@@ -19,6 +21,11 @@ class ThisComputer {
   /** True in the desktop app. */
   get available(): boolean {
     return session.shell != null
+  }
+
+  /** True where the vaults' files are on this computer: the desktop app using its own server. */
+  get local(): boolean {
+    return session.local
   }
 
   /** Does something on this computer; a failure is a toast. Resolves to whether it worked. */

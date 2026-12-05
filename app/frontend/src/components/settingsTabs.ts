@@ -13,6 +13,7 @@ import AIModelsPanel from './ai/AIModelsPanel.svelte'
 import CaptureSettingsPanel from './capture/CaptureSettingsPanel.svelte'
 import DevicesPanel from './DevicesPanel.svelte'
 import MCPServersPanel from './mcp/MCPServersPanel.svelte'
+import ServersPanel from './ServersPanel.svelte'
 import SettingsAITab from './SettingsAITab.svelte'
 import SettingsGeneralTab from './SettingsGeneralTab.svelte'
 import SettingsNotificationsTab from './SettingsNotificationsTab.svelte'
@@ -45,4 +46,6 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: 'slide-templates', labelKey: 'settings.tab.slide_templates', panel: SlideTemplateSettingsPanel },
   { id: 'mcp-servers', labelKey: 'settings.tab.mcp_servers', panel: MCPServersPanel },
   { id: 'devices', labelKey: 'devices.title', panel: DevicesPanel },
+  // Which BRUV the desktop app is using is this device's own business: the panel keeps it through the shell.
+  { id: 'servers', labelKey: 'servers.title', panel: ServersPanel },
 ]

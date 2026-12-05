@@ -114,7 +114,7 @@
     <div class="stage">
       <div class="board"><ProjectBoard {vault} onopencard={(cardId) => route.openCard(cardId)} /></div>
       {#if workspacePanel.open}
-        <WorkspacePanel {vault} projectId={route.project} projectName={vault.path(route.project)?.project.name ?? ''} local={session.desktop} onclose={() => workspacePanel.toggle()} />
+        <WorkspacePanel {vault} projectId={route.project} projectName={vault.path(route.project)?.project.name ?? ''} local={session.local} onclose={() => workspacePanel.toggle()} />
       {/if}
       {#if chatPanel.open && route.project}
         <SidePanel label={t('chat.title')} layout={chatPanel} onclose={() => chatPanel.toggle()}>

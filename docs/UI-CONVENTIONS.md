@@ -71,7 +71,7 @@ adds only layout.
 | Component | Props | Notes |
 |---|---|---|
 | `Toasts` | none; driven by `showToast(message, kind)` from `lib/toast.svelte` | Kinds `info`, `success`, `error`. Errors stay until dismissed; the rest go after 4 s |
-| `LoadError` | `message`, `onretry` | A view that couldn't load, with Try again. Never show a failed load as an empty view |
+| `LoadError` | `message`, `onretry`, `otherLabel?`, `onother?` | A view that couldn't load, with Try again, and a second button where there is another way out. Never show a failed load as an empty view |
 | `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `role` | Modal: focus trap, scrim, Escape closes. Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name) |
 | `ConfirmDialog` | none; driven by `askConfirm({title, message?, confirmLabel, danger?})` from `lib/confirm.svelte` | Mounted once in `App`. Resolves true or false |
 | `Icon` | `value`, `size` | An entity's icon: a Lucide name, an image, either tinted. An unknown name shows a "?" |
@@ -91,6 +91,9 @@ adds only layout.
 | `TrelloImportDialog` | `vault`, `server`, `streamId`, `onimported(result)`, `onclose` | Makes a project of a Trello board's export; see Trello and project files below |
 | `ProjectExportButton` | `vault`, `disabled?` | The top bar's Export: saves the project on show as `<slug>-export.json`. Disabled, saying why, with no project on show |
 | `ConnectScreen` | `code?`, `onpaired` | What a browser that is not a paired device sees in place of the app; see Connecting below |
+| `ConnectForm` | `flow`, `oncancel?` | The form that pairs with a server (code, connection token, Pair this computer) and the wait to be allowed. `ConnectScreen` and `AddServerDialog` wrap it; `oncancel` adds Back |
+| `ServersPanel` | none; reads `session` | Settings, Servers: this computer's own server and the ones the desktop app is paired with. Use, rename, Forget, Add a server. See Connecting below |
+| `AddServerDialog` | `servers`, `onadded`, `onclose` | Adds a server to a `ServerList`: its address, checked, then `ConnectForm` |
 | `DevicesPanel` | none; reads `lib/access.svelte` | The paired devices: pair another, answer the ones waiting, rename, unpair. Self-contained, so it sits in any dialog or tab |
 | `PairingCode` | `pairing`, `oncancel`, `onexpire` | An open pairing code: the code, and the link and QR code when the server has an address other devices can reach |
 | `PairingRequestInfo` | `request`, `onexpire?` | A device waiting to be allowed: its name, where it calls from, the time left |
@@ -326,7 +329,9 @@ Markdown link, `[Title](bruv:card:<id>)` or
 
 ## Connecting
 
-The desktop window is handed its server by its shell. A browser is a
+The desktop window is handed its server by its shell
+(`shell.getActiveServer()`): its own, or another BRUV Server it is paired
+with. A browser is a
 paired device or it is not: `App` shows `ConnectScreen` in place of the app
 when it has no device token, and again the moment the server stops knowing
 the one it has (any call or feed answered 401 calls `session.signOut()`).
@@ -339,6 +344,15 @@ the one it has (any call or feed answered 401 calls `session.signOut()`).
   out); the server's connection token, for a server's first device; and
   Pair this computer, enabled only when the page is on the server's own
   machine.
+- The desktop app's other servers are a `ServerList` (`lib/servers.svelte`),
+  shown by `ServersPanel`. The shell keeps them and their tokens; the
+  window only names one by id. Adding one saves it and switches nothing;
+  Use switches, then `session.restart()` connects the window again.
+  `session.local` says whether the server in use is the app's own,
+  `session.serverName` and `session.serverUrl` which it is.
+- The desktop app is never locked out by another server: when that one
+  is out of reach, or has unpaired this device (said as such, not with
+  the connect screen), `LoadError` offers Use this computer.
 - A pairing link is `#/pair/<CODE>`. The code is read once at start and
   taken out of the address at once.
 - `lib/access.svelte` is kept current by the server's own feed
@@ -469,13 +483,19 @@ itself.
 - `thisComputer.available` is true only in the desktop app. In a browser
   whatever needs it stays on show, disabled, with a tooltip or a line
   saying it is only in the desktop app.
+- `thisComputer.local` is true only while the desktop app uses its own
+  server. What acts on a vault's files or folders (open, reveal, launch,
+  Browse) asks for `local`, not `available`: on another server those
+  are on that server's computer. What is the app's own (the data folder,
+  the update check, the saved servers) asks for `available`.
 - A folder's path is always a `FolderField`: typed or pasted, with Browse
   beside it opening the system's own folder dialog.
 - `AboutDialog` opens from the version at the foot of the sidebar: the
   version and when it was built, Check for updates (asked only when
   pressed; nothing is downloaded) and Open data folder.
-- Tests get a desktop session from `desktopSession(shell)` in
-  `lib/thisComputer.fixtures`.
+- Tests get a desktop session from `desktopSession(shell, rest?)` in
+  `lib/thisComputer.fixtures`; pass its `elsewhere` as `rest` for the
+  desktop app using another server.
 
 ## Chat
 

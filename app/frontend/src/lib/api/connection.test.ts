@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { connect, desktopShell, forgetDevice, isLoopback, saveDevice, TOKEN_KEY } from './connection'
+import type { ActiveServer } from './contract.gen'
 
 describe('desktopShell', () => {
   it('is null in a browser', () => {
@@ -7,14 +8,15 @@ describe('desktopShell', () => {
   })
 
   it("calls the shell's bound methods by their wire names", async () => {
-    const GetLocalServer = vi.fn(async () => ({ url: 'http://127.0.0.1:9870', token: 'abc' }))
-    const shell = desktopShell({ go: { bridge: { Shell: { GetLocalServer } } } })
-    await expect(shell?.getLocalServer()).resolves.toEqual({ url: 'http://127.0.0.1:9870', token: 'abc' })
+    const GetFolderChoice = vi.fn(async () => 'D:/Vaults')
+    const shell = desktopShell({ go: { bridge: { Shell: { GetFolderChoice } } } })
+    await expect(shell?.getFolderChoice('Folder')).resolves.toBe('D:/Vaults')
+    expect(GetFolderChoice).toHaveBeenCalledExactlyOnceWith('Folder')
   })
 
   it('rejects a method this build of the shell lacks', async () => {
     const shell = desktopShell({ go: { bridge: { Shell: {} } } })
-    await expect(shell?.getLocalServer()).rejects.toThrow('GetLocalServer')
+    await expect(shell?.getActiveServer()).rejects.toThrow('GetActiveServer')
   })
 })
 
@@ -36,6 +38,22 @@ describe('connect', () => {
     forgetDevice()
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
     await expect(connect()).resolves.toBeNull()
+  })
+})
+
+describe('connect, in the desktop app', () => {
+  const shellFor = (active: ActiveServer) => desktopShell({ go: { bridge: { Shell: { GetActiveServer: async () => active } } } })
+
+  it("uses the app's own server, whose vaults are on this computer", async () => {
+    const backend = await connect(undefined, shellFor({ url: 'http://127.0.0.1:9870', token: 'own', local: true, connection_id: '', name: '' }))
+    expect(backend).toMatchObject({ url: 'http://127.0.0.1:9870', local: true, serverName: '' })
+    expect(backend?.shell).not.toBeNull()
+  })
+
+  it('uses the saved server that was chosen', async () => {
+    const backend = await connect(undefined, shellFor({ url: 'http://ripped:9870', token: 'theirs', local: false, connection_id: 'c1', name: 'Home' }))
+    expect(backend).toMatchObject({ url: 'http://ripped:9870', local: false, serverName: 'Home' })
+    expect(backend?.shell).not.toBeNull()
   })
 })
 

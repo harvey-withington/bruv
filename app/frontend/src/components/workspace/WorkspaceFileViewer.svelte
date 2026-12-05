@@ -36,7 +36,7 @@
   const markdown = $derived(isMarkdown(file.path))
   const place = $derived({ repoId: vault.repoId, projectId: file.projectId, path: file.path })
   /** What a button for this computer says when hovered: what it does, or why it can't. */
-  const onComputer = (key: string): string => t(thisComputer.available ? key : 'workspace.device.desktop_only')
+  const onComputer = (key: string): string => t(thisComputer.local ? key : 'workspace.device.desktop_only')
   let chosen = $state<Layout>(LAYOUTS.find((option) => option.id === localStorage.getItem(LAYOUT_KEY))?.id ?? 'split')
   const layout = $derived(markdown ? chosen : 'edit')
 
@@ -104,8 +104,8 @@
         {/each}
       </span>
     {/if}
-    <button class="icon-btn" disabled={!thisComputer.available} title={onComputer('workspace.device.open_file')} aria-label={t('workspace.device.open_file')} onclick={() => void thisComputer.open(place)}><ExternalLink size={16} /></button>
-    <button class="icon-btn" disabled={!thisComputer.available} title={onComputer('workspace.device.reveal')} aria-label={t('workspace.device.reveal')} onclick={() => void thisComputer.reveal(place)}><FolderSearch size={16} /></button>
+    <button class="icon-btn" disabled={!thisComputer.local} title={onComputer('workspace.device.open_file')} aria-label={t('workspace.device.open_file')} onclick={() => void thisComputer.open(place)}><ExternalLink size={16} /></button>
+    <button class="icon-btn" disabled={!thisComputer.local} title={onComputer('workspace.device.reveal')} aria-label={t('workspace.device.reveal')} onclick={() => void thisComputer.reveal(place)}><FolderSearch size={16} /></button>
   {/snippet}
 
   {#if session.status === 'loading'}

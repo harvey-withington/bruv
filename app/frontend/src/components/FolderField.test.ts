@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../lib/session.svelte'
-import { desktopSession } from '../lib/thisComputer.fixtures'
+import { desktopSession, elsewhere } from '../lib/thisComputer.fixtures'
 import FolderField from './FolderField.svelte'
 
 const field = () => screen.getByRole('textbox')
@@ -21,7 +21,14 @@ describe('FolderField', () => {
   it('keeps Browse visible in a browser, off, and says why', () => {
     render(FolderField, { id: 'f', value: '', label: 'Folder' })
     expect(browse()).toBeDisabled()
-    expect(browse()).toHaveAttribute('title', 'Browsing for a folder is only in the desktop app: type or paste the path.')
+    expect(browse()).toHaveAttribute('title', 'Browse is for a folder on this computer, in the desktop app using its own vaults. Here, type or paste the path.')
+  })
+
+  it('keeps Browse off in the desktop app using another server: the folder is on that server', async () => {
+    await desktopSession({}, elsewhere)
+    render(FolderField, { id: 'f', value: '', label: 'Folder' })
+    expect(browse()).toBeDisabled()
+    expect(browse()).toHaveAttribute('title', 'Browse is for a folder on this computer, in the desktop app using its own vaults. Here, type or paste the path.')
   })
 
   it("fills in the folder picked in the system's dialog", async () => {

@@ -112,7 +112,7 @@ describe('WorkspaceFileViewer', () => {
     await setup()
     for (const name of ['Open in its own program', 'Show in its folder']) {
       expect(screen.getByRole('button', { name })).toBeDisabled()
-      expect(screen.getByRole('button', { name })).toHaveAttribute('title', 'Only in the desktop app, on the computer the files are on.')
+      expect(screen.getByRole('button', { name })).toHaveAttribute('title', 'Only in the desktop app using its own vaults: the files have to be on this computer.')
     }
   })
 

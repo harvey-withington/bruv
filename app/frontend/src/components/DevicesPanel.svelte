@@ -33,9 +33,9 @@
     if (name) void access.rename(device.id, name)
   }
 
-  // The desktop window's own pairing is the app's business: unpairing it
-  // would lock the window out of its own server until the next start.
-  const fixed = (device: Device): boolean => Boolean(device.current) && session.desktop
+  // The desktop window's pairing with its own server is the app's
+  // business: unpairing it would lock the window out until the next start.
+  const fixed = (device: Device): boolean => Boolean(device.current) && session.local
 
   async function revoke(device: Device): Promise<void> {
     const confirmed = await askConfirm({

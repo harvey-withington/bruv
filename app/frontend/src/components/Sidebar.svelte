@@ -146,7 +146,7 @@
 
 {#if adding}
   <AddVaultDialog
-    local={session.desktop}
+    local={session.local}
     oncreate={async (draft) => {
       const repo = await session.createRepo(draft)
       showToast(t('vault.added', { name: repo.name }), 'success')

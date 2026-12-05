@@ -18,6 +18,10 @@ export interface Stubs {
   version?: () => Promise<ServerVersion>
   /** Where the server is said to be. */
   url?: string
+  /** Whether the server is the desktop app's own; true with a shell unless said otherwise. */
+  local?: boolean
+  /** What the saved server in use is called. */
+  serverName?: string
 }
 
 export interface MockFeed<E = RepoEvents> {
@@ -76,6 +80,8 @@ export function mockBackend(stubs: Stubs = {}): MockBackend {
     version: stubs.version ?? (async () => ({ version: 'test', desktop: false, protocol: PROTOCOL, capabilities: [] })),
     reconnect: () => void reconnects++,
     url: stubs.url ?? 'http://bruv.test',
+    local: stubs.local ?? stubs.shell != null,
+    serverName: stubs.serverName ?? '',
     feed: repo.feed,
     serverFeed: server.feed,
     get reconnects() {

@@ -31,7 +31,7 @@
 
   const here = $derived({ repoId: vault.repoId, projectId: workspace.project_id, path: '' })
   const launchHint = $derived.by(() => {
-    if (!thisComputer.available) return t('workspace.device.desktop_only')
+    if (!thisComputer.local) return t('workspace.device.desktop_only')
     return workspace.launch_command ? t('workspace.device.launch_runs', { command: workspace.launch_command }) : t('workspace.device.launch_needs_command')
   })
 
@@ -51,8 +51,8 @@
   {/if}
 
   <div class="device">
-    <button class="btn" disabled={!thisComputer.available} onclick={() => void thisComputer.open(here)}><FolderOpen size={14} />{t('workspace.device.open_folder')}</button>
-    <button class="btn" disabled={!thisComputer.available || !workspace.launch_command} onclick={() => void thisComputer.launch(here.repoId, here.projectId)}><Play size={14} />{t('workspace.device.launch')}</button>
+    <button class="btn" disabled={!thisComputer.local} onclick={() => void thisComputer.open(here)}><FolderOpen size={14} />{t('workspace.device.open_folder')}</button>
+    <button class="btn" disabled={!thisComputer.local || !workspace.launch_command} onclick={() => void thisComputer.launch(here.repoId, here.projectId)}><Play size={14} />{t('workspace.device.launch')}</button>
   </div>
   <p class="form-hint">{launchHint}</p>
 

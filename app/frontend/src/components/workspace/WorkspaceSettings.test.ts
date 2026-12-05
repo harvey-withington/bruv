@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Workspace } from '../../lib/api/contract.gen'
 import { session } from '../../lib/session.svelte'
-import { desktopSession } from '../../lib/thisComputer.fixtures'
+import { desktopSession, elsewhere } from '../../lib/thisComputer.fixtures'
 import { attached, workspace, workspaceVault } from '../../lib/workspace/fixtures'
 import WorkspaceSettings from './WorkspaceSettings.svelte'
 
@@ -43,7 +43,15 @@ describe('WorkspaceSettings', () => {
     await setup({ launch_command: 'code .' })
     expect(screen.getByRole('button', { name: 'Open folder' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled()
-    expect(screen.getByText('Only in the desktop app, on the computer the files are on.')).toBeInTheDocument()
+    expect(screen.getByText('Only in the desktop app using its own vaults: the files have to be on this computer.')).toBeInTheDocument()
+  })
+
+  it('keeps them off in the desktop app using another server: the files are on that server', async () => {
+    await desktopSession({}, elsewhere)
+    await setup({ launch_command: 'code .' })
+    expect(screen.getByRole('button', { name: 'Open folder' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled()
+    expect(screen.getByText('Only in the desktop app using its own vaults: the files have to be on this computer.')).toBeInTheDocument()
   })
 
   it('in the desktop app opens the folder and runs the launch command', async () => {

@@ -38,6 +38,10 @@ export interface Backend {
   reconnect(): void
   /** Where the server is. */
   url: string
+  /** True when the server is the desktop app's own: its vaults are on this computer. */
+  local: boolean
+  /** What the saved server in use is called; '' for the app's own server and in a browser. */
+  serverName: string
 }
 
 /** Sends one call by its wire name and resolves with its result. */
@@ -57,6 +61,10 @@ export interface Connection {
   token: string
   /** Called when the server no longer knows the token: the device was unpaired. */
   onUnauthorized?: () => void
+  /** The server is the desktop app's own. */
+  local?: boolean
+  /** What the saved server is called. */
+  name?: string
 }
 
 export interface RpcOptions {
@@ -123,5 +131,7 @@ export function httpBackend(connection: Connection, shell: ShellApi | null, opti
     version: () => getVersion(connection.url, { fetch: options.fetch }),
     reconnect: () => void wake.dispatchEvent(new Event('wake')),
     url: connection.url,
+    local: connection.local ?? false,
+    serverName: connection.name ?? '',
   }
 }

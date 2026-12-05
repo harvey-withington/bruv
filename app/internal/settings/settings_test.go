@@ -3,6 +3,7 @@ package settings
 import (
 	"encoding/json"
 	"os"
+	"os/user"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -283,6 +284,30 @@ func TestProfileStartsNamedAfterTheAccount(t *testing.T) {
 	must(store.UpdateProfile(ProfileEdit{DisplayName: ptr("")}))(t)
 	if profile := must(store.Profile())(t); profile.DisplayName != "" || profile.Expertise[0] != "maths" {
 		t.Errorf("after clearing = %+v", profile)
+	}
+}
+
+// A server running as a service starts with no name rather than the
+// machine's: activity says "User" until the person gives theirs.
+func TestAServiceAccountNamesNoOne(t *testing.T) {
+	for _, account := range []user.User{
+		{Uid: "S-1-5-18", Username: `WORKGROUP\RIPPED$`},
+		{Uid: "S-1-5-19", Username: `NT AUTHORITY\LOCAL SERVICE`, Name: "LOCAL SERVICE"},
+		{Uid: "S-1-5-21-1-2-3-1001", Username: `CORP\BUILD01$`},
+		{Uid: "S-1-5-20", Username: `nt authority\network service`},
+	} {
+		if got := personalName(&account); got != "" {
+			t.Errorf("%s named %q", account.Username, got)
+		}
+	}
+	for want, account := range map[string]user.User{
+		"Harvey":         {Uid: "S-1-5-21-1-2-3-1001", Username: `RIPPED\beelink`, Name: "Harvey"},
+		`RIPPED\beelink`: {Uid: "S-1-5-21-1-2-3-1002", Username: `RIPPED\beelink`},
+		"harvey":         {Uid: "1000", Username: "harvey"},
+	} {
+		if got := personalName(&account); got != want {
+			t.Errorf("%s named %q, want %q", account.Username, got, want)
+		}
 	}
 }
 

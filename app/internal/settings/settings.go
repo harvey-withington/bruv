@@ -3,6 +3,7 @@ package settings
 import (
 	"os"
 	"os/user"
+	"slices"
 	"strings"
 	"sync"
 
@@ -234,10 +235,26 @@ func accountName() string {
 	if err != nil {
 		return ""
 	}
+	return personalName(account)
+}
+
+// serviceSIDs are Windows' own accounts a service runs as: LocalSystem,
+// LocalService and NetworkService.
+var serviceSIDs = []string{"S-1-5-18", "S-1-5-19", "S-1-5-20"}
+
+// personalName is what an account calls the person using it, or "" for
+// an account no person signs in as. A server installed as a service runs
+// as one of Windows' own, which names the machine (WORKGROUP\RIPPED$):
+// signing activity with that would name no one.
+func personalName(account *user.User) string {
+	login := account.Username
+	if slices.Contains(serviceSIDs, account.Uid) || strings.HasSuffix(login, "$") || strings.HasPrefix(strings.ToUpper(login), `NT AUTHORITY\`) {
+		return ""
+	}
 	if account.Name != "" {
 		return account.Name
 	}
-	return account.Username
+	return login
 }
 
 // DeviceID is this machine's stable id, made the first time it is asked

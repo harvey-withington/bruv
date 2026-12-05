@@ -1,8 +1,6 @@
-// The Workspace panel beside the board: whether it is open, how wide it
-// is, and which of its sections are folded. All kept on the device.
-import { SidePanelLayout } from '../sidePanel.svelte'
-
-export { clampWidth, DEFAULT_WIDTH, MAX_WIDTH, MIN_WIDTH } from '../sidePanel.svelte'
+// The Workspace panel's own memory on the device: which of its sections
+// are folded. Whether it is open and how wide is the side panel's
+// (lib/sidePanel.svelte), whose tab it is.
 
 const SECTIONS_KEY = 'bruv-workspace-panel-sections'
 
@@ -18,11 +16,10 @@ function readSections(): Partial<Record<PanelSection, boolean>> {
   }
 }
 
-class WorkspacePanelLayout extends SidePanelLayout {
+class WorkspacePanelLayout {
   #sections = $state<Partial<Record<PanelSection, boolean>>>({})
 
   constructor() {
-    super('workspace')
     this.#sections = readSections()
   }
 
@@ -37,8 +34,8 @@ class WorkspacePanelLayout extends SidePanelLayout {
     localStorage.setItem(SECTIONS_KEY, JSON.stringify(this.#sections))
   }
 
-  override reset(): void {
-    super.reset()
+  /** Reads the device's settings again: for tests. */
+  reset(): void {
     this.#sections = readSections()
   }
 }

@@ -1,23 +1,27 @@
-// The settings dialog's working copy. The settings come in sections, each
-// read and saved by itself: the server's preferences, how it sends
-// notifications, the profile, how the AI behaves, and (in the desktop
-// app) this device's own.
+// The settings dialog's working copy, as 1.0's: nothing is saved until
+// Save. The settings come in sections, each read and saved by itself: the
+// server's preferences, how it sends notifications, how the AI behaves,
+// the AI's providers, models and routers, (in the desktop app) this
+// device's own, and the open vault's capture and slide template
+// preferences.
 //
 // A section that could not be read is never saved, so defaults can never
 // overwrite real settings; and a save sends only what was changed, so two
 // devices editing different settings do not undo each other.
-import type { LLMConfig, NotifyConfig, Preferences, Profile, ServerApi, SettingsKind, ShellApi, UIPreferences } from './api/contract.gen'
+import type { CapturePrefs, LLMConfig, NotifyConfig, Preferences, ServerApi, SettingsKind, ShellApi, TemplatePrefs, UIPreferences } from './api/contract.gen'
 import { devicePreferences } from './devicePreferences.svelte'
 import { tidyConfigEdit } from './llm/account'
+import { LLMSettings } from './llm/settings.svelte'
 import { sidebarLayout } from './sidebarLayout.svelte'
 import { theme } from './theme.svelte'
 import { errorMessage } from './toast.svelte'
+import type { VaultStore } from './vault.svelte'
 
-export type SectionId = 'preferences' | 'ui' | 'notify' | 'profile' | 'llm'
-/** `absent` is a section this device has no way to keep (no desktop shell). */
+export type SectionId = 'preferences' | 'ui' | 'notify' | 'llm' | 'ai' | 'capture' | 'slideTemplates'
+/** `absent` is a section there is nothing to keep it in here (no desktop shell, no open vault). */
 export type SectionState = 'loading' | 'ready' | 'error' | 'absent'
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 /** The fields of `draft` that differ from `loaded`. */
 export function changedFields<T extends object>(loaded: T, draft: T): Partial<T> {
@@ -36,6 +40,7 @@ export interface Section {
   readonly error: string
   readonly dirty: boolean
   load(): Promise<void>
+  /** Saves what was changed; rejects with why it couldn't. */
   save(): Promise<object | null>
 }
 
@@ -46,7 +51,8 @@ export interface SaveFailure {
 
 interface Source<T> {
   read: () => Promise<T>
-  write: (edit: Partial<T>) => Promise<T>
+  /** Saves the changed fields; `whole` is the draft they come from, for a store that takes the whole of it. */
+  write: (edit: Partial<T>, whole: T) => Promise<T>
 }
 
 export class SettingsSection<T extends object> implements Section {
@@ -85,7 +91,8 @@ export class SettingsSection<T extends object> implements Section {
   /** Saves what was changed. Resolves the settings as saved, or null when there was nothing to save; rejects when the save failed. */
   async save(): Promise<T | null> {
     if (!this.#source || this.state !== 'ready' || !this.loaded || !this.draft || !this.dirty) return null
-    const saved = await this.#source.write(changedFields($state.snapshot(this.loaded) as T, $state.snapshot(this.draft) as T))
+    const whole = $state.snapshot(this.draft) as T
+    const saved = await this.#source.write(changedFields($state.snapshot(this.loaded) as T, whole), whole)
     this.#take(saved)
     return saved
   }
@@ -96,23 +103,63 @@ export class SettingsSection<T extends object> implements Section {
   }
 }
 
+/** Reads a vault store's preferences, as a plain copy; rejects with why they couldn't be read. */
+async function readFrom<T>(load: () => Promise<void>, current: () => { value: T | null; error: string }): Promise<T> {
+  await load()
+  const { value, error } = current()
+  if (value === null) throw new Error(error)
+  return $state.snapshot(value) as T
+}
+
 export class SettingsForm {
   readonly preferences: SettingsSection<Preferences>
   readonly ui: SettingsSection<UIPreferences>
   readonly notify: SettingsSection<NotifyConfig>
-  readonly profile: SettingsSection<Profile>
-  /** How the AI behaves. Its providers, models and routers save for themselves (lib/llm/settings.svelte). */
+  /** How the AI behaves. */
   readonly llm: SettingsSection<LLMConfig>
+  /** The AI's providers, models and routers. */
+  readonly ai: LLMSettings
+  /** The open vault's: every device that captures into it agrees. */
+  readonly capture: SettingsSection<CapturePrefs>
+  /** The open vault's: how a slide left on Auto picks its template. */
+  readonly slideTemplates: SettingsSection<TemplatePrefs>
   /** The sidebar's width as the dialog has it; it takes effect on Save. Every device keeps its own. */
   sidebarWidth = $state(sidebarLayout.width)
   saving = $state(false)
 
-  constructor(server: ServerApi, shell: ShellApi | null) {
+  constructor(server: ServerApi, shell: ShellApi | null, vault: VaultStore | null = null) {
     this.preferences = new SettingsSection('settings.section.preferences', { read: () => server.getPreferences(), write: (edit) => server.updatePreferences(edit) })
     this.notify = new SettingsSection('settings.section.notify', { read: () => server.getNotifyConfig(), write: (edit) => server.updateNotifyConfig(edit) })
-    this.profile = new SettingsSection('settings.section.profile', { read: () => server.getProfile(), write: (edit) => server.updateProfile(edit) })
     this.llm = new SettingsSection('settings.section.llm', { read: () => server.getLLMConfig(), write: (edit) => server.updateLLMConfig(tidyConfigEdit(edit)) })
+    this.ai = new LLMSettings(server)
     this.ui = new SettingsSection('settings.section.ui', shell && { read: () => shell.getUIPreferences(), write: (edit) => shell.updateUIPreferences(edit) })
+    const captures = vault?.captures
+    this.capture = new SettingsSection(
+      'settings.section.capture',
+      captures
+        ? {
+            read: () => readFrom(() => captures.loadPrefs(), () => ({ value: captures.prefsState === 'ready' ? captures.prefs : null, error: captures.prefsError })),
+            // What another device changed since, in fields not changed here, is kept.
+            write: async (edit, whole) => {
+              await captures.savePrefs({ ...whole, ...(captures.prefs ? $state.snapshot(captures.prefs) : {}), ...edit })
+              return $state.snapshot(captures.prefs ?? whole) as CapturePrefs
+            },
+          }
+        : null,
+    )
+    const stage = vault?.stage
+    this.slideTemplates = new SettingsSection(
+      'settings.section.slide_templates',
+      stage
+        ? {
+            read: () => readFrom(() => stage.loadTemplatePrefs(), () => ({ value: stage.prefsState === 'ready' ? stage.templatePrefs : null, error: stage.prefsError })),
+            write: async (edit) => {
+              await stage.saveTemplatePrefs({ ...($state.snapshot(stage.templatePrefs) as TemplatePrefs), ...edit })
+              return $state.snapshot(stage.templatePrefs) as TemplatePrefs
+            },
+          }
+        : null,
+    )
   }
 
   section(id: SectionId): Section {
@@ -120,7 +167,7 @@ export class SettingsForm {
   }
 
   get sections(): Section[] {
-    return [this.preferences, this.ui, this.notify, this.profile, this.llm]
+    return [this.preferences, this.ui, this.notify, this.llm, this.ai, this.capture, this.slideTemplates]
   }
 
   get loading(): boolean {
@@ -138,15 +185,16 @@ export class SettingsForm {
 
   /** Another device changed some settings: take them, unless that section is being edited here. */
   changedElsewhere(kind: SettingsKind): void {
+    if (kind === 'llm_accounts' || kind === 'llm_routing') return this.ai.changedElsewhere(kind)
     const section = this.#sectionOf(kind)
     if (section && section.state === 'ready' && !section.dirty && !this.saving) void section.load()
   }
 
-  // The section a kind of change belongs to; none for what a tab keeps for itself.
+  // The section a kind of change belongs to; none for what isn't edited here.
   #sectionOf(kind: SettingsKind): Section | null {
     if (kind === 'notify_config') return this.notify
     if (kind === 'llm_config') return this.llm
-    if (kind === 'preferences' || kind === 'profile') return this[kind]
+    if (kind === 'preferences') return this.preferences
     return null
   }
 

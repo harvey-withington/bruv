@@ -82,4 +82,34 @@ describe('CardAttachments', () => {
     expect(await screen.findByRole('dialog', { name: 'photo.png' })).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: 'photo.png' })).toHaveAttribute('src', '/signed')
   })
+
+  it('opens a text file in the document editor, from the pencil or its name', async () => {
+    const getCardAttachmentText = vi.fn<RepoApi['getCardAttachmentText']>(async () => ({ content: '# Notes', stamp: { hash: 'h1', size: 7 } }))
+    await setup([notes], { getCardAttachmentText })
+    expect(screen.queryByRole('button', { name: 'Preview notes.md' })).toBeNull()
+    const edit = screen.getByRole('button', { name: 'Open notes.md in editor' })
+    expect(edit).toHaveAttribute('title', 'Open in editor')
+    await userEvent.click(edit)
+    expect(await screen.findByRole('dialog', { name: 'notes.md' })).toBeInTheDocument()
+    await waitFor(() => expect(getCardAttachmentText).toHaveBeenCalledWith('c1', 'att-2'))
+  })
+
+  it('saves an edited text attachment back to it, and Save as adds a copy to the card', async () => {
+    const updateCardAttachmentText = vi.fn<RepoApi['updateCardAttachmentText']>(async () => ({ diverged: false, stamp: { hash: 'h2', size: 9 } }))
+    const createCardAttachment = vi.fn(async (_id: string, draft: AttachmentDraft): Promise<Card> => card({ file_attachments: [notes, file('att-3', draft.name, 'text/markdown', 2)] }))
+    const { vault } = await setup([notes], { updateCardAttachmentText, createCardAttachment })
+    const source = vault.attachmentDocument('att-2')!
+    await source.save('# Notes kept', 'h1')
+    expect(updateCardAttachmentText).toHaveBeenCalledWith('c1', 'att-2', { content: '# Notes kept', expected_hash: 'h1' })
+    const saved = await source.saveAs!('notes (copy).md', 'hi')
+    expect(createCardAttachment).toHaveBeenCalledWith('c1', { name: 'notes (copy).md', data: 'aGk=' })
+    expect(saved.path).toBe('notes (copy).md')
+    expect(vault.card?.card.file_attachments?.map((item) => item.name)).toEqual(['notes.md', 'notes (copy).md'])
+  })
+
+  it('previews a file that is not text, with its actions named for it', async () => {
+    await setup([photo])
+    expect(screen.getByRole('button', { name: 'Preview photo.png' })).toHaveAttribute('title', 'Preview')
+    expect(screen.queryByRole('button', { name: 'Open photo.png in editor' })).toBeNull()
+  })
 })

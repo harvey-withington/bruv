@@ -21,7 +21,7 @@
 {:else}
   <div class="use-for">
     <span class="use-for-label">{t('llm.use.default')}</span>
-    <ModelChoiceSelect value={llm.routing.default ?? ''} routing={llm.routing} providers={llm.providers} label={t('llm.use.default')} inheritLabel={t('llm.use.first_model')} onchange={(ref) => void llm.setDefault(ref)} />
+    <ModelChoiceSelect value={llm.routing.default ?? ''} routing={llm.routing} providers={llm.providers} label={t('llm.use.default')} inheritLabel={t('llm.use.first_model')} onchange={(ref) => llm.setDefault(ref)} />
     <span class="use-for-hint">{t('llm.use.default_hint')}</span>
     {#each TASKS as task (task)}
       <span class="use-for-label">{t(`llm.task.${task}`)}</span>
@@ -31,7 +31,7 @@
         providers={llm.providers}
         label={t(`llm.task.${task}`)}
         inheritLabel={t('llm.use.inherit', { label: defaultLabel })}
-        onchange={(ref) => void llm.setTask(task, ref)}
+        onchange={(ref) => llm.setTask(task, ref)}
       />
       <span class="use-for-hint">{t(`llm.task_hint.${task}`)}</span>
     {/each}

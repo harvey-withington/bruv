@@ -49,7 +49,7 @@ describe('OfflineWorkspace', () => {
 
     await userEvent.type(screen.getByLabelText('New card title — it goes in your Inbox'), 'Idea on the train{Enter}')
     await waitFor(() => expect(onopencard).toHaveBeenCalledOnce())
-    expect(screen.getByRole('button', { name: /Idea on the train.*New, not on the server yet/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Idea on the train.*New — goes home on the next sync/ })).toBeInTheDocument()
     expect(offline.cards).toHaveLength(2)
 
     const reconnect = vi.spyOn(session, 'reconnect').mockImplementation(() => {})

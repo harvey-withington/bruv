@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { llmConfig, loadedForm } from '../components/settingsFixtures'
+import { captureVault, prefs as capturePrefs, preview } from './capture/fixtures'
 import { devicePreferences } from './devicePreferences.svelte'
 import { changedFields } from './settingsForm.svelte'
 import { sidebarLayout } from './sidebarLayout.svelte'
@@ -23,32 +24,34 @@ describe('SettingsForm', () => {
     const { form } = await loadedForm()
     expect(form.loading).toBe(false)
     expect(form.preferences.draft?.default_category_name).toBe('Ideas')
-    expect(form.profile.draft?.display_name).toBe('Harvey')
+    expect(form.ai.accounts).toHaveLength(2)
     expect(form.ui.state).toBe('absent')
     expect(form.ui.draft).toBeNull()
+    expect(form.capture.state).toBe('absent')
+    expect(form.slideTemplates.state).toBe('absent')
   })
 
   it('saves only the sections that changed, and only the fields that did', async () => {
-    const { form, updatePreferences, updateNotifyConfig, updateProfile } = await loadedForm()
-    form.profile.draft!.display_name = 'Harv'
-    form.profile.draft!.expertise.push('Svelte')
-    expect(form.profile.dirty).toBe(true)
+    const { form, updatePreferences, updateNotifyConfig, updateLLMRouting } = await loadedForm()
+    form.preferences.draft!.default_category_name = 'Backlog'
+    form.preferences.draft!.due_date_thresholds.push('overdue')
+    expect(form.preferences.dirty).toBe(true)
     expect(await form.save()).toEqual([])
-    expect(updateProfile).toHaveBeenCalledWith({ display_name: 'Harv', expertise: ['Go', 'Svelte'] })
-    expect(updatePreferences).not.toHaveBeenCalled()
+    expect(updatePreferences).toHaveBeenCalledWith({ default_category_name: 'Backlog', due_date_thresholds: ['24h', '1h', '0', 'overdue'] })
     expect(updateNotifyConfig).not.toHaveBeenCalled()
-    expect(form.profile.dirty).toBe(false)
+    expect(updateLLMRouting).not.toHaveBeenCalled()
+    expect(form.preferences.dirty).toBe(false)
   })
 
   it('never saves a section that could not be read, and reads it again when asked', async () => {
-    const getProfile = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ display_name: 'Harvey', role: '', bio: '', expertise: [], avatar_url: '' })
-    const { form, updateProfile } = await loadedForm({ server: { getProfile } })
-    expect(form.profile.state).toBe('error')
-    expect(form.profile.error).toBe('offline')
+    const getNotifyConfig = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ system_enabled: true, smtp_port: 587, smtp_tls: true })
+    const { form, updateNotifyConfig } = await loadedForm({ server: { getNotifyConfig } })
+    expect(form.notify.state).toBe('error')
+    expect(form.notify.error).toBe('offline')
     expect(await form.save()).toEqual([])
-    expect(updateProfile).not.toHaveBeenCalled()
-    await form.profile.load()
-    expect(form.profile.state).toBe('ready')
+    expect(updateNotifyConfig).not.toHaveBeenCalled()
+    await form.notify.load()
+    expect(form.notify.state).toBe('ready')
   })
 
   it('names the sections that could not be saved, and keeps their changes', async () => {
@@ -86,7 +89,7 @@ describe('SettingsForm', () => {
     expect(getPreferences).toHaveBeenCalledTimes(2)
   })
 
-  it('reads the AI behaviour again when it changes elsewhere, and leaves what a tab keeps for itself alone', async () => {
+  it('reads the AI behaviour again when it changes elsewhere, and the providers and routing when they do', async () => {
     const getLLMConfig = vi.fn(async () => llmConfig)
     const { form } = await loadedForm({ server: { getLLMConfig } })
     form.changedElsewhere('llm_accounts')
@@ -94,5 +97,25 @@ describe('SettingsForm', () => {
     expect(getLLMConfig).toHaveBeenCalledTimes(1)
     form.changedElsewhere('llm_config')
     await vi.waitFor(() => expect(getLLMConfig).toHaveBeenCalledTimes(2))
+  })
+
+  it('saves the AI providers and models with the rest, and names them when they could not be saved', async () => {
+    const { form, updateLLMRouting } = await loadedForm()
+    form.ai.setDefault('model:m-llama')
+    updateLLMRouting.mockRejectedValueOnce(new Error('busy'))
+    expect(await form.save()).toEqual([{ nameKey: 'settings.section.ai', error: 'busy' }])
+    expect(await form.save()).toEqual([])
+    expect(updateLLMRouting).toHaveBeenLastCalledWith(expect.objectContaining({ default: 'model:m-llama' }))
+  })
+
+  it('reads and saves the open vault’s capture settings, keeping what another device changed in the other fields', async () => {
+    const made = captureVault(preview())
+    const { form } = await loadedForm({}, false, made.vault)
+    expect(form.capture.draft).toEqual(capturePrefs())
+    form.capture.draft!.imageMode = 'first'
+    made.held.prefs = capturePrefs({ askMode: 'never' })
+    await made.vault.captures.loadPrefs()
+    expect(await form.save()).toEqual([])
+    expect(made.updateCapturePrefs).toHaveBeenCalledExactlyOnceWith(capturePrefs({ imageMode: 'first', askMode: 'never' }))
   })
 })

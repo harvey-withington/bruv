@@ -6,23 +6,23 @@
   import { t } from '../../lib/i18n'
   import { commandLine } from '../../lib/mcp/spec'
   import { session } from '../../lib/session.svelte'
-  import { allVisible, type FieldVisible } from '../../lib/settingsSearch'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
+  import FormDialog from '../FormDialog.svelte'
   import LoadError from '../LoadError.svelte'
   import Spinner from '../Spinner.svelte'
   import MCPServerDialog from './MCPServerDialog.svelte'
   import MCPServerRow from './MCPServerRow.svelte'
 
-  // Settings, MCP servers: 1.0's MCP servers dialog, as a tab. The list is
+  // 1.0's MCP Servers dialog, opened from the top bar's plug. The list is
   // the vault's and travels with it; whether each may run is decided
-  // where BRUV runs, by approving the exact command. 1.0's header (title,
-  // the add button, close) is the tab's top row here; Restart all is 2.0's
-  // (the server restarts every server at once, not one).
+  // where BRUV runs, by approving the exact command. Each change is made
+  // as it is asked for, as 1.0's were, so there is no Save. Restart all,
+  // in the header before 1.0's add button, is 2.0's (the server restarts
+  // every server at once, not one).
   interface Props {
-    /** The dialog's search. */
-    visible?: FieldVisible
+    onclose: () => void
   }
-  let { visible = allVisible }: Props = $props()
+  let { onclose }: Props = $props()
 
   const list = $derived(session.vault?.mcp ?? null)
   let busy = $state(false)
@@ -71,61 +71,56 @@
   }
 </script>
 
-{#if visible('mcp_servers')}
+<FormDialog title={t('mcp.title')} {onclose} compact>
+  {#snippet actions()}
+    {#if list && list.state !== 'error'}
+      {#if list.starting}<span class="muted starting" role="status"><Spinner />{t('mcp.starting')}</span>{/if}
+      <button class="small-btn" disabled={busy || list.starting || list.servers.length === 0} title={t(list.servers.length === 0 ? 'mcp.restart_none' : 'mcp.restart_hint')} onclick={() => void change('mcp.restart_success', 'mcp.error.restart', () => list.restart())}><RefreshCw size={12} />{t('mcp.restart_all')}</button>
+      <button class="icon-btn add-btn" disabled={busy} title={t('mcp.add')} aria-label={t('mcp.add')} onclick={() => (editing = '')}><Plus size={16} /></button>
+    {/if}
+  {/snippet}
+
   {#if !list}
     <p class="intro">{t('mcp.no_vault')}</p>
   {:else if list.state === 'error'}
     <LoadError message={t('mcp.error.load', { error: list.error })} onretry={() => void list.load()} />
   {:else}
-    <div class="mcp">
-      <div class="header-actions">
-        {#if list.starting}<span class="muted starting" role="status"><Spinner />{t('mcp.starting')}</span>{/if}
-        <button class="small-btn" disabled={busy || list.starting || list.servers.length === 0} title={t(list.servers.length === 0 ? 'mcp.restart_none' : 'mcp.restart_hint')} onclick={() => void change('mcp.restart_success', 'mcp.error.restart', () => list.restart())}><RefreshCw size={12} />{t('mcp.restart_all')}</button>
-        <button class="icon-btn" disabled={busy} title={t('mcp.add')} aria-label={t('mcp.add')} onclick={() => (editing = '')}><Plus size={16} /></button>
-      </div>
-      <p class="intro">{t('mcp.intro')}</p>
-      {#if !list.secretsAvailable}
-        <p class="form-warning" role="note">{t('mcp.secrets_unavailable')}</p>
-      {/if}
+    <p class="intro">{t('mcp.intro')}</p>
+    {#if !list.secretsAvailable}
+      <p class="form-warning" role="note">{t('mcp.secrets_unavailable')}</p>
+    {/if}
 
-      {#if list.state !== 'ready'}
-        <p class="muted">{t('common.loading')}</p>
-      {:else if list.servers.length === 0}
-        <div class="empty-state">
-          <p>{t('mcp.empty_title')}</p>
-          <p class="muted">{t('mcp.empty_subtitle')}</p>
-          <button class="primary-btn" disabled={busy} onclick={() => (editing = '')}><Plus size={14} /> {t('mcp.add_first')}</button>
-        </div>
-      {:else}
-        <ul class="server-list" aria-label={t('mcp.title')}>
-          {#each list.servers as server (server.spec.name)}
-            <MCPServerRow {server} {busy} onedit={() => (editing = server.spec.name)} ontoggle={(enabled) => void toggle(server, enabled)} onapprove={() => void approve(server)} ondelete={() => void remove(server)} />
-          {/each}
-        </ul>
-      {/if}
-    </div>
+    {#if list.state !== 'ready'}
+      <p class="muted">{t('common.loading')}</p>
+    {:else if list.servers.length === 0}
+      <div class="empty-state">
+        <p>{t('mcp.empty_title')}</p>
+        <p class="muted">{t('mcp.empty_subtitle')}</p>
+        <button class="primary-btn" disabled={busy} onclick={() => (editing = '')}><Plus size={14} /> {t('mcp.add_first')}</button>
+      </div>
+    {:else}
+      <ul class="server-list" aria-label={t('mcp.title')}>
+        {#each list.servers as server (server.spec.name)}
+          <MCPServerRow {server} {busy} onedit={() => (editing = server.spec.name)} ontoggle={(enabled) => void toggle(server, enabled)} onapprove={() => void approve(server)} ondelete={() => void remove(server)} />
+        {/each}
+      </ul>
+    {/if}
     {#if editing !== null && (editing === '' || edited)}
       <MCPServerDialog {list} server={edited} onclose={() => (editing = null)} />
     {/if}
   {/if}
-{/if}
+</FormDialog>
 
 <style>
-  .mcp {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .header-actions {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    justify-content: flex-end;
+  .add-btn {
+    width: auto;
+    height: auto;
+    padding: 0.25rem;
   }
   .intro {
     font-size: 12px;
     color: var(--text-muted);
-    margin: 0;
+    margin: 0 0 8px;
     line-height: 1.5;
   }
   .muted {
@@ -137,7 +132,6 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-right: auto;
   }
   .empty-state {
     display: flex;

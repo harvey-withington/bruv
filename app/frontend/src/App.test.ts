@@ -83,7 +83,7 @@ describe('App', () => {
     vi.mocked(connect).mockResolvedValue(backend({}, { shell: {} }))
     render(App)
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't reach BRUV: BRUV isn't answering.")
-    await fireEvent.click(screen.getByRole('button', { name: 'Use this computer' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Switch to Local' }))
     expect(updateActiveConnection).toHaveBeenCalledExactlyOnceWith('')
     expect(await screen.findByRole('button', { name: 'About BRUV' })).toBeInTheDocument()
   })
@@ -92,7 +92,7 @@ describe('App', () => {
     vi.mocked(connect).mockResolvedValue(backend({ getBuildInfo: () => Promise.reject(new ApiError("BRUV isn't answering.", 'unavailable')) }, { shell: {} }))
     render(App)
     await screen.findByRole('alert')
-    expect(screen.queryByRole('button', { name: 'Use this computer' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Switch to Local' })).toBeNull()
   })
 
   it('in the desktop app says so when another server has unpaired it, rather than asking for a code', async () => {
@@ -110,7 +110,7 @@ describe('App', () => {
     render(App)
     expect(await screen.findByRole('alert')).toHaveTextContent('Home no longer knows this device: it was unpaired there.')
     expect(screen.queryByRole('heading', { name: 'Connect to BRUV' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Use this computer' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Switch to Local' })).toBeInTheDocument()
   })
 
   it('asks whether a waiting device may come in, over the app', async () => {

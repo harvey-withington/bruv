@@ -1,7 +1,9 @@
 <script lang="ts">
   import { Save, TriangleAlert } from 'lucide-svelte'
   import { t } from '../../lib/i18n'
-  import { countWords, type DocumentSession } from '../../lib/workspace/document.svelte'
+  import type { CursorPosition } from '../../lib/editor/codemirror'
+  import { countWords } from '../../lib/editor/formats'
+  import type { DocumentSession } from '../../lib/workspace/document.svelte'
 
   // 1.0's status line under the editor: on the left what the document is
   // (its format, how long, where the cursor is), on the right where the
@@ -9,16 +11,17 @@
   // save.
   interface Props {
     session: DocumentSession
-    /** Markdown or Plain text. */
+    /** Markdown, Fountain or Plain text. */
     format: string
-    /** Where the cursor is, from 1. */
-    cursor: { line: number; col: number }
+    /** As the format counts them; every word in the text when not given. */
+    words?: number
+    cursor: CursorPosition
     /** Save now: after a failure, or while saving by itself is stopped. */
     onsave: () => void
   }
-  let { session, format, cursor, onsave }: Props = $props()
+  let { session, format, words: counted, cursor, onsave }: Props = $props()
 
-  const words = $derived(countWords(session.text))
+  const words = $derived(counted ?? countWords(session.text))
 </script>
 
 <footer class="status-bar">

@@ -15,6 +15,7 @@ describe('KeyboardShortcuts', () => {
     const dialog = screen.getByRole('dialog', { name: 'Keyboard Shortcuts' })
     for (const group of ['Global', 'Board', 'Card Detail', 'Chat']) expect(screen.getByRole('heading', { name: group })).toBeInTheDocument()
     expect(dialog).toHaveTextContent(/Show keyboard shortcuts\s*\?/)
+    expect(dialog).toHaveTextContent(/Toggle project AI chat\s*P\s*Toggle workspace\s*W/)
     expect(dialog).toHaveTextContent(/Duplicate card while dragging\s*Ctrl\s*\+\s*Drag/)
     expect(dialog).toHaveTextContent(/New line in chat\s*Shift\s*\+\s*Enter/)
   })

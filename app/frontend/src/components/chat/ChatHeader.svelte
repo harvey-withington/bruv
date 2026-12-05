@@ -9,8 +9,9 @@
 
   // The top of a chat, as 1.0's: its title and how many messages it has,
   // in a project's chat how much of the board the AI is told, and the
-  // model this chat uses as a chip. The close button is 2.0's: the chat's
-  // own, or (an open card's chat) the card's.
+  // model this chat uses as a chip. The close button is 2.0's, in a card's
+  // chat only: the chat's own, or (an open card's chat) the card's. A
+  // project's chat is closed from the side panel's tab bar, as 1.0's.
   interface Props {
     project: boolean
     count: number

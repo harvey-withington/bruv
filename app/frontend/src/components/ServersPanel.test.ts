@@ -34,8 +34,8 @@ describe('ServersPanel', () => {
   it("lists this computer's own server first, then the saved ones, and marks the one in use", async () => {
     await start()
     const rows = screen.getAllByRole('listitem')
-    expect(rows.map((item) => item.querySelector('strong')?.textContent)).toEqual(['This computer', 'Home', 'Work'])
-    expect(within(row('This computer')).getByText('In use')).toBeInTheDocument()
+    expect(rows.map((item) => item.querySelector('strong')?.textContent)).toEqual(['Local', 'Home', 'Work'])
+    expect(within(row('Local')).getByText('In use')).toBeInTheDocument()
     expect(row('Home')).toHaveTextContent('http://ripped:9870')
     expect(within(row('Home')).getByRole('button', { name: 'Use Home' })).toBeEnabled()
   })
@@ -47,13 +47,13 @@ describe('ServersPanel', () => {
     expect(updateActiveConnection).toHaveBeenCalledExactlyOnceWith('c1')
     await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
     expect(within(row('Home')).getByText('In use')).toBeInTheDocument()
-    expect(within(row('This computer')).getByRole('button', { name: 'Use This computer' })).toBeInTheDocument()
+    expect(within(row('Local')).getByRole('button', { name: 'Use Local' })).toBeInTheDocument()
   })
 
   it("goes back to this computer's own server", async () => {
     const updateActiveConnection = vi.fn(async () => ({ url: 'http://127.0.0.1:9870', token: 't', local: true, connection_id: '', name: '' }))
     await start({ updateActiveConnection }, 'c1')
-    await userEvent.click(screen.getByRole('button', { name: 'Use This computer' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Use Local' }))
     expect(updateActiveConnection).toHaveBeenCalledExactlyOnceWith('')
   })
 
@@ -88,7 +88,7 @@ describe('ServersPanel', () => {
     await desktopSession({ listConnections: async () => ({ active: '', connections: [] }) })
     render(ServersPanel)
     expect(await screen.findByText('No other servers yet. Add one to use its vaults from this app.')).toBeInTheDocument()
-    expect(screen.getByText('This computer')).toBeInTheDocument()
+    expect(screen.getByText('Local')).toBeInTheDocument()
   })
 
   it('opens the dialog that adds a server', async () => {

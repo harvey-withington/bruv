@@ -21,6 +21,7 @@ import { projectLabel } from './pins'
 import { errorMessage, showToast } from './toast.svelte'
 import { UnfiledCards } from './unfiled.svelte'
 import { Workspaces } from './workspace/workspaces.svelte'
+import type { DocumentSource } from './workspace/document.svelte'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -536,6 +537,28 @@ export class VaultStore {
     const id = this.cardId
     if (!id) return undefined
     return (await this.attempt('error.attachment_open', (api) => api.getCardAttachmentText(id, attachmentId)))?.content
+  }
+
+  /** A text attachment of the open card, as the document editor reads and writes it. */
+  attachmentDocument(attachmentId: string): DocumentSource | undefined {
+    const id = this.cardId
+    return id ? this.#attachmentSource(id, attachmentId) : undefined
+  }
+
+  #attachmentSource(cardId: string, attachmentId: string): DocumentSource {
+    return {
+      open: () => this.#api.getCardAttachmentText(cardId, attachmentId),
+      stamp: () => this.#api.getCardAttachmentStamp(cardId, attachmentId),
+      save: (content, expectedHash) => this.#api.updateCardAttachmentText(cardId, attachmentId, { content, expected_hash: expectedHash }),
+      // 1.0's Save as: the text becomes a new attachment of the same card.
+      saveAs: async (name, content) => {
+        const card = await this.#api.createCardAttachment(cardId, { name, data: await readBase64(new Blob([content])) })
+        if (this.card?.card.id === cardId) this.card = { ...this.card, card }
+        const copy = card.file_attachments?.at(-1) // a new attachment goes last
+        if (!copy) throw new Error(t('error.attachment_copy', { name }))
+        return { source: this.#attachmentSource(cardId, copy.id), path: copy.name }
+      },
+    }
   }
 
   /** Makes the open card one of a type (or of none), adding the type's fields it lacks. */

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { ChevronDown, ChevronRight, GripVertical, Plus, Trash2, TriangleAlert } from 'lucide-svelte'
-  import type { LLMAccount, LLMAccountDraft } from '../../lib/api/contract.gen'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { draggable, dropZone, type DragItem } from '../../lib/dnd.svelte'
   import { t } from '../../lib/i18n'
-  import type { LLMSettings } from '../../lib/llm/settings.svelte'
+  import type { AccountFields } from '../../lib/llm/account'
+  import type { LLMSettings, ProviderDraft } from '../../lib/llm/settings.svelte'
   import { DROP_END } from '../../lib/reorder'
   import DropLine from '../DropLine.svelte'
   import LLMModelsList from './LLMModelsList.svelte'
@@ -12,13 +12,14 @@
 
   // The provider accounts, as 1.0's: in order of preference (drag to
   // change it), one open at a time showing its fields and its models.
-  // Everything here takes effect at once.
+  // Everything here is the settings' working copy, saved with the dialog.
   interface Props {
     llm: LLMSettings
   }
   let { llm }: Props = $props()
 
   const ZONE = 'llm-providers'
+  /** The open provider's key. */
   let open = $state<string | null>(null)
   let adding = $state(false)
   /** The provider added a moment ago, which opens on Find models. */
@@ -26,23 +27,21 @@
 
   const accepts = (item: DragItem) => item.kind === 'llm-provider'
 
-  async function create(draft: LLMAccountDraft): Promise<boolean> {
-    const account = await llm.createAccount(draft)
-    if (!account) return false
+  function create(fields: AccountFields): void {
+    const account = llm.addAccount(fields)
     adding = false
-    fresh = account.id
-    open = account.id
-    return true
+    fresh = account.key
+    open = account.key
   }
 
-  async function remove(account: LLMAccount): Promise<void> {
+  async function remove(account: ProviderDraft): Promise<void> {
     const count = llm.modelsOf(account.id).length
     const confirmed = await askConfirm({
-      title: t('llm.provider.delete_title', { name: account.label }),
+      title: t('llm.provider.delete_title', { name: llm.label(account) }),
       message: t(count === 1 ? 'llm.provider.delete_message_one' : 'llm.provider.delete_message_many', { count }),
       confirmLabel: t('common.delete'),
     })
-    if (confirmed) void llm.deleteAccount(account.id)
+    if (confirmed) llm.removeAccount(account.key)
   }
 </script>
 
@@ -51,18 +50,18 @@
     <p class="providers-empty">{t('llm.provider.empty')}</p>
   {/if}
 
-  <ul class="providers-list" use:dropZone={{ id: ZONE, accepts, ondrop: (item, before) => void llm.moveAccount(item.id, before) }}>
-    {#each llm.accounts as account (account.id)}
+  <ul class="providers-list" use:dropZone={{ id: ZONE, accepts, ondrop: (item, before) => llm.moveAccount(item.id, before) }}>
+    {#each llm.accounts as account (account.key)}
       {@const count = llm.modelsOf(account.id).length}
-      {@const expanded = open === account.id}
-      <DropLine zone={ZONE} before={account.id} />
-      <li class="provider-row" class:expanded use:draggable={{ kind: 'llm-provider', id: account.id, zone: ZONE, handle: '.drag-handle', ghost: '.provider-header-row' }}>
+      {@const expanded = open === account.key}
+      <DropLine zone={ZONE} before={account.key} />
+      <li class="provider-row" class:expanded use:draggable={{ kind: 'llm-provider', id: account.key, zone: ZONE, handle: '.drag-handle', ghost: '.provider-header-row' }}>
         <div class="provider-header-row">
           <span class="grip drag-handle" title={t('common.drag')}><GripVertical size={14} /></span>
-          <button class="provider-header" aria-expanded={expanded} onclick={() => (open = expanded ? null : account.id)}>
+          <button class="provider-header" aria-expanded={expanded} onclick={() => (open = expanded ? null : account.key)}>
             <span class="expand-icon">{#if expanded}<ChevronDown size={14} />{:else}<ChevronRight size={14} />{/if}</span>
-            <span class="provider-label">{account.label}</span>
-            <span class="provider-badge">{t(`llm.kind.${account.provider}`)}</span>
+            <span class="provider-label">{llm.label(account)}</span>
+            <span class="provider-badge">{t(`llm.kind.${account.fields.provider}`)}</span>
             {#if count === 0}
               <span class="provider-warning" title={t('llm.provider.no_models_hint')}><TriangleAlert size={12} /> {t('llm.provider.no_models')}</span>
             {:else}
@@ -72,8 +71,8 @@
         </div>
         {#if expanded}
           <div class="provider-detail">
-            <LLMProviderForm kinds={llm.kinds} {account} onupdate={(edit) => llm.updateAccount(account.id, edit)} />
-            <LLMModelsList {llm} {account} discover={fresh === account.id} />
+            <LLMProviderForm kinds={llm.kinds} {account} onforget={() => llm.forgetKey(account)} />
+            <LLMModelsList {llm} {account} discover={fresh === account.key} />
             <div class="provider-actions">
               <button class="btn subtle provider-delete" title={t('llm.provider.delete_hint')} onclick={() => void remove(account)}><Trash2 size={12} /> {t('common.delete')}</button>
             </div>

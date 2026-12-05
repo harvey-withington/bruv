@@ -1,26 +1,38 @@
+<script lang="ts" module>
+  export type { DocumentLayout } from '../../lib/editor/documentPrefs'
+</script>
+
 <script lang="ts">
-  import { Columns2, ExternalLink, Eye, FolderSearch, Pencil, X } from 'lucide-svelte'
+  import { Columns2, CopyPlus, ExternalLink, Eye, FolderSearch, ListTree, Pencil, Printer, X } from 'lucide-svelte'
+  import type { DocumentLayout } from '../../lib/editor/documentPrefs'
   import { t } from '../../lib/i18n'
   import SaveIndicator from '../SaveIndicator.svelte'
 
-  export type DocumentLayout = 'edit' | 'split' | 'preview'
-
-  // 1.0's editor toolbar: the file's path, the save state, the layouts,
+  // 1.0's editor toolbar: the outline, the document's path, the save
+  // state, the layouts, Print and Save as where the document has them,
   // the ways out to this computer (open in its own program, show in its
-  // folder) and close. A way this computer can't take stays, disabled,
-  // and says why when hovered.
+  // folder) and close. A way out this computer can't take stays, disabled,
+  // and says why when hovered; one the document can't have at all (a
+  // card's attachment has no folder) isn't shown.
   interface Props {
     path: string
     layout: DocumentLayout
     onlayout: (layout: DocumentLayout) => void
     saving: boolean
+    /** Whether the outline is open; absent when the format has none. */
+    outline?: boolean
+    ontoggleoutline?: () => void
+    /** Only for formats whose preview prints as it is (Fountain). */
+    onprint?: () => void
+    /** Only where the document can be saved as a copy (a card's attachment). */
+    onsaveas?: () => void
     /** Why this computer can't open the file; empty when it can. */
-    unreachable: string
-    onopenexternal: () => void
-    onreveal: () => void
+    unreachable?: string
+    onopenexternal?: () => void
+    onreveal?: () => void
     onclose: () => void
   }
-  let { path, layout, onlayout, saving, unreachable, onopenexternal, onreveal, onclose }: Props = $props()
+  let { path, layout, onlayout, saving, outline, ontoggleoutline, onprint, onsaveas, unreachable = '', onopenexternal, onreveal, onclose }: Props = $props()
 
   const LAYOUTS = [
     { id: 'edit', icon: Pencil },
@@ -30,6 +42,9 @@
 </script>
 
 <header class="toolbar">
+  {#if outline !== undefined && ontoggleoutline}
+    <button class="tool" class:on={outline} title={t('document.outline')} aria-label={t('document.outline')} aria-pressed={outline} onclick={ontoggleoutline}><ListTree size={15} /></button>
+  {/if}
   <span class="path" title={path}>{path}</span>
   <SaveIndicator {saving} />
   <div class="segmented" role="group" aria-label={t('document.layout')}>
@@ -40,8 +55,18 @@
       </button>
     {/each}
   </div>
-  <button class="tool" disabled={unreachable !== ''} title={unreachable || t('workspace.device.open_file')} aria-label={t('workspace.device.open_file')} onclick={onopenexternal}><ExternalLink size={15} /></button>
-  <button class="tool" disabled={unreachable !== ''} title={unreachable || t('workspace.device.reveal')} aria-label={t('workspace.device.reveal')} onclick={onreveal}><FolderSearch size={15} /></button>
+  {#if onprint}
+    <button class="tool" title={t('document.print')} aria-label={t('document.print')} onclick={onprint}><Printer size={15} /></button>
+  {/if}
+  {#if onsaveas}
+    <button class="tool" title={t('document.save_as')} aria-label={t('document.save_as')} onclick={onsaveas}><CopyPlus size={15} /></button>
+  {/if}
+  {#if onopenexternal}
+    <button class="tool" disabled={unreachable !== ''} title={unreachable || t('workspace.device.open_file')} aria-label={t('workspace.device.open_file')} onclick={onopenexternal}><ExternalLink size={15} /></button>
+  {/if}
+  {#if onreveal}
+    <button class="tool" disabled={unreachable !== ''} title={unreachable || t('workspace.device.reveal')} aria-label={t('workspace.device.reveal')} onclick={onreveal}><FolderSearch size={15} /></button>
+  {/if}
   <button class="tool" title={t('common.close')} aria-label={t('common.close')} onclick={onclose}><X size={16} /></button>
 </header>
 
@@ -109,6 +134,9 @@
     background: var(--bg-subtle-hover);
     color: var(--text-primary);
     outline: none;
+  }
+  .tool.on {
+    color: var(--accent-light);
   }
   .tool:disabled {
     opacity: 0.4;

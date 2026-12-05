@@ -6,20 +6,17 @@ beforeEach(() => {
   chatPanel.reset()
 })
 
-describe('where the chats sit', () => {
-  it('starts with both chats closed and a project chat told the whole board', () => {
-    expect([chatPanel.open, chatPanel.card, chatPanel.contextLevel]).toEqual([false, false, 'all'])
+describe('what the chats remember', () => {
+  it("starts with a card's chat closed and a project chat told the whole board", () => {
+    expect([chatPanel.card, chatPanel.contextLevel]).toEqual([false, 'all'])
   })
 
-  it('remembers each on the device, apart from the Workspace panel', () => {
-    chatPanel.toggle()
+  it('remembers each on the device', () => {
     chatPanel.toggleCard()
     chatPanel.contextLevel = 'metadata'
-    chatPanel.open = false
     chatPanel.card = false
     chatPanel.reset()
-    expect([chatPanel.open, chatPanel.card, chatPanel.contextLevel]).toEqual([true, true, 'metadata'])
-    expect(localStorage.getItem('bruv-workspace-panel-open')).toBeNull()
+    expect([chatPanel.card, chatPanel.contextLevel]).toEqual([true, 'metadata'])
   })
 
   it('goes back to the whole board when what is kept names no level', () => {

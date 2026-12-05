@@ -30,12 +30,23 @@ describe('SettingsAITab', () => {
     expect(updateLLMConfig).toHaveBeenCalledWith({ ai_mode: 'suggest', prompt_cache: '1h', context: 'I write in British English' })
   })
 
-  it('drops the budget field with no budget, as 1.0 did, and says what that means', async () => {
+  it('keeps the budget field on show with no budget, disabled, saying what turns it on', async () => {
     const { form } = await loadedForm()
     render(SettingsAITab, { form })
     await userEvent.selectOptions(screen.getByLabelText('Response budget'), 'No budget')
-    expect(screen.queryByLabelText('Budget per reply (output tokens)')).toBeNull()
+    expect(screen.getByLabelText('Budget per reply (output tokens)')).toBeDisabled()
+    expect(screen.getByText('Used when the response budget warns or stops.')).toBeInTheDocument()
     expect(screen.getByText(/without warnings/)).toBeInTheDocument()
+  })
+
+  it('shows the providers, models and routers, and saves their changes with the rest', async () => {
+    const { form, updateLLMRouting } = await loadedForm()
+    render(SettingsAITab, { form })
+    expect(screen.getByRole('region', { name: 'Providers' })).toHaveTextContent('Work Claude')
+    form.ai.setDefault('model:m-llama')
+    expect(updateLLMRouting).not.toHaveBeenCalled()
+    expect(await form.save()).toEqual([])
+    expect(updateLLMRouting).toHaveBeenCalledWith(expect.objectContaining({ default: 'model:m-llama' }))
   })
 
   it('shows only the fields the search leaves on show', async () => {

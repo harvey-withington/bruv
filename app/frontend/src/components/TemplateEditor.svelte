@@ -2,21 +2,23 @@
   import { Plus } from 'lucide-svelte'
   import { untrack } from 'svelte'
   import type { Block, CardTemplate } from '../lib/api/contract.gen'
-  import { BLOCK_TYPES, blockIcon, type BlockType } from '../lib/blocks/kinds'
+  import { BLOCK_TYPES, blockIcon, blockName, type BlockType } from '../lib/blocks/kinds'
   import { withKeys } from '../lib/blocks/keys'
-  import { newBlock, type BlocksEdit } from '../lib/blocks/ops'
+  import { changeBlock, newBlock, placeBlock, removeBlock, renameBlock, type BlocksEdit } from '../lib/blocks/ops'
   import { askConfirm } from '../lib/confirm.svelte'
+  import { dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
+  import { DROP_END, type DropTarget } from '../lib/reorder'
   import type { VaultStore } from '../lib/vault.svelte'
-  import BlockList from './blocks/BlockList.svelte'
   import Dialog from './Dialog.svelte'
+  import DropLine from './DropLine.svelte'
   import Popover from './Popover.svelte'
+  import TemplateBlockRow from './TemplateBlockRow.svelte'
 
-  // A card template: the blocks a card of a type starts with, edited with
-  // the same tools as a card's own. What a block holds here is what a new
-  // card starts with. Nothing is saved until Save. Laid out as 1.0's:
-  // the Template badge, the name, the types using it, the blocks and a
-  // dashed Add block under them.
+  // A card template: the blocks a card of a type starts with. Laid out as
+  // 1.0's: the Template badge, the name, the types using it, each block a
+  // compact row (TemplateBlockRow) dragged to reorder, and a dashed Add
+  // block under them. Nothing is saved until Save.
   interface Props {
     vault: VaultStore
     /** The template to change; null makes a new one. */
@@ -27,7 +29,6 @@
 
   let name = $state(untrack(() => template?.name ?? ''))
   let blocks = $state.raw<readonly Block[]>(untrack(() => template?.blocks ?? []))
-  let freshBlockId = $state<string | null>(null)
   let changed = $state(false)
   let busy = $state(false)
   const id = $props.id()
@@ -49,9 +50,16 @@
   function add(type: BlockType): void {
     picking = false
     const block = newBlock(type, t(`block.type.${type}`))
-    freshBlockId = block.id
     edit((all) => [...all, block])
   }
+
+  async function remove(block: Block): Promise<void> {
+    if (await askConfirm({ title: t('block.delete_title', { name: blockName(block) }), confirmLabel: t('common.delete') })) edit((all) => removeBlock(all, block.id))
+  }
+
+  const ZONE = 'template-blocks'
+  const accepts = (item: DragItem) => item.kind === 'template-block' && blocks.some((block) => block.id === item.id)
+  const drop = (item: DragItem, before: DropTarget) => edit((all) => placeBlock(all, item.id, before))
 
   async function save(): Promise<void> {
     if (!ready) return
@@ -99,7 +107,13 @@
       {#if blocks.length === 0}
         <p class="empty-hint">{t('template_editor.no_blocks')}</p>
       {:else}
-        <BlockList {blocks} onedit={edit} {freshBlockId} />
+        <ul class="blocks-list" use:dropZone={{ id: ZONE, accepts, ondrop: drop }}>
+          {#each blocks as block (block.id)}
+            <DropLine zone={ZONE} before={block.id} />
+            <TemplateBlockRow {block} zone={ZONE} onchange={(patch) => edit((all) => changeBlock(all, block.id, patch))} onrename={(label) => edit((all) => renameBlock(all, block.id, label))} ondelete={() => void remove(block)} />
+          {/each}
+          <DropLine zone={ZONE} before={DROP_END} />
+        </ul>
       {/if}
       <button class="add-block-btn" bind:this={addButton} aria-haspopup="menu" aria-expanded={picking} onclick={() => (picking = !picking)}><Plus size={14} />{t('template_editor.add_block')}</button>
     </div>
@@ -193,6 +207,14 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+  }
+  .blocks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .empty-hint {
     margin: 0;

@@ -11,7 +11,7 @@ describe('statusText', () => {
     expect(statusText(summary(), false)).toBe('Synced just now')
     expect(statusText(summary({ status: 'pending' }), false)).toBe('Syncing changes made offline…')
     expect(statusText(summary({ status: 'pending' }), true)).toBe('Edited on this device')
-    expect(statusText(summary({ status: 'pending', created: true }), true)).toBe('New, not on the server yet')
+    expect(statusText(summary({ status: 'pending', created: true }), true)).toBe('New — goes home on the next sync')
     expect(statusText(summary({ status: 'conflict' }), false)).toBe('Needs your choice')
     expect(statusText(summary({ status: 'error' }), false)).toBe('Sync failed')
   })

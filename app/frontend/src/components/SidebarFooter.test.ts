@@ -15,8 +15,9 @@ afterEach(() => {
 describe('SidebarFooter', () => {
   it('opens the profile, About and Settings', async () => {
     render(SidebarFooter)
-    await userEvent.click(screen.getByRole('button', { name: 'Profile' }))
-    expect(appScreens.settingsTab).toBe('profile')
+    await userEvent.click(screen.getByRole('button', { name: 'User Profile' }))
+    expect(appScreens.profile).toBe(true)
+    expect(appScreens.settingsTab).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
     expect(appScreens.settingsTab).toBe('')
     await userEvent.click(screen.getByRole('button', { name: 'About BRUV' }))
@@ -31,7 +32,7 @@ describe('SidebarFooter', () => {
     expect(await screen.findByRole('button', { name: 'Profile: add your name, which signs your activity and comments' })).toBeInTheDocument()
     name = 'Harvey'
     await profile.load()
-    expect(await screen.findByRole('button', { name: 'Profile' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'User Profile' })).toBeInTheDocument()
   })
 
   it('switches the theme', async () => {

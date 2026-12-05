@@ -4,32 +4,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoApi, WorkspaceState } from '../../lib/api/contract.gen'
 import { confirmState } from '../../lib/confirm.svelte'
 import { toasts } from '../../lib/toast.svelte'
-import { viewport } from '../../lib/viewport.svelte'
 import { attached, workspaceVault } from '../../lib/workspace/fixtures'
 import { workspacePanel } from '../../lib/workspace/panel.svelte'
 import WorkspacePanel from './WorkspacePanel.svelte'
 
 async function setup(current: WorkspaceState = attached(), repo: Partial<RepoApi> = {}, projectId: string | null = 'p1') {
   const made = await workspaceVault(current, repo)
-  const onclose = vi.fn()
-  render(WorkspacePanel, { vault: made.vault, projectId, projectName: 'BRUV', local: true, onclose })
-  return { ...made, onclose, panel: screen.getByRole('complementary', { name: 'Workspace' }) }
+  render(WorkspacePanel, { vault: made.vault, projectId, projectName: 'BRUV', local: true })
+  return { ...made, panel: screen.getByRole('region', { name: 'Workspace' }) }
 }
 
 beforeEach(() => {
-  viewport.layout = 'wide'
   workspacePanel.reset()
   confirmState.answer(false)
 })
 
 describe('WorkspacePanel', () => {
   it("shows the files of the project's workspace, and opens the one pressed", async () => {
-    const { vault, panel, onclose } = await setup()
+    const { vault, panel } = await setup()
     expect(within(panel).getByRole('heading', { name: 'Workspace' })).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'README.md' }))
     expect(vault.workspaces.viewing).toEqual({ projectId: 'p1', path: 'README.md' })
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(onclose).toHaveBeenCalledTimes(1)
+    // The side panel's tab bar closes it, as 1.0's: its header has no Close.
+    expect(within(panel).queryByRole('button', { name: 'Close' })).toBeNull()
   })
 
   it("folds, under the files, what this device does with them and what BRUV knows of the folder, as 1.0's", async () => {

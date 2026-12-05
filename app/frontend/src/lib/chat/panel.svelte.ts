@@ -1,8 +1,7 @@
-// Where the chats sit and what they remember on the device: the project
-// chat's panel beside the board, whether an open card shows its chat, and
-// how much of the board a project chat is told.
+// What the chats remember on the device: whether an open card shows its
+// chat, and how much of the board a project chat is told. Where the
+// project chat sits is the side panel's (lib/sidePanel.svelte).
 import type { ProjectChatContextLevel } from '../api/contract.gen'
-import { SidePanelLayout } from '../sidePanel.svelte'
 
 const CARD_KEY = 'bruv-card-chat-open'
 const CONTEXT_KEY = 'bruv-project-chat-context'
@@ -11,13 +10,12 @@ export const CONTEXT_LEVELS: readonly ProjectChatContextLevel[] = ['all', 'metad
 
 const readContext = (): ProjectChatContextLevel => CONTEXT_LEVELS.find((level) => level === localStorage.getItem(CONTEXT_KEY)) ?? 'all'
 
-class ChatLayout extends SidePanelLayout {
+class ChatLayout {
   /** An open card shows its chat beside it. */
   card = $state(false)
   #context = $state<ProjectChatContextLevel>('all')
 
   constructor() {
-    super('chat')
     this.#read()
   }
 
@@ -35,8 +33,8 @@ class ChatLayout extends SidePanelLayout {
     localStorage.setItem(CONTEXT_KEY, level)
   }
 
-  override reset(): void {
-    super.reset()
+  /** Reads the device's settings again: for tests. */
+  reset(): void {
     this.#read()
   }
 

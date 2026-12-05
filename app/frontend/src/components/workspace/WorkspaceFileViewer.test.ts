@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoApi } from '../../lib/api/contract.gen'
 import { confirmState } from '../../lib/confirm.svelte'
+import { editorView, typeText } from '../../lib/editor/editor.fixtures'
 import { session } from '../../lib/session.svelte'
 import { desktopSession, elsewhere } from '../../lib/thisComputer.fixtures'
 import { toasts } from '../../lib/toast.svelte'
@@ -18,9 +19,11 @@ async function setup(path = 'notes/today.md', repo: Partial<RepoApi> = {}) {
   return { updateWorkspaceFile, getWorkspaceFileStamp, onclose, workspaceId: vault.workspaces.workspace?.id ?? '' }
 }
 
-const editor = () => screen.findByRole('textbox', { name: /^Text of / })
+const editor = (name = 'today.md') => editorView(name)
+const text = async (name?: string) => (await editor(name)).state.doc.toString()
 
 beforeEach(() => {
+  localStorage.clear()
   session.close()
   toasts.items = []
   confirmState.answer(false)
@@ -30,24 +33,24 @@ describe('WorkspaceFileViewer', () => {
   it('opens a Markdown file to edit, with its preview beside it', async () => {
     await setup()
     expect(screen.getByRole('dialog', { name: 'today.md' })).toBeInTheDocument()
-    expect(await editor()).toHaveValue('# Today')
+    expect(await text()).toBe('# Today')
     expect(screen.getByRole('region', { name: 'Preview' })).toContainElement(screen.getByRole('heading', { name: 'Today' }))
     expect(screen.getByText('notes/today.md')).toBeInTheDocument()
   })
 
-  it('keeps the layout chosen on the device', async () => {
+  it('keeps the layout chosen for the format on the device', async () => {
     await setup()
     await editor()
     await userEvent.click(screen.getByRole('button', { name: 'Preview' }))
-    expect(screen.queryByRole('textbox')).toBeNull()
-    expect(localStorage.getItem('bruv-document-layout')).toBe('preview')
+    expect(screen.getByRole('group', { name: 'Text of today.md', hidden: true }).parentElement).not.toBeVisible()
+    expect(localStorage.getItem('bruv-document-prefs')).toBe('{"layouts":{"markdown":"preview"},"outline":true}')
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull()
   })
 
   it('previews any other text file as its plain text, as 1.0 did', async () => {
     await setup('notes/plan.txt')
-    expect(await editor()).toBeInTheDocument()
+    expect(await text('plan.txt')).toBe('# Today')
     expect(screen.getByRole('group', { name: 'Layout' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Preview' })).toHaveTextContent('# Today')
     expect(screen.queryByRole('heading', { name: 'Today' })).toBeNull()
@@ -56,14 +59,13 @@ describe('WorkspaceFileViewer', () => {
 
   it('says where the cursor is', async () => {
     await setup()
-    const text = await editor()
-    await userEvent.type(text, '{End}{Enter}ab')
-    expect(screen.getByText('Ln 2, Col 3')).toBeInTheDocument()
+    typeText(await editor(), '# Today\nab')
+    expect(await screen.findByText('Ln 2, Col 3')).toBeInTheDocument()
   })
 
   it('saves on Ctrl+S with the hash the file was read with', async () => {
     const { updateWorkspaceFile } = await setup()
-    await fireEvent.input(await editor(), { target: { value: '# Tomorrow' } })
+    typeText(await editor(), '# Tomorrow')
     await fireEvent.keyDown(window, { key: 's', ctrlKey: true })
     await waitFor(() => expect(updateWorkspaceFile).toHaveBeenCalledExactlyOnceWith('p1', 'notes/today.md', '# Tomorrow', 'h1'))
     // The toolbar flashes it, as 1.0's did, and the status line keeps saying it.
@@ -72,7 +74,7 @@ describe('WorkspaceFileViewer', () => {
 
   it('saves what was typed before it closes', async () => {
     const { updateWorkspaceFile, onclose } = await setup()
-    await fireEvent.input(await editor(), { target: { value: '# Tomorrow' } })
+    typeText(await editor(), '# Tomorrow')
     await userEvent.click(screen.getByTitle('Close'))
     await waitFor(() => expect(onclose).toHaveBeenCalledTimes(1))
     expect(updateWorkspaceFile).toHaveBeenCalledTimes(1)
@@ -80,7 +82,7 @@ describe('WorkspaceFileViewer', () => {
 
   it('throws away what could not be saved only when the user says so', async () => {
     const { onclose } = await setup('notes/today.md', { updateWorkspaceFile: async () => Promise.reject(new Error('disk full')) })
-    await fireEvent.input(await editor(), { target: { value: '# Tomorrow' } })
+    typeText(await editor(), '# Tomorrow')
     await userEvent.click(screen.getByTitle('Close'))
     await waitFor(() => expect(confirmState.pending?.message).toBe("Your changes to today.md couldn't be saved. Close anyway and lose them?"))
     confirmState.answer(false)
@@ -96,7 +98,7 @@ describe('WorkspaceFileViewer', () => {
   it('asks which version wins when another program changed the file under unsaved edits', async () => {
     const { updateWorkspaceFile } = await setup('notes/today.md')
     updateWorkspaceFile.mockResolvedValueOnce({ diverged: true, stamp: { hash: 'theirs', size: 3 } })
-    await fireEvent.input(await editor(), { target: { value: '# Mine' } })
+    typeText(await editor(), '# Mine')
     await fireEvent.keyDown(window, { key: 's', ctrlKey: true })
     expect(await screen.findByRole('alertdialog', { name: 'today.md changed on disk' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Overwrite' }))

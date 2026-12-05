@@ -26,7 +26,7 @@
 
   async function remove(router: LLMRouter): Promise<void> {
     const confirmed = await askConfirm({ title: t('llm.router.delete_title', { name: router.name }), message: t('llm.router.delete_message'), confirmLabel: t('common.delete') })
-    if (confirmed) void llm.removeRouter(router.id)
+    if (confirmed) llm.removeRouter(router.id)
   }
 </script>
 
@@ -47,7 +47,7 @@
       </div>
       {#if expanded}
         <div class="router-body">
-          <RouterEditor {router} routing={llm.routing} providers={llm.providers} onchange={(next) => void llm.updateRouter(next)} preview={(task, message, tools) => llm.preview(router.id, task, message, tools)} />
+          <RouterEditor {router} routing={llm.routing} providers={llm.providers} onchange={(next) => llm.updateRouter(next)} preview={(task, message, tools) => llm.preview(router.id, task, message, tools)} />
         </div>
       {/if}
     </div>

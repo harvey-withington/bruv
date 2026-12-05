@@ -33,7 +33,7 @@ describe('TemplateEditor', () => {
     render(TemplateEditor, { vault, template: bug, onclose: vi.fn() })
     await userEvent.click(screen.getByRole('button', { name: 'Delete block' }))
     confirmState.answer(true)
-    await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull())
+    await vi.waitFor(() => expect(screen.queryByRole('listitem', { name: 'Steps' })).toBeNull())
     expect(updateCardTemplate).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -69,5 +69,15 @@ describe('TemplateEditor', () => {
     expect(screen.getByText('Used by')).toBeInTheDocument()
     expect(screen.getByText('Bug')).toBeInTheDocument()
     expect(screen.getByText('No blocks yet. Add one below.')).toBeInTheDocument()
+  })
+
+  it('lists each block as a row, and keeps what Pre-populate sets until Save', async () => {
+    const updateCardTemplate = vi.fn(async (_id: string, _edit: CardTemplateEdit) => bug)
+    const { vault } = await openVault({}, { updateCardTemplate })
+    render(TemplateEditor, { vault, template: { ...bug, blocks: [{ ...bug.blocks[0]!, value: 'Repro' }] }, onclose: vi.fn() })
+    expect(screen.getByRole('listitem', { name: 'Steps' })).toHaveTextContent('Text')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Pre-populate' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(updateCardTemplate).toHaveBeenCalledWith('t1', { name: 'Bug report', blocks: [{ id: 'b1', type: 'text', label: 'Steps', key: 'steps', value: '' }] })
   })
 })

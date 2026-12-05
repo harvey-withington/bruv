@@ -5,10 +5,13 @@
   import AboutDialog from './AboutDialog.svelte'
   import CardTypesDialog from './CardTypesDialog.svelte'
   import KeyboardShortcuts from './KeyboardShortcuts.svelte'
+  import MCPServersDialog from './mcp/MCPServersDialog.svelte'
+  import ProfileDialog from './ProfileDialog.svelte'
   import SettingsDialog from './SettingsDialog.svelte'
 
   // The app's own screens, opened from the top bar and the sidebar alike
-  // (lib/appScreens): Card types, About and Settings; and, as in 1.0, the
+  // (lib/appScreens): Card types, About, Settings, and 1.0's User Profile
+  // and MCP Servers dialogs; and, as in 1.0, the
   // keyboard shortcuts on ?, unless a field has the keyboard or anything
   // is open over the page.
   const usable = $derived(session.repos.filter((repo) => !repo.disabled))
@@ -38,6 +41,14 @@
 
 {#if appScreens.settingsTab !== null && session.server}
   <SettingsDialog server={session.server} shell={session.shell} initialTab={appScreens.settingsTab || undefined} onclose={() => (appScreens.settingsTab = null)} />
+{/if}
+
+{#if appScreens.profile && session.server}
+  <ProfileDialog server={session.server} onclose={() => (appScreens.profile = false)} />
+{/if}
+
+{#if appScreens.mcpServers}
+  <MCPServersDialog onclose={() => (appScreens.mcpServers = false)} />
 {/if}
 
 {#if appScreens.shortcuts}

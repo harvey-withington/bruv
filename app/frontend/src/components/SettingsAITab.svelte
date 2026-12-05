@@ -6,8 +6,8 @@
   import AIModelsPanel from './ai/AIModelsPanel.svelte'
 
   // Settings, AI, as 1.0's: the providers and their models, which model
-  // serves each task and the routers (which take effect at once), then how
-  // the AI behaves (saved with the dialog).
+  // serves each task and the routers, then how the AI behaves. All of it
+  // is saved with the dialog.
   interface Props {
     form: SettingsForm
     /** Which fields the dialog's search leaves on show. */
@@ -21,7 +21,7 @@
   const BEHAVIOUR = ['ai_mode', 'min_confidence', 'chat_budget', 'prompt_cache', 'context']
 </script>
 
-<AIModelsPanel {visible} />
+<AIModelsPanel llm={form.ai} {visible} />
 
 {#if llm}
   {#if BEHAVIOUR.some(visible)}
@@ -61,12 +61,12 @@
         <option value="off">{t('llm.behaviour.budget_off')}</option>
       </select>
     </div>
-    {#if llm.chat_budget_mode !== 'off'}
-      <div class="settings-field">
-        <label class="field-label" for="{id}-tokens">{t('llm.behaviour.budget_tokens')}</label>
-        <input id="{id}-tokens" type="number" min={BUDGET_MIN} max={BUDGET_MAX} step="1000" bind:value={llm.chat_budget_tokens} />
-      </div>
-    {/if}
+    <!-- Shown while there is no budget, so it is plain what choosing one sets. -->
+    <div class="settings-field">
+      <label class="field-label" for="{id}-tokens">{t('llm.behaviour.budget_tokens')}</label>
+      <input id="{id}-tokens" type="number" min={BUDGET_MIN} max={BUDGET_MAX} step="1000" disabled={llm.chat_budget_mode === 'off'} bind:value={llm.chat_budget_tokens} />
+      {#if llm.chat_budget_mode === 'off'}<span class="field-hint">{t('llm.behaviour.budget_tokens_off')}</span>{/if}
+    </div>
     <span class="field-hint">{t(`llm.behaviour.budget_hint.${llm.chat_budget_mode}`, { max })}</span>
   {/if}
 

@@ -227,7 +227,7 @@ describe('CardDialog', () => {
     for (const name of ['Delete', 'Promote', 'Share', 'Toggle chat', 'Change card type']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     await userEvent.click(screen.getByTitle('Edit the title'))
     await userEvent.keyboard('Post, edited on the train{Enter}')
-    expect(await screen.findByText(/Changes are saved on this device/)).toBeInTheDocument()
+    expect(await screen.findByText(/changes are saved on this device and sync home/)).toBeInTheDocument()
     expect(offline.summary('c1')).toMatchObject({ title: 'Post, edited on the train', status: 'pending' })
     expect(server.cards.get('c1')?.title).toBe('Post')
   })

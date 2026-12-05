@@ -25,11 +25,11 @@ describe('OfflineCardNotice', () => {
     goOffline(server)
     await api.updateCard('c1', { title: 'Edited' })
     show()
-    expect(screen.getByRole('status')).toHaveTextContent('Changes are saved on this device')
+    expect(screen.getByRole('status')).toHaveTextContent('changes are saved on this device and sync home')
     expect(screen.getByRole('note')).toHaveTextContent('Pinned in Inbox (not in a project)')
   })
 
-  it('offers to settle a clash with the server', async () => {
+  it('offers to settle a clash with home', async () => {
     const { server, api, show } = await setup()
     goOffline(server)
     await api.updateCard('c1', { title: 'Mine' })
@@ -38,7 +38,7 @@ describe('OfflineCardNotice', () => {
     offline.working = false
     await offline.sync()
     show()
-    expect(screen.getByRole('status')).toHaveTextContent('changed here and on the server in the same place')
+    expect(screen.getByRole('status')).toHaveTextContent('clash with edits made at home')
     await userEvent.click(screen.getByRole('button', { name: 'Resolve' }))
     expect(await screen.findByRole('dialog', { name: 'Changes made offline' })).toBeInTheDocument()
   })

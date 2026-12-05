@@ -1,18 +1,19 @@
 import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MCPServerView, MCPServers, RepoApi } from '../../lib/api/contract.gen'
 import { confirmState } from '../../lib/confirm.svelte'
 import { mcpVault, server, spec } from '../../lib/mcp/fixtures'
 import { session } from '../../lib/session.svelte'
 import { toasts } from '../../lib/toast.svelte'
-import MCPServersPanel from './MCPServersPanel.svelte'
+import MCPServersDialog from './MCPServersDialog.svelte'
 
 function setup(held: MCPServerView[] = [], repo: Partial<RepoApi> = {}, patch: Partial<MCPServers> = {}) {
   const made = mcpVault(held, repo, patch)
   session.vault = made.vault
-  render(MCPServersPanel)
-  return made
+  const onclose = vi.fn()
+  render(MCPServersDialog, { onclose })
+  return { ...made, onclose }
 }
 
 beforeEach(() => {
@@ -23,10 +24,20 @@ afterEach(() => {
   session.vault = null
 })
 
-describe('MCPServersPanel', () => {
+describe('MCPServersDialog', () => {
   it('says a vault must be open', () => {
-    render(MCPServersPanel)
-    expect(screen.getByText('Open a vault to set up its MCP servers.')).toBeInTheDocument()
+    render(MCPServersDialog, { onclose: vi.fn() })
+    expect(screen.getByRole('dialog', { name: 'MCP Servers' })).toHaveTextContent('Open a vault to set up its MCP servers.')
+  })
+
+  it('is 1.0’s dialog: its title, the add button and the X, which closes it', async () => {
+    const { onclose } = setup([server('files')])
+    const dialog = screen.getByRole('dialog', { name: 'MCP Servers' })
+    expect(within(dialog).getByRole('heading', { name: 'MCP Servers' })).toBeInTheDocument()
+    expect(await within(dialog).findByRole('button', { name: 'Add MCP server' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Save' })).toBeNull()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(onclose).toHaveBeenCalledOnce()
   })
 
   it('lists the vault’s servers under 1.0’s intro', async () => {
@@ -67,9 +78,9 @@ describe('MCPServersPanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Add MCP server' }))
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'files')
     await userEvent.type(screen.getByRole('textbox', { name: 'Command' }), 'npx')
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Add MCP server' })).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(createMCPServer).toHaveBeenCalledOnce())
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add MCP server' })).not.toBeInTheDocument())
     expect(screen.getByText('files')).toBeInTheDocument()
     expect(toasts.items.map((toast) => toast.message)).toEqual(['MCP server saved'])
   })
@@ -120,11 +131,5 @@ describe('MCPServersPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete files' }))
     confirmState.answer(true)
     await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(['MCP servers restarted', 'Couldn\'t delete the MCP server: busy']))
-  })
-
-  it('shows nothing when the search matches none of it', () => {
-    session.vault = mcpVault([server('files')]).vault
-    render(MCPServersPanel, { visible: () => false })
-    expect(screen.queryByText(/Model Context Protocol/)).not.toBeInTheDocument()
   })
 })

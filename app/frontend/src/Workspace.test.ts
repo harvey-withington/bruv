@@ -5,9 +5,11 @@ import { mockBackend, type Stubs } from './lib/api/mock'
 import type { Tree } from './lib/api/contract.gen'
 import { captureDialog } from './lib/capture/dialog.svelte'
 import { preview } from './lib/capture/fixtures'
+import { editorView } from './lib/editor/editor.fixtures'
 import { rememberProject } from './lib/lastProject'
 import { route } from './lib/route.svelte'
 import { session } from './lib/session.svelte'
+import { sidePanel } from './lib/sidePanel.svelte'
 import { viewport } from './lib/viewport.svelte'
 import { attached } from './lib/workspace/fixtures'
 import Workspace from './Workspace.svelte'
@@ -36,6 +38,7 @@ beforeEach(() => {
   session.close()
   captureDialog.close()
   localStorage.clear()
+  sidePanel.reset()
   route.replace({ project: null, card: null })
 })
 afterEach(() => (viewport.layout = 'wide'))
@@ -134,31 +137,66 @@ describe('Workspace', () => {
     expect(location.hash).toBe('#/p/p1')
   })
 
-  it('keeps Export project in the top bar: off in the Inbox, saying why, and on with a project on show', async () => {
+  it('keeps Project Settings in the top bar: off in the Inbox, saying why, and opening with a project on show', async () => {
     await start()
-    const off = await screen.findByRole('button', { name: 'Export project' })
+    const off = await screen.findByRole('button', { name: 'Project Settings' })
     expect(off).toBeDisabled()
-    expect(off).toHaveAttribute('title', 'Open a project to export it')
+    expect(off).toHaveAttribute('title', 'Open a project to change its settings')
     await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
     await screen.findByRole('region', { name: 'To do' })
-    expect(screen.getByRole('button', { name: 'Export project' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Project Settings' }))
+    expect(await screen.findByRole('dialog', { name: 'Project Settings' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Export project…' })).toBeEnabled()
   })
 
-  it('opens the chat about a project beside its board', async () => {
-    await start(undefined, { getChat: async () => ({ chat: { kind: 'project', id: 'p1' }, messages: [], turn: null, model: '', engine: 'builtin' }) })
-    const toggle = await screen.findByRole('button', { name: 'Chat' })
-    expect(toggle).toBeDisabled()
-    expect(toggle).toHaveAttribute('title', 'Open a project to chat with the AI about it')
+  it("opens the chat about a project in 1.0's side panel beside its board, and switches it to the Workspace", async () => {
+    await start(undefined, { getChat: async () => ({ chat: { kind: 'project', id: 'p1' }, messages: [], turn: null, model: '', engine: 'builtin' }), getWorkspace: async () => attached(), listWorkspaceDir: async () => [] })
+    const chat = await screen.findByRole('button', { name: 'Chat' })
+    expect(chat).toBeDisabled()
+    expect(chat).toHaveAttribute('title', 'Open a project to chat with the AI about it')
     await userEvent.click(await screen.findByRole('button', { name: 'BRUV' }))
     await screen.findByRole('region', { name: 'To do' })
+    expect(chat).toHaveAttribute('title', 'Project AI Chat')
 
-    await userEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    const panel = screen.getByRole('complementary', { name: 'Chat' })
+    await userEvent.click(chat)
+    const workspace = screen.getByRole('button', { name: 'Workspace' })
+    expect([chat.getAttribute('aria-pressed'), workspace.getAttribute('aria-pressed')]).toEqual(['true', 'false'])
+    const panel = screen.getByRole('complementary', { name: 'Project Chat' })
     expect(await within(panel).findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
-    await userEvent.click(within(panel).getByRole('button', { name: 'Close the chat' }))
-    expect(screen.queryByRole('complementary', { name: 'Chat' })).toBeNull()
-    expect(localStorage.getItem('bruv-chat-panel-open')).toBe('false')
+    // The chat's header has no Close of its own: the tab bar's closes the panel.
+    expect(within(panel).queryByRole('button', { name: 'Close the chat' })).toBeNull()
+
+    await userEvent.click(within(panel).getByRole('tab', { name: 'Workspace' }))
+    expect([chat.getAttribute('aria-pressed'), workspace.getAttribute('aria-pressed')]).toEqual(['false', 'true'])
+    expect(screen.getByRole('complementary', { name: 'Workspace' })).toBeInTheDocument()
+    expect(screen.queryByText('No messages yet. Start a conversation.')).not.toBeVisible()
+
+    // A top bar button opens its tab, and closes the panel when that tab is already in front.
+    await userEvent.click(chat)
+    expect(screen.getByRole('complementary', { name: 'Project Chat' })).toBeInTheDocument()
+    await userEvent.click(chat)
+    expect(screen.queryByRole('complementary', { name: /Project Chat|Workspace/ })).toBeNull()
+    expect([localStorage.getItem('bruv-side-panel-open'), localStorage.getItem('bruv-side-panel-tab')]).toEqual(['false', 'chat'])
+  })
+
+  it('opens and closes the side panel with P and W, as 1.0, but not while typing or off a project', async () => {
+    await start(undefined, { getChat: async () => ({ chat: { kind: 'project', id: 'p1' }, messages: [], turn: null, model: '', engine: 'builtin' }), getWorkspace: async () => attached(), listWorkspaceDir: async () => [] })
+    await screen.findByRole('button', { name: 'BRUV' })
+    await userEvent.keyboard('p')
+    expect(screen.queryByRole('complementary', { name: 'Project Chat' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'BRUV' }))
+    await screen.findByRole('region', { name: 'To do' })
+
+    await userEvent.keyboard('w')
+    expect(screen.getByRole('complementary', { name: 'Workspace' })).toBeInTheDocument()
+    await userEvent.keyboard('p')
+    expect(screen.getByRole('complementary', { name: 'Project Chat' })).toBeInTheDocument()
+    const search = screen.getByRole('searchbox')
+    await userEvent.type(search, 'pw')
+    expect(screen.getByRole('complementary', { name: 'Project Chat' })).toBeInTheDocument()
+    search.blur()
+    await userEvent.keyboard('p')
+    expect(screen.queryByRole('complementary', { name: /Project Chat|Workspace/ })).toBeNull()
   })
 
   it('captures a post from the top bar, wherever the vault is showing', async () => {
@@ -197,12 +235,13 @@ describe('Workspace', () => {
     expect(screen.getByRole('complementary', { name: 'Workspace' })).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'README.md' }))
     expect(await screen.findByRole('dialog', { name: 'README.md' })).toBeInTheDocument()
-    expect(await screen.findByRole('textbox', { name: 'Text of README.md' })).toHaveValue('# BRUV')
+    expect((await editorView('README.md')).state.doc.toString()).toBe('# BRUV')
 
     await userEvent.click(within(screen.getByRole('dialog', { name: 'README.md' })).getByTitle('Close'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await userEvent.click(within(screen.getByRole('complementary', { name: 'Workspace' })).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('complementary', { name: 'Workspace' })).toBeNull()
-    expect(localStorage.getItem('bruv-workspace-panel-open')).toBe('false')
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(localStorage.getItem('bruv-side-panel-open')).toBe('false')
   })
 })

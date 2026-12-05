@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Briefcase, MonitorSmartphone, Plus, RefreshCw, Unlink, X } from 'lucide-svelte'
+  import { Briefcase, MonitorSmartphone, Plus, RefreshCw, Unlink } from 'lucide-svelte'
   import { untrack } from 'svelte'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { t } from '../../lib/i18n'
@@ -7,14 +7,12 @@
   import { showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
   import { DeviceFiles } from '../../lib/workspace/deviceFiles.svelte'
-  import { workspacePanel } from '../../lib/workspace/panel.svelte'
   import type { EntryKind, NewAction } from '../../lib/workspace/workspaces.svelte'
   import LoadError from '../LoadError.svelte'
   import AttachWorkspaceDialog from './AttachWorkspaceDialog.svelte'
   import GenerateTemplateDialog from './GenerateTemplateDialog.svelte'
   import NewEntryDialog from './NewEntryDialog.svelte'
   import PanelSection from './PanelSection.svelte'
-  import SidePanel from './SidePanel.svelte'
   import WorkspaceDetails from './WorkspaceDetails.svelte'
   import WorkspaceFileTree from './WorkspaceFileTree.svelte'
   import WorkspacePublishing from './WorkspacePublishing.svelte'
@@ -25,7 +23,8 @@
   // is connected to. Its files first, the working surface, to open, add
   // to and drag onto a card; under them, folded, what this device does
   // with them, then what BRUV knows of the folder. A project with no
-  // workspace is offered one.
+  // workspace is offered one. It fills its tab of the side panel, which
+  // owns its width and closing, as 1.0's did.
   interface Props {
     vault: VaultStore
     /** The project on show; null on the Inbox. */
@@ -33,9 +32,8 @@
     projectName: string
     /** True when the vault is served from this computer. */
     local: boolean
-    onclose: () => void
   }
-  let { vault, projectId, projectName, local, onclose }: Props = $props()
+  let { vault, projectId, projectName, local }: Props = $props()
 
   const workspaces = $derived(vault.workspaces)
   const workspace = $derived(workspaces.workspace)
@@ -65,51 +63,48 @@
   }
 </script>
 
-<SidePanel label={t('workspace.panel.title')} layout={workspacePanel} {onclose}>
-  <div class="workspace-panel">
-    <header>
-      <h2 class="title"><Briefcase size={15} /> {t('workspace.panel.title')}</h2>
-      <div class="actions">
-        {#if workspace}
-          <button class="icon-btn" class:spin={workspaces.reindexing} disabled={workspaces.reindexing} title={t('workspace.reindex')} aria-label={t('workspace.reindex')} onclick={() => void workspaces.reindex()}><RefreshCw size={14} /></button>
-          <button class="icon-btn danger" title={t('workspace.detach')} aria-label={t('workspace.detach')} onclick={() => void detach()}><Unlink size={14} /></button>
-        {/if}
-        <button class="icon-btn" title={t('common.close')} aria-label={t('common.close')} onclick={onclose}><X size={14} /></button>
-      </div>
-    </header>
+<section class="workspace-panel" aria-label={t('workspace.panel.title')}>
+  <header>
+    <h2 class="title"><Briefcase size={15} /> {t('workspace.panel.title')}</h2>
+    <div class="actions">
+      {#if workspace}
+        <button class="icon-btn" class:spin={workspaces.reindexing} disabled={workspaces.reindexing} title={t('workspace.reindex')} aria-label={t('workspace.reindex')} onclick={() => void workspaces.reindex()}><RefreshCw size={14} /></button>
+        <button class="icon-btn danger" title={t('workspace.detach')} aria-label={t('workspace.detach')} onclick={() => void detach()}><Unlink size={14} /></button>
+      {/if}
+    </div>
+  </header>
 
-    {#if !projectId}
-      <p class="muted">{t('workspace.panel.no_project')}</p>
-    {:else if workspaces.loadState === 'error'}
-      <LoadError message={t('workspace.error.load', { error: workspaces.error })} onretry={() => void workspaces.retry()} />
-    {:else if workspaces.loadState !== 'ready' || !workspaces.current}
-      <p class="muted">{t('common.loading')}</p>
-    {:else if !workspace}
-      <div class="empty">
-        <Briefcase size={28} />
-        <p>{t('workspace.none_hint')}</p>
-        <button class="btn primary" onclick={() => (attaching = true)}><Plus size={14} />{t('workspace.attach.open')}</button>
-      </div>
-    {:else}
-      <div class="body">
-        <!-- The tree says per folder when it is loading or couldn't be read, so the panel paints at once. -->
-        <section class="files">
-          <WorkspaceToolbar tree={workspaces.tree} onnew={(action) => (making = { action, dir: '' })} />
-          <div class="tree-scroll">
-            <WorkspaceFileTree tree={workspaces.tree} workspaceId={workspace.id} onopen={(path) => workspaces.open({ projectId, path })} onnew={(action, dir) => (making = { action, dir })} />
-          </div>
-        </section>
-        <PanelSection section="device" title={t('workspace.on_this_device')} icon={MonitorSmartphone} badge={tier} accent>
-          <WorkspaceSettings {vault} {workspace} />
-          <WorkspacePublishing {vault} {workspace} name={projectName} />
-        </PanelSection>
-        <PanelSection section="details" title={t('workspace.details.title')} badge={workspace.adapter}>
-          <WorkspaceDetails {workspace} index={workspaces.current.index ?? null} />
-        </PanelSection>
-      </div>
-    {/if}
-  </div>
-</SidePanel>
+  {#if !projectId}
+    <p class="muted">{t('workspace.panel.no_project')}</p>
+  {:else if workspaces.loadState === 'error'}
+    <LoadError message={t('workspace.error.load', { error: workspaces.error })} onretry={() => void workspaces.retry()} />
+  {:else if workspaces.loadState !== 'ready' || !workspaces.current}
+    <p class="muted">{t('common.loading')}</p>
+  {:else if !workspace}
+    <div class="empty">
+      <Briefcase size={28} />
+      <p>{t('workspace.none_hint')}</p>
+      <button class="btn primary" onclick={() => (attaching = true)}><Plus size={14} />{t('workspace.attach.open')}</button>
+    </div>
+  {:else}
+    <div class="body">
+      <!-- The tree says per folder when it is loading or couldn't be read, so the panel paints at once. -->
+      <section class="files">
+        <WorkspaceToolbar tree={workspaces.tree} onnew={(action) => (making = { action, dir: '' })} />
+        <div class="tree-scroll">
+          <WorkspaceFileTree tree={workspaces.tree} workspaceId={workspace.id} onopen={(path) => workspaces.open({ projectId, path })} onnew={(action, dir) => (making = { action, dir })} />
+        </div>
+      </section>
+      <PanelSection section="device" title={t('workspace.on_this_device')} icon={MonitorSmartphone} badge={tier} accent>
+        <WorkspaceSettings {vault} {workspace} />
+        <WorkspacePublishing {vault} {workspace} name={projectName} />
+      </PanelSection>
+      <PanelSection section="details" title={t('workspace.details.title')} badge={workspace.adapter}>
+        <WorkspaceDetails {workspace} index={workspaces.current.index ?? null} />
+      </PanelSection>
+    </div>
+  {/if}
+</section>
 
 {#if attaching && projectId}
   <AttachWorkspaceDialog {vault} {projectId} {local} onclose={() => (attaching = false)} />

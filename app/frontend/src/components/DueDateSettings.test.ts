@@ -65,11 +65,16 @@ describe('DueDateSettings', () => {
     expect(form.preferences.draft?.due_date_channels).toBe('in-app')
   })
 
-  it('hides when and how while reminders are off, as 1.0 did', async () => {
+  it('keeps when and how on show while reminders are off, disabled, saying what turns them on', async () => {
     const { form } = await setup()
+    expect(screen.queryByText('Turn on due date notifications to choose when and how.')).toBeNull()
     await userEvent.click(screen.getByLabelText('Enable due date notifications'))
     expect(form.preferences.draft?.due_date_notify).toBe(false)
-    expect(screen.queryByRole('group', { name: 'Notify me' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Notification channels' })).toBeNull()
+    expect(screen.getByText('Turn on due date notifications to choose when and how.')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Notify me' })).toBeInTheDocument()
+    expect(screen.getByLabelText('24 hours before')).toBeDisabled()
+    expect(screen.getByLabelText('Webhook')).toBeDisabled()
+    await userEvent.click(screen.getByLabelText('Enable due date notifications'))
+    expect(screen.getByLabelText('24 hours before')).toBeEnabled()
   })
 })

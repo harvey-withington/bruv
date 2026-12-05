@@ -52,10 +52,21 @@ describe('AppScreens', () => {
   })
 
   it('opens the settings on the tab asked for, and closes them', async () => {
-    appScreens.openSettings('profile')
+    appScreens.openSettings('capture')
     const dialog = await screen.findByRole('dialog', { name: 'Settings' })
-    expect(dialog).toHaveTextContent('Profile')
+    expect(dialog).toHaveTextContent('Capture')
     await userEvent.keyboard('{Escape}')
     expect(appScreens.settingsTab).toBeNull()
+  })
+
+  it('opens 1.0’s User Profile and MCP Servers as dialogs of their own', async () => {
+    appScreens.profile = true
+    expect(await screen.findByRole('dialog', { name: 'User Profile' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(appScreens.profile).toBe(false)
+    appScreens.mcpServers = true
+    expect(await screen.findByRole('dialog', { name: 'MCP Servers' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(appScreens.mcpServers).toBe(false)
   })
 })

@@ -1,21 +1,44 @@
 <script lang="ts">
   import { Plus, X } from 'lucide-svelte'
+  import { untrack } from 'svelte'
+  import type { Profile, ServerApi } from '../lib/api/contract.gen'
+  import { submitOnEnter } from '../lib/forms'
   import { t } from '../lib/i18n'
-  import type { SettingsForm } from '../lib/settingsForm.svelte'
-  import { allVisible, type FieldVisible } from '../lib/settingsSearch'
+  import { profile as profileStatus } from '../lib/profile.svelte'
+  import { SettingsSection } from '../lib/settingsForm.svelte'
+  import { errorMessage, showToast } from '../lib/toast.svelte'
+  import FormDialog from './FormDialog.svelte'
+  import LoadError from './LoadError.svelte'
 
-  // Settings, Profile: 1.0's User Profile, who uses this server. The name
-  // signs activity and comments in every vault it serves.
+  // 1.0's User Profile, a dialog of its own opened from the sidebar's
+  // footer: who uses this server. The name signs activity and comments in
+  // every vault it serves. Nothing is saved until Save, which sends only
+  // what changed and closes; Cancel, Escape and the X throw it away.
   interface Props {
-    form: SettingsForm
-    /** Which fields the dialog's search leaves on show. */
-    visible?: FieldVisible
+    server: ServerApi
+    onclose: () => void
   }
-  let { form, visible = allVisible }: Props = $props()
+  let { server, onclose }: Props = $props()
 
   const id = $props.id()
-  const profile = $derived(form.profile.draft)
+  const section = untrack(() => new SettingsSection<Profile>('settings.section.profile', { read: () => server.getProfile(), write: (edit) => server.updateProfile(edit) }))
+  void section.load()
+  const profile = $derived(section.draft)
+  let saving = $state(false)
   let adding = $state('')
+
+  async function save(): Promise<void> {
+    if (saving || section.state !== 'ready') return
+    saving = true
+    try {
+      if (await section.save()) void profileStatus.load()
+      onclose()
+    } catch (error) {
+      showToast(t('profile.error.save', { error: errorMessage(error) }), 'error')
+    } finally {
+      saving = false
+    }
+  }
 
   function addExpertise(): void {
     const value = adding.trim()
@@ -28,17 +51,21 @@
     if (profile) profile.expertise = profile.expertise.filter((entry) => entry !== item)
   }
 
-  /** Enter adds the area, rather than saving the dialog. */
-  function onkeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter' || event.ctrlKey || event.metaKey) return
-    event.preventDefault()
-    event.stopPropagation()
+  const submit = submitOnEnter(() => void save())
+  let expertiseField = $state<HTMLInputElement | null>(null)
+  /** Enter in the expertise field adds the area, rather than saving the dialog; Ctrl+Enter still saves. */
+  function onenter(event: KeyboardEvent): boolean | void {
+    if (event.target !== expertiseField || event.ctrlKey || event.metaKey) return submit(event)
     addExpertise()
   }
 </script>
 
-{#if profile && visible('profile')}
-  <div class="profile">
+<FormDialog title={t('profile.title')} size="small" {onclose} {onenter} onsave={profile ? () => void save() : undefined} saveDisabled={saving} bodyClass="settings-form profile">
+  {#if section.state === 'error'}
+    <LoadError message={t('profile.error.load', { error: section.error })} onretry={() => void section.load()} />
+  {:else if !profile}
+    <p class="field-hint">{t('common.loading')}</p>
+  {:else}
     <div class="settings-field">
       <label class="field-label" for="{id}-name">{t('settings.profile.name')}</label>
       <input id="{id}-name" type="text" autocomplete="off" placeholder={t('settings.profile.name_placeholder')} bind:value={profile.display_name} />
@@ -66,18 +93,16 @@
         {/each}
       </div>
       <div class="add-row">
-        <input type="text" autocomplete="off" aria-label={t('settings.profile.expertise_add')} placeholder={t('settings.profile.expertise_placeholder')} bind:value={adding} {onkeydown} />
+        <input type="text" autocomplete="off" aria-label={t('settings.profile.expertise_add')} placeholder={t('settings.profile.expertise_placeholder')} bind:this={expertiseField} bind:value={adding} />
         <button class="btn-add" title={t('settings.profile.expertise_add')} aria-label={t('settings.profile.expertise_add')} onclick={addExpertise}><Plus size={14} /></button>
       </div>
     </div>
-  </div>
-{/if}
+  {/if}
+</FormDialog>
 
 <style>
   /* 1.0's profile dialog spaced its fields a little wider than the settings. */
-  .profile {
-    display: flex;
-    flex-direction: column;
+  :global(.dialog-body.profile) {
     gap: 1rem;
   }
   .tags-list {

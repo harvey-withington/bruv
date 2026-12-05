@@ -131,6 +131,9 @@
     --font-control: Arial, sans-serif;
     /* What a mask keeps: any opaque colour. */
     --mask-solid: #000;
+    /* A printed document (the editor's Print): black on white, whatever the theme. */
+    --print-ink: #000;
+    --print-paper: #fff;
     --duration-fast: 0.1s;
     --duration-normal: 0.15s;
     --duration-moderate: 0.2s;
@@ -349,6 +352,40 @@ input, textarea, select {
 .icon-btn.small {
     width: 24px;
     height: 24px;
+}
+
+/* 1.0's .action-reveal: an icon button in a row that shows while the row
+   (.action-reveal-parent) is hovered or the button has the keyboard's
+   focus; always shown on touch, where nothing hovers. --danger goes red
+   when hovered. */
+.action-reveal {
+    background: none;
+    border: none;
+    border-radius: 3px;
+    color: transparent;
+    padding: 0.15rem 0.3rem;
+    cursor: pointer;
+    transition: color var(--duration-fast), background var(--duration-fast);
+}
+.action-reveal-parent:hover .action-reveal,
+.action-reveal:focus-visible {
+    color: var(--text-muted);
+}
+.action-reveal:hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary) !important;
+}
+.action-reveal--danger:focus-visible {
+    color: var(--danger-light);
+}
+.action-reveal--danger:hover {
+    background: var(--danger-hover-bg);
+    color: var(--danger-light) !important;
+}
+@media (pointer: coarse) {
+    .action-reveal {
+        color: var(--text-muted);
+    }
 }
 
 /* A choice in a menu or dropdown (inside a Popover). */
@@ -716,4 +753,42 @@ body[data-dragging], body[data-dragging] * {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
+}
+
+/* Printing a document (the editor's Print, DocumentEditor.svelte), as
+   1.0 did: DocumentEditor puts printing-document on <body> around
+   window.print(). Everything but the dialog holding the editor goes, and
+   the fixed and scrolling boxes around the preview stand still, so the
+   pages flow instead of clipping to one window. The format's own print
+   rules (Fountain's Courier page, lib/editor/fountain.css) apply on top. */
+@media print {
+    body.printing-document {
+        background: var(--print-paper);
+    }
+    body.printing-document > :not(:has(.doc-editor)),
+    body.printing-document :has(.doc-editor) > :not(:has(.doc-editor), .doc-editor),
+    body.printing-document .doc-editor > :not(.doc-body),
+    body.printing-document .doc-body > :not(.preview-host) {
+        display: none !important;
+    }
+    body.printing-document :has(.doc-editor),
+    body.printing-document .doc-editor,
+    body.printing-document .doc-body,
+    body.printing-document .preview-host,
+    body.printing-document .preview-pane {
+        position: static !important;
+        display: block !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        transform: none !important;
+        animation: none !important;
+    }
 }

@@ -15,6 +15,18 @@ export interface DocumentSource {
   stamp(): Promise<WorkspaceFileStamp>
   /** An empty hash writes over whatever is there. */
   save(content: string, expectedHash: string): Promise<WorkspaceSaveResult>
+  /**
+   * Saves content as a new document called name, beside this one; the
+   * editor carries on in the copy. Only where there is such a thing (a
+   * card's text attachment); a workspace file has none.
+   */
+  saveAs?(name: string, content: string): Promise<SavedAs>
+}
+
+/** The copy Save as made: where it is read and written, and what it is called. */
+export interface SavedAs {
+  source: DocumentSource
+  path: string
 }
 
 /** What to do about a file that changed on disk under unsaved edits. */
@@ -30,11 +42,6 @@ export interface DocumentHooks {
 export type DocumentStatus = 'loading' | 'ready' | 'error'
 
 export const AUTOSAVE_MS = 1000
-
-/** How many words a text has: what is between spaces and holds a letter or a digit, so a dash or a row of stars is not one. */
-export function countWords(text: string): number {
-  return text.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length
-}
 
 export class DocumentSession {
   status = $state<DocumentStatus>('loading')
@@ -52,6 +59,8 @@ export class DocumentSession {
 
   readonly dirty = $derived(this.text !== this.savedText)
 
+  /** The document as it was opened (or last read again): what Save as puts back, since saving by itself has been writing over it. */
+  #openedText = ''
   #stamp: WorkspaceFileStamp | null = null
   #timer: ReturnType<typeof setTimeout> | null = null
   #inFlight: Promise<boolean> | null = null
@@ -70,6 +79,7 @@ export class DocumentSession {
   #take(file: WorkspaceFileContent): void {
     this.text = file.content
     this.savedText = file.content
+    this.#openedText = file.content
     this.#stamp = file.stamp
     this.saveError = ''
     this.syncError = ''
@@ -208,6 +218,51 @@ export class DocumentSession {
   discard(): void {
     this.#unschedule()
     this.text = this.savedText
+  }
+
+  /** Whether this document can be saved as a copy (a text attachment can; a workspace file can't). */
+  get canSaveAs(): boolean {
+    return this.#source.saveAs !== undefined
+  }
+
+  /**
+   * Save as, as 1.0 did it: the draft becomes a new document called name,
+   * and this one goes back to how it was when it was opened. The put-back
+   * names the stamp of the last save, so a change made elsewhere meanwhile
+   * is never written over; the copy is safe either way. This session is
+   * done afterwards: open the copy in a new one.
+   */
+  async saveAs(name: string): Promise<SavedAs> {
+    if (!this.#source.saveAs) throw new Error('this document has no copies')
+    await this.#settle()
+    this.#unschedule()
+    const saved = await this.#source.saveAs(name, this.text)
+    const hash = this.#stamp?.hash
+    if (this.savedText !== this.#openedText && hash) {
+      try {
+        await this.#source.save(this.#openedText, hash)
+      } catch {
+        // The original keeps what was saved by itself; the copy is what matters.
+      }
+    }
+    this.text = this.savedText = this.#openedText
+    this.dispose()
+    return saved
+  }
+
+  /**
+   * The editor went away without being closed (the card closed under it):
+   * saves a draft if saving by itself may, then stops. Resolves false when
+   * a draft was left unsaved, for the host to say so.
+   */
+  async close(): Promise<boolean> {
+    if (this.#disposed) return true
+    await this.#settle()
+    this.#unschedule()
+    let saved = !this.dirty
+    if (!saved && this.status === 'ready' && !this.paused && !this.#asking) saved = await this.#save(false)
+    this.dispose()
+    return saved
   }
 
   /** Stops the timer; an answer still on its way is dropped. */

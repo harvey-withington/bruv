@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/svelte'
+import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { lastSaved, loadedLLM } from '../../lib/llm/fixtures'
+import { loadedLLM } from '../../lib/llm/fixtures'
 import LLMTaskTable from './LLMTaskTable.svelte'
 
 describe('LLMTaskTable', () => {
@@ -14,15 +14,15 @@ describe('LLMTaskTable', () => {
     expect(screen.getByText('The chat panel on a project board.')).toBeInTheDocument()
   })
 
-  it('saves a task its own choice, and puts it back on Default', async () => {
-    const { llm, updateLLMRouting } = await loadedLLM()
+  it('gives a task its own choice in the working copy, and puts it back on Default', async () => {
+    const { llm } = await loadedLLM()
     render(LLMTaskTable, { llm })
     await userEvent.selectOptions(screen.getByLabelText('Card chat'), 'llama3.1')
-    await waitFor(() => expect(lastSaved(updateLLMRouting).tasks).toEqual({ agent_run: 'router:r-auto', card_chat: 'model:m-llama' }))
+    expect(llm.routing.tasks).toEqual({ agent_run: 'router:r-auto', card_chat: 'model:m-llama' })
     await userEvent.selectOptions(screen.getByLabelText('Agents'), 'Default (Opus)')
-    await waitFor(() => expect(lastSaved(updateLLMRouting).tasks).toEqual({ card_chat: 'model:m-llama' }))
+    expect(llm.routing.tasks).toEqual({ card_chat: 'model:m-llama' })
     await userEvent.selectOptions(screen.getByLabelText('Default'), 'First available model')
-    await waitFor(() => expect(lastSaved(updateLLMRouting).default).toBe(''))
+    expect(llm.routing.default).toBe('')
     expect(screen.getByLabelText('Project chat')).toHaveDisplayValue('Default (First available model)')
   })
 

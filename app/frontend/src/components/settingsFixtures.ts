@@ -1,9 +1,12 @@
 // What the settings tests share: a server (and, when asked, a desktop
-// shell) holding settings, and a form that has read them.
+// shell) holding settings, the AI's providers and models among them, and
+// a form that has read them (with the open vault's, when one is given).
 import { vi } from 'vitest'
 import type { LLMConfig, NotifyConfig, Preferences, Profile, UIPreferences } from '../lib/api/contract.gen'
 import { mockBackend, type Stubs } from '../lib/api/mock'
+import { claude, configured, kinds, llmBackend, local, routing } from '../lib/llm/fixtures'
 import { SettingsForm } from '../lib/settingsForm.svelte'
+import type { VaultStore } from '../lib/vault.svelte'
 
 export const preferences: Preferences = { default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: ['24h', '1h', '0'], due_date_channels: 'in-app,system', updates: 'auto' }
 export const notifyConfig: NotifyConfig = { system_enabled: true, smtp_port: 587, smtp_tls: true }
@@ -32,18 +35,21 @@ export function settingsBackend(stubs: Stubs = {}, desktop = false) {
   const updateProfile = vi.fn(async (edit: object) => ({ ...profile, ...edit }) as Profile)
   const updateLLMConfig = vi.fn(async (edit: object) => ({ ...llmConfig, ...edit }) as LLMConfig)
   const updateUIPreferences = vi.fn(async (edit: object) => ({ ...uiPreferences, ...edit }) as UIPreferences)
+  const ai = llmBackend()
+  const { updateLLMRouting, createLLMAccount, updateLLMAccount, deleteLLMAccount, reorderLLMAccounts } = ai
+  const llm = { listLLMAccounts: async () => [claude, local], listLLMProviderKinds: async () => kinds, getLLMStatus: async () => configured, getLLMRouting: async () => routing(), updateLLMRouting, createLLMAccount, updateLLMAccount, deleteLLMAccount, reorderLLMAccounts }
   const backend = mockBackend({
     ...stubs,
-    server: { getPreferences: async () => preferences, getNotifyConfig: async () => notifyConfig, getProfile: async () => profile, getLLMConfig: async () => llmConfig, updatePreferences, updateNotifyConfig, updateProfile, updateLLMConfig, ...stubs.server },
+    server: { getPreferences: async () => preferences, getNotifyConfig: async () => notifyConfig, getProfile: async () => profile, getLLMConfig: async () => llmConfig, updatePreferences, updateNotifyConfig, updateProfile, updateLLMConfig, ...llm, ...stubs.server },
     shell: desktop || stubs.shell ? { getUIPreferences: async () => uiPreferences, updateUIPreferences, ...stubs.shell } : undefined,
   })
-  return { backend, updatePreferences, updateNotifyConfig, updateProfile, updateLLMConfig, updateUIPreferences }
+  return { backend, updatePreferences, updateNotifyConfig, updateProfile, updateLLMConfig, updateUIPreferences, updateLLMRouting, createLLMAccount, updateLLMAccount, deleteLLMAccount, reorderLLMAccounts }
 }
 
-/** A form that has read its settings. */
-export async function loadedForm(stubs: Stubs = {}, desktop = false) {
+/** A form that has read its settings, and the vault's when one is given. */
+export async function loadedForm(stubs: Stubs = {}, desktop = false, vault: VaultStore | null = null) {
   const made = settingsBackend(stubs, desktop)
-  const form = new SettingsForm(made.backend.server, made.backend.shell)
+  const form = new SettingsForm(made.backend.server, made.backend.shell, vault)
   await form.load()
   return { form, ...made }
 }

@@ -7,7 +7,7 @@
   import { theme } from '../lib/theme.svelte'
 
   // The app's own controls along the bottom of the sidebar, as 1.0's: your
-  // profile on the left; on the right the cards kept on this device (where
+  // profile (1.0's User Profile dialog) on the left; on the right the cards kept on this device (where
   // the server can go out of reach), the theme, About and Settings.
   interface Props {
     /** On the folded sidebar: one above the other. */
@@ -22,7 +22,7 @@
 
 <footer class:collapsed>
   <!-- A dot while the profile has no name to sign activity with. -->
-  <button class="foot" title={t(profile.unnamed ? 'profile.unnamed' : 'settings.tab.profile')} aria-label={t(profile.unnamed ? 'profile.unnamed' : 'settings.tab.profile')} onclick={() => appScreens.openSettings('profile')}>
+  <button class="foot" title={t(profile.unnamed ? 'profile.unnamed' : 'profile.title')} aria-label={t(profile.unnamed ? 'profile.unnamed' : 'profile.title')} onclick={() => (appScreens.profile = true)}>
     <UserCircle size={16} />
     {#if profile.unnamed}<span class="dot"></span>{/if}
   </button>

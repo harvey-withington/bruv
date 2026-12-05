@@ -40,46 +40,50 @@ describe('LLMProviders', () => {
     expect(screen.queryByLabelText('Label')).toBeNull()
   })
 
-  it('saves a change to a provider at once', async () => {
-    const { updateLLMAccount } = await setup()
+  it('changes a provider in the working copy, saved with the dialog', async () => {
+    const { llm, updateLLMAccount } = await setup()
     await userEvent.click(screen.getByRole('button', { name: /^Work Claude/ }))
     await userEvent.type(screen.getByLabelText('API Key'), 'sk-new')
-    await userEvent.click(screen.getByRole('button', { name: 'Save provider' }))
+    expect(screen.queryByRole('button', { name: 'Save provider' })).toBeNull()
+    expect(updateLLMAccount).not.toHaveBeenCalled()
+    await llm.save()
     expect(updateLLMAccount).toHaveBeenCalledWith('acc-claude', { api_key: 'sk-new' })
   })
 
-  it('adds a provider, then opens it on Find models', async () => {
+  it('adds a provider to the list, then opens it on Find models, saving it first so the provider can be asked', async () => {
     const { createLLMAccount } = await setup({ listLLMProviderModels: async () => [{ id: 'gpt-5.5', tier: 'powerful' }] })
     await userEvent.click(screen.getByRole('button', { name: 'Add provider' }))
     await userEvent.selectOptions(screen.getByLabelText('Provider'), 'OpenAI')
     await userEvent.type(screen.getByLabelText('API Key'), 'sk-1')
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
-    expect(createLLMAccount).toHaveBeenCalledWith({ provider: 'openai', api_key: 'sk-1' })
     expect(await screen.findByRole('checkbox', { name: /gpt-5.5/ })).toBeInTheDocument()
+    expect(createLLMAccount).toHaveBeenCalledExactlyOnceWith({ provider: 'openai', api_key: 'sk-1' })
     expect(within(row('New')).getByLabelText('Label')).toHaveValue('New')
     expect(screen.getByRole('button', { name: 'Add provider' })).toBeInTheDocument()
   })
 
-  it('keeps the form open, with what was typed, when the provider could not be added', async () => {
+  it('says why Find models could not ask, when the provider could not be saved', async () => {
     await setup({ createLLMAccount: async () => Promise.reject(new Error('disk full')) })
     await userEvent.click(screen.getByRole('button', { name: 'Add provider' }))
     await userEvent.type(screen.getByLabelText('Label'), 'Mine')
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
-    await waitFor(() => expect(toasts.items[0]?.message).toBe("Couldn't add the provider: disk full"))
-    expect(screen.getByLabelText('Label')).toHaveValue('Mine')
+    expect(await screen.findByText("Couldn't list models: disk full")).toBeInTheDocument()
+    expect(within(row('Mine')).getByLabelText('Label')).toHaveValue('Mine')
   })
 
   it('deletes a provider only once confirmed, saying what goes with it', async () => {
-    const { deleteLLMAccount } = await setup()
+    const { llm, deleteLLMAccount } = await setup()
     await userEvent.click(screen.getByRole('button', { name: /^Work Claude/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(confirmState.pending).toMatchObject({ title: 'Delete the provider Work Claude?', message: 'Its API key and its 2 models go with it. Anything using them goes back to Default.' })
     confirmState.answer(false)
     await Promise.resolve()
-    expect(deleteLLMAccount).not.toHaveBeenCalled()
+    expect(llm.accounts).toHaveLength(2)
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     confirmState.answer(true)
     await waitFor(() => expect(screen.queryByText('Work Claude')).toBeNull())
+    expect(deleteLLMAccount).not.toHaveBeenCalled()
+    await llm.save()
     expect(deleteLLMAccount).toHaveBeenCalledWith('acc-claude')
   })
 

@@ -34,19 +34,46 @@ describe('CardComments', () => {
     expect(screen.getByLabelText('New comment')).toHaveValue('')
   })
 
-  it('edits a comment in place', async () => {
+  it('edits a comment in place: Enter saves', async () => {
     const updateCardComment = vi.fn(async (_id: string, commentId: string, text: string) => comment(commentId, text, { updated_at: '2027-01-02T00:00:00Z' }))
     await setup({ updateCardComment })
-    await userEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
     await userEvent.keyboard(' again{Enter}')
     expect(updateCardComment).toHaveBeenCalledWith('c1', 'm1', 'First **thought** again')
     expect(await screen.findByText('(edited)')).toBeInTheDocument()
   })
 
+  it('offers Save and Cancel under the edit box, and Cancel keeps the comment as it was', async () => {
+    const updateCardComment = vi.fn(async (_id: string, commentId: string, text: string) => comment(commentId, text))
+    await setup({ updateCardComment })
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    await userEvent.keyboard(' scrapped')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(updateCardComment).not.toHaveBeenCalled()
+    expect(screen.getByText('thought').tagName).toBe('STRONG')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await userEvent.keyboard(' kept')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(updateCardComment).toHaveBeenCalledWith('c1', 'm1', 'First **thought** kept')
+  })
+
+  it('posts with Post, whose tooltip names the keys', async () => {
+    const createCardComment = vi.fn(async (_id: string, draft: { text: string }) => comment('m2', draft.text))
+    await setup({ createCardComment })
+    expect(screen.getByPlaceholderText('Add a comment…')).toBeInTheDocument()
+    const post = screen.getByRole('button', { name: 'Post' })
+    expect(post).toHaveAttribute('title', 'Ctrl+Enter to post')
+    expect(post).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('New comment'), 'Third')
+    await userEvent.click(post)
+    expect(createCardComment).toHaveBeenCalledWith('c1', { text: 'Third' })
+  })
+
   it('asks before deleting a comment', async () => {
     const deleteCardComment = vi.fn(async () => {})
     await setup({ deleteCardComment })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete comment' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(confirmState.pending?.title).toBe('Delete this comment?')
     confirmState.answer(true)
     await waitFor(() => expect(deleteCardComment).toHaveBeenCalledWith('c1', 'm1'))

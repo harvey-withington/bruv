@@ -33,7 +33,7 @@ class ProfileStatus {
       const profile = await server.getProfile()
       if (this.#server === server) this.name = profile.display_name
     } catch {
-      // No dot rather than a wrong one: Settings, Profile says what failed when it is opened.
+      // No dot rather than a wrong one: the User Profile dialog says what failed when it is opened.
     }
   }
 }

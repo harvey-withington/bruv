@@ -35,6 +35,13 @@ export function accountEdit(account: LLMAccount, fields: AccountFields): LLMAcco
   return edit
 }
 
+/** What saving a provider sends: its changed fields, and an emptied key when the saved one is to be forgotten; null when nothing would change. */
+export function providerEdit(account: LLMAccount, fields: AccountFields, forgetKey: boolean): LLMAccountEdit | null {
+  const edit = accountEdit(account, fields)
+  if (forgetKey && !fields.api_key.trim()) edit.api_key = ''
+  return Object.keys(edit).length > 0 ? edit : null
+}
+
 /** Saving these fields would make the server forget the saved key: the address changed and no key was typed. */
 export function forgetsKey(account: LLMAccount, fields: AccountFields): boolean {
   return account.has_key && address(fields.base_url) !== account.base_url && !fields.api_key.trim()

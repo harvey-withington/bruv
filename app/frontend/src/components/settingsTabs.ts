@@ -5,21 +5,20 @@
 //
 // A tab's component is given the dialog's working copy as `form`, and
 // which of its fields the dialog's search leaves on show as `visible`. A
-// tab that edits the sections the form holds names them in `needs`: it is
-// shown once they have loaded, a failed one is shown as a failure in its
-// place, and the dialog's Save saves them. A tab that loads and saves for
-// itself is given as `panel` instead, and is handed only `visible`.
+// tab names the sections of the form it edits in `needs`: it is shown once
+// they have loaded, a failed one is shown as a failure in its place, and
+// the dialog's Save saves them. A tab whose work is actions rather than
+// settings (pairing a device, connecting to a server) is given as `panel`
+// instead, is handed only `visible`, and acts at once.
 import type { Component } from 'svelte'
 import type { SectionId, SettingsForm } from '../lib/settingsForm.svelte'
 import type { FieldVisible } from '../lib/settingsSearch'
 import CaptureSettingsPanel from './capture/CaptureSettingsPanel.svelte'
 import DevicesPanel from './DevicesPanel.svelte'
-import MCPServersPanel from './mcp/MCPServersPanel.svelte'
 import ServersPanel from './ServersPanel.svelte'
 import SettingsAITab from './SettingsAITab.svelte'
 import SettingsGeneralTab from './SettingsGeneralTab.svelte'
 import SettingsNotificationsTab from './SettingsNotificationsTab.svelte'
-import SettingsProfileTab from './SettingsProfileTab.svelte'
 import SlideTemplateSettingsPanel from './slides/SlideTemplateSettingsPanel.svelte'
 
 interface TabLabel {
@@ -38,15 +37,12 @@ export type SettingsTab = FormTab | PanelTab
 
 export const settingsTabs: readonly SettingsTab[] = [
   { id: 'general', labelKey: 'settings.tab.general', component: SettingsGeneralTab, needs: ['preferences', 'ui'] },
-  // The providers, models and routers take effect at once; how the AI behaves is saved with the dialog.
-  { id: 'ai', labelKey: 'settings.tab.ai', component: SettingsAITab, needs: ['llm'] },
+  { id: 'ai', labelKey: 'settings.tab.ai', component: SettingsAITab, needs: ['ai', 'llm'] },
   { id: 'notifications', labelKey: 'settings.tab.notifications', component: SettingsNotificationsTab, needs: ['preferences', 'notify'] },
-  // Slide templates' and capture's preferences and the MCP servers are the open vault's, not the server's: each panel reads and saves them there.
-  { id: 'slide-templates', labelKey: 'settings.tab.slide_templates', panel: SlideTemplateSettingsPanel },
-  { id: 'capture', labelKey: 'settings.tab.capture', panel: CaptureSettingsPanel },
-  // 1.0 had the profile and the MCP servers in dialogs of their own, and no devices or servers.
-  { id: 'profile', labelKey: 'settings.tab.profile', component: SettingsProfileTab, needs: ['profile'] },
-  { id: 'mcp-servers', labelKey: 'settings.tab.mcp_servers', panel: MCPServersPanel },
+  // Slide templates' and capture's preferences are the open vault's, not the server's.
+  { id: 'slide-templates', labelKey: 'settings.tab.slide_templates', component: SlideTemplateSettingsPanel, needs: ['slideTemplates'] },
+  { id: 'capture', labelKey: 'settings.tab.capture', component: CaptureSettingsPanel, needs: ['capture'] },
+  // 1.0 had no devices or servers. The profile and the MCP servers are dialogs of their own, as in 1.0 (ProfileDialog, mcp/MCPServersDialog).
   { id: 'devices', labelKey: 'devices.title', panel: DevicesPanel },
   // Which BRUV the desktop app is using is this device's own business: the panel keeps it through the shell.
   { id: 'servers', labelKey: 'servers.title', panel: ServersPanel },

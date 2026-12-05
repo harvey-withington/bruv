@@ -1,11 +1,11 @@
 <script lang="ts">
   import { Plus, Search, TriangleAlert } from 'lucide-svelte'
   import { untrack } from 'svelte'
-  import type { DiscoveredModel, LLMAccount, LLMModel } from '../../lib/api/contract.gen'
+  import type { DiscoveredModel, LLMModel } from '../../lib/api/contract.gen'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { t } from '../../lib/i18n'
   import { modelLabel } from '../../lib/llm/refs'
-  import type { LLMSettings } from '../../lib/llm/settings.svelte'
+  import type { LLMSettings, ProviderDraft } from '../../lib/llm/settings.svelte'
   import AddRow from '../AddRow.svelte'
   import LLMModelRow from './LLMModelRow.svelte'
   import ModelDiscovery from './ModelDiscovery.svelte'
@@ -13,9 +13,11 @@
   // The models set up on one provider, as 1.0's: change, test and delete
   // each; ask the provider what it offers (Find models), or add one by
   // hand. A model has to have a name, so Add manually asks for it first.
+  // The server answers Find models and Test from what it has, so they
+  // save the AI providers and models first, as 1.0's did.
   interface Props {
     llm: LLMSettings
-    account: LLMAccount
+    account: ProviderDraft
     /** Open on Find models: the provider was only just added. */
     discover?: boolean
   }
@@ -24,16 +26,16 @@
   let finding = $state(untrack(() => discover))
   let manual = $state(false)
   const models = $derived(llm.modelsOf(account.id))
-  const example = $derived(llm.kind(account)?.default_model || t('llm.model.name_example'))
+  const example = $derived(llm.kind(account.fields.provider)?.default_model || t('llm.model.name_example'))
 
   async function remove(model: LLMModel): Promise<void> {
     const confirmed = await askConfirm({ title: t('llm.model.delete_title', { name: modelLabel(model) }), message: t('llm.model.delete_message'), confirmLabel: t('common.delete') })
-    if (confirmed) void llm.removeModel(model.id)
+    if (confirmed) llm.removeModel(model.id)
   }
 
   function addFound(found: DiscoveredModel[]): void {
     finding = false
-    void llm.addModels(
+    llm.addModels(
       account.id,
       found.map((model) => ({ name: model.id, label: model.label && model.label !== model.id ? model.label : undefined, tier: model.tier })),
     )
@@ -48,16 +50,16 @@
   {#if models.length > 0}
     <ul>
       {#each models as model (model.id)}
-        <LLMModelRow {model} test={llm.tests[model.id]} onchange={(patch) => void llm.updateModel(model.id, patch)} ontest={() => void llm.testModel(model.id)} ondelete={() => void remove(model)} />
+        <LLMModelRow {model} test={llm.tests[model.id]} onchange={(patch) => llm.updateModel(model.id, patch)} ontest={() => void llm.testModel(model.id)} ondelete={() => void remove(model)} />
       {/each}
     </ul>
   {/if}
 
   {#if finding}
-    <ModelDiscovery load={() => llm.discover(account.id)} existing={models.map((model) => model.name)} onadd={addFound} onclose={() => (finding = false)} />
+    <ModelDiscovery load={() => llm.discover(account)} existing={models.map((model) => model.name)} onadd={addFound} onclose={() => (finding = false)} />
   {:else if manual}
     <div class="by-name">
-      <AddRow label={t('llm.model.add')} placeholder={t('llm.model.add_placeholder', { example })} singleLine onadd={(name) => { manual = false; void llm.addModels(account.id, [{ name, tier: 'balanced' }]) }} />
+      <AddRow label={t('llm.model.add')} placeholder={t('llm.model.add_placeholder', { example })} singleLine onadd={(name) => { manual = false; llm.addModels(account.id, [{ name, tier: 'balanced' }]) }} />
       <button class="btn subtle" onclick={() => (manual = false)}>{t('common.cancel')}</button>
     </div>
   {:else}

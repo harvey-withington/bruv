@@ -33,7 +33,11 @@
     },
     {
       titleKey: 'shortcuts.group_board',
-      shortcuts: [{ keys: ['Ctrl', DRAG], descKey: 'shortcuts.duplicate_card' }],
+      shortcuts: [
+        { keys: ['P'], descKey: 'shortcuts.toggle_project_chat' },
+        { keys: ['W'], descKey: 'shortcuts.toggle_workspace' },
+        { keys: ['Ctrl', DRAG], descKey: 'shortcuts.duplicate_card' },
+      ],
     },
     {
       titleKey: 'shortcuts.group_card',

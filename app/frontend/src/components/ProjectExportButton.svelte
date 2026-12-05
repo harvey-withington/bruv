@@ -1,26 +1,20 @@
 <script lang="ts">
-  import { Download } from 'lucide-svelte'
   import { downloadText, fileStem } from '../lib/download'
   import { t } from '../lib/i18n'
   import { showToast } from '../lib/toast.svelte'
   import type { VaultStore } from '../lib/vault.svelte'
-  import Spinner from './Spinner.svelte'
 
-  // Saves the project on show as one JSON file: its categories, tags and
-  // cards, with their comments. With no project on show it stays, disabled,
-  // and says what it needs.
+  // Project settings' Export, as 1.0's: saves the project on show as one
+  // JSON file (its categories, tags and cards, with their comments).
   interface Props {
-    vault: VaultStore | null
-    /** There is no project on show to export. */
-    disabled?: boolean
+    vault: VaultStore
   }
-  let { vault, disabled = false }: Props = $props()
+  let { vault }: Props = $props()
 
   let busy = $state(false)
-  const hint = $derived(busy ? 'export.busy' : disabled || !vault ? 'export.no_project' : 'export.hint')
 
   async function save(): Promise<void> {
-    if (!vault || busy) return
+    if (busy) return
     busy = true
     const exported = await vault.exportProject()
     busy = false
@@ -31,6 +25,28 @@
   }
 </script>
 
-<button class="icon-btn" disabled={disabled || !vault || busy} title={t(hint)} aria-label={t(busy ? 'export.busy' : 'export.open')} onclick={() => void save()}>
-  {#if busy}<Spinner size={16} />{:else}<Download size={16} />{/if}
-</button>
+<button class="export-btn" disabled={busy} onclick={() => void save()}>{t(busy ? 'common.loading' : 'export.open')}</button>
+
+<style>
+  /* 1.0's export button in project settings. */
+  .export-btn {
+    align-self: flex-start;
+    padding: 0.4rem 0.9rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-body);
+    font-family: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .export-btn:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-color);
+  }
+  .export-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>

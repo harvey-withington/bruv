@@ -18,8 +18,10 @@
     action?: string
     /** Let "@" open the mention picker. */
     mention?: boolean
+    /** The button's tooltip, where it has something to add (a key to press). */
+    actionTitle?: string
   }
-  let { label, placeholder, onadd, singleLine = false, action = t('common.add'), mention = false }: Props = $props()
+  let { label, placeholder, onadd, singleLine = false, action = t('common.add'), mention = false, actionTitle }: Props = $props()
 
   let draft = $state('')
   let focused = $state(false)
@@ -51,7 +53,7 @@
   {:else}
     <textarea class="field" rows="1" aria-label={label} {placeholder} bind:value={draft} bind:this={field} onfocus={() => (focused = true)} onblur={() => (focused = false)} use:mentionable={mention} use:autoGrow={draft}></textarea>
   {/if}
-  <button class="btn" disabled={!draft.trim()} onclick={add}>{action}</button>
+  <button class="btn" title={actionTitle} disabled={!draft.trim()} onclick={add}>{action}</button>
 </div>
 
 <style>

@@ -40,8 +40,6 @@ const FIELDS: readonly SettingsField[] = [
   { tab: 'capture', key: 'capture_images', words: 'capture images gallery all first only link skip' },
   { tab: 'capture', key: 'capture_ask', words: 'capture ask before dialog always never triggers when it matters' },
   { tab: 'capture', key: 'capture_triggers', words: 'capture triggers consequential video size gallery count unsupported platform blocked' },
-  { tab: 'profile', key: 'profile', words: 'profile name email avatar picture user you' },
-  { tab: 'mcp-servers', key: 'mcp_servers', words: 'mcp servers tools model context protocol command approve' },
   { tab: 'devices', key: 'devices', words: 'devices pairing pair code phone browser revoke' },
   { tab: 'servers', key: 'servers', words: 'servers server connect remote address token add' },
 ]

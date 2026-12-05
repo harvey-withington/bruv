@@ -1,72 +1,82 @@
-// The AI's providers, models and routers as the settings show them.
+// The AI's providers, models and routers as Settings, AI shows them: a
+// working copy saved with the dialog, as 1.0's was. Save makes the
+// providers first (the models name the provider they are on), then
+// changes, deletes and orders them, then saves the routing (models,
+// routers, who serves what) as one document. What each step saved is kept
+// as saved, so a Save that fails part way and is tried again picks up
+// where it stopped.
 //
-// Nothing here waits for a Save button. A provider account is created,
-// changed and deleted by a call of its own (its API key can't be held
-// here: the server never sends one back). The routing (models, routers,
-// who serves what) is one document: a change shows at once and the whole
-// document is saved behind it, one save at a time; a save that fails says
-// so and puts back what the server has.
-import type {
-  DiscoveredModel,
-  LLMAccount,
-  LLMAccountDraft,
-  LLMAccountEdit,
-  LLMModel,
-  LLMProviderSummary,
-  LLMRouter,
-  LLMRouting,
-  LLMStatus,
-  ModelRef,
-  ProviderInfo,
-  RoutePreview,
-  ServerApi,
-  SettingsKind,
-  Task,
-} from '../api/contract.gen'
+// Asking a provider for its models and testing a model are answered by
+// the server from what it has, so, as in 1.0, they save the providers and
+// models being edited first.
+import type { DiscoveredModel, LLMAccount, LLMModel, LLMProviderSummary, LLMRouter, LLMRouting, LLMStatus, ModelRef, ProviderInfo, ProviderKind, RoutePreview, ServerApi, SettingsKind, Task } from '../api/contract.gen'
 import { t } from '../i18n'
 import { reorder, type DropTarget } from '../reorder'
-import { SaveQueue } from '../saveQueue'
+import type { Section, SectionState } from '../settingsForm.svelte'
 import { errorMessage, showToast } from '../toast.svelte'
-import { hasMissingModelRefs, nextRouterName, refTo, shortId, withoutMissingModelRefs, withoutModel, withoutRouter } from './refs'
-
-export type LoadPhase = 'loading' | 'ready' | 'error'
+import { accountDraft, fieldsOf, providerEdit, type AccountFields } from './account'
+import { nextRouterName, refTo, shortId, withoutMissingModelRefs, withoutModel, withoutRouter } from './refs'
 
 /** How a model's test stands. */
 export type ModelTestResult = { phase: 'running' } | { phase: 'ok'; model: string } | { phase: 'failed'; error: string }
 
-const emptyRouting = (): LLMRouting => ({ models: [], routers: [], default: '', tasks: {} })
+/** A provider account as the settings edit it. */
+export interface ProviderDraft {
+  /** Stays the same while the dialog is open (the list's key): the id changes when a new provider is made. */
+  readonly key: string
+  /** The server's id; a made-up one until the provider is made. */
+  id: string
+  /** The account as the server has it; null for one not made yet. */
+  saved: LLMAccount | null
+  fields: AccountFields
+  /** Forget the saved API key on Save. */
+  forgetKey: boolean
+}
 
-export class LLMSettings {
-  phase = $state<LoadPhase>('loading')
+const emptyRouting = (): LLMRouting => ({ models: [], routers: [], default: '', tasks: {} })
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+const draftOf = (account: LLMAccount): ProviderDraft => ({ key: account.id, id: account.id, saved: account, fields: fieldsOf(account), forgetKey: false })
+
+export class LLMSettings implements Section {
+  readonly nameKey = 'settings.section.ai'
+  state = $state<SectionState>('loading')
   error = $state('')
-  accounts = $state<LLMAccount[]>([])
   kinds = $state<ProviderInfo[]>([])
   status = $state<LLMStatus | null>(null)
+  accounts = $state<ProviderDraft[]>([])
   routing = $state<LLMRouting>(emptyRouting())
   /** The models' test results, by model id. */
   tests = $state<Record<string, ModelTestResult>>({})
+  /** The accounts and the routing as the server has them. */
+  #savedAccounts = $state<LLMAccount[]>([])
+  #savedRouting = $state<LLMRouting>(emptyRouting())
+  #saving: Promise<void> | null = null
   readonly #server: ServerApi
-  readonly #saves: SaveQueue<LLMRouting>
 
   constructor(server: ServerApi) {
     this.#server = server
-    // The whole document goes each time, so of two waiting saves only the later matters.
-    this.#saves = new SaveQueue<LLMRouting>(
-      async (routing) => {
-        const saved = await server.updateLLMRouting(routing)
-        if (!this.#saves.hasWaiting) this.routing = saved
-      },
-      (_earlier, later) => later,
-    )
   }
 
-  /** The accounts as a model picker needs them. */
+  /** The providers as a model picker needs them. */
   get providers(): LLMProviderSummary[] {
-    return this.accounts.map(({ id, label, provider }) => ({ id, label, provider }))
+    return this.accounts.map((account) => ({ id: account.id, label: this.label(account), provider: account.fields.provider }))
   }
 
-  kind(account: Pick<LLMAccount, 'provider'>): ProviderInfo | undefined {
-    return this.kinds.find((kind) => kind.kind === account.provider)
+  get dirty(): boolean {
+    if (this.state !== 'ready') return false
+    const saved = this.#savedAccounts
+    if (this.accounts.length !== saved.length) return true
+    if (this.accounts.some((account, at) => account.id !== saved[at]?.id || (account.saved !== null && providerEdit(account.saved, account.fields, account.forgetKey) !== null))) return true
+    return !same(this.routing, this.#savedRouting)
+  }
+
+  /** A provider's name: its label, else (one not made yet, with none typed) its kind's. */
+  label(account: ProviderDraft): string {
+    return account.fields.label.trim() || account.saved?.label || t(`llm.kind.${account.fields.provider}`)
+  }
+
+  kind(provider: ProviderKind): ProviderInfo | undefined {
+    return this.kinds.find((kind) => kind.kind === provider)
   }
 
   modelsOf(accountId: string): LLMModel[] {
@@ -74,50 +84,38 @@ export class LLMSettings {
   }
 
   async load(): Promise<void> {
-    this.phase = 'loading'
+    this.state = 'loading'
     try {
       const [accounts, kinds, status, routing] = await Promise.all([this.#server.listLLMAccounts(), this.#server.listLLMProviderKinds(), this.#server.getLLMStatus(), this.#server.getLLMRouting()])
-      this.accounts = accounts
       this.kinds = kinds
       this.status = status
-      this.routing = routing
-      this.phase = 'ready'
+      this.#takeAccounts(accounts)
+      this.#takeRouting(routing)
+      this.state = 'ready'
     } catch (error) {
       this.error = errorMessage(error)
-      this.phase = 'error'
+      this.state = 'error'
     }
   }
 
-  /** Some AI settings changed, here or on another device: read them again. */
+  /** Some AI settings changed, here or on another device: read them again, unless they are being edited. */
   changedElsewhere(kind: SettingsKind): void {
-    if (this.phase !== 'ready') return
-    if (kind === 'llm_accounts') void this.#reloadAccounts()
-    else if (kind === 'llm_routing') void this.#reloadRouting()
+    if (this.state !== 'ready' || this.dirty || this.#saving) return
+    if (kind === 'llm_accounts') void this.#quietly(async () => this.#takeAccounts(await this.#server.listLLMAccounts()))
+    else if (kind === 'llm_routing') void this.#quietly(async () => this.#takeRouting(await this.#server.getLLMRouting()))
   }
 
-  async #reloadAccounts(): Promise<void> {
-    await this.#quietly(async () => {
-      this.accounts = await this.#server.listLLMAccounts()
-    })
-    await this.#reloadStatus()
+  #takeAccounts(accounts: LLMAccount[]): void {
+    this.#savedAccounts = accounts
+    this.accounts = accounts.map(draftOf)
   }
 
-  async #reloadRouting(): Promise<void> {
-    await this.#quietly(async () => {
-      const routing = await this.#server.getLLMRouting()
-      // A save under way will answer with something newer than this.
-      if (!this.#saves.busy) this.routing = routing
-    })
-    await this.#reloadStatus()
+  #takeRouting(routing: LLMRouting): void {
+    this.#savedRouting = routing
+    this.routing = structuredClone(routing)
   }
 
-  #reloadStatus(): Promise<void> {
-    return this.#quietly(async () => {
-      this.status = await this.#server.getLLMStatus()
-    })
-  }
-
-  // A read that keeps what was there when it fails: the next change, or the next event, reads again.
+  // A read that keeps what was there when it fails: the next event reads again.
   async #quietly(read: () => Promise<void>): Promise<void> {
     try {
       await read()
@@ -126,105 +124,76 @@ export class LLMSettings {
     }
   }
 
-  async #attempt<T>(failKey: string, work: () => Promise<T>): Promise<T | undefined> {
-    try {
-      return await work()
-    } catch (error) {
-      showToast(t(failKey, { error: errorMessage(error) }), 'error')
-      return undefined
-    }
-  }
-
   // ---- provider accounts ---------------------------------------------------
 
-  async createAccount(draft: LLMAccountDraft): Promise<LLMAccount | undefined> {
-    const account = await this.#attempt('llm.error.add_provider', () => this.#server.createLLMAccount(draft))
-    if (account && !this.accounts.some((existing) => existing.id === account.id)) this.accounts = [...this.accounts, account]
-    return account
+  /** Adds a provider, made on Save. */
+  addAccount(fields: AccountFields): ProviderDraft {
+    const key = `new-${shortId()}`
+    this.accounts.push({ key, id: key, saved: null, fields: { ...fields }, forgetKey: false })
+    return this.accounts.at(-1)!
   }
 
-  async updateAccount(id: string, edit: LLMAccountEdit): Promise<boolean> {
-    const account = await this.#attempt('llm.error.save_provider', () => this.#server.updateLLMAccount(id, edit))
-    if (!account) return false
-    this.accounts = this.accounts.map((existing) => (existing.id === id ? account : existing))
-    void this.#reloadStatus()
-    return true
+  /** Takes a provider and its models out, and clears every choice of one of them. */
+  removeAccount(key: string): void {
+    const gone = this.accounts.find((account) => account.key === key)
+    if (!gone) return
+    this.accounts = this.accounts.filter((account) => account !== gone)
+    for (const model of this.modelsOf(gone.id)) delete this.tests[model.id]
+    this.change((routing) => withoutMissingModelRefs({ ...routing, models: routing.models.filter((model) => model.account_id !== gone.id) }))
   }
 
-  /** Deletes a provider and its models, and clears every choice of one of them. */
-  async deleteAccount(id: string): Promise<boolean> {
-    await this.#saves.settled()
-    const done = await this.#attempt('llm.error.delete_provider', async () => {
-      await this.#server.deleteLLMAccount(id)
-      return true
-    })
-    if (!done) return false
-    this.accounts = this.accounts.filter((account) => account.id !== id)
-    await this.#reloadRouting()
-    // The server takes the models away but leaves what chose them pointing at nothing.
-    if (hasMissingModelRefs(this.routing)) await this.change(withoutMissingModelRefs)
-    return true
+  /** Moves a provider in the order of preference. */
+  moveAccount(key: string, before: DropTarget): void {
+    const keyed = this.accounts.map((account) => ({ id: account.key, account }))
+    const next = reorder(keyed, key, before)
+    if (next !== keyed) this.accounts = next.map((each) => each.account)
   }
 
-  /** Moves a provider in the order of preference: at once here, then on the server. */
-  async moveAccount(id: string, before: DropTarget): Promise<void> {
-    const next = reorder(this.accounts, id, before)
-    if (next === this.accounts) return
-    this.accounts = [...next]
-    const done = await this.#attempt('llm.error.reorder_providers', async () => {
-      await this.#server.reorderLLMAccounts(next.map((account) => account.id))
-      return true
-    })
-    if (!done) await this.#reloadAccounts()
+  /** Forgets the saved API key on Save. */
+  forgetKey(account: ProviderDraft): void {
+    account.forgetKey = true
+    account.fields.api_key = ''
   }
 
   /** Asks a provider which models it offers: also the test of its address and key. Rejects with why not. */
-  discover(accountId: string): Promise<DiscoveredModel[]> {
-    return this.#server.listLLMProviderModels(accountId)
+  async discover(account: ProviderDraft): Promise<DiscoveredModel[]> {
+    await this.save()
+    return this.#server.listLLMProviderModels(account.id)
   }
 
   // ---- routing -------------------------------------------------------------
 
-  /** Changes the routing: shown at once, saved behind. Resolves whether the save worked. */
-  async change(edit: (routing: LLMRouting) => LLMRouting): Promise<boolean> {
-    const next = edit($state.snapshot(this.routing) as LLMRouting)
-    this.routing = next
-    const failure = await this.#saves.push(next)
-    if (!failure) {
-      void this.#reloadStatus()
-      return true
-    }
-    showToast(t('llm.error.save_routing', { error: errorMessage(failure.error) }), 'error')
-    await this.#reloadRouting()
-    return false
+  /** Changes the routing being edited. */
+  change(edit: (routing: LLMRouting) => LLMRouting): void {
+    this.routing = edit($state.snapshot(this.routing) as LLMRouting)
   }
 
   /** Adds models to a provider. The first model there ever is becomes the default, so the AI works without a visit to Use for. */
-  addModels(accountId: string, found: readonly Pick<LLMModel, 'name' | 'label' | 'tier'>[]): Promise<boolean> {
+  addModels(accountId: string, found: readonly Pick<LLMModel, 'name' | 'label' | 'tier'>[]): void {
     const models = found.map((model): LLMModel => ({ id: shortId(), account_id: accountId, name: model.name, label: model.label, tier: model.tier, supports_tools: true, enabled: true }))
-    return this.change((routing) => ({
+    this.change((routing) => ({
       ...routing,
       models: [...routing.models, ...models],
       default: routing.models.length === 0 && !routing.default && models[0] ? refTo('model', models[0].id) : routing.default,
     }))
   }
 
-  updateModel(id: string, patch: Partial<LLMModel>): Promise<boolean> {
-    return this.change((routing) => ({ ...routing, models: routing.models.map((model) => (model.id === id ? { ...model, ...patch } : model)) }))
+  updateModel(id: string, patch: Partial<LLMModel>): void {
+    this.change((routing) => ({ ...routing, models: routing.models.map((model) => (model.id === id ? { ...model, ...patch } : model)) }))
   }
 
-  removeModel(id: string): Promise<boolean> {
+  removeModel(id: string): void {
     delete this.tests[id]
-    return this.change((routing) => withoutModel(routing, id))
+    this.change((routing) => withoutModel(routing, id))
   }
 
-  setDefault(ref: ModelRef): Promise<boolean> {
-    return this.change((routing) => ({ ...routing, default: ref }))
+  setDefault(ref: ModelRef): void {
+    this.change((routing) => ({ ...routing, default: ref }))
   }
 
   /** Gives a task its own choice; '' puts it back on the default. */
-  setTask(task: Task, ref: ModelRef): Promise<boolean> {
-    return this.change((routing) => {
+  setTask(task: Task, ref: ModelRef): void {
+    this.change((routing) => {
       const tasks = { ...routing.tasks }
       if (ref) tasks[task] = ref
       else delete tasks[task]
@@ -234,25 +203,30 @@ export class LLMSettings {
 
   /** Adds a router with the server's starter rules. Resolves its id, or undefined when it couldn't be made. */
   async addRouter(): Promise<string | undefined> {
-    const draft = await this.#attempt('llm.error.add_router', () => this.#server.getLLMRouterDraft(nextRouterName(this.routing.routers)))
-    if (!draft) return undefined
-    const router: LLMRouter = { ...draft, id: draft.id || shortId(), rules: (draft.rules ?? []).map((rule) => ({ ...rule, id: rule.id || shortId() })) }
-    return (await this.change((routing) => ({ ...routing, routers: [...routing.routers, router] }))) ? router.id : undefined
+    try {
+      const draft = await this.#server.getLLMRouterDraft(nextRouterName(this.routing.routers))
+      const router: LLMRouter = { ...draft, id: draft.id || shortId(), rules: (draft.rules ?? []).map((rule) => ({ ...rule, id: rule.id || shortId() })) }
+      this.change((routing) => ({ ...routing, routers: [...routing.routers, router] }))
+      return router.id
+    } catch (error) {
+      showToast(t('llm.error.add_router', { error: errorMessage(error) }), 'error')
+      return undefined
+    }
   }
 
-  updateRouter(router: LLMRouter): Promise<boolean> {
-    return this.change((routing) => ({ ...routing, routers: routing.routers.map((existing) => (existing.id === router.id ? router : existing)) }))
+  updateRouter(router: LLMRouter): void {
+    this.change((routing) => ({ ...routing, routers: routing.routers.map((existing) => (existing.id === router.id ? router : existing)) }))
   }
 
-  removeRouter(id: string): Promise<boolean> {
-    return this.change((routing) => withoutRouter(routing, id))
+  removeRouter(id: string): void {
+    this.change((routing) => withoutRouter(routing, id))
   }
 
-  /** Sends a saved model a small prompt; the result is kept in `tests`. */
+  /** Sends a model a small prompt, once what is being edited is saved; the result is kept in `tests`. */
   async testModel(id: string): Promise<void> {
     this.tests[id] = { phase: 'running' }
-    await this.#saves.settled() // the server tests the model as saved
     try {
+      await this.save()
       const result = await this.#server.getLLMModelTest(id)
       this.tests[id] = { phase: 'ok', model: result.model }
     } catch (error) {
@@ -269,6 +243,53 @@ export class LLMSettings {
       task,
       message,
       tools_offered: toolsOffered,
+    })
+  }
+
+  // ---- saving --------------------------------------------------------------
+
+  /** Saves what was changed, one save at a time. Resolves the routing as saved, or null when there was nothing to save; rejects with why not. */
+  async save(): Promise<LLMRouting | null> {
+    while (this.#saving) await this.#saving.catch(() => undefined)
+    if (!this.dirty) return null
+    this.#saving = this.#saveChanges()
+    try {
+      await this.#saving
+    } finally {
+      this.#saving = null
+    }
+    return $state.snapshot(this.#savedRouting) as LLMRouting
+  }
+
+  async #saveChanges(): Promise<void> {
+    const server = this.#server
+    for (const account of this.accounts.filter((each) => each.saved === null)) {
+      const made = await server.createLLMAccount(accountDraft(account.fields, this.kind(account.fields.provider)))
+      const temporary = account.id
+      this.change((routing) => ({ ...routing, models: routing.models.map((model) => (model.account_id === temporary ? { ...model, account_id: made.id } : model)) }))
+      Object.assign(account, { id: made.id, saved: made, fields: fieldsOf(made), forgetKey: false })
+      this.#savedAccounts = [...this.#savedAccounts, made]
+    }
+    for (const account of this.accounts) {
+      const edit = account.saved && providerEdit(account.saved, account.fields, account.forgetKey)
+      if (!edit) continue
+      const saved = await server.updateLLMAccount(account.id, edit)
+      Object.assign(account, { saved, fields: fieldsOf(saved), forgetKey: false })
+      this.#savedAccounts = this.#savedAccounts.map((each) => (each.id === saved.id ? saved : each))
+    }
+    const kept = new Set(this.accounts.map((account) => account.id))
+    for (const gone of this.#savedAccounts.filter((each) => !kept.has(each.id))) {
+      await server.deleteLLMAccount(gone.id)
+      this.#savedAccounts = this.#savedAccounts.filter((each) => each.id !== gone.id)
+    }
+    const order = this.accounts.map((account) => account.id)
+    if (!same(order, this.#savedAccounts.map((each) => each.id))) {
+      await server.reorderLLMAccounts(order)
+      this.#savedAccounts = this.accounts.map((account) => account.saved!)
+    }
+    if (!same(this.routing, this.#savedRouting)) this.#takeRouting(await server.updateLLMRouting($state.snapshot(this.routing) as LLMRouting))
+    void this.#quietly(async () => {
+      this.status = await server.getLLMStatus()
     })
   }
 }

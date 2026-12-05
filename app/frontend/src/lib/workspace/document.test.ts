@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkspaceSaveResult } from '../api/contract.gen'
-import { AUTOSAVE_MS, countWords, DocumentSession, type ConflictChoice, type DocumentSource } from './document.svelte'
+import { AUTOSAVE_MS, DocumentSession, type ConflictChoice, type DocumentSource } from './document.svelte'
 
 /** A file on a disk another program can also write to. */
 function disk(content = 'one') {
@@ -150,9 +150,42 @@ describe('DocumentSession', () => {
   })
 })
 
-describe('countWords', () => {
-  it('counts what holds a letter or a digit', () => {
-    expect(countWords('')).toBe(0)
-    expect(countWords('One two,  three\n\n- 4 *** --')).toBe(4)
+describe('DocumentSession.saveAs', () => {
+  it('puts the draft in the copy and the original back as it was opened', async () => {
+    const { session, source, file } = await open()
+    const copy: DocumentSource = { open: vi.fn(), stamp: vi.fn(), save: vi.fn() }
+    source.saveAs = vi.fn(async () => ({ source: copy, path: 'one (copy).md' }))
+    expect(session.canSaveAs).toBe(true)
+    session.edit('two')
+    await session.flush()
+    expect(file.content).toBe('two')
+    const saved = await session.saveAs('one (copy).md')
+    expect(source.saveAs).toHaveBeenCalledExactlyOnceWith('one (copy).md', 'two')
+    expect(saved).toEqual({ source: copy, path: 'one (copy).md' })
+    expect(file.content).toBe('one')
+  })
+
+  it('has no copies where the source makes none', async () => {
+    const { session } = await open()
+    expect(session.canSaveAs).toBe(false)
+    await expect(session.saveAs('x.md')).rejects.toThrow()
+  })
+})
+
+describe('DocumentSession.close', () => {
+  it('saves a draft when the editor goes away unclosed', async () => {
+    const { session, file } = await open()
+    session.edit('two')
+    expect(await session.close()).toBe(true)
+    expect(file.content).toBe('two')
+  })
+
+  it('says a draft was left unsaved while saving by itself is stopped', async () => {
+    const { session, touch } = await open('keep')
+    session.edit('two')
+    touch('theirs')
+    await session.flush()
+    expect(session.paused).toBe(true)
+    expect(await session.close()).toBe(false)
   })
 })

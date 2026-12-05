@@ -43,7 +43,17 @@ func Run(frontend fs.FS) error {
 	if err != nil {
 		return err
 	}
-	server, err := remote.Listen("127.0.0.1:0", remote.NewHandler(svc, remote.Options{
+	ui, err := settings.OpenUI(data)
+	if err != nil {
+		return err
+	}
+	prefs, err := ui.Get()
+	if err != nil {
+		return err
+	}
+	// On a port the clipper extension can find: the one the user pinned,
+	// else the first free of the few it looks on.
+	server, err := remote.ListenLocal(prefs.LocalServerPort, remote.NewHandler(svc, remote.Options{
 		Origins:   remote.DesktopOrigins,
 		Frontend:  frontend,
 		LocalPair: true, // the clipper extension pairs itself
@@ -53,10 +63,6 @@ func Run(frontend fs.FS) error {
 	}
 	defer server.Close()
 
-	ui, err := settings.OpenUI(data)
-	if err != nil {
-		return err
-	}
 	shell := &Shell{local: LocalServer{URL: server.URL(), Token: token}, ui: ui}
 	return wails.Run(&options.App{
 		Title:       "BRUV",

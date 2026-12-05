@@ -1313,6 +1313,8 @@
   "settings.email.username": "Username",
   "settings.error.load": "Couldn't load {section}. Nothing here will be saved until it loads.",
   "settings.error.save": "Couldn't save {sections}: {error}. Everything else was saved.",
+  "settings.local_port": "Local server port",
+  "settings.local_port_hint": "The port this app serves on, where the clipper extension looks for it. 0 takes the first free port from 9870 to 9879. Used the next time BRUV starts.",
   "settings.pixels": "{count} px",
   "settings.profile.bio": "Bio",
   "settings.profile.bio_placeholder": "A short description of yourself",

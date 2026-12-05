@@ -41,7 +41,17 @@ describe('SettingsGeneralTab', () => {
     render(SettingsGeneralTab, { form })
     expect(screen.getByLabelText('Recently updated: cards shown')).toBeDisabled()
     expect(screen.getByLabelText('Activity: entries shown')).toBeDisabled()
-    expect(screen.getAllByText('Only in the desktop app, which keeps this setting for each device.')).toHaveLength(2)
+    expect(screen.getByLabelText('Local server port')).toBeDisabled()
+    expect(screen.getAllByText('Only in the desktop app, which keeps this setting for each device.')).toHaveLength(3)
+  })
+
+  it('pins the port the desktop app serves on', async () => {
+    const { form } = await loadedForm({}, true)
+    render(SettingsGeneralTab, { form })
+    const port = screen.getByLabelText('Local server port')
+    await userEvent.clear(port)
+    await userEvent.type(port, '9875')
+    expect(form.ui.draft?.local_server_port).toBe(9875)
   })
 
   it('edits the Inbox limits in the desktop app', async () => {

@@ -14,6 +14,7 @@
 
   const THEMES: readonly ThemeChoice[] = ['system', 'dark', 'light']
   const WIDTH_STEP = 10
+  const MAX_PORT = 65535
 
   const id = $props.id()
   const preferences = $derived(form.preferences.draft)
@@ -58,6 +59,14 @@
     <input id="{id}-activity" class="field short" type="number" value={DEFAULT_ACTIVITY_LIMIT} disabled />
   {/if}
   <p class="form-hint">{t(ui ? 'settings.activity_limit_hint' : 'settings.desktop_only')}</p>
+
+  <label class="form-label" for="{id}-port">{t('settings.local_port')}</label>
+  {#if ui}
+    <input id="{id}-port" class="field short" type="number" min="0" max={MAX_PORT} bind:value={ui.local_server_port} />
+  {:else}
+    <input id="{id}-port" class="field short" type="number" value="0" disabled />
+  {/if}
+  <p class="form-hint">{t(ui ? 'settings.local_port_hint' : 'settings.desktop_only')}</p>
 </div>
 
 <style>

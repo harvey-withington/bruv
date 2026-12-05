@@ -123,6 +123,10 @@ adds only layout.
 | `SecretField` | `id`, `value` (bindable), `placeholder?` | A password or token: hidden, with a button to show it |
 | `RadioRows` | `legend`, `rows` (`{value, label, hint?}`), `value`, `onchange`, `disabled?` | One choice out of a few, a row each with room to say what it means. The mark follows `value`: a choice the owner turns down stays unmarked |
 | `ChipsField` | `values`, `label`, `onchange`, `placeholder?` | A short list of words as chips: Enter or the plus adds, a chip's X removes, Escape empties what is typed |
+| `agents/AgentDialog` | `vault`, `cardId`, `cardTitle`, `onclose` | A card's agent: settings in tabs, run now and stop, run history; see Agents below |
+| `agents/AgentsDialog` | `vault`, `onclose`, `onopen(cardId)` | Every agent in the vault: overview, run history, analytics |
+| `agents/AgentToolPicker` | `options`, `allowed`, `onchange(allowed)`, `failure?` | The tools an agent may use, ticked in groups |
+| `agents/AgentRunRow` | `run`, `cardTitle?`, `onopencard?` | One run, a line until opened |
 
 ### IconPicker
 
@@ -554,6 +558,45 @@ card. `lib/slides` holds the rules and the state (`vault.stage`),
   save that fails puts the fields back to what the vault holds.
 - Capture a post opens the capture dialog with the deck as its target, so
   the post is added as a slide bound to its new card.
+
+## Agents
+
+A card can have an agent: a goal the AI works at on a schedule, with the
+tools it is given. `lib/agents` holds the state (`vault.agents`: the
+`AgentEditor` of the agent being edited, and the lists the overview
+shows), `components/agents` the screens, and `lib/agents/dialog.svelte`
+which of the two screens is open.
+
+- `AgentDialog` opens over the card from the Agent button in the card's
+  footer. Its tabs are Setup, Schedule, Permissions, Limits and Runs.
+  The settings are a draft until Save: the footer says "Not saved yet",
+  Revert goes back to what the server holds, and closing with changes
+  asks first. A card with no agent reads as one switched off with
+  nothing set; saving makes it, Remove (confirmed) takes it away.
+- Run now and Stop (`AgentStatusBar`) act on the agent as saved. Run now
+  is disabled, with a line saying what is missing, while the agent has
+  no goal, is switched off, or has changes waiting.
+- The server says when a run starts or ends (`agent.changed`); the
+  editor reads the agent again and keeps what was typed
+  (`lib/agents/config.ts` knows which settings are the user's and which
+  are the server's facts).
+- Schedule shows the next runs as the server works them out, a moment
+  after typing rests, in the agent's own timezone; a schedule that can't
+  be read says why under the field.
+- Permissions (`AgentToolPicker`) lists the tools the server offers, in
+  groups (`lib/agents/tools.ts`), with a tick against every tool the
+  agent holds. A tool it holds that is no longer on offer still shows,
+  in a group of its own, so it can be taken away. None ticked is said
+  plainly: the agent can then only answer in words.
+- A limit left empty is its default, shown as the placeholder.
+- `AgentsDialog`, from Agents in the header (disabled with no vault
+  open), is every agent in the vault: Overview (totals, the switch that
+  pauses scheduled runs, each agent with how it last did), Run history
+  and Analytics. An agent's name opens its card with the agent over it.
+- `AgentRunRow` is a run on one line (status, what it said, when), opened
+  to show the summary, the error, the tools used and the cost. The
+  charts in Analytics say their numbers in each bar's tooltip and
+  accessible name; colour only repeats them.
 
 ## Layouts
 

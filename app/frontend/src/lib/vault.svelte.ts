@@ -2,6 +2,7 @@
 // open card, kept current by the vault's event feed. Components read this
 // and call its methods; they never hold their own copy of server data.
 import { Chats } from './chat/session.svelte'
+import { Agents } from './agents/agents.svelte'
 import { Captures } from './capture/captures.svelte'
 import { t } from './i18n'
 import { Stage } from './slides/stage.svelte'
@@ -87,6 +88,7 @@ export class VaultStore {
   readonly workspaces: Workspaces
   readonly chats: Chats
   readonly captures: Captures
+  readonly agents: Agents
   readonly stage: Stage
 
   /** The comments on the open card, oldest first. */
@@ -115,6 +117,7 @@ export class VaultStore {
     })
     this.chats = new Chats(backend.api)
     this.captures = new Captures(backend.api)
+    this.agents = new Agents(backend.api)
     this.stage = new Stage(backend.api, backend.resolve)
     this.workspaces = new Workspaces(repoId, backend.api, backend.resolve, (failKey, change) => this.attempt(failKey, change))
     this.#stop = backend.subscribe({
@@ -138,6 +141,7 @@ export class VaultStore {
     void this.#loadCard(false)
     this.workspaces.reload()
     this.captures.cardsChanged()
+    this.agents.reload()
     this.stage.reset()
   }
 
@@ -577,6 +581,7 @@ export class VaultStore {
         void this.unfiled.refresh()
         this.#refreshInbox()
         this.captures.cardsChanged()
+        this.agents.cardsChanged()
         this.stage.cardUpdated((payload as RepoEvents['card.updated']).card)
         this.#cardUpdated(payload as RepoEvents['card.updated'])
         break
@@ -584,6 +589,7 @@ export class VaultStore {
         void this.unfiled.refresh()
         this.#refreshInbox()
         this.captures.cardsChanged()
+        this.agents.cardsChanged()
         this.stage.cardDeleted((payload as RepoEvents['card.deleted']).card_id)
         this.labels.forget((payload as RepoEvents['card.deleted']).card_id)
         this.#cardDeleted((payload as RepoEvents['card.deleted']).card_id)
@@ -613,6 +619,12 @@ export class VaultStore {
       case 'repoprefs.changed':
         this.captures.prefsChanged((payload as RepoEvents['repoprefs.changed']).kind)
         this.stage.prefsChanged((payload as RepoEvents['repoprefs.changed']).kind)
+        break
+      case 'agent.changed':
+        this.agents.changed(payload as RepoEvents['agent.changed'])
+        break
+      case 'agentscheduler.changed':
+        this.agents.schedulerChanged(payload as RepoEvents['agentscheduler.changed'])
         break
       case 'deck.live':
         this.stage.liveChanged(payload as RepoEvents['deck.live'])

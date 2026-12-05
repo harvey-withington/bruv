@@ -86,7 +86,11 @@ func updateSelfSchema(v *app.Tools) map[string]any {
 func AgentOptions(v *app.Tools) []app.AgentTool {
 	var out []app.AgentTool
 	for _, tool := range ownAgentTools(v) {
-		out = append(out, app.AgentTool{ID: tool.Name, Description: tool.Description, Group: groupAgent, Writes: tool.Name != agent.ToolNotify})
+		option := app.AgentTool{ID: tool.Name, Description: tool.Description, Group: groupAgent, Writes: tool.Name == agent.ToolUpdateSelf}
+		if tool.Name == agent.ToolHTTPRequest {
+			option.Group = groupWeb
+		}
+		out = append(out, option)
 	}
 	for _, tool := range webtool.Definitions() {
 		out = append(out, app.AgentTool{ID: tool.Name, Description: tool.Description, Group: groupWeb})

@@ -72,11 +72,12 @@ func TestTheToolsAnAgentMayBeGiven(t *testing.T) {
 		groups[tool.ID] = tool
 	}
 	for id, want := range map[string]app.AgentTool{
-		agent.ToolNotify:     {Group: groupAgent},
-		agent.ToolUpdateSelf: {Group: groupAgent, Writes: true},
-		webtool.Search:       {Group: groupWeb},
-		"get_card":           {Group: groupBoard},
-		"create_card":        {Group: groupBoard, Writes: true},
+		agent.ToolNotify:      {Group: groupAgent},
+		agent.ToolUpdateSelf:  {Group: groupAgent, Writes: true},
+		webtool.Search:        {Group: groupWeb},
+		agent.ToolHTTPRequest: {Group: groupWeb},
+		"get_card":            {Group: groupBoard},
+		"create_card":         {Group: groupBoard, Writes: true},
 	} {
 		if got := groups[id]; got.Group != want.Group || got.Writes != want.Writes {
 			t.Errorf("%s is %+v, want group %q writes %v", id, got, want.Group, want.Writes)

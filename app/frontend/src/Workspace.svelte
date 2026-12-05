@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { BotMessageSquare, FolderTree, Inbox, Scissors, Tags } from 'lucide-svelte'
+  import { Bot, BotMessageSquare, FolderTree, Inbox, Scissors, Tags } from 'lucide-svelte'
+  import AgentsDialog from './components/agents/AgentsDialog.svelte'
   import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
   import CaptureDialog from './components/capture/CaptureDialog.svelte'
@@ -16,6 +17,7 @@
   import SidePanel from './components/workspace/SidePanel.svelte'
   import WorkspacePanel from './components/workspace/WorkspacePanel.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
+  import { agentScreens } from './lib/agents/dialog.svelte'
   import { captureDialog } from './lib/capture/dialog.svelte'
   import { sharedFromLocation } from './lib/capture/options'
   import { chatPanel } from './lib/chat/panel.svelte'
@@ -100,6 +102,7 @@
   <button class="btn tags" disabled={!onProject} aria-pressed={workspacePanel.open} title={t(onProject ? 'workspace.open' : 'workspace.open_no_project')} aria-label={t('workspace.open')} onclick={() => workspacePanel.toggle()}><FolderTree size={14} /><span>{t('workspace.open')}</span></button>
   <button class="btn tags" disabled={!onProject} aria-pressed={chatPanel.open} title={t(onProject ? 'chat.open_project' : 'chat.open_no_project')} aria-label={t('chat.open')} onclick={() => chatPanel.toggle()}><BotMessageSquare size={14} /><span>{t('chat.open')}</span></button>
   <button class="btn tags" disabled={!vault} title={t(vault ? 'capture.open_hint' : 'capture.open_no_vault')} aria-label={t('capture.open')} onclick={() => captureDialog.open()}><Scissors size={14} /><span>{t('capture.open')}</span></button>
+  <button class="btn tags" disabled={!vault} title={t(vault ? 'agents.open_all_hint' : 'agents.open_no_vault')} aria-label={t('agents.open')} onclick={() => agentScreens.openOverview()}><Bot size={14} /><span>{t('agents.open')}</span></button>
   <ProjectExportButton {vault} disabled={!onProject} />
   <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
 {/snippet}
@@ -140,6 +143,17 @@
 
 {#if vault && captureDialog.request}
   <CaptureDialog {vault} request={captureDialog.request} onclose={() => captureDialog.close()} onopencard={(cardId) => route.openCard(cardId)} />
+{/if}
+
+{#if vault && agentScreens.overview}
+  <AgentsDialog
+    {vault}
+    onclose={() => agentScreens.closeOverview()}
+    onopen={(cardId) => {
+      route.openCard(cardId)
+      agentScreens.openCard()
+    }}
+  />
 {/if}
 
 {#if vault && mentions.field}

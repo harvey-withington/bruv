@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { BotMessageSquare, FolderUp, Trash2 } from 'lucide-svelte'
+  import { Bot, BotMessageSquare, FolderUp, Trash2 } from 'lucide-svelte'
   import type { CardDetail, PromotedProject } from '../lib/api/contract.gen'
+  import { agentScreens } from '../lib/agents/dialog.svelte'
   import type { BlockType } from '../lib/blocks/kinds'
   import { newBlock } from '../lib/blocks/ops'
   import { chatPanel } from '../lib/chat/panel.svelte'
@@ -20,6 +21,7 @@
   import PromoteCardDialog from './PromoteCardDialog.svelte'
   import SaveIndicator from './SaveIndicator.svelte'
   import TagsField from './TagsField.svelte'
+  import AgentDialog from './agents/AgentDialog.svelte'
   import ChatPanel from './chat/ChatPanel.svelte'
   import BlockPicker from './blocks/BlockPicker.svelte'
   import CardBlocks from './blocks/CardBlocks.svelte'
@@ -91,6 +93,7 @@
 
   function close(): void {
     vault.freshCardId = null
+    agentScreens.closeCard()
     onclose()
   }
 
@@ -157,12 +160,19 @@
       <span class="created">{t('card.created', { date: detail.card.created_at.slice(0, 10) })}</span>
       <SaveIndicator saving={vault.cardSaving} />
       <button class="icon-btn" aria-pressed={chatPanel.card} title={t('chat.open_card')} aria-label={t('chat.open_card')} onclick={() => chatPanel.toggleCard()}><BotMessageSquare size={16} /></button>
+      <button class="icon-btn" title={t('agent.open')} aria-label={t('agent.open')} onclick={() => agentScreens.openCard()}><Bot size={16} /></button>
       <CardShareMenu {vault} />
       <button class="icon-btn" title={t('promote.open')} aria-label={t('promote.open')} onclick={() => (promoting = true)}><FolderUp size={16} /></button>
       <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
     {/if}
   {/snippet}
 </Dialog>
+
+{#if agentScreens.card && detail}
+  {#key detail.card.id}
+    <AgentDialog {vault} cardId={detail.card.id} cardTitle={detail.card.title} onclose={() => agentScreens.closeCard()} />
+  {/key}
+{/if}
 
 {#if promoting && detail}
   <PromoteCardDialog

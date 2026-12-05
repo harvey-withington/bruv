@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/devices"
@@ -91,7 +92,14 @@ func (a *ServerAPI) UpdateDevice(ctx context.Context, id string, edit DeviceEdit
 // open connections are closed. Unpairing the device that asks signs it
 // out.
 func (a *ServerAPI) DeleteDevice(id string) error {
-	return a.svc.access.devices.Revoke(id)
+	if err := a.svc.access.devices.Revoke(id); err != nil {
+		return err
+	}
+	// A device that is gone is sent nothing more.
+	if err := a.svc.push.Unsubscribe(id); err != nil {
+		slog.Warn("push: couldn't drop the subscription of an unpaired device", "device", id, "err", err)
+	}
+	return nil
 }
 
 // CreatePairing opens a pairing code for a new device, replacing any

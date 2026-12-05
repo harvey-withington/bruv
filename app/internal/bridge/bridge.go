@@ -22,6 +22,7 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/checkout"
 	"github.com/harvey-withington/bruv-2.0/app/internal/connections"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
+	"github.com/harvey-withington/bruv-2.0/app/internal/device"
 	"github.com/harvey-withington/bruv-2.0/app/internal/logging"
 	"github.com/harvey-withington/bruv-2.0/app/internal/remote"
 	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
@@ -38,7 +39,10 @@ func Run(frontend fs.FS, trayIcon []byte) error {
 		return err
 	}
 	defer logging.Begin(data, app.Version)()
-	svc, err := app.New(app.Options{Desktop: true, Data: data})
+	// The desktop app is on the computer its user sits at, so the "system"
+	// channel is that computer's own notifications. A headless server has
+	// nobody at its screen: it reaches phones by web push instead.
+	svc, err := app.New(app.Options{Desktop: true, Data: data, SystemNotify: device.Notify})
 	if err != nil {
 		return err
 	}

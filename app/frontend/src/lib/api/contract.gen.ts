@@ -1118,6 +1118,17 @@ export interface ProviderInfo {
 
 export type ProviderKind = 'anthropic' | 'ollama' | 'openai' | 'openai_compatible'
 
+export interface PushStatus {
+  public_key: string
+  subscribed: boolean
+}
+
+export interface PushSubscriptionDraft {
+  endpoint: string
+  p256dh: string
+  auth: string
+}
+
 export interface RecentCard extends CardSummary {
   places: Place[]
 }
@@ -1539,6 +1550,8 @@ export interface ServerApi {
   createLLMAccount(draft: LLMAccountDraft): Promise<LLMAccount>
   /** CreatePairing opens a pairing code for a new device, replacing any open one. The code works once and lasts a few minutes; the device that uses it then waits to be allowed (ApplyPairingRequest). */
   createPairing(draft: PairingDraft): Promise<Pairing>
+  /** CreatePushSubscription subscribes the device that asks to notifications with BRUV closed, with what its browser's PushManager gave it. Subscribing again replaces what it had. */
+  createPushSubscription(draft: PushSubscriptionDraft): Promise<void>
   /** CreateRepo adds a vault: the one already in the folder, or a new one created there. */
   createRepo(draft: RepoDraft): Promise<RepoInfo>
   /** DeleteDevice unpairs a device: its token stops working at once and its open connections are closed. Unpairing the device that asks signs it out. */
@@ -1553,6 +1566,8 @@ export interface ServerApi {
   deletePairing(): Promise<void>
   /** DeletePairingRequest turns a waiting device away. */
   deletePairingRequest(id: string): Promise<void>
+  /** DeletePushSubscription stops sending notifications to the device that asks. Having no subscription is not an error. */
+  deletePushSubscription(): Promise<void>
   /** DeleteRepo forgets a vault. Its folder and everything in it stay. */
   deleteRepo(id: string): Promise<void>
   /** GetBuildInfo reports the version of the BRUV that answered. */
@@ -1579,6 +1594,8 @@ export interface ServerApi {
   getPreferences(): Promise<Preferences>
   /** GetProfile returns who uses this server: the name activity and comments are signed with. It starts as the name of the account BRUV runs as. */
   getProfile(): Promise<Profile>
+  /** GetPushStatus returns the server's Web Push public key, which a browser subscribes against, and whether the device that asks is subscribed. */
+  getPushStatus(): Promise<PushStatus>
   /** ListDevices lists the devices paired with this server, most recently seen first. The one that asked is marked current. */
   listDevices(): Promise<Device[]>
   /** ListLLMAccounts lists the provider accounts, in order of preference. An account's API key is never returned: has_key says there is one. */
@@ -1943,7 +1960,7 @@ export interface ShellApi {
 
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
-  server: ['ApplyPairingRequest', 'CreateLLMAccount', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
+  server: ['ApplyPairingRequest', 'CreateLLMAccount', 'CreatePairing', 'CreatePushSubscription', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeletePushSubscription', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'GetPushStatus', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
   shell: ['ApplyDataFolderOpen', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetUIPreferences', 'GetUpdateCheck', 'GetWorkspaceCheckout', 'ListConnections', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateUIPreferences'],
 } as const

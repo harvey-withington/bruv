@@ -5,6 +5,7 @@
 package app
 
 import (
+	"context"
 	"log/slog"
 	"strings"
 	"sync"
@@ -18,6 +19,7 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
 	"github.com/harvey-withington/bruv-2.0/app/internal/mcpclient"
 	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
+	"github.com/harvey-withington/bruv-2.0/app/internal/push"
 	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
 )
 
@@ -54,6 +56,12 @@ type Service struct {
 	settings      *settings.Store
 	notifications *notify.Store
 	notifier      *notify.Dispatcher
+	// push sends notifications on to the browsers subscribed to them;
+	// pushSend is its Send, unless a test has set another. pushing is
+	// the sends under way, which Close waits for.
+	push     *push.Push
+	pushSend func(ctx context.Context, m push.Message) (int, error)
+	pushing  sync.WaitGroup
 	// clock is what the due-date scanners and notifications tell the
 	// time by: time.Now, unless a test has set another (see setClock).
 	clock atomic.Pointer[func() time.Time]
@@ -112,6 +120,10 @@ func New(opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	pushes, err := push.Open(opts.Data)
+	if err != nil {
+		return nil, err
+	}
 	s := &Service{
 		build:         buildInfo(opts.Desktop),
 		registry:      reg,
@@ -122,6 +134,8 @@ func New(opts Options) (*Service, error) {
 		secrets:       secrets,
 		mcpApprovals:  mcpclient.OpenApprovals(approvals),
 		settings:      prefs,
+		push:          pushes,
+		pushSend:      pushes.Send,
 		notifications: notify.OpenStore(history),
 		vaults:        map[string]*vault{},
 		feeds:         map[string]*events.Hub{},
@@ -131,6 +145,7 @@ func New(opts Options) (*Service, error) {
 		Config: s.settings.NotifyConfig,
 		Arrived: func(n notify.Notification, unread int) {
 			s.broadcast(TopicNotificationCreated, NotificationCreated{Notification: n, Unread: unread})
+			s.pushNotification(n)
 		},
 		System: opts.SystemNotify,
 		Now:    s.now,
@@ -159,6 +174,7 @@ func (s *Service) Close() {
 	s.mu.Unlock()
 	// Last: a vault's scanner may still have been raising notifications.
 	s.notifier.Close()
+	s.pushing.Wait()
 }
 
 // closeVault shuts an open vault. The caller holds mu.

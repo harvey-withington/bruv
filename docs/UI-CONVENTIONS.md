@@ -64,7 +64,7 @@ adds only layout.
 
 | Class | Use |
 |---|---|
-| `.btn`, with `.primary` or `.danger` | A text button |
+| `.btn`, with `.primary`, `.danger` or `.subtle` | A text button, 1.0's size (a touch screen keeps the `--hit` height). A component adds only layout, never its own size |
 | `.icon-btn`, with `.danger` | An icon-only button; always give it `title` and `aria-label` |
 | `.field` | A text input, textarea or select |
 | `.visually-hidden` | A label for assistive tech only |

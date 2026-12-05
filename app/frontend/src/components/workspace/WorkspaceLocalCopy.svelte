@@ -183,33 +183,4 @@
     flex-wrap: wrap;
     gap: 0.35rem;
   }
-  /* 1.0's buttons in this section. */
-  .action-row .btn {
-    gap: 0.3rem;
-    min-height: 0;
-    padding: 0.35rem 0.75rem;
-    background: var(--bg-base);
-    border-radius: 6px;
-    color: var(--text-secondary);
-    font-size: 0.78rem;
-    font-weight: normal;
-  }
-  .action-row .btn:hover:not(:disabled) {
-    background: var(--bg-subtle-hover);
-    color: var(--text-primary);
-  }
-  .action-row .btn.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-color);
-  }
-  .action-row .btn.primary:hover:not(:disabled) {
-    opacity: 1;
-    filter: brightness(1.08);
-  }
-  .action-row .btn.subtle {
-    background: none;
-    border-color: transparent;
-    color: var(--text-muted);
-  }
 </style>

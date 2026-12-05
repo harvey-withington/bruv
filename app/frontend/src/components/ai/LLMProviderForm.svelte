@@ -158,9 +158,4 @@
     border-radius: 6px;
     font-size: 0.78rem;
   }
-  .btn.subtle {
-    background: none;
-    border-color: transparent;
-    color: var(--text-muted);
-  }
 </style>

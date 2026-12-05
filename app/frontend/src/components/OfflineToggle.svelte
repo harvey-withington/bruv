@@ -34,35 +34,13 @@
 </script>
 
 {#if offline.scope}
-  <button class="offline-toggle" class:on={kept} aria-pressed={kept} disabled={busy || offline.working} title={hint} onclick={() => void toggle()}>
+  <button class="btn offline-toggle" class:on={kept} aria-pressed={kept} disabled={busy || offline.working} title={hint} onclick={() => void toggle()}>
     {#if kept}<CloudOff size={14} />{:else}<Cloud size={14} />{/if}
     {busy ? t('offline.busy') : t(kept ? 'offline.toggle.kept' : 'offline.toggle.label')}
   </button>
 {/if}
 
 <style>
-  /* 1.0's .btn, which is smaller than 2.0's shared one. */
-  .offline-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.35rem 0.75rem;
-    background: var(--bg-base);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text-secondary);
-    font-family: inherit;
-    font-size: 0.78rem;
-    cursor: pointer;
-  }
-  .offline-toggle:hover:not(:disabled) {
-    background: var(--bg-subtle-hover);
-    color: var(--text-primary);
-  }
-  .offline-toggle:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
   .offline-toggle.on {
     border-color: var(--accent);
     color: var(--accent);

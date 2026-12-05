@@ -159,15 +159,6 @@
   .drag-handle:focus-visible {
     opacity: 1;
   }
-  .btn.subtle {
-    min-height: 0;
-    padding: 0.35rem 0.75rem;
-    background: none;
-    border-color: transparent;
-    border-radius: 6px;
-    color: var(--text-muted);
-    font-size: 0.78rem;
-  }
   .add-rule {
     align-self: flex-start;
   }

@@ -79,44 +79,7 @@
     overflow: auto;
   }
 
-  /* 1.0's buttons, icon buttons, fields and labels, for everything inside. */
-  .compact-dialog :global(.btn) {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    min-height: 0;
-    padding: 0.35rem 0.75rem;
-    background: var(--bg-base);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text-secondary);
-    font-family: inherit;
-    font-size: 0.78rem;
-    font-weight: normal;
-  }
-  .compact-dialog :global(.btn:hover:not(:disabled)) {
-    background: var(--bg-subtle-hover);
-    color: var(--text-primary);
-  }
-  .compact-dialog :global(.btn:disabled) {
-    opacity: 0.6;
-  }
-  .compact-dialog :global(.btn.primary) {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-color);
-  }
-  .compact-dialog :global(.btn.primary:hover:not(:disabled)) {
-    opacity: 1;
-    filter: brightness(1.08);
-    background: var(--accent);
-    color: var(--on-color);
-  }
-  .compact-dialog :global(.btn.subtle) {
-    background: none;
-    border-color: transparent;
-    color: var(--text-muted);
-  }
+  /* 1.0's icon buttons, fields and labels, for everything inside. */
   .compact-dialog :global(.icon-btn) {
     display: flex;
     width: auto;

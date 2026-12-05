@@ -124,15 +124,4 @@
     border-radius: 5px;
     font-size: 0.8rem;
   }
-  .btn {
-    min-height: 0;
-    padding: 0.35rem 0.75rem;
-    border-radius: 6px;
-    font-size: 0.78rem;
-  }
-  .btn.subtle {
-    background: none;
-    border-color: transparent;
-    color: var(--text-muted);
-  }
 </style>

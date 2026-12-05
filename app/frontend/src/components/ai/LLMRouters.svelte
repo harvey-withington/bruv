@@ -106,15 +106,6 @@
     color: var(--text-muted);
     font-size: 0.7rem;
   }
-  .btn.subtle {
-    min-height: 0;
-    padding: 0.35rem 0.75rem;
-    background: none;
-    border-color: transparent;
-    border-radius: 6px;
-    color: var(--text-muted);
-    font-size: 0.78rem;
-  }
   .router-delete:hover:not(:disabled) {
     color: var(--danger);
   }

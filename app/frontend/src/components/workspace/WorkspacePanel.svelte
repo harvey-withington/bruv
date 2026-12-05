@@ -224,34 +224,4 @@
     font-size: 0.78rem;
   }
 
-  /* 1.0's buttons, inside the panel: smaller than the app's own. */
-  .workspace-panel :global(.btn) {
-    gap: 0.3rem;
-    min-height: 0;
-    padding: 0.35rem 0.75rem;
-    background: var(--bg-base);
-    border-radius: 6px;
-    color: var(--text-secondary);
-    font-family: inherit;
-    font-size: 0.78rem;
-    font-weight: normal;
-  }
-  .workspace-panel :global(.btn:hover:not(:disabled)) {
-    background: var(--bg-subtle-hover);
-    color: var(--text-primary);
-  }
-  .workspace-panel :global(.btn:disabled) {
-    opacity: 0.6;
-  }
-  .workspace-panel :global(.btn.primary) {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-color);
-  }
-  .workspace-panel :global(.btn.primary:hover:not(:disabled)) {
-    opacity: 1;
-    filter: brightness(1.08);
-    background: var(--accent);
-    color: var(--on-color);
-  }
 </style>

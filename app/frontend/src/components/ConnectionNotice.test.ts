@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { access, LOST_AFTER_MS } from '../lib/access.svelte'
 import { mockBackend } from '../lib/api/mock'
 import { PROTOCOL } from '../lib/api/pairing'
+import { offline, offlineView } from '../lib/offline.svelte'
+import { keptVault, offlineVault } from '../lib/offline.fixtures'
 import ConnectionNotice from './ConnectionNotice.svelte'
 
 const speaking = (protocol: number) => mockBackend({ server: { listPairingRequests: async () => [] }, version: async () => ({ version: '2.0.0', desktop: false, protocol, capabilities: [] }) })
@@ -54,5 +56,32 @@ describe('ConnectionNotice', () => {
     render(ConnectionNotice)
     expect(await screen.findByRole('status')).toHaveTextContent('The server has been updated since this page was loaded.')
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+  })
+
+  it('offers to work offline while the line is down, on a device that keeps cards', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { server } = await keptVault()
+    const backend = speaking(PROTOCOL)
+    access.attach(backend)
+    render(ConnectionNotice)
+    server.down = true
+    backend.serverFeed.state('retrying')
+    await vi.advanceTimersByTimeAsync(LOST_AFTER_MS)
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole('button', { name: 'Work offline' }))
+    expect(offline.working).toBe(true)
+    expect(offlineView.open).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Work offline' })).not.toBeInTheDocument()
+  })
+
+  it('offers no offline work on a device that keeps none', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    offlineVault()
+    const backend = speaking(PROTOCOL)
+    access.attach(backend)
+    render(ConnectionNotice)
+    backend.serverFeed.state('retrying')
+    await vi.advanceTimersByTimeAsync(LOST_AFTER_MS)
+    await screen.findByRole('status')
+    expect(screen.queryByRole('button', { name: 'Work offline' })).not.toBeInTheDocument()
   })
 })

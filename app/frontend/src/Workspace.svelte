@@ -9,6 +9,7 @@
   import InboxView from './components/InboxView.svelte'
   import MentionPicker from './components/MentionPicker.svelte'
   import NotificationBell from './components/NotificationBell.svelte'
+  import OfflineWorkspace from './components/OfflineWorkspace.svelte'
   import ProjectBoard from './components/ProjectBoard.svelte'
   import ProjectExportButton from './components/ProjectExportButton.svelte'
   import ProjectTagsDialog from './components/ProjectTagsDialog.svelte'
@@ -24,6 +25,7 @@
   import { t } from './lib/i18n'
   import { recallProject, rememberProject } from './lib/lastProject'
   import { mentions } from './lib/mentions.svelte'
+  import { offlineView } from './lib/offline.svelte'
   import { route } from './lib/route.svelte'
   import { session } from './lib/session.svelte'
   import { showToast } from './lib/toast.svelte'
@@ -107,6 +109,9 @@
   <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
 {/snippet}
 
+{#if vault && offlineView.open}
+  <OfflineWorkspace {vault} onopencard={(cardId) => route.openCard(cardId)} />
+{:else}
 <Shell {sidebar} {header}>
   {#if vault && !route.project}
     <InboxView {vault} onopencard={(cardId) => route.openCard(cardId)} onshowproject={select} />
@@ -130,6 +135,7 @@
     </section>
   {/if}
 </Shell>
+{/if}
 
 {#if vault && managingTags}
   <ProjectTagsDialog {vault} onclose={() => (managingTags = false)} />

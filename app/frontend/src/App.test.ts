@@ -4,7 +4,9 @@ import App from './App.svelte'
 import { ApiError } from './lib/api/client'
 import { connect, TOKEN_KEY } from './lib/api/connection'
 import { mockBackend } from './lib/api/mock'
-import { session } from './lib/session.svelte'
+import { offlineView } from './lib/offline.svelte'
+import { keptVault, offlineVault } from './lib/offline.fixtures'
+import { LAST_REPO_KEY, session } from './lib/session.svelte'
 
 vi.mock('./lib/api/connection', async (original) => ({ ...(await original<typeof import('./lib/api/connection')>()), connect: vi.fn() }))
 
@@ -117,5 +119,26 @@ describe('App', () => {
     const prompt = await screen.findByRole('alertdialog', { name: 'Allow this device?' })
     expect(prompt).toHaveTextContent('Tablet')
     await waitFor(() => expect(screen.getByText('Version 2.0.0')).toBeInTheDocument())
+  })
+
+  it('with the server out of reach, offers the cards this device keeps of the vault it used last', async () => {
+    const { backend: remote } = await keptVault()
+    localStorage.setItem(LAST_REPO_KEY, 'r1')
+    vi.mocked(connect).mockResolvedValue(remote)
+    render(App)
+    await screen.findByRole('alert')
+    await fireEvent.click(await screen.findByRole('button', { name: 'Work offline' }))
+    expect(await screen.findByRole('heading', { name: /Offline cards|Working offline/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Post/ })).toBeInTheDocument()
+    expect(offlineView.afterOutage).toBe(true)
+  })
+
+  it('offers no offline work on a device that keeps no cards', async () => {
+    const { backend: remote } = offlineVault()
+    localStorage.setItem(LAST_REPO_KEY, 'r1')
+    vi.mocked(connect).mockResolvedValue(remote)
+    render(App)
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('button', { name: 'Work offline' })).toBeNull()
   })
 })

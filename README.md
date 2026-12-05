@@ -52,7 +52,8 @@ bruv.exe repo list | add <folder> | enable | disable | rename | remove
   keep it on loopback behind something that adds HTTPS. A phone can only
   be sent notifications with BRUV closed (Settings, Notifications, On
   this device) when it reaches the server over HTTPS: browsers allow
-  that nowhere else.
+  that nowhere else. The same goes for opening BRUV with the server out
+  of reach, on the cards a device keeps (a card's Keep on this device).
 - The first device connects with the connection token in
   `bootstrap-token.txt` in the server's data folder; after that, devices
   are paired from one that is already in.

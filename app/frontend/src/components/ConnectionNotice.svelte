@@ -3,9 +3,11 @@
   import { access } from '../lib/access.svelte'
   import { PROTOCOL } from '../lib/api/pairing'
   import { t } from '../lib/i18n'
+  import { offline, workOffline } from '../lib/offline.svelte'
 
   // What the user should know about the line to the server: that it has
-  // dropped (it reconnects by itself; Try again does so now), and that
+  // dropped (it reconnects by itself; Try again does so now, and with
+  // cards kept on this device they can be worked on meanwhile), and that
   // the server and this page were built for different versions of the
   // API. Neither stops the app being used.
   const SKEW_DISMISSED_KEY = 'bruv-skew-dismissed'
@@ -27,6 +29,9 @@
       <WifiOff size={16} />
       <span>{t('connection.lost')}</span>
       <button class="btn" title={t('connection.retry_hint')} onclick={() => access.retry()}>{t('common.retry')}</button>
+      {#if offline.cards.length > 0 && !offline.working}
+        <button class="btn" title={t('offline.work_hint')} onclick={() => workOffline()}>{t('offline.work')}</button>
+      {/if}
     </div>
   {/if}
   {#if access.skew && dismissed !== pair}

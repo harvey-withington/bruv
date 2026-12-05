@@ -2,14 +2,15 @@
   import ConfirmDialog from './components/ConfirmDialog.svelte'
   import ConnectionNotice from './components/ConnectionNotice.svelte'
   import ConnectScreen from './components/ConnectScreen.svelte'
-  import LoadError from './components/LoadError.svelte'
+  import LoadError, { type Way } from './components/LoadError.svelte'
   import PairingPrompt from './components/PairingPrompt.svelte'
   import Toasts from './components/Toasts.svelte'
   import type { Backend } from './lib/api/client'
   import { connect } from './lib/api/connection'
   import { takePairingCode } from './lib/connectFlow.svelte'
   import { t } from './lib/i18n'
-  import { session } from './lib/session.svelte'
+  import { keepsCards } from './lib/offline.svelte'
+  import { LAST_REPO_KEY, session } from './lib/session.svelte'
   import { errorMessage } from './lib/toast.svelte'
   import Workspace from './Workspace.svelte'
 
@@ -18,7 +19,9 @@
   // the server no longer knows the one it has); or why the server could
   // not be reached, with a way to try again. The desktop app using
   // another server is also offered its own: a server that is out of
-  // reach, or has unpaired this device, must not lock it out.
+  // reach, or has unpaired this device, must not lock it out. And a device
+  // that keeps cards of the vault it used last is offered those: Work
+  // offline.
   type Stage = 'loading' | 'ready' | 'failed'
 
   // A pairing link's code is read once and taken out of the address,
@@ -31,6 +34,12 @@
   let backend = $state.raw<Backend | null>(null)
   /** The desktop app, using a server other than its own. */
   const elsewhere = $derived(backend?.shell != null && !backend.local)
+  /** The vault used last, when this device keeps cards of it to work on with the server out of reach. */
+  let keptVault = $state<string | null>(null)
+  const ways = $derived<Way[]>([
+    ...(elsewhere ? [{ label: t('servers.use_this_computer'), run: () => void useThisComputer() }] : []),
+    ...(keptVault ? [{ label: t('offline.work'), run: () => void workOffline() }] : []),
+  ])
 
   function fail(message: string): void {
     failure = message
@@ -46,6 +55,7 @@
 
   async function load(): Promise<void> {
     stage = 'loading'
+    keptVault = null
     try {
       backend = await connect(unpaired)
       if (!backend) {
@@ -55,7 +65,20 @@
       await session.start(backend)
       stage = 'ready'
     } catch (error) {
+      const last = localStorage.getItem(LAST_REPO_KEY)
+      if (backend && (await keepsCards(backend, last))) keptVault = last
       fail(t('error.api', { error: errorMessage(error) }))
+    }
+  }
+
+  /** Opens the cards this device keeps, the server being out of reach. */
+  async function workOffline(): Promise<void> {
+    if (!backend || !keptVault) return
+    try {
+      await session.startOffline(backend, keptVault)
+      stage = 'ready'
+    } catch (error) {
+      fail(t('offline.error.start', { error: errorMessage(error) }))
     }
   }
 
@@ -82,7 +105,7 @@
   <PairingPrompt />
   <ConnectionNotice />
 {:else}
-  <LoadError message={failure} onretry={() => void load()} otherLabel={elsewhere ? t('servers.use_this_computer') : undefined} onother={() => void useThisComputer()} />
+  <LoadError message={failure} onretry={() => void load()} {ways} />
 {/if}
 <ConfirmDialog />
 <Toasts />

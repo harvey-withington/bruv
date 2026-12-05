@@ -46,6 +46,7 @@ export function withEdit(card: Card, edit: CardEdit): Card {
   if (typeof edit.description === 'string') next.description = edit.description
   if (typeof edit.due_date === 'string') next.due_date = edit.due_date || null
   if (edit.tags) next.tags = edit.tags
+  if (edit.project_tag_ids) next.labels = edit.project_tag_ids
   if (edit.blocks) next.blocks = edit.blocks
   return next
 }

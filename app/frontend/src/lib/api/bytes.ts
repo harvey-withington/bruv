@@ -13,3 +13,10 @@ export async function fetchBase64(url: string, send: typeof fetch = fetch): Prom
   for (let at = 0; at < bytes.length; at += CHUNK) binary += String.fromCharCode(...bytes.subarray(at, at + CHUNK))
   return btoa(binary)
 }
+
+/** What is at an address, as it is. Rejects when it cannot be fetched. */
+export async function fetchBlob(url: string, send: typeof fetch = fetch): Promise<Blob> {
+  const response = await send(url)
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`.trim())
+  return response.blob()
+}

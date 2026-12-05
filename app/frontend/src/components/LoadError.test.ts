@@ -12,10 +12,13 @@ describe('LoadError', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
-  it('offers another way out where there is one', async () => {
+  it('offers the other ways out there are', async () => {
     const onother = vi.fn()
-    render(LoadError, { message: "BRUV isn't answering.", onretry: vi.fn(), otherLabel: 'Use this computer', onother })
+    const offline = vi.fn()
+    render(LoadError, { message: "BRUV isn't answering.", onretry: vi.fn(), ways: [{ label: 'Use this computer', run: onother }, { label: 'Work offline', run: offline }] })
     await fireEvent.click(screen.getByRole('button', { name: 'Use this computer' }))
     expect(onother).toHaveBeenCalledOnce()
+    await fireEvent.click(screen.getByRole('button', { name: 'Work offline' }))
+    expect(offline).toHaveBeenCalledOnce()
   })
 })

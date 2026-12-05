@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Inbox, Layers, Moon, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sun } from 'lucide-svelte'
+  import { CloudOff, Inbox, Layers, Moon, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sun } from 'lucide-svelte'
   import { t } from '../lib/i18n'
+  import { offline, offlineView } from '../lib/offline.svelte'
   import { session } from '../lib/session.svelte'
   import { theme } from '../lib/theme.svelte'
   import { errorMessage, showToast } from '../lib/toast.svelte'
@@ -51,6 +52,9 @@
 </script>
 
 {#snippet controls()}
+  {#if offline.scope}
+    <button class="icon-btn" title={t('offline.open_hint', { count: offline.cards.length })} aria-label={t('offline.open')} onclick={() => offlineView.show()}><CloudOff size={16} /></button>
+  {/if}
   <button class="icon-btn" disabled={!session.vault} title={t(session.vault ? 'types.title' : 'types.need_vault')} aria-label={t('types.title')} onclick={() => (managingTypes = true)}><Layers size={16} /></button>
   <button class="icon-btn" title={t('theme.toggle')} aria-label={t('theme.toggle')} onclick={toggleTheme}>
     {#if theme.current === 'dark'}<Sun size={16} />{:else}<Moon size={16} />{/if}

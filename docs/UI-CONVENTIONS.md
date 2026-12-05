@@ -71,7 +71,7 @@ adds only layout.
 | Component | Props | Notes |
 |---|---|---|
 | `Toasts` | none; driven by `showToast(message, kind)` from `lib/toast.svelte` | Kinds `info`, `success`, `error`. Errors stay until dismissed; the rest go after 4 s |
-| `LoadError` | `message`, `onretry`, `otherLabel?`, `onother?` | A view that couldn't load, with Try again, and a second button where there is another way out. Never show a failed load as an empty view |
+| `LoadError` | `message`, `onretry`, `ways?` (`{label, run}`) | A view that couldn't load, with Try again, and a button for each other way out. Never show a failed load as an empty view |
 | `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `role` | Modal: focus trap, scrim, Escape closes. Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name) |
 | `ConfirmDialog` | none; driven by `askConfirm({title, message?, confirmLabel, danger?})` from `lib/confirm.svelte` | Mounted once in `App`. Resolves true or false |
 | `Icon` | `value`, `size` | An entity's icon: a Lucide name, an image, either tinted. An unknown name shows a "?" |
@@ -379,6 +379,44 @@ the one it has (any call or feed answered 401 calls `session.signOut()`).
   The app stays usable; a call that fails says so as a toast.
 - The desktop app cannot unpair itself: its Unpair is disabled and says
   why.
+
+## Offline cards
+
+A card can be kept on the device, to read and edit with the server out of
+reach. It is for a server that can go out of reach: a browser's, or the
+desktop app's when it uses another server. With the app's own server
+(`session.local`) none of it is shown.
+
+- `lib/offline/` is the engine, with no UI: `engine.svelte` (every call
+  about a vault goes through `handle`; online it goes to the server and
+  the kept copies are freshened from the answers, offline it is answered
+  from the device), `merge` and `diff3` (the three-way merge), `storage`
+  (IndexedDB; memory in tests), `records`, and `text` (what the screens
+  say). `lib/offline.svelte` is the one engine the app uses (`offline`),
+  how a vault's backend is wrapped (`withOffline`, called by the session)
+  and the offline screen's state (`offlineView`).
+- What goes offline is a card's content (title, description, due date,
+  tags, blocks), attachments added to it, and new cards (filed nowhere).
+  Its type, where it is filed, comments, chat and agents need the server:
+  working offline, `CardDialog` leaves those out.
+- Edits go home by themselves when the vault's feed is live again: saved
+  against the revision they were made on (`CardEdit.expected_rev`), merged
+  when the card changed meanwhile, and held as conflicts only where both
+  sides changed the same thing. Nothing is ever written over.
+- `OfflineToggle` (a card's footer) keeps a card; `OfflineKeepAll` (a
+  category's header) keeps all of its cards. `OfflineMark` marks a kept
+  card on its tile. `OfflineCardNotice` says, in the card, where its edits
+  stand, and opens `OfflineConflictDialog` to choose between versions.
+- `OfflineWorkspace` lists what is kept. It takes the place of the shell
+  while working offline (from `ConnectionNotice` when the line drops, or
+  Work offline on `LoadError` when the app starts with the server out of
+  reach), and from the sidebar's Offline cards. After an outage, Back to
+  projects starts the app afresh (`session.restart`).
+- In a browser `public/sw.js` keeps the page and its built files, so the
+  app opens at all without the server. It answers nothing else.
+- Tests: `lib/offline/fixtures.ts` has a `FakeServer` that keeps
+  revisions; `lib/offline.fixtures.ts` attaches the app's engine to one
+  (`offlineVault`, `keptVault`, `goOffline`).
 
 ## Card files
 

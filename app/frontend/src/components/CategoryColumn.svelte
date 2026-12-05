@@ -10,6 +10,7 @@
   import DropLine from './DropLine.svelte'
   import Icon from './Icon.svelte'
   import InlineEdit from './InlineEdit.svelte'
+  import OfflineKeepAll from './OfflineKeepAll.svelte'
   import Spinner from './Spinner.svelte'
 
   // One category of a project: its name and description (both edited in
@@ -69,6 +70,7 @@
       <span class="count" title={t('category.count', { count: total ?? category.cards.length })}>{total === undefined || total === category.cards.length ? category.cards.length : t('category.count_of', { shown: category.cards.length, count: total })}</span>
       <AcceptedTypes {cardTypes} accepted={category.accepted_types ?? []} onchange={onaccept} />
       <button class="icon-btn" title={t('category.icon')} aria-label={t('category.icon')} onclick={onicon}><Smile size={14} /></button>
+      <OfflineKeepAll cardIds={category.cards.map((card) => card.id)} />
       <button class="icon-btn" disabled={importing} title={t(importing ? 'transfer.importing' : 'transfer.import')} aria-label={t(importing ? 'transfer.importing' : 'transfer.import')} onclick={onimport}>
         {#if importing}<Spinner />{:else}<Upload size={14} />{/if}
       </button>

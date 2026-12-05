@@ -1,25 +1,32 @@
+<script lang="ts" module>
+  /** Another way out of a failure: its button's label, and what it does. */
+  export interface Way {
+    label: string
+    run: () => void
+  }
+</script>
+
 <script lang="ts">
   import { t } from '../lib/i18n'
 
   // Something couldn't be loaded: why, and a way to try again. Where
-  // there is another way out, it is offered beside it.
+  // there are other ways out, they are offered beside it.
   interface Props {
     message: string
     onretry: () => void
-    /** Another way out: its button's label, and what it does. */
-    otherLabel?: string
-    onother?: () => void
+    /** Other ways out, each a button. */
+    ways?: readonly Way[]
   }
-  let { message, onretry, otherLabel, onother }: Props = $props()
+  let { message, onretry, ways = [] }: Props = $props()
 </script>
 
 <div class="load-error" role="alert">
   <p>{message}</p>
   <div class="ways">
     <button onclick={onretry}>{t('common.retry')}</button>
-    {#if otherLabel && onother}
-      <button class="other" onclick={onother}>{otherLabel}</button>
-    {/if}
+    {#each ways as way (way.label)}
+      <button class="other" onclick={way.run}>{way.label}</button>
+    {/each}
   </div>
 </div>
 

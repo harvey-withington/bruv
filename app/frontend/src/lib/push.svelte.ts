@@ -44,7 +44,8 @@ export interface PushBrowser {
 
 type PushServer = Pick<ServerApi, 'getPushStatus' | 'createPushSubscription' | 'deletePushSubscription'>
 
-const WORKER = '/sw.js'
+/** Where the service worker is served: it shows what is pushed, and keeps the app itself for when the server is out of reach. */
+export const WORKER = '/sw.js'
 
 function hasPush(): boolean {
   return typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
@@ -179,6 +180,16 @@ export class DevicePush {
  * which keeps what the page has open. The page goes there by its hash and
  * answers, so the worker knows not to load the page afresh.
  */
+/**
+ * Registers the service worker, so the app opens with the server out of
+ * reach. A browser that will not have one (plain HTTP, an old browser)
+ * goes without: the app works as it did, online.
+ */
+export function registerWorker(): void {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !window.isSecureContext) return
+  void navigator.serviceWorker.register(WORKER).catch(() => {})
+}
+
 export function followNotificationTaps(): () => void {
   if (!hasPush()) return () => {}
   const onMessage = (event: MessageEvent): void => {

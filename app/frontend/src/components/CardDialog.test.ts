@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend, type Stubs } from '../lib/api/mock'
 import type { Card } from '../lib/api/contract.gen'
 import { confirmState } from '../lib/confirm.svelte'
+import { offline } from '../lib/offline.svelte'
+import { goOffline, keptVault, offlineVault } from '../lib/offline.fixtures'
 import { VaultStore } from '../lib/vault.svelte'
 import CardDialog from './CardDialog.svelte'
 
@@ -142,5 +144,29 @@ describe('CardDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Promote' }))
     await waitFor(() => expect(onpromoted).toHaveBeenCalledExactlyOnceWith(promoted))
     expect(screen.queryByRole('dialog', { name: 'Promote to project' })).toBeNull()
+  })
+
+  it('keeps the card on this device from the footer', async () => {
+    const { repo } = offlineVault()
+    const vault = new VaultStore('r1', repo)
+    await vault.openCard('c1')
+    render(CardDialog, { vault, onclose: vi.fn(), onpromoted: vi.fn() })
+    await userEvent.click(screen.getByRole('button', { name: 'Keep on this device' }))
+    await waitFor(() => expect(offline.isMarked('c1')).toBe(true))
+  })
+
+  it('working offline, leaves out what needs the server and says where the edits are', async () => {
+    const { server, repo } = await keptVault()
+    const vault = new VaultStore('r1', repo)
+    goOffline(server)
+    await vault.openCard('c1')
+    render(CardDialog, { vault, onclose: vi.fn(), onpromoted: vi.fn() })
+    expect(screen.getByRole('dialog', { name: 'Post' })).toBeInTheDocument()
+    for (const name of ['Delete', 'Promote to project', 'Share']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByTitle('Edit the title'))
+    await userEvent.keyboard('Post, edited on the train{Enter}')
+    expect(await screen.findByText(/Changes are saved on this device/)).toBeInTheDocument()
+    expect(offline.summary('c1')).toMatchObject({ title: 'Post, edited on the train', status: 'pending' })
+    expect(server.cards.get('c1')?.title).toBe('Post')
   })
 })

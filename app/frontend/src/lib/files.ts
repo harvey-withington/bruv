@@ -45,6 +45,16 @@ export function readBase64(file: Blob): Promise<string> {
   })
 }
 
+/** A file's bytes as text. */
+export function readText(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '')
+    reader.onerror = () => reject(reader.error ?? new Error('unreadable file'))
+    reader.readAsText(file)
+  })
+}
+
 /** The file that base64 from the vault (or from a card file) holds. Throws when it is not base64. */
 export function fileFromBase64(data: string, name: string, mime: string): File {
   const binary = atob(data)

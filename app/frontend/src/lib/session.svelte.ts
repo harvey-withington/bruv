@@ -8,6 +8,7 @@ import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo, ServerApi, SettingsKind,
 import { devicePreferences } from './devicePreferences.svelte'
 import { ai } from './llm/ai.svelte'
 import { notifications } from './notifications.svelte'
+import { offline, offlineView, withOffline, workingOffline } from './offline.svelte'
 import { VaultStore, type MachineEvent } from './vault.svelte'
 
 export const LAST_REPO_KEY = 'bruv-last-repo'
@@ -40,6 +41,11 @@ class Session {
   /** Where the server in use is; '' before there is one. */
   get serverUrl(): string {
     return this.#backend?.url ?? ''
+  }
+
+  /** Tries the server again now, without waiting for the feeds to do so themselves. */
+  reconnect(): void {
+    this.#backend?.reconnect()
   }
 
   /** Connects the window afresh: App sets it, and it is called once another server is chosen. */
@@ -88,11 +94,24 @@ class Session {
     if (first) this.open(first.id)
   }
 
+  /**
+   * Opens the vault used last with its server out of reach, on the cards
+   * this device keeps of it. Nothing else of the server is to be had: the
+   * app shows those cards, and starts afresh once the server is back.
+   */
+  async startOffline(backend: Backend, repoId: string): Promise<void> {
+    this.close()
+    this.#backend = backend
+    this.vault = new VaultStore(repoId, await workingOffline(backend, repoId), (event) => this.#onMachineEvent(event))
+    void this.vault.loadTree()
+    void this.vault.loadCatalog()
+  }
+
   /** Opens a vault, closing the one that was open. */
   open(repoId: string): void {
     if (!this.#backend || this.vault?.repoId === repoId) return
     this.vault?.close()
-    this.vault = new VaultStore(repoId, this.#backend.repo(repoId), (event) => this.#onMachineEvent(event))
+    this.vault = new VaultStore(repoId, withOffline(this.#backend, repoId), (event) => this.#onMachineEvent(event))
     localStorage.setItem(LAST_REPO_KEY, repoId)
     void this.vault.loadTree()
     void this.vault.loadCatalog()
@@ -126,6 +145,8 @@ class Session {
     this.build = null
     this.#backend = null
     this.unpaired = false
+    offline.detach()
+    offlineView.close()
     access.detach()
     notifications.disconnect()
     ai.disconnect()

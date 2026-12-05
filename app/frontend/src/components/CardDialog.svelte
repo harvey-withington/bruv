@@ -8,6 +8,7 @@
   import { askConfirm } from '../lib/confirm.svelte'
   import { isoToDateInput } from '../lib/dateTimeInput'
   import { t } from '../lib/i18n'
+  import { offline } from '../lib/offline.svelte'
   import type { VaultStore } from '../lib/vault.svelte'
   import CardAttachments from './CardAttachments.svelte'
   import CardComments from './CardComments.svelte'
@@ -17,6 +18,8 @@
   import InlineEdit from './InlineEdit.svelte'
   import LoadError from './LoadError.svelte'
   import MarkdownField from './MarkdownField.svelte'
+  import OfflineCardNotice from './OfflineCardNotice.svelte'
+  import OfflineToggle from './OfflineToggle.svelte'
   import PinPanel from './PinPanel.svelte'
   import PromoteCardDialog from './PromoteCardDialog.svelte'
   import SaveIndicator from './SaveIndicator.svelte'
@@ -43,6 +46,8 @@
   let touched = false
 
   const detail = $derived(vault.card)
+  /** Working offline: what needs the server (where the card is filed, its type, chat, agents, sharing) is left out. */
+  const away = $derived(offline.working)
   const fresh = $derived(detail !== null && vault.freshCardId === detail.card.id)
 
   // A card just created opens with its title ready to type over.
@@ -119,7 +124,8 @@
         <button class="title" title={t('card.edit_title')} onclick={() => (renaming = true)}>{detail.card.title}</button>
       {/if}
 
-      <PinPanel {vault} {detail} />
+      <OfflineCardNotice {vault} cardId={detail.card.id} />
+      {#if !away}<PinPanel {vault} {detail} />{/if}
 
       <div class="fields">
         <label>
@@ -150,7 +156,7 @@
     </div>
   {/if}
   {#snippet heading()}
-    {#if detail}
+    {#if detail && !away}
       <CardTypePicker {vault} {detail} />
     {/if}
   {/snippet}
@@ -159,11 +165,14 @@
       <BlockPicker onpick={addBlock} />
       <span class="created">{t('card.created', { date: detail.card.created_at.slice(0, 10) })}</span>
       <SaveIndicator saving={vault.cardSaving} />
-      <button class="icon-btn" aria-pressed={chatPanel.card} title={t('chat.open_card')} aria-label={t('chat.open_card')} onclick={() => chatPanel.toggleCard()}><BotMessageSquare size={16} /></button>
-      <button class="icon-btn" title={t('agent.open')} aria-label={t('agent.open')} onclick={() => agentScreens.openCard()}><Bot size={16} /></button>
-      <CardShareMenu {vault} />
-      <button class="icon-btn" title={t('promote.open')} aria-label={t('promote.open')} onclick={() => (promoting = true)}><FolderUp size={16} /></button>
-      <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
+      <OfflineToggle cardId={detail.card.id} title={detail.card.title} />
+      {#if !away}
+        <button class="icon-btn" aria-pressed={chatPanel.card} title={t('chat.open_card')} aria-label={t('chat.open_card')} onclick={() => chatPanel.toggleCard()}><BotMessageSquare size={16} /></button>
+        <button class="icon-btn" title={t('agent.open')} aria-label={t('agent.open')} onclick={() => agentScreens.openCard()}><Bot size={16} /></button>
+        <CardShareMenu {vault} />
+        <button class="icon-btn" title={t('promote.open')} aria-label={t('promote.open')} onclick={() => (promoting = true)}><FolderUp size={16} /></button>
+        <button class="btn danger" title={t('card.delete_hint')} onclick={() => void remove(detail)}><Trash2 size={14} />{t('common.delete')}</button>
+      {/if}
     {/if}
   {/snippet}
 </Dialog>

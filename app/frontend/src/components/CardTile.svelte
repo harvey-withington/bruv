@@ -5,6 +5,7 @@
   import { t } from '../lib/i18n'
   import { hasTag, tagLook, type TagLook } from '../lib/tags'
   import TagChip from './TagChip.svelte'
+  import OfflineMark from './OfflineMark.svelte'
   import TypeBadge from './TypeBadge.svelte'
 
   // A card on the board. Every tile is the same three rows, so a column
@@ -41,6 +42,7 @@
 <button class="tile" title={card.title} onclick={onopen} use:draggable={{ kind: 'card', id: card.id, zone: categoryId }}>
   <span class="head">
     <TypeBadge id={card.type} {type} />
+    <OfflineMark cardId={card.id} />
     {#if card.due_date}
       <span class="due"><Calendar size={11} />{card.due_date.slice(0, 10)}</span>
     {/if}

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend } from '../lib/api/mock'
 import type { RepoInfo } from '../lib/api/contract.gen'
 import * as download from '../lib/download'
+import { offlineView } from '../lib/offline.svelte'
 import { session } from '../lib/session.svelte'
 import { theme } from '../lib/theme.svelte'
 import Sidebar from './Sidebar.svelte'
@@ -179,5 +180,11 @@ describe('Sidebar', () => {
     expect(createProjectFromTrello).toHaveBeenCalledExactlyOnceWith('s1', { json: '{}', archive_mode: 'archive' })
     expect(screen.queryByRole('dialog')).toBeNull()
     vi.restoreAllMocks()
+  })
+
+  it('opens the cards kept on this device, on a server that can go out of reach', async () => {
+    await start()
+    await userEvent.click(await screen.findByRole('button', { name: 'Offline cards' }))
+    expect(offlineView.open).toBe(true)
   })
 })

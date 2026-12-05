@@ -72,11 +72,12 @@
     if (name) void vault.attempt('error.rename', (api) => api.updateCategory(id, { name }))
   }
 
-  // Backing out of naming a category just created means it was not wanted.
-  function cancelRename(id: string): void {
+  // Escape while naming a category just created means it was not wanted;
+  // leaving its name as it is keeps it.
+  function cancelRename(id: string, escaped: boolean): void {
     const fresh = renaming?.id === id && renaming.fresh
     renaming = null
-    if (fresh) void vault.attempt('error.delete', (api) => api.deleteCategory(id, {}))
+    if (fresh && escaped) void vault.attempt('error.delete', (api) => api.deleteCategory(id, {}))
   }
 
   // An empty category just asks; one with cards asks what becomes of them.
@@ -132,7 +133,7 @@
         accepts={accepts(category)}
         onstartrename={() => (renaming = { id: category.id, fresh: false })}
         onrename={(name) => rename(category.id, name)}
-        oncancelrename={() => cancelRename(category.id)}
+        oncancelrename={(escaped) => cancelRename(category.id, escaped)}
         ondescribe={(description) => update(category.id, { description })}
         onaccept={(accepted_types) => update(category.id, { accepted_types })}
         onicon={() => (picking = { id: category.id, icon: category.icon ?? '' })}

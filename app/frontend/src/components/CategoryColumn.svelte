@@ -31,7 +31,8 @@
     /** Whether a dragged card may land here. */
     accepts: (item: DragItem) => boolean
     onrename: (name: string) => void
-    oncancelrename: () => void
+    /** `escaped`: by Escape, not by leaving the name as it was. */
+    oncancelrename: (escaped: boolean) => void
     onstartrename: () => void
     ondescribe: (description: string) => void
     onaccept: (types: string[]) => void

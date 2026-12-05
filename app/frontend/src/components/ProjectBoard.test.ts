@@ -67,6 +67,23 @@ describe('ProjectBoard', () => {
     await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith('c2', {}))
   })
 
+  it('keeps a category just added when its name is left as it is', async () => {
+    let categories = [category('todo', 'New Category', [])]
+    const createCategory = vi.fn(async (_project: string, name: string) => {
+      categories = [...categories, category('c2', name, [])]
+      return categories[1]!
+    })
+    const deleteCategory = vi.fn(async () => {})
+    await setup({ getProjectView: async () => view(categories), createCategory, deleteCategory })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add another category' }))
+    expect(createCategory).toHaveBeenCalledWith('p1', 'New Category 2')
+    expect(await screen.findByLabelText('Category name')).toHaveValue('New Category 2')
+    await userEvent.keyboard('{Enter}')
+    expect(screen.queryByLabelText('Category name')).not.toBeInTheDocument()
+    expect(deleteCategory).not.toHaveBeenCalled()
+  })
+
   it('renames a category and saves its description', async () => {
     const updateCategory = vi.fn(async () => category('todo', 'x', []))
     await setup({ getProjectView: async () => view([category('todo', 'To do', [])]), updateCategory })

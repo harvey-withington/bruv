@@ -60,7 +60,7 @@ describe('ProjectBoard', () => {
     const deleteCategory = vi.fn(async () => {})
     await setup({ getProjectView: async () => view(categories), createCategory, deleteCategory })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add another category' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add another category' }))
     expect(createCategory).toHaveBeenCalledWith('p1', 'New Category 2')
     expect(await screen.findByLabelText('Category name')).toHaveValue('New Category 2')
     await userEvent.keyboard('{Escape}')
@@ -76,7 +76,7 @@ describe('ProjectBoard', () => {
     const deleteCategory = vi.fn(async () => {})
     await setup({ getProjectView: async () => view(categories), createCategory, deleteCategory })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add another category' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add another category' }))
     expect(createCategory).toHaveBeenCalledWith('p1', 'New Category 2')
     expect(await screen.findByLabelText('Category name')).toHaveValue('New Category 2')
     await userEvent.keyboard('{Enter}')
@@ -125,7 +125,7 @@ describe('ProjectBoard', () => {
   it('adds a card of the only type the category takes, and opens it to be named', async () => {
     const createCard = vi.fn(async () => ({ id: 'new' }) as never)
     const { vault, onopencard } = await setup({ getProjectView: async () => view([category('todo', 'To do', [], ['task'])]), createCard })
-    await userEvent.click(screen.getByRole('button', { name: 'Add a card' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add a card' }))
     expect(createCard).toHaveBeenCalledWith({ title: 'New Card', category_id: 'todo', type: 'task' })
     await waitFor(() => expect(onopencard).toHaveBeenCalledWith('new'))
     expect(vault.freshCardId).toBe('new')

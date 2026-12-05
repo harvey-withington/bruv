@@ -14,6 +14,8 @@ export function usableLimit(stored: number | undefined, fallback: number, max: n
   return Math.min(max, Math.floor(stored))
 }
 
+export type TypeBadgeDisplay = 'text' | 'color' | 'hidden'
+
 class DevicePreferences {
   value = $state<UIPreferences | null>(null)
 
@@ -25,6 +27,12 @@ class DevicePreferences {
   /** How many entries the Inbox's Activity shows. */
   get activityLimit(): number {
     return usableLimit(this.value?.inbox_activity_limit, DEFAULT_ACTIVITY_LIMIT, MAX_ACTIVITY_LIMIT)
+  }
+
+  /** How a category shows the card types it takes: a bar of their colours (as 1.0 starts), their names, or not at all. */
+  get typeBadgeDisplay(): TypeBadgeDisplay {
+    const stored = this.value?.type_badge_display
+    return stored === 'text' || stored === 'hidden' ? stored : 'color'
   }
 
   async load(shell: ShellApi | null): Promise<void> {

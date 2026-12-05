@@ -44,21 +44,31 @@
 {/if}
 
 <style>
+  /* As 1.0's column description; what holds it may set --description-size, -color, -font and -padding. */
   .description {
     display: -webkit-box;
-    padding: 0 var(--space-1);
+    width: 100%;
+    padding: var(--description-padding, 0.1rem 0.2rem);
     overflow: hidden;
     background: none;
     border: none;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
+    border-radius: 3px;
+    color: var(--description-color, var(--text-muted));
+    font-family: var(--description-font, inherit);
+    font-size: var(--description-size, 0.7rem);
+    line-height: 1.3;
     text-align: left;
-    cursor: text;
+    cursor: pointer;
+    transition: color var(--duration-normal);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
+  .description:hover {
+    color: var(--text-secondary);
+  }
   .description.empty {
+    color: color-mix(in srgb, var(--description-color, var(--text-muted)) 50%, transparent);
     font-style: italic;
   }
 </style>

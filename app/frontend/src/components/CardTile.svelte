@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Calendar, Check } from 'lucide-svelte'
+  import { Calendar } from 'lucide-svelte'
   import type { CardSummary, CardTypeInfo, ProjectTag } from '../lib/api/contract.gen'
   import { draggable } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
@@ -8,8 +8,8 @@
   import OfflineMark from './OfflineMark.svelte'
   import TypeBadge from './TypeBadge.svelte'
 
-  // A card on the board. Every tile is the same three rows, so a column
-  // reads as a list and no card is bigger than another.
+  // A card on the board, as in 1.0: its type and due date, its title on
+  // one line, then its checklist count and up to three tags.
   interface Props {
     card: CardSummary
     /** The category the tile is in: where a drag starts from. */
@@ -41,8 +41,10 @@
 
 <button class="tile" title={card.title} onclick={onopen} use:draggable={{ kind: 'card', id: card.id, zone: categoryId }}>
   <span class="head">
-    <TypeBadge id={card.type} {type} />
-    <OfflineMark cardId={card.id} />
+    <span class="start">
+      <TypeBadge id={card.type} {type} />
+      <OfflineMark cardId={card.id} />
+    </span>
     {#if card.due_date}
       <span class="due"><Calendar size={11} />{card.due_date.slice(0, 10)}</span>
     {/if}
@@ -51,75 +53,98 @@
   <span class="foot">
     {#if card.checklist_total > 0}
       <span class="checks" class:done={allDone} title={t('card.checklist_progress', { done: card.checklist_done, total: card.checklist_total })}>
-        <Check size={11} />{card.checklist_done}/{card.checklist_total}
+        {t('card.checklist_count', { done: card.checklist_done, total: card.checklist_total })}
       </span>
     {/if}
-    {#each chips.slice(0, MAX_TAGS) as chip (chip.name)}
-      <TagChip look={chip} />
-    {/each}
-    {#if chips.length > MAX_TAGS}
-      <span class="more">{t('card.more_tags', { count: chips.length - MAX_TAGS })}</span>
+    {#if chips.length > 0}
+      <span class="tags">
+        {#each chips.slice(0, MAX_TAGS) as chip (chip.name)}
+          <TagChip look={chip} />
+        {/each}
+        {#if chips.length > MAX_TAGS}
+          <span class="more">{t('card.more_tags', { count: chips.length - MAX_TAGS })}</span>
+        {/if}
+      </span>
     {/if}
   </span>
 </button>
 
 <style>
+  /* 1.0's card tile, value for value (CardItem.svelte). */
   .tile {
+    font-family: var(--font-control);
     display: flex;
     flex: none;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 0.35rem;
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    padding: 0.6rem 0.75rem;
     background: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 8px;
     text-align: left;
+    transition:
+      border-color var(--duration-normal) var(--ease-out),
+      box-shadow var(--duration-normal) var(--ease-out),
+      opacity var(--duration-normal);
   }
   .tile:hover {
     border-color: var(--border-hover);
-    box-shadow: 0 2px 8px var(--shadow);
-  }
-  .head,
-  .foot {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 1.25rem;
-    font-size: var(--text-sm);
+    box-shadow:
+      0 2px 8px var(--shadow),
+      0 0 0 1px var(--border-hover);
   }
   .head {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
   }
-  /* One line, always: a tile never grows with what is on it. */
-  .foot {
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .foot > * {
-    flex: none;
-  }
-  .foot > :global(.tag-chip) {
-    flex: 0 1 auto;
-  }
-  .due,
-  .checks {
+  .start {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .due {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     color: var(--text-secondary);
+    font-size: 0.7rem;
+  }
+  .title {
+    overflow: hidden;
+    color: var(--text-strong);
+    font-size: 0.85rem;
+    font-weight: 400;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.25rem;
+  }
+  .checks {
+    color: var(--text-muted);
+    font-size: 0.7rem;
   }
   .checks.done {
     color: var(--success);
   }
-  .title {
-    overflow: hidden;
-    color: var(--text-primary);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    min-width: 0;
   }
   .more {
+    padding: 0.05rem 0.35rem;
     color: var(--text-muted);
-    font-size: 0.7rem;
+    font-size: 0.6rem;
   }
 </style>

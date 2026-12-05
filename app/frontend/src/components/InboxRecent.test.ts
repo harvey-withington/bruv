@@ -28,7 +28,7 @@ describe('InboxRecent', () => {
     const { onopencard } = await setup()
     expect(screen.getByRole('region', { name: 'Recently updated' })).toHaveTextContent('3')
     expect(screen.getByText('+1')).toHaveAttribute('title', 'Also in: Good Egg › Apps › BRUV › Done')
-    expect(screen.getByText('Unfiled')).toBeInTheDocument()
+    expect(screen.getByText('Inbox')).toBeInTheDocument()
     await userEvent.click(screen.getByTitle('Buy eggs'))
     expect(onopencard).toHaveBeenCalledWith('a')
   })

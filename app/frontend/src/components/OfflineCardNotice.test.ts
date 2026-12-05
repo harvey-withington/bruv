@@ -26,7 +26,7 @@ describe('OfflineCardNotice', () => {
     await api.updateCard('c1', { title: 'Edited' })
     show()
     expect(screen.getByRole('status')).toHaveTextContent('Changes are saved on this device')
-    expect(screen.getByRole('note')).toHaveTextContent('Filed in: Inbox')
+    expect(screen.getByRole('note')).toHaveTextContent('Pinned in Inbox')
   })
 
   it('offers to settle a clash with the server', async () => {

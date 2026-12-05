@@ -42,7 +42,7 @@ describe('ChatMessageRow', () => {
   it('says why an answer ended unusually, and where it suggests filing the card', () => {
     setup(message('m4', { content: 'Half an ans', notice: { code: 'cut_off' }, pin_suggestion: { category_id: 'todo', category_name: 'To do', breadcrumb: 'Good Egg › Apps › BRUV › To do', reason: 'It is a task', status: 'pending' } }))
     expect(screen.getByRole('note')).toHaveTextContent('The reply ran out of room and was cut off.')
-    expect(screen.getByText('Suggests filing in Good Egg › Apps › BRUV › To do')).toHaveAttribute('title', 'It is a task')
+    expect(screen.getByText('Suggests pinning to Good Egg › Apps › BRUV › To do')).toHaveAttribute('title', 'It is a task')
   })
 
   it('shows a turn that failed as a notice alone', () => {

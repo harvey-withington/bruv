@@ -1,7 +1,6 @@
 <script lang="ts">
   import { X } from 'lucide-svelte'
   import { t } from '../lib/i18n'
-  import { isLight } from '../lib/color'
   import type { TagLook } from '../lib/tags'
   import Icon from './Icon.svelte'
 
@@ -14,7 +13,7 @@
   let { look, onremove }: Props = $props()
 </script>
 
-<span class="tag-chip" class:colored={look.color} class:light={isLight(look.color)} style:--tag={look.color}>
+<span class="tag-chip" class:colored={look.color} style:--tag={look.color}>
   {#if look.icon}<Icon value={look.icon} size={10} />{/if}
   <span class="name">{look.name}</span>
   {#if onremove}
@@ -23,25 +22,21 @@
 </span>
 
 <style>
+  /* 1.0's tag: white on its colour, or on the border colour when it has none. */
   .tag-chip {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 0.2rem;
     min-width: 0;
-    padding: 0 var(--space-1);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: 0.7rem;
-    line-height: 1.25rem;
+    padding: 0.05rem 0.35rem;
+    background: var(--border);
+    border-radius: 3px;
+    color: var(--on-color);
+    font-size: 0.6rem;
     white-space: nowrap;
   }
   .tag-chip.colored {
     background: var(--tag);
-    color: var(--on-color);
-  }
-  .tag-chip.light {
-    color: var(--on-light);
   }
   .name {
     overflow: hidden;

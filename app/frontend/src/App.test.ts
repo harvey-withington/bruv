@@ -26,7 +26,7 @@ describe('App', () => {
     vi.mocked(connect).mockResolvedValue(backend())
     render(App)
     expect(screen.getByText('Connecting to BRUV…')).toBeInTheDocument()
-    expect(await screen.findByText('Version 2.0.0')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'About BRUV' })).toBeInTheDocument()
   })
 
   it('says why it could not connect, and connects when asked to try again', async () => {
@@ -35,7 +35,7 @@ describe('App', () => {
     render(App)
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't reach BRUV: BRUV isn't answering.")
     await fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('Version 2.0.0')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'About BRUV' })).toBeInTheDocument()
   })
 
   it('shows the connect screen in a browser with no token, with the code from a pairing link', async () => {
@@ -70,10 +70,10 @@ describe('App', () => {
       return backend()
     })
     render(App)
-    await screen.findByText('Version 2.0.0')
+    await screen.findByRole('button', { name: 'About BRUV' })
     unpaired?.()
     expect(await screen.findByRole('heading', { name: 'Connect to BRUV' })).toBeInTheDocument()
-    expect(screen.queryByText('Version 2.0.0')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'About BRUV' })).not.toBeInTheDocument()
   })
 
   it('in the desktop app using another server that is out of reach, offers its own instead', async () => {
@@ -85,7 +85,7 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't reach BRUV: BRUV isn't answering.")
     await fireEvent.click(screen.getByRole('button', { name: 'Use this computer' }))
     expect(updateActiveConnection).toHaveBeenCalledExactlyOnceWith('')
-    expect(await screen.findByText('Version 2.0.0')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'About BRUV' })).toBeInTheDocument()
   })
 
   it('offers no other server when the one out of reach is its own', async () => {
@@ -118,7 +118,7 @@ describe('App', () => {
     render(App)
     const prompt = await screen.findByRole('alertdialog', { name: 'Allow this device?' })
     expect(prompt).toHaveTextContent('Tablet')
-    await waitFor(() => expect(screen.getByText('Version 2.0.0')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'About BRUV' })).toBeInTheDocument())
   })
 
   it('with the server out of reach, offers the cards this device keeps of the vault it used last', async () => {

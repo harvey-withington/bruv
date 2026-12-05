@@ -20,7 +20,7 @@
     --hit: 32px; /* the smallest thing a pointer is asked to hit */
     --sidebar-width: 260px;
     --column-width: 272px;
-    --topbar-height: 48px;
+    --topbar-height: 47px;
     --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
     --text-sm: 12px;
     --text-md: 14px;
@@ -125,6 +125,10 @@
     --shadow-lg: rgba(0,0,0,0.5);
 
     /* Animation tokens — consistent durations & easings */
+    /* What 1.0's buttons and fields were set in: the browser's own control font, not the page's. Rows, cards and the search box keep it. */
+    --font-control: Arial, sans-serif;
+    /* What a mask keeps: any opaque colour. */
+    --mask-solid: #000;
     --duration-fast: 0.1s;
     --duration-normal: 0.15s;
     --duration-moderate: 0.2s;
@@ -227,6 +231,34 @@ body {
        bottom when a phone's address bar retracts. */
     height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* --- Themed scrollbars, as 1.0's --- */
+
+/* Standard: Firefox only (Chromium's scrollbar-color disables ::-webkit-scrollbar hover) */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+    }
+}
+/* WebKit / Chromium (Wails WebView2) */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+}
+::-webkit-scrollbar-corner {
+    background: transparent;
 }
 
 button {

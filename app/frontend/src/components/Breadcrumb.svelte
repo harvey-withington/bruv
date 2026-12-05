@@ -22,12 +22,16 @@
 </nav>
 
 <style>
+  /* 1.0's breadcrumb. */
   .crumbs {
     display: flex;
-    gap: var(--space-2);
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
     min-width: 0;
     overflow: hidden;
     color: var(--text-muted);
+    font-size: 0.8rem;
     white-space: nowrap;
   }
   .crumbs span {
@@ -36,13 +40,17 @@
   }
   .sep {
     flex: none;
+    color: var(--text-faint);
   }
   .current {
-    color: var(--text-primary);
+    color: var(--text-strong);
     font-weight: 500;
   }
   /* A phone's top bar has room for where you are, not for how you got there. */
   @media (max-width: 600px) {
+    .crumbs {
+      flex: 0 1 auto;
+    }
     .crumbs span:not(.current) {
       display: none;
     }

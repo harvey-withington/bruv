@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree, Plus, Upload } from 'lucide-svelte'
+  import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree, Upload } from 'lucide-svelte'
   import { askConfirm } from '../lib/confirm.svelte'
   import { dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
@@ -16,8 +16,9 @@
   // placeholder name and go straight into rename; Escape there throws the
   // newcomer away. Rows reorder, move between parents and (with Ctrl)
   // copy by drag and drop. Brands and streams fold, one branch at a time
-  // or any number (lib/treeFolding). A stream also offers to make a
-  // project of a Trello board, beside its Add project.
+  // or any number (lib/treeFolding); the controls for that sit on the rule
+  // above the tree, as in 1.0. A stream also offers to make a project of
+  // a Trello board, beside its Add project.
   interface Props {
     vault: VaultStore
     /** The project on show. */
@@ -86,11 +87,9 @@
 
 {#snippet adder(kind: NodeKind, parentId: string, depth: number, parentName = '')}
   <li class="adder">
-    <button class="add" style:--depth={depth} title={t(`tree.add_hint.${kind}`)} onclick={() => void add(kind, parentId)}>
-      <Plus size={12} />{t(`tree.add.${kind}`)}
-    </button>
+    <button class="add" class:nested={kind === 'project'} style:--depth={depth} title={t(`tree.add_hint.${kind}`)} onclick={() => void add(kind, parentId)}>{t(`tree.add.${kind}`)}</button>
     {#if kind === 'project'}
-      <button class="icon-btn small" title={t('trello.open')} aria-label={t('trello.open_in', { name: parentName })} onclick={() => onimport(parentId)}><Upload size={12} /></button>
+      <button class="import" title={t('trello.open')} aria-label={t('trello.open_in', { name: parentName })} onclick={() => onimport(parentId)}><Upload size={12} /></button>
     {/if}
   </li>
 {/snippet}
@@ -103,15 +102,15 @@
     <button class="btn" onclick={() => void vault.loadTree()}>{t('common.retry')}</button>
   {:else}
     <div class="controls" role="toolbar" aria-label={t('tree.controls')}>
-      <button class="icon-btn small" title={t('tree.expand_all')} aria-label={t('tree.expand_all')} onclick={() => folding.expandAll()}><ChevronsUpDown size={12} /></button>
-      <button class="icon-btn small" title={t('tree.collapse_all')} aria-label={t('tree.collapse_all')} onclick={() => folding.collapseAll(vault.tree)}><ChevronsDownUp size={12} /></button>
+      <button title={t('tree.expand_all')} aria-label={t('tree.expand_all')} onclick={() => folding.expandAll()}><ChevronsUpDown size={12} /></button>
+      <button title={t('tree.collapse_all')} aria-label={t('tree.collapse_all')} onclick={() => folding.collapseAll(vault.tree)}><ChevronsDownUp size={12} /></button>
       {#if folding.mode === 'single'}
-        <button class="icon-btn small" title={t('tree.mode_single_hint')} aria-label={t('tree.mode_single')} aria-pressed="true" onclick={() => setMode('multi')}><ListCollapse size={12} /></button>
+        <button title={t('tree.mode_single_hint')} aria-label={t('tree.mode_single')} aria-pressed="true" onclick={() => setMode('multi')}><ListCollapse size={12} /></button>
       {:else}
-        <button class="icon-btn small" title={t('tree.mode_multi_hint')} aria-label={t('tree.mode_single')} aria-pressed="false" onclick={() => setMode('single')}><ListTree size={12} /></button>
+        <button title={t('tree.mode_multi_hint')} aria-label={t('tree.mode_single')} aria-pressed="false" onclick={() => setMode('single')}><ListTree size={12} /></button>
       {/if}
     </div>
-    <ul use:dropZone={{ id: 'brands', accepts: accepts('brand'), ondrop: (item, before, copy) => void dropBrand(vault, item, before, copy) }}>
+    <ul class="rows" use:dropZone={{ id: 'brands', accepts: accepts('brand'), ondrop: (item, before, copy) => void dropBrand(vault, item, before, copy) }}>
       {#each brands as brand (brand.id)}
         <DropLine zone="brands" before={brand.id} />
         <li>
@@ -159,13 +158,45 @@
 {/if}
 
 <style>
+  /* 1.0's tree. The rows scroll; the controls sit over the rule above them. */
   .tree {
-    padding: var(--space-2);
-    font-size: var(--text-sm);
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    font-size: 0.85rem;
   }
   .controls {
+    position: absolute;
+    top: 0;
+    right: 0.5rem;
+    z-index: 1;
     display: flex;
-    justify-content: flex-end;
+    gap: 0.15rem;
+    padding: 0 0.1rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-muted);
+    border-radius: 4px;
+    transform: translateY(-50%);
+  }
+  .controls button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.1rem;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast),
+      background var(--duration-fast);
+  }
+  .controls button:hover {
+    background: var(--bg-elevated);
+    color: var(--text-strong);
   }
   ul {
     display: flex;
@@ -174,35 +205,70 @@
     padding: 0;
     list-style: none;
   }
+  .rows {
+    flex: 1;
+    min-height: 0;
+    margin-top: 0.25rem;
+    padding: 0.5rem 0;
+    overflow-y: auto;
+  }
   .note {
     margin: 0;
-    padding: var(--space-2);
-    color: var(--text-muted);
+    padding: 1rem;
+    color: var(--text-faint);
+    font-size: 0.8rem;
+    text-align: center;
   }
   .adder {
     display: flex;
     align-items: center;
   }
-  .adder .icon-btn {
-    color: var(--text-faint);
-  }
   .add {
-    display: flex;
+    font-family: var(--font-control);
     flex: 1;
-    align-items: center;
-    gap: var(--space-2);
     min-width: 0;
-    min-height: var(--hit);
-    padding: 0 var(--space-2) 0 calc(var(--depth) * var(--space-4) + var(--space-2));
+    padding: 0.3rem 0.75rem 0.3rem calc(var(--depth) * 1rem + 0.75rem);
     background: none;
     border: none;
-    border-radius: var(--radius-sm);
     color: var(--text-faint);
+    font-size: 0.8rem;
     text-align: left;
     cursor: pointer;
+    transition: color var(--duration-fast);
+  }
+  .add.nested {
+    padding-left: calc(var(--depth) * 1rem + 2rem);
   }
   .add:hover {
-    background: var(--bg-hover);
-    color: var(--text-body);
+    color: var(--text-secondary);
+  }
+  /* Importing a Trello board: beside Add project, once the row is pointed at. */
+  .import {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin-right: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity var(--duration-fast);
+  }
+  .import:hover {
+    color: var(--text-strong);
+  }
+  .adder:hover .import,
+  .import:focus-visible {
+    opacity: 1;
+  }
+  @media (pointer: coarse) {
+    .add {
+      min-height: var(--hit);
+    }
+    .import {
+      opacity: 1;
+    }
   }
 </style>

@@ -23,14 +23,14 @@ describe('PinPanel', () => {
 
   it('says a card filed nowhere is unfiled, and offers to file it', async () => {
     await setup([])
-    expect(screen.getByText('Unfiled')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'File in a category' })).toBeInTheDocument()
+    expect(screen.getByText('Inbox')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pin to...' })).toBeInTheDocument()
   })
 
   it('files the card in another category', async () => {
     const pinCard = vi.fn(async () => {})
     const { getCard, stored } = await setup(['todo'], { pinCard })
-    await userEvent.click(screen.getByRole('button', { name: 'File in another category' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Pin to another category' }))
     stored({ category_ids: ['todo', 'done'] })
     await userEvent.click(screen.getByRole('button', { name: /Done/ }))
     expect(pinCard).toHaveBeenCalledWith('c1', 'done', '')
@@ -51,7 +51,7 @@ describe('PinPanel', () => {
     const unpinCard = vi.fn(async () => {})
     await setup(['todo'], { unpinCard })
     await userEvent.click(screen.getByRole('button', { name: 'Unpin from "To do"' }))
-    expect(confirmState.pending).toMatchObject({ title: 'Unpin from "To do"?', message: 'The card will be unfiled. It stays in the vault.' })
+    expect(confirmState.pending).toMatchObject({ title: 'Unpin from "To do"?', message: 'The card will move to the Inbox. It stays in the vault.' })
     expect(unpinCard).not.toHaveBeenCalled()
     confirmState.answer(true)
     await waitFor(() => expect(unpinCard).toHaveBeenCalledWith('c1', 'todo'))

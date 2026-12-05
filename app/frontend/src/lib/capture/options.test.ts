@@ -81,7 +81,7 @@ describe('what the user is told', () => {
   it('warns of everything a capture did other than what was asked', () => {
     const options = targetOptions({ categoryId: 'todo', deck: DECK })
     const result = captured({ pinFailed: true, pinError: 'To do takes only tasks', mediaNotes: ['The video is kept as a link: it is 3.5 GB.'] })
-    expect(captureWarnings(result, options)).toEqual(['The card was captured but not filed, and is in the Inbox: To do takes only tasks', 'The video is kept as a link: it is 3.5 GB.', 'The card was captured, but its slide could not be added to the deck.'])
+    expect(captureWarnings(result, options)).toEqual(['The card was captured but not pinned, and is in the Inbox: To do takes only tasks', 'The video is kept as a link: it is 3.5 GB.', 'The card was captured, but its slide could not be added to the deck.'])
     expect(captureWarnings(captured({ slideAppended: true }), options)).toEqual([])
     // A pending clip's slide is bound already: nothing went missing.
     expect(captureWarnings(captured({ pending: true }), options)).toEqual([])

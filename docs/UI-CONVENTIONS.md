@@ -4,6 +4,13 @@ This is a contract. Update it in the same change as any shared component,
 token or pattern, and keep the prop tables and keyboard behaviour in step
 with the code. Delete it if the project has no UI.
 
+**The look and wording are 1.0's.** BRUV 2.0 must look and read very
+close to BRUV 1.0 (Harvey, 2026-12-05). A screen is ported from 1.0's own
+components and strings and checked against a 1.0 screenshot at the same
+size; a change of look or wording from 1.0 needs Harvey's ruling first,
+recorded on the BRUV card. A card sits in a category by a *pin* (Pin to…,
+Unpin, the Inbox for none); a repository is a *vault*.
+
 ## Ground rules
 
 - Svelte 5 runes, typed props via `interface Props`, strict TypeScript,
@@ -78,13 +85,16 @@ adds only layout.
 | `InlineEdit` | `value`, `label`, `oncommit`, `oncancel(escaped)`, `multiline?`, `placeholder?`, `selectAll?` | The one edit-in-place field; owns the keyboard contract below. `oncancel` says whether it was Escape or only nothing changed: a new card is thrown away on the first, never on the second |
 | `DropLine` | `zone`, `before`, `axis` | Where a dragged item would land; takes no room |
 | `Breadcrumb` | `path` | Brand › Stream › Project |
-| `TreeRow` | `name`, `depth`, `drag`, `expanded?`, `selected?`, `editing?`, handlers | One sidebar row; rename and delete show on hover, focus, and always on touch |
-| `VaultTree` | `vault`, `selected`, `onselect`, `onimport(streamId)` | Brands, streams and projects. `onimport` is the Trello button beside a stream's Add project |
-| `Sidebar` | `selected`, `onselect` | Vault picker, tree, theme and version |
+| `TreeRow` | `name`, `depth`, `drag`, `expanded?`, `selected?`, `editing?`, handlers | One sidebar row, 1.0's: full-width highlight, brand bold, stream muted. Icon, rename and delete sit over its right end on hover and focus (always on touch), the name fading under them |
+| `VaultTree` | `vault`, `selected`, `onselect`, `onimport(streamId)` | Brands, streams and projects, with text-only `+ Add …` rows. Its fold controls sit on the rule above it. `onimport` is the Trello button beside a stream's Add project, shown on hover |
+| `Sidebar` | `selected`, `onselect`, `collapsed?`, `ontogglecollapse?` | 1.0's sidebar: logo, `VaultChip`, the vault's description, Inbox and Agents, the tree, `SidebarFooter`. Folded, a rail of icons |
+| `VaultChip` | `compact?` | Server/vault chip (opens Settings, Servers) and the back button that switches vault or adds one |
+| `SidebarFooter` | `collapsed?` | Profile; offline cards, theme, About, Settings |
+| `AppScreens` | none; driven by `lib/appScreens.svelte` | Settings (on a tab), Card types and About, opened from the top bar and the sidebar alike. Mounted once in `Workspace` |
 | `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
 | `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `importing?`, `accepts`, handlers | A category and its cards. `onimport` is its header's import button; `importing` shows it busy |
-| `CardTile` | `card`, `categoryId`, `tags`, `onopen` | Always three rows, one line each: a tile never grows |
+| `CardTile` | `card`, `categoryId`, `tags`, `onopen` | 1.0's card: type badge and due date, the title on one line, then `✓ done/total` and tags |
 | `CardDialog` | `vault`, `onclose`, `onpromoted` | The open card |
 | `CardShareMenu` | `vault` | The open card's Share button and menu; see Card files below |
 | `ImportConfirmDialog` | `typeName`, `categoryName`, `reason`, `choices`, `onanswer` | Asked before a card file is imported whose type cannot be used; see Card files below |
@@ -111,7 +121,7 @@ adds only layout.
 | `DescriptionField` | `value`, `label`, `placeholder`, `onsave`, `onediting?` | A line or two about something, clamped to two lines and edited in place; empty, it shows its placeholder |
 | `NodeEditor` | `name`, `description`, `oncommit(change)`, `oncancel` | Name and description as one edit (tree rows). `oncommit` is called even with nothing changed; `oncancel` on Escape or an emptied name |
 | `ColorSwatches` | `colors`, `value`, `label`, `onpick` | One colour out of a short fixed set (`lib/swatches.ts`: card types, project tags). Anything that takes any colour uses `ColorPicker` |
-| `BoardSearch` | `disabled?` | The top bar's filter for the board on show; state in `lib/boardFilter.svelte` |
+| `BoardSearch` | `disabled?` | The top bar's filter for the board on show, joined to its three field toggles (a green tick when on); state in `lib/boardFilter.svelte` |
 | `MentionPicker` | `vault` | The one `@` picker, mounted once in `Workspace`; see Mentions below |
 | `ProjectTagsDialog` | `vault`, `onclose` | The tags of the project on show: one field narrows and creates; each row (`ProjectTagRow`) renames, re-colours, sets an icon, deletes |
 | `PromoteCardDialog` | `vault`, `card`, `onpromoted`, `onclose` | Makes a project of a card |

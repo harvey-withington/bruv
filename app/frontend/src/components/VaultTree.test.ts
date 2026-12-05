@@ -50,7 +50,7 @@ describe('VaultTree', () => {
   it('says when there are no brands, and still offers to add one', async () => {
     await setup({ brands: [] })
     expect(screen.getByText('No brands yet.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add brand' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+ Add brand' })).toBeInTheDocument()
   })
 
   it('creates a brand and goes straight into naming it', async () => {
@@ -65,7 +65,7 @@ describe('VaultTree', () => {
     await vault.loadTree()
     render(VaultTree, { vault, selected: null, onselect: vi.fn(), onimport: vi.fn() })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add brand' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add brand' }))
     const field = await screen.findByLabelText('Name')
     expect(field).toHaveValue('New Brand')
     await userEvent.keyboard('Good Egg{Enter}')
@@ -84,7 +84,7 @@ describe('VaultTree', () => {
     await vault.loadTree()
     render(VaultTree, { vault, selected: null, onselect: vi.fn(), onimport: vi.fn() })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add stream' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add stream' }))
     await screen.findByLabelText('Name')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(deleteStream).toHaveBeenCalledWith('s2'))
@@ -141,7 +141,7 @@ describe('VaultTree', () => {
     const vault = new VaultStore('r1', mockBackend({ repo: { getTree: async () => tree, createBrand, deleteBrand } }).repo('r1'))
     await vault.loadTree()
     render(VaultTree, { vault, selected: null, onselect: vi.fn(), onimport: vi.fn() })
-    await userEvent.click(screen.getByRole('button', { name: 'Add brand' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add brand' }))
     await screen.findByLabelText('Name')
     await userEvent.keyboard('{Enter}')
     expect(await screen.findByRole('button', { name: 'New Brand' })).toBeInTheDocument()

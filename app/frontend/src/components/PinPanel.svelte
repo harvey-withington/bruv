@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MapPin, MapPinOff, MoveRight, Plus } from 'lucide-svelte'
+  import { MapPin, MapPinOff, MoveRight } from 'lucide-svelte'
   import type { CardDetail } from '../lib/api/contract.gen'
   import { askConfirm } from '../lib/confirm.svelte'
   import { t } from '../lib/i18n'
@@ -56,7 +56,7 @@
   {:else}
     <span class="empty-note">{t('pins.unfiled')}</span>
   {/each}
-  <button class="add" disabled={busy} onclick={() => (picking = { moveFrom: null })}><Plus size={12} />{t(pins.length === 0 ? 'pins.pin' : 'pins.pin_another')}</button>
+  <button class="add" disabled={busy} onclick={() => (picking = { moveFrom: null })}>{t(pins.length === 0 ? 'pins.pin' : 'pins.pin_another')}</button>
 </div>
 
 {#if picking}

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Bot, BotMessageSquare, FolderTree, Inbox, Scissors, Tags } from 'lucide-svelte'
+  import { BotMessageSquare, Briefcase, Inbox, Layers, Plug, Scissors, Tags } from 'lucide-svelte'
   import AgentsDialog from './components/agents/AgentsDialog.svelte'
+  import AppScreens from './components/AppScreens.svelte'
   import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
   import CaptureDialog from './components/capture/CaptureDialog.svelte'
@@ -19,6 +20,7 @@
   import WorkspacePanel from './components/workspace/WorkspacePanel.svelte'
   import DesktopShell from './desktop/DesktopShell.svelte'
   import { agentScreens } from './lib/agents/dialog.svelte'
+  import { appScreens } from './lib/appScreens.svelte'
   import { captureDialog } from './lib/capture/dialog.svelte'
   import { sharedFromLocation } from './lib/capture/options'
   import { chatPanel } from './lib/chat/panel.svelte'
@@ -98,15 +100,18 @@
   {:else}
     <Breadcrumb path={vault?.path(route.project) ?? null} />
   {/if}
-  <span class="spacer"></span>
   <BoardSearch disabled={!vault} />
-  <button class="btn tags" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={14} /><span>{t('project_tags.button')}</span></button>
-  <button class="btn tags" disabled={!onProject} aria-pressed={workspacePanel.open} title={t(onProject ? 'workspace.open' : 'workspace.open_no_project')} aria-label={t('workspace.open')} onclick={() => workspacePanel.toggle()}><FolderTree size={14} /><span>{t('workspace.open')}</span></button>
-  <button class="btn tags" disabled={!onProject} aria-pressed={chatPanel.open} title={t(onProject ? 'chat.open_project' : 'chat.open_no_project')} aria-label={t('chat.open')} onclick={() => chatPanel.toggle()}><BotMessageSquare size={14} /><span>{t('chat.open')}</span></button>
-  <button class="btn tags" disabled={!vault} title={t(vault ? 'capture.open_hint' : 'capture.open_no_vault')} aria-label={t('capture.open')} onclick={() => captureDialog.open()}><Scissors size={14} /><span>{t('capture.open')}</span></button>
-  <button class="btn tags" disabled={!vault} title={t(vault ? 'agents.open_all_hint' : 'agents.open_no_vault')} aria-label={t('agents.open')} onclick={() => agentScreens.openOverview()}><Bot size={14} /><span>{t('agents.open')}</span></button>
-  <ProjectExportButton {vault} disabled={!onProject} />
-  <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
+  <!-- 1.0's top bar: the bell, card types, MCP servers, tags, chat, workspace. Capture and Export are 2.0's own, after them. -->
+  <span class="actions">
+    <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
+    <button class="icon-btn" disabled={!vault} title={t(vault ? 'types.title' : 'types.need_vault')} aria-label={t('types.title')} onclick={() => (appScreens.cardTypes = true)}><Layers size={16} /></button>
+    <button class="icon-btn" title={t('settings.tab.mcp_servers')} aria-label={t('settings.tab.mcp_servers')} onclick={() => appScreens.openSettings('mcp-servers')}><Plug size={16} /></button>
+    <button class="icon-btn" disabled={!onProject} title={t(onProject ? 'project_tags.open' : 'project_tags.no_project')} aria-label={t('project_tags.open')} onclick={() => (managingTags = true)}><Tags size={16} /></button>
+    <button class="icon-btn" disabled={!onProject} aria-pressed={chatPanel.open} title={t(onProject ? 'chat.open_project' : 'chat.open_no_project')} aria-label={t('chat.open')} onclick={() => chatPanel.toggle()}><BotMessageSquare size={16} /></button>
+    <button class="icon-btn" disabled={!onProject} aria-pressed={workspacePanel.open} title={t(onProject ? 'workspace.open' : 'workspace.open_no_project')} aria-label={t('workspace.open')} onclick={() => workspacePanel.toggle()}><Briefcase size={16} /></button>
+    <button class="icon-btn" disabled={!vault} title={t(vault ? 'capture.open_hint' : 'capture.open_no_vault')} aria-label={t('capture.open')} onclick={() => captureDialog.open()}><Scissors size={16} /></button>
+    <ProjectExportButton {vault} disabled={!onProject} />
+  </span>
 {/snippet}
 
 {#if vault && offlineView.open}
@@ -151,6 +156,8 @@
   <CaptureDialog {vault} request={captureDialog.request} onclose={() => captureDialog.close()} onopencard={(cardId) => route.openCard(cardId)} />
 {/if}
 
+<AppScreens />
+
 {#if vault && agentScreens.overview}
   <AgentsDialog
     {vault}
@@ -182,14 +189,38 @@
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    font-weight: 600;
+    gap: 0.3rem;
+    color: var(--text-strong);
+    font-size: 0.8rem;
+    font-weight: 500;
   }
-  .spacer {
-    flex: 1;
-  }
-  .tags {
+  /* 1.0's top bar buttons: an icon with a little room round it. */
+  .actions {
+    display: flex;
     flex: none;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .actions :global(.icon-btn) {
+    width: auto;
+    height: auto;
+    padding: 0.35rem;
+    border-radius: 6px;
+    transition:
+      color var(--duration-normal),
+      background var(--duration-normal);
+  }
+  .actions :global(.icon-btn:hover:not(:disabled)) {
+    background: var(--bg-subtle-hover);
+  }
+  .actions :global(.icon-btn[aria-pressed='true']) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg-base));
+    color: var(--accent);
+  }
+  @media (pointer: coarse) {
+    .actions :global(.icon-btn) {
+      padding: 0.6rem;
+    }
   }
   .stage {
     display: flex;
@@ -200,12 +231,6 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
-  }
-  @media (max-width: 600px) {
-    /* The icon alone, where the bar has no room for the word. */
-    .tags span {
-      display: none;
-    }
   }
   .welcome {
     display: grid;

@@ -56,7 +56,7 @@ describe('CaptureDialog', () => {
     await userEvent.type(title, 'Launch day')
     await userEvent.click(screen.getByRole('radio', { name: '1080p · 3.5 GB' }))
     await userEvent.click(screen.getByRole('radio', { name: 'Store the first picture only' }))
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'File in' }), 'To do')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Pin to' }), 'To do')
     await userEvent.click(capture())
     await waitFor(() => expect(createCapture).toHaveBeenCalledExactlyOnceWith(POST, { ...NOWHERE, categoryID: 'todo', title: 'Launch day', videoMode: 'fit', videoVariantId: '1080', imageMode: 'first' }))
   })
@@ -64,7 +64,7 @@ describe('CaptureDialog', () => {
   it('adds the post to the deck the capture was started from, unless told not to', async () => {
     const { createCapture } = setup(preview(), { request: { deck: DECK, shared: { title: '', text: '', url: POST } } })
     expect(await screen.findByRole('checkbox', { name: 'Add as a slide to Monday show' })).toBeChecked()
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'File in' }), 'Wherever the deck is filed')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Pin to' }), 'Wherever the deck is pinned')
     await userEvent.click(capture())
     await waitFor(() => expect(createCapture).toHaveBeenCalledExactlyOnceWith(POST, { includeInDeck: true, deckCardID: 'deck-card', deckBlockID: 'deck-block', categoryID: '__deck__' }))
   })

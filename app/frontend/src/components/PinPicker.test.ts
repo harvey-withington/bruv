@@ -8,7 +8,7 @@ async function setup(exclude: string[] = []) {
   const { vault } = await openVault()
   const onpick = vi.fn()
   const onclose = vi.fn()
-  render(PinPicker, { title: 'File in category', paths: vault.categoryPaths(), exclude, onpick, onclose })
+  render(PinPicker, { title: 'Pin to category', paths: vault.categoryPaths(), exclude, onpick, onclose })
   await waitFor(() => expect(screen.getByLabelText('Search categories…')).toHaveFocus())
   return { onpick, onclose }
 }

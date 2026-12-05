@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Filter } from 'lucide-svelte'
+  import { Layers } from 'lucide-svelte'
   import type { CardTypeInfo } from '../lib/api/contract.gen'
   import { t } from '../lib/i18n'
   import Popover from './Popover.svelte'
@@ -25,7 +25,7 @@
   }
 </script>
 
-<button class="icon-btn" class:limited bind:this={button} aria-haspopup="dialog" aria-expanded={open} title={t(limited ? 'category.types_some' : 'category.types_any', { count: accepted.length })} aria-label={t('category.types')} onclick={() => (open = !open)}><Filter size={14} /></button>
+<button class="icon-btn" class:limited bind:this={button} aria-haspopup="dialog" aria-expanded={open} title={t(limited ? 'category.types_some' : 'category.types_any', { count: accepted.length })} aria-label={t('category.types')} onclick={() => (open = !open)}><Layers size={13} /></button>
 
 {#if open}
   <Popover anchor={button} label={t('category.types')} onclose={() => (open = false)}>

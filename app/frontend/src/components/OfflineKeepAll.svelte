@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CloudDownload } from 'lucide-svelte'
+  import { CloudOff } from 'lucide-svelte'
   import { t } from '../lib/i18n'
   import { keepAll, offline } from '../lib/offline.svelte'
   import Spinner from './Spinner.svelte'
@@ -27,6 +27,6 @@
 
 {#if offline.scope}
   <button class="icon-btn" disabled={busy || cardIds.length === 0 || offline.working} title={hint} aria-label={t('offline.keep_all.label')} onclick={() => void keep()}>
-    {#if busy}<Spinner />{:else}<CloudDownload size={14} />{/if}
+    {#if busy}<Spinner />{:else}<CloudOff size={13} />{/if}
   </button>
 {/if}

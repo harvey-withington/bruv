@@ -44,7 +44,8 @@ describe('Workspace', () => {
   it('welcomes a first run, with the way to add a vault in reach', async () => {
     await start([])
     expect(screen.getByText('Your most organised best bud.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add a vault' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Switch vault' }))
+    expect(screen.getByRole('menuitem', { name: 'Add a vault' })).toBeInTheDocument()
   })
 
   it('shows a project picked in the tree, names it in the breadcrumb and remembers it', async () => {
@@ -65,7 +66,7 @@ describe('Workspace', () => {
   it('ignores a remembered project that no longer exists', async () => {
     rememberProject('r1', 'gone')
     await start()
-    expect(await screen.findByRole('region', { name: 'Unfiled cards' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Unpinned cards' })).toBeInTheDocument()
   })
 
   it('opens a card from the board and closes it with Escape, as Back would', async () => {

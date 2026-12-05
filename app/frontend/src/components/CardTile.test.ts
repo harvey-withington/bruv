@@ -30,7 +30,7 @@ describe('CardTile', () => {
 
     render(CardTile, { card: { ...card, due_date: '2027-03-04T00:00:00Z', checklist_done: 2, checklist_total: 2 }, categoryId: 'todo', onopen: vi.fn() })
     expect(screen.getByText('2027-03-04')).toBeInTheDocument()
-    expect(screen.getByText('2/2')).toHaveClass('done')
+    expect(screen.getByText('✓ 2/2')).toHaveClass('done')
   })
 
   it('shows three tags and counts the rest, project tags first and in their colour', () => {

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { Plus } from 'lucide-svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import type { CategoryCardsFate, CategoryEdit, CategoryView } from '../lib/api/contract.gen'
   import { boardFilter } from '../lib/boardFilter.svelte'
@@ -149,7 +148,7 @@
     {/each}
     <DropLine zone="categories" before={DROP_END} axis={phone ? 'y' : 'x'} />
     <button class="add" title={t('board.add_category_hint')} onclick={() => void addCategory()}>
-      <Plus size={14} />{t(view.categories.length === 0 ? 'board.add_first_category' : 'board.add_category')}
+      {t(view.categories.length === 0 ? 'board.add_first_category' : 'board.add_category')}
     </button>
   </div>
 {/if}
@@ -180,10 +179,11 @@
   .board {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-3);
+    gap: 0.75rem;
     height: 100%;
-    padding: var(--space-4);
+    padding: 1rem;
     overflow-x: auto;
+    overflow-y: hidden;
   }
   .board.phone {
     --column-width: 100%;
@@ -194,21 +194,20 @@
     overflow-x: visible;
   }
   .add {
-    display: flex;
+    font-family: var(--font-control);
     flex: none;
-    align-items: center;
-    gap: var(--space-2);
     width: var(--column-width);
-    min-height: var(--hit);
-    padding: 0 var(--space-3);
+    padding: 0.6rem 0.75rem;
     background: var(--bg-subtle);
-    border: 1px dashed var(--border);
-    border-radius: var(--radius);
-    color: var(--text-muted);
+    border: none;
+    border-radius: 10px;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    text-align: left;
     cursor: pointer;
+    transition: background var(--duration-normal);
   }
   .add:hover {
     background: var(--bg-subtle-hover);
-    color: var(--text-body);
   }
 </style>

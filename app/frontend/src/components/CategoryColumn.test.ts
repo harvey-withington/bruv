@@ -48,7 +48,7 @@ describe('CategoryColumn', () => {
 
   it('adds, opens and deletes through its handlers', async () => {
     const { onaddcard, onopencard, ondelete } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Add a card' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add a card' }))
     await userEvent.click(screen.getByRole('button', { name: /Card b/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Delete this category' }))
     expect(onaddcard).toHaveBeenCalledTimes(1)
@@ -59,7 +59,7 @@ describe('CategoryColumn', () => {
   it('folds its cards away where columns fold', async () => {
     const { ontogglefold } = setup({ folded: true })
     expect(screen.queryByRole('button', { name: /Card a/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Add a card' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '+ Add a card' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Show the cards' }))
     expect(ontogglefold).toHaveBeenCalledTimes(1)
   })

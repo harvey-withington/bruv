@@ -1,22 +1,19 @@
 <script lang="ts">
-  import { CloudOff, Inbox, Layers, Moon, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sun } from 'lucide-svelte'
+  import { Inbox, PanelLeftClose, PanelLeftOpen, Timer } from 'lucide-svelte'
+  import { agentScreens } from '../lib/agents/dialog.svelte'
   import { t } from '../lib/i18n'
-  import { offline, offlineView } from '../lib/offline.svelte'
   import { session } from '../lib/session.svelte'
-  import { theme } from '../lib/theme.svelte'
   import { errorMessage, showToast } from '../lib/toast.svelte'
-  import AboutDialog from './AboutDialog.svelte'
-  import AddVaultDialog from './AddVaultDialog.svelte'
-  import CardTypesDialog from './CardTypesDialog.svelte'
   import DescriptionField from './DescriptionField.svelte'
-  import Dialog from './Dialog.svelte'
-  import SettingsDialog from './SettingsDialog.svelte'
+  import SidebarFooter from './SidebarFooter.svelte'
   import TrelloImportDialog from './TrelloImportDialog.svelte'
+  import VaultChip from './VaultChip.svelte'
   import VaultTree from './VaultTree.svelte'
 
   // What sits beside the project on a wide window and in the drawer on a
-  // phone: which vault is open, its tree, and the app's own controls.
-  // Folded, it is a rail of icons: the Inbox and the app's controls.
+  // phone, laid out as 1.0's: the logo, where you are (server and vault),
+  // the vault's description, the Inbox and the agents, the tree, and the
+  // app's own controls along the bottom. Folded, it is a rail of icons.
   interface Props {
     /** The project on show. */
     selected: string | null
@@ -28,15 +25,11 @@
   }
   let { selected, onselect, collapsed = false, ontogglecollapse }: Props = $props()
 
-  let adding = $state(false)
-  let managingTypes = $state(false)
-  let configuring = $state(false)
-  let about = $state(false)
   /** The stream a Trello board is being imported into. */
   let importingInto = $state<string | null>(null)
-  const vaultId = $props.id()
-  const usable = $derived(session.repos.filter((repo) => !repo.disabled))
-  const unfiledCount = $derived(session.vault?.unfiled.cards.length ?? 0)
+  const vault = $derived(session.vault)
+  const unfiledCount = $derived(vault?.unfiled.cards.length ?? 0)
+  const onInbox = $derived(vault !== null && selected === null)
 
   async function describe(repoId: string, description: string): Promise<void> {
     try {
@@ -45,99 +38,63 @@
       showToast(t('error.save', { error: errorMessage(error) }), 'error')
     }
   }
-
-  function toggleTheme(): void {
-    theme.set(theme.current === 'dark' ? 'light' : 'dark')
-  }
 </script>
 
-{#snippet controls()}
-  {#if offline.scope}
-    <button class="icon-btn" title={t('offline.open_hint', { count: offline.cards.length })} aria-label={t('offline.open')} onclick={() => offlineView.show()}><CloudOff size={16} /></button>
-  {/if}
-  <button class="icon-btn" disabled={!session.vault} title={t(session.vault ? 'types.title' : 'types.need_vault')} aria-label={t('types.title')} onclick={() => (managingTypes = true)}><Layers size={16} /></button>
-  <button class="icon-btn" title={t('theme.toggle')} aria-label={t('theme.toggle')} onclick={toggleTheme}>
-    {#if theme.current === 'dark'}<Sun size={16} />{:else}<Moon size={16} />{/if}
-  </button>
-  <button class="icon-btn" title={t('settings.title')} aria-label={t('settings.title')} onclick={() => (configuring = true)}><Settings size={16} /></button>
-{/snippet}
-
-{#if collapsed}
-  <div class="sidebar rail">
-    <button class="icon-btn" title={t('nav.expand')} aria-label={t('nav.expand')} aria-expanded="false" onclick={ontogglecollapse}><PanelLeftOpen size={16} /></button>
-    <button class="icon-btn" class:current={session.vault && selected === null} disabled={!session.vault} title={session.vault ? t('inbox.count', { count: unfiledCount }) : t('inbox.need_vault')} aria-label={t('inbox.title')} onclick={() => onselect(null)}>
-      <Inbox size={16} />{#if unfiledCount > 0}<span class="dot"></span>{/if}
-    </button>
-    <span class="gap"></span>
-    {@render controls()}
-  </div>
-{:else}
-<div class="sidebar">
+<div class="sidebar" class:collapsed>
   <header>
-    <span class="wordmark">{t('app.name')}</span>
+    {#if !collapsed}
+      <img src="/icon.svg" width="28" height="28" alt="" />
+      <span class="wordmark">{t('app.name')}</span>
+    {/if}
     {#if ontogglecollapse}
-      <button class="icon-btn" title={t('nav.collapse')} aria-label={t('nav.collapse')} aria-expanded="true" onclick={ontogglecollapse}><PanelLeftClose size={16} /></button>
+      <button class="plain" title={t(collapsed ? 'nav.expand' : 'nav.collapse')} aria-label={t(collapsed ? 'nav.expand' : 'nav.collapse')} aria-expanded={!collapsed} onclick={ontogglecollapse}>
+        {#if collapsed}<PanelLeftOpen size={20} />{:else}<PanelLeftClose size={20} />{/if}
+      </button>
     {/if}
   </header>
 
-  <div class="vault">
-    <label class="visually-hidden" for={vaultId}>{t('vault.label')}</label>
-    <select id={vaultId} class="field" disabled={usable.length === 0} value={session.vault?.repoId ?? ''} onchange={(event) => session.open(event.currentTarget.value)}>
-      {#if usable.length === 0}
-        <option value="">{t('vault.none')}</option>
-      {/if}
-      {#each usable as repo (repo.id)}
-        <option value={repo.id}>{repo.name}</option>
-      {/each}
-    </select>
-    <button class="icon-btn" title={t('vault.add_hint')} aria-label={t('vault.add_hint')} onclick={() => (adding = true)}><Plus size={16} /></button>
-  </div>
+  <VaultChip compact={collapsed} />
 
-  {#if session.repo}
-    {@const repo = session.repo}
-    <div class="about">
-      <DescriptionField value={repo.description ?? ''} label={t('vault.description')} placeholder={t('vault.description_placeholder')} onsave={(description) => void describe(repo.id, description)} />
+  {#if collapsed}
+    <button class="icon-btn" class:current={onInbox} disabled={!vault} title={vault ? t('inbox.count', { count: unfiledCount }) : t('inbox.need_vault')} aria-label={t('inbox.title')} onclick={() => onselect(null)}>
+      <Inbox size={16} />{#if unfiledCount > 0}<span class="dot"></span>{/if}
+    </button>
+    <button class="icon-btn" disabled={!vault} title={t(vault ? 'agents.open_all_hint' : 'agents.open_no_vault')} aria-label={t('agents.open')} onclick={() => agentScreens.openOverview()}><Timer size={16} /></button>
+  {:else}
+    {#if session.repo}
+      {@const repo = session.repo}
+      <div class="about">
+        <DescriptionField value={repo.description ?? ''} label={t('vault.description')} placeholder={t('vault.description_placeholder')} onsave={(description) => void describe(repo.id, description)} />
+      </div>
+    {/if}
+
+    <div class="top">
+      <button class="item" disabled={!vault} aria-current={onInbox ? 'page' : undefined} title={vault ? t('inbox.hint') : t('inbox.need_vault')} onclick={() => onselect(null)}>
+        <Inbox size={14} /><span>{t('inbox.title')}</span>
+        {#if unfiledCount > 0}<span class="badge" title={t('inbox.count', { count: unfiledCount })}>{unfiledCount}</span>{/if}
+      </button>
+      <button class="item" disabled={!vault} title={t(vault ? 'agents.open_all_hint' : 'agents.open_no_vault')} onclick={() => agentScreens.openOverview()}>
+        <Timer size={14} /><span>{t('agents.open')}</span>
+      </button>
+    </div>
+
+    <div class="tree">
+      {#if vault}
+        {#key vault.repoId}
+          <VaultTree {vault} {selected} {onselect} onimport={(streamId) => (importingInto = streamId)} />
+        {/key}
+      {:else}
+        <p class="note">{t('vault.none_hint')}</p>
+      {/if}
     </div>
   {/if}
 
-  <button class="inbox" disabled={!session.vault} aria-current={session.vault && selected === null ? 'page' : undefined} title={session.vault ? t('inbox.hint') : t('inbox.need_vault')} onclick={() => onselect(null)}>
-    <Inbox size={14} /><span>{t('inbox.title')}</span>
-    {#if unfiledCount > 0}<span class="badge" title={t('inbox.count', { count: unfiledCount })}>{unfiledCount}</span>{/if}
-  </button>
-
-  <div class="tree">
-    {#if session.vault}
-      {#key session.vault.repoId}
-        <VaultTree vault={session.vault} {selected} {onselect} onimport={(streamId) => (importingInto = streamId)} />
-      {/key}
-    {:else}
-      <p class="note">{t('vault.none_hint')}</p>
-    {/if}
-  </div>
-
-  <footer>
-    <button class="version" title={t('about.open')} onclick={() => (about = true)}>{t('status.version', { version: session.build?.version ?? '' })}</button>
-    <span class="buttons">{@render controls()}</span>
-  </footer>
+  <SidebarFooter {collapsed} />
 </div>
-{/if}
 
-{#if managingTypes && session.vault}
-  {@const open = session.vault}
-  <CardTypesDialog vault={open} otherVaults={usable.filter((repo) => repo.id !== open.repoId)} onclose={() => (managingTypes = false)} />
-{/if}
-
-{#if about}
-  <AboutDialog build={session.build} onclose={() => (about = false)} />
-{/if}
-
-{#if configuring && session.server}
-  <SettingsDialog server={session.server} shell={session.shell} onclose={() => (configuring = false)} />
-{/if}
-
-{#if importingInto && session.vault && session.server}
+{#if importingInto && vault && session.server}
   <TrelloImportDialog
-    vault={session.vault}
+    {vault}
     server={session.server}
     streamId={importingInto}
     onimported={(result) => {
@@ -148,142 +105,135 @@
   />
 {/if}
 
-{#if adding}
-  <AddVaultDialog
-    local={session.local}
-    oncreate={async (draft) => {
-      const repo = await session.createRepo(draft)
-      showToast(t('vault.added', { name: repo.name }), 'success')
-      return repo
-    }}
-    onclose={() => (adding = false)}
-  />
-{/if}
-
 <style>
   .sidebar {
     display: flex;
     flex-direction: column;
     height: 100%;
+    overflow: hidden;
     background: var(--bg-surface);
   }
-  header,
-  footer,
-  .vault {
+  header {
     display: flex;
     flex: none;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-  }
-  header {
-    min-height: var(--topbar-height);
-    border-bottom: 1px solid var(--border);
-  }
-  .rail {
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-2) 0;
-  }
-  .rail .gap {
-    flex: 1;
-  }
-  .rail .icon-btn {
-    position: relative;
-  }
-  .rail .current {
-    background: var(--accent-glow-3);
-    color: var(--text-primary);
-  }
-  .dot {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 8px;
-    height: 8px;
-    background: var(--accent);
-    border-radius: 50%;
-  }
-  .buttons {
-    display: flex;
+    justify-content: space-between;
+    min-height: 3.6rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-muted);
   }
   .wordmark {
-    flex: 1;
+    color: var(--text-primary);
+    font-size: 1rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
   }
-  .vault .field {
-    flex: 1;
-    min-width: 0;
+  /* Not a flex box: 1.0's header takes its height from this button's line. */
+  .plain {
+    padding: 0.25rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .plain:hover {
+    color: var(--text-primary);
   }
   .about {
     flex: none;
-    padding: 0 var(--space-3) var(--space-2);
+    padding: 0 0.5rem;
+    --description-size: 0.75rem;
+    --description-color: var(--text-secondary);
+    --description-font: var(--font-control);
+    --description-padding: calc(0.3rem + 1px) calc(0.5rem + 1px);
   }
-  .inbox {
+  /* The Inbox and the agents, over the rule the tree's controls sit on. */
+  .top {
     display: flex;
     flex: none;
+    flex-direction: column;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border-muted);
+  }
+  .item {
+    font-family: var(--font-control);
+    display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-height: var(--hit);
-    margin: 0 var(--space-2);
-    padding: 0 var(--space-2);
+    gap: 0.5rem;
+    padding: 0.35rem 0.75rem;
     background: none;
     border: none;
-    border-radius: var(--radius-sm);
     color: var(--text-body);
-    font-size: var(--text-sm);
+    font-size: 0.85rem;
+    line-height: 1rem;
     text-align: left;
     cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-out);
   }
-  .inbox:hover:not(:disabled) {
-    background: var(--bg-hover);
+  .item:hover:not(:disabled) {
+    background: var(--accent-glow-2);
   }
-  .inbox[aria-current='page'] {
-    background: var(--accent-glow-3);
+  .item[aria-current='page'] {
+    background: var(--accent-glow-1);
     color: var(--text-primary);
     font-weight: 500;
   }
-  .inbox:disabled {
+  .item:disabled {
     color: var(--text-faint);
     cursor: default;
   }
-  .inbox span:first-of-type {
-    flex: 1;
-  }
   .badge {
-    padding: 0 var(--space-2);
+    flex: none;
+    margin-left: auto;
+    padding: 0.05rem 0.4rem;
     background: var(--accent);
-    border-radius: 999px;
+    border-radius: 8px;
     color: var(--on-color);
-    font-size: var(--text-sm);
+    font-size: 0.65rem;
     font-weight: 600;
   }
   .tree {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-height: 0;
-    overflow-y: auto;
   }
   .note {
     margin: 0;
-    padding: var(--space-4);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-  }
-  footer {
-    justify-content: space-between;
-    border-top: 1px solid var(--border);
-  }
-  .version {
-    padding: 0;
-    border: none;
-    background: none;
+    padding: 1rem;
     color: var(--text-faint);
-    font: inherit;
-    font-size: var(--text-sm);
-    cursor: pointer;
+    font-size: 0.8rem;
+    text-align: center;
   }
-  .version:hover {
-    color: var(--text-secondary);
+  /* Folded: one column of icons. */
+  .collapsed {
+    align-items: center;
+  }
+  .collapsed header {
+    align-self: stretch;
+    justify-content: center;
+    padding: 0.75rem 0.5rem;
+  }
+  .collapsed .current {
+    background: var(--accent-glow-1);
+    color: var(--text-primary);
+  }
+  .collapsed .icon-btn {
+    position: relative;
+  }
+  .dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  @media (pointer: coarse) {
+    .item {
+      min-height: var(--hit);
+    }
   }
 </style>

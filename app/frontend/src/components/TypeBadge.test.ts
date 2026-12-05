@@ -11,7 +11,7 @@ it('shows a type by its label, in its colour', () => {
 
 it('shows a type the vault no longer has by its id, and no type as None', () => {
   const { unmount } = render(TypeBadge, { id: 'recipe' })
-  expect(screen.getByText('recipe')).not.toHaveClass('colored')
+  expect(screen.getByText('recipe')).toHaveStyle({ '--type': 'var(--text-muted)' })
   unmount()
   render(TypeBadge, { id: '' })
   expect(screen.getByText('None')).toBeInTheDocument()

@@ -79,7 +79,7 @@
   aside {
     min-width: 0;
     min-height: 0;
-    border-right: 1px solid var(--border);
+    border-right: 1px solid var(--border-muted);
   }
   .splitter {
     position: absolute;
@@ -115,13 +115,15 @@
     min-width: 0;
     min-height: 0;
   }
+  /* 1.0's top bar. */
   header {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 1rem;
     min-height: var(--topbar-height);
-    padding: 0 var(--space-4);
-    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--border-muted);
   }
   main {
     min-height: 0;

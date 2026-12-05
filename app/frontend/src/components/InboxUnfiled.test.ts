@@ -34,9 +34,9 @@ describe('InboxUnfiled', () => {
     expect(onopencard).toHaveBeenCalledWith('a')
   })
 
-  it('says when nothing is unfiled, and keeps Select visible but off', async () => {
+  it('says when the Inbox is empty, and keeps Select visible but off', async () => {
     await setup({}, [])
-    expect(screen.getByText(/Nothing unfiled/)).toBeInTheDocument()
+    expect(screen.getByText(/Inbox is empty/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Select' })).toHaveProperty('disabled', true)
   })
 
@@ -84,10 +84,10 @@ describe('InboxUnfiled', () => {
     await setup({ pinCard })
     await userEvent.click(screen.getByRole('button', { name: 'Select' }))
     await userEvent.click(screen.getByRole('button', { name: 'Select all' }))
-    await userEvent.click(screen.getByRole('button', { name: 'File in… (2)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pin to… (2)' }))
     await userEvent.click((await screen.findByRole('option', { name: /To do/ })).querySelector('button')!)
     await waitFor(() => expect(pinCard).toHaveBeenCalledTimes(2))
     expect(pinCard).toHaveBeenCalledWith('a', 'todo', '')
-    expect(toasts.items.at(-1)?.message).toBe('Filed in To do: 2')
+    expect(toasts.items.at(-1)?.message).toBe('Pinned to To do: 2')
   })
 })

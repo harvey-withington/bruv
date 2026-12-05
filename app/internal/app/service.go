@@ -16,6 +16,7 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/events"
 	"github.com/harvey-withington/bruv-2.0/app/internal/importer"
 	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
+	"github.com/harvey-withington/bruv-2.0/app/internal/mcpclient"
 	"github.com/harvey-withington/bruv-2.0/app/internal/notify"
 	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
 )
@@ -45,6 +46,10 @@ type Service struct {
 
 	// llm is the AI setup: accounts, models, routing (server_api_llm.go).
 	llm *llm.Service
+	// secrets is where API keys and MCP servers' secrets are kept.
+	secrets llm.SecretStore
+	// mcpApprovals is which MCP servers this machine lets run.
+	mcpApprovals *mcpclient.Approvals
 
 	settings      *settings.Store
 	notifications *notify.Store
@@ -98,7 +103,12 @@ func New(opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	models, err := llm.Open(llm.ServiceOptions{Data: opts.Data, Secrets: newSecretStore()})
+	secrets := newSecretStore()
+	models, err := llm.Open(llm.ServiceOptions{Data: opts.Data, Secrets: secrets})
+	if err != nil {
+		return nil, err
+	}
+	approvals, err := opts.Data.Server("mcp_approvals.json")
 	if err != nil {
 		return nil, err
 	}
@@ -109,6 +119,8 @@ func New(opts Options) (*Service, error) {
 		access:        access,
 		data:          opts.Data,
 		llm:           models,
+		secrets:       secrets,
+		mcpApprovals:  mcpclient.OpenApprovals(approvals),
 		settings:      prefs,
 		notifications: notify.OpenStore(history),
 		vaults:        map[string]*vault{},
@@ -240,6 +252,7 @@ func (s *Service) vault(id string) (*vault, error) {
 	s.feeds[id] = v.hub
 	s.feedsMu.Unlock()
 	s.watchDueDates(v)
+	s.watchMCP(v)
 	s.watchAgents(v)
 	s.relist(entry, v.repo.Manifest)
 	return v, nil

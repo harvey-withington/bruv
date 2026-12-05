@@ -624,6 +624,8 @@ export interface DiscoveredModel {
   tier: ModelTier
 }
 
+export type Duration = 1 | 1000 | 1000000 | 1000000000 | 3600000000000 | 60000000000
+
 export interface EmbedVideo {
   provider: string
   id: string
@@ -697,6 +699,8 @@ export interface FolderTemplatePreviewEntry {
 
 export interface FolderTemplatesChanged {
 }
+
+export type HealthStatus = 'disabled' | 'failed' | 'ready' | 'restarting' | 'starting' | 'unapproved'
 
 export type KeyStorage = '' | 'file' | 'keychain'
 
@@ -794,6 +798,39 @@ export interface LLMStatus {
 export interface LocalServer {
   url: string
   token: string
+}
+
+export interface MCPServerSpec {
+  name: string
+  description?: string
+  command: string
+  args?: string[]
+  env_names?: string[]
+  enabled: boolean
+  init_timeout?: Duration
+}
+
+export interface MCPServerTool {
+  name: string
+  id: string
+  description: string
+}
+
+export interface MCPServerView {
+  spec: MCPServerSpec
+  health: ServerHealth
+  tools: MCPServerTool[]
+  fingerprint: string
+  secrets: Record<string, boolean>
+}
+
+export interface MCPServers {
+  servers: MCPServerView[]
+  starting: boolean
+  secrets_available: boolean
+}
+
+export interface MCPServersChanged {
 }
 
 export interface ModelCost {
@@ -1158,6 +1195,17 @@ export interface SchedulePreview {
   timezone?: string
 }
 
+export interface ServerHealth {
+  name: string
+  status: HealthStatus
+  last_error?: string
+  tool_count: number
+  protocol_version?: string
+  server_name?: string
+  server_version?: string
+  started_at?: string
+}
+
 export interface SettingsChanged {
   kind: SettingsKind
 }
@@ -1513,6 +1561,10 @@ export interface RepoApi {
   applyCardType(cardID: string, typeID: string): Promise<Card>
   /** ApplyChatEdits settles suggested changes on one message: the accepted are made, in the order the AI proposed them, and the rejected dropped. One the vault refuses becomes "failed" and says why; the rest still go ahead. An edit named in neither list stays pending, and one already settled is left alone. */
   applyChatEdits(ref: ChatRef, messageID: string, decision: ChatEditDecision): Promise<Chat>
+  /** ApplyMCPServerApproval approves a server's command on this machine, so that it may run here. The fingerprint must be the one the server was shown with: if its command changed since, the approval is refused. */
+  applyMCPServerApproval(name: string, fingerprint: string): Promise<void>
+  /** ApplyMCPServerRestart stops the vault's servers and starts them again. */
+  applyMCPServerRestart(): Promise<void>
   /** CopyBrand duplicates a brand with its streams, projects and categories. */
   copyBrand(id: string): Promise<Brand>
   /** CopyCard duplicates a card into a category, before the card named (or at the end when beforeCardID is empty). */
@@ -1549,6 +1601,8 @@ export interface RepoApi {
   createChatMessage(ref: ChatRef, draft: ChatMessageDraft): Promise<Chat>
   /** CreateDeckSlide adds a slide to the end of a deck, in one write of the card as it is now, so two slides added at once (or one added during an edit) never lose each other. The slide gets an id, and only the fields its content type has are kept. */
   createDeckSlide(cardID: string, blockID: string, slide: Slide): Promise<Card>
+  /** CreateMCPServer adds a server to the vault. Whoever adds it wrote its command, so it is approved on this machine as saved, and started if it is switched on. */
+  createMCPServer(spec: MCPServerSpec): Promise<void>
   /** CreateProject adds a project at the end of a stream, with the category every project starts with. */
   createProject(streamID: string, name: string): Promise<Project>
   /** CreateProjectFromCard makes a project of a card: a new project in the stream named, with the card filed in its first category. The card stays wherever else it is filed. A project the card can't be filed in is not kept. */
@@ -1595,6 +1649,8 @@ export interface RepoApi {
   deleteChatTurn(ref: ChatRef): Promise<boolean>
   /** DeleteFolderTemplate deletes one of the vault's templates, folder and all. A template kept in a workspace, and a folder named by its path, are not the vault's to delete. */
   deleteFolderTemplate(id: string): Promise<void>
+  /** DeleteMCPServer removes a server from the vault, with this machine's approval of it and the secrets kept for it. */
+  deleteMCPServer(name: string): Promise<void>
   /** DeleteProject deletes a project and its categories. Cards stay in the vault, unfiled. */
   deleteProject(id: string): Promise<void>
   /** DeleteProjectTag deletes a tag from a project and returns the project's tags. */
@@ -1685,6 +1741,8 @@ export interface RepoApi {
   listCardTypes(): Promise<CardTypeInfo[]>
   /** ListFolderTemplates returns the vault's folder templates: those for every brand, then each brand's own. */
   listFolderTemplates(): Promise<FolderTemplate[]>
+  /** ListMCPServers returns the vault's MCP servers, switched off and failed ones included, each with how it is doing on this machine and the tools it offers. */
+  listMCPServers(): Promise<MCPServers>
   /** ListPendingCaptures returns the clips waiting to be completed, the most recently changed first. */
   listPendingCaptures(): Promise<PendingCapture[]>
   /** ListPresentingCards returns the ids of the cards whose output is on. */
@@ -1751,6 +1809,10 @@ export interface RepoApi {
   updateDeckLiveState(cardID: string, blockID: string, state: DeckLiveState): Promise<void>
   /** UpdateFolderTemplate saves a template's descriptor: its name, its description and what it asks for. Saving one into a plain folder makes that folder a template. */
   updateFolderTemplate(ref: string, descriptor: FolderTemplateDescriptor): Promise<void>
+  /** UpdateMCPServer replaces a server's settings; its name can't change. Saving approves the command as saved on this machine. */
+  updateMCPServer(spec: MCPServerSpec): Promise<void>
+  /** UpdateMCPServerSecret keeps the value of one of a server's environment variables on this machine, in its keychain; an empty value forgets it. The server reads it the next time it starts. */
+  updateMCPServerSecret(server: string, variable: string, value: string): Promise<void>
   /** UpdatePresenting switches a card's output on or off. The output page (GetPresentURL) shows the card's deck only while it is on, and waits otherwise, so it can be set up before going live. A restart switches every output off. */
   updatePresenting(cardID: string, active: boolean): Promise<void>
   /** UpdateProject changes a project's name or details. */
@@ -1783,7 +1845,7 @@ export interface ShellApi {
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
   server: ['ApplyPairingRequest', 'CreateLLMAccount', 'CreatePairing', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
-  repo: ['ApplyCardType', 'ApplyChatEdits', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
+  repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
   shell: ['GetLocalServer', 'GetUIPreferences', 'UpdateUIPreferences'],
 } as const
 
@@ -1799,6 +1861,7 @@ export interface RepoEvents {
   'comments.changed': CommentsChanged
   'deck.live': DeckLive
   'foldertemplates.changed': FolderTemplatesChanged
+  'mcpservers.changed': MCPServersChanged
   'notification.created': NotificationCreated
   'notifications.changed': NotificationsChanged
   'presenting.changed': PresentingChanged

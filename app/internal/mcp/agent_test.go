@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"slices"
@@ -202,5 +203,50 @@ func TestCardAgentTools(t *testing.T) {
 	f.object("configure_card_agent", map[string]any{"card_id": id, "enabled": false})
 	if got := f.object("get_card_agent", map[string]any{"card_id": id})["config"].(map[string]any); got["goal"] != "Check the fares to Bali." || got["enabled"] == true {
 		t.Errorf("switching it off left %v", got)
+	}
+}
+
+// outside stands in for the tools of a vault's MCP servers.
+type outside struct{ called []string }
+
+func (o *outside) Tools() []app.ExternalTool {
+	return []app.ExternalTool{
+		{ID: "files__read", Server: "files", Name: "read", Description: "Read a file.", Parameters: map[string]any{"type": "object"}},
+		{ID: "files__write", Server: "files", Name: "write", Description: "Write a file."},
+	}
+}
+
+func (o *outside) Owns(id string) bool { return id == "files__read" || id == "files__write" }
+
+func (o *outside) Call(_ context.Context, id string, arguments map[string]any) chat.ToolResult {
+	o.called = append(o.called, id)
+	return chat.ToolResult{Text: "contents of " + arguments["path"].(string), Summary: "Used " + id}
+}
+
+func TestAnAgentUsesTheToolsOfMCPServersItWasGiven(t *testing.T) {
+	f := newFixture(t)
+	id := f.card("Fares")
+	servers := &outside{}
+	with := func(req *app.AgentToolsRequest) { req.External = servers }
+
+	tools := f.agentRun(id, with, "get_card", "files__read", "gone__tool")
+	if got := sorted(toolNames(tools)); !slices.Equal(got, []string{"files__read", "get_card"}) {
+		t.Errorf("offered %v", got)
+	}
+	if result := run(t, tools, "files__read", map[string]any{"path": "a.md"}); result.IsError || result.Text != "contents of a.md" || result.Summary != "Used files__read" {
+		t.Errorf("files__read: %+v", result)
+	}
+	// One it wasn't given, and one whose server is not running.
+	for _, name := range []string{"files__write", "gone__tool"} {
+		if result := run(t, tools, name, map[string]any{"path": "a.md"}); !result.IsError || !strings.Contains(result.Text, "isn't allowed to use "+name) {
+			t.Errorf("%s was not refused: %+v", name, result)
+		}
+	}
+	if !slices.Equal(servers.called, []string{"files__read"}) {
+		t.Errorf("the servers were called with %v", servers.called)
+	}
+	// With no servers at all, a tool of one is simply not there.
+	if got := toolNames(f.agentRun(id, nil, "files__read")); len(got) != 0 {
+		t.Errorf("with no servers, offered %v", got)
 	}
 }

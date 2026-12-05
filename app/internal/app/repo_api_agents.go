@@ -348,6 +348,12 @@ func (a *RepoAPI) GetAgentOptions() (AgentOptions, error) {
 		if kit := host.toolkit(); kit != nil {
 			options.Tools = kit.Options(&Tools{RepoAPI: a})
 		}
+		// What the vault's MCP servers offer, while they are running.
+		if external := host.external(); external != nil {
+			for _, tool := range external.Tools() {
+				options.Tools = append(options.Tools, AgentTool{ID: tool.ID, Description: tool.Description, Group: ExternalToolGroup + tool.Server, Writes: true})
+			}
+		}
 	}
 	return options, nil
 }

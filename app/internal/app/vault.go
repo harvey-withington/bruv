@@ -48,6 +48,9 @@ type vault struct {
 	// agents is the vault's agents and their runs; nil when the vault is
 	// opened without a service (agent_host.go).
 	agents *agentHost
+	// mcp is the vault's MCP servers on this machine; nil when the vault
+	// is opened without a service (mcp_host.go).
+	mcp *mcpHost
 	// capture is what captures need beyond the vault's files (capture_host.go).
 	capture captureHost
 	// stage is what the vault is presenting; in memory only.
@@ -115,6 +118,8 @@ func (v *vault) close() {
 	// changing a card.
 	v.chat.close()
 	v.agents.close()
+	// Once no agent is running, the programs they were calling.
+	v.mcp.close()
 	// The scanner writes to cards (an alarm that fired): it goes first.
 	v.due.Stop()
 	// Then the watcher, so no change from outside is taken in by a vault

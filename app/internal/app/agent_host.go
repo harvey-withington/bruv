@@ -37,6 +37,8 @@ type AgentToolsRequest struct {
 	Notify func(title, body string)
 	// Guard watches the run's calls: a call it has seen is not run again.
 	Guard *agent.Guard
+	// External is the tools of the vault's MCP servers; nil offers none.
+	External ExternalTools
 }
 
 // AgentTool is a tool an agent may be given.
@@ -44,7 +46,7 @@ type AgentTool struct {
 	ID          string `json:"id"`
 	Description string `json:"description"`
 	// Group says where the tool comes from: "agent" (about its own run),
-	// "web", or "board".
+	// "web", "board", or "mcp:<server>" for one of an MCP server's.
 	Group string `json:"group"`
 	// Writes is true when the tool changes something.
 	Writes bool `json:"writes"`
@@ -149,6 +151,14 @@ func (s *Service) watchAgents(v *vault) {
 	h.sched.Done = h.changed
 	v.agents = h
 	h.sched.Start(agentPollInterval)
+}
+
+// external is the tools of the vault's MCP servers, when it has any.
+func (h *agentHost) external() ExternalTools {
+	if h.v.mcp == nil {
+		return nil
+	}
+	return h.v.mcp
 }
 
 // agentPollInterval is how often a vault's agents are checked. The
@@ -369,7 +379,7 @@ func (h *agentHost) run(ctx context.Context, cfg core.AgentConfig, run *core.Age
 	var tools chat.Toolset
 	if kit := h.toolkit(); kit != nil && len(cfg.AllowedTools) > 0 {
 		tools = kit.Toolset(AgentToolsRequest{
-			Vault: acting, CardID: run.CardID, Allowed: agent.CanonicalTools(cfg.AllowedTools), Web: h.web, Guard: guard,
+			Vault: acting, CardID: run.CardID, Allowed: agent.CanonicalTools(cfg.AllowedTools), Web: h.web, Guard: guard, External: h.external(),
 			Notify: func(title, body string) { h.notify(run.CardID, card.Title, cfg, title, body) },
 		})
 	}

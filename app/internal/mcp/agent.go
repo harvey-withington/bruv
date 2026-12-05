@@ -120,9 +120,15 @@ func (t *agentTools) offered(name string) bool {
 		return t.req.Web != nil
 	case name == agent.ToolNotify:
 		return t.req.Notify != nil
+	case strings.Contains(name, externalSeparator):
+		return t.req.External != nil && t.req.External.Owns(name)
 	}
 	return true
 }
+
+// externalSeparator sits between a server's name and its tool's in the
+// name of an MCP server's tool, and in no other tool's name.
+const externalSeparator = "__"
 
 func (t *agentTools) Definitions() []llm.ToolDef {
 	var defs []llm.ToolDef
@@ -134,6 +140,13 @@ func (t *agentTools) Definitions() []llm.ToolDef {
 	for _, tool := range Definitions(t.req.Vault) {
 		if t.offered(tool.Name) {
 			defs = append(defs, llm.ToolDef{Name: tool.Name, Description: tool.Description, Parameters: tool.InputSchema})
+		}
+	}
+	if t.req.External != nil {
+		for _, tool := range t.req.External.Tools() {
+			if slices.Contains(t.req.Allowed, tool.ID) {
+				defs = append(defs, llm.ToolDef{Name: tool.ID, Description: tool.Description, Parameters: tool.Parameters})
+			}
 		}
 	}
 	return defs
@@ -169,6 +182,8 @@ func (t *agentTools) run(ctx context.Context, call llm.ToolCall) chat.ToolResult
 		a = args{}
 	}
 	switch {
+	case strings.Contains(call.Name, externalSeparator):
+		return t.req.External.Call(ctx, call.Name, call.Arguments)
 	case webtool.Is(call.Name):
 		text, summary, failed, _ := t.req.Web.Call(ctx, call.Name, call.Arguments)
 		return chat.ToolResult{Text: text, Summary: summary, IsError: failed}

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/llm"
+	"github.com/harvey-withington/bruv-2.0/app/internal/mcpclient"
 )
 
 // Every vault a test opens gets a due-date scanner. Left to itself it
@@ -20,5 +21,7 @@ func TestMain(m *testing.M) {
 	// Agents are looked at when a test means to (agents.sched.Tick).
 	agentPollInterval = time.Hour
 	newSecretStore = func() llm.SecretStore { return llm.NewMemorySecrets() }
+	// Nor may one start a program: a vault's MCP servers are stood in for.
+	newMCPRegistry = func(string, mcpclient.SecretResolver) mcpRegistry { return &fakeMCPRegistry{} }
 	os.Exit(m.Run())
 }

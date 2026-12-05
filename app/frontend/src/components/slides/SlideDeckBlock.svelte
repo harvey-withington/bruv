@@ -35,7 +35,7 @@
   }
 
   async function remove(slide: DeckSlide, name: string): Promise<void> {
-    const sure = await askConfirm({ title: t('slide.delete.title', { name }), message: t('slide.delete.message'), confirmLabel: t('common.delete'), danger: true })
+    const sure = await askConfirm({ title: t('slide.delete.title', { name }), confirmLabel: t('common.delete'), danger: true })
     if (sure) save(removeSlide(deck, slide.id))
   }
 
@@ -49,26 +49,27 @@
   }
 </script>
 
-{#if deck.slides.length === 0}
-  <p class="empty-note">{t('slide.list.empty')}</p>
-{:else}
-  <SlideList
-    vault={host.vault}
-    blockId={block.id}
-    slides={deck.slides}
-    {current}
-    onshow={(index) => void show(index)}
-    onedit={(slide) => (editing = { slide, fresh: false })}
-    onduplicate={(slide) => save(duplicateSlide(deck, slide.id))}
-    ondelete={(slide, name) => void remove(slide, name)}
-    onmove={(id, before) => save(moveSlide(deck, id, before))}
-  />
-{/if}
+<div class="deck">
+  {#if deck.slides.length === 0}
+    <p class="empty">{t('slide.list.empty')}</p>
+  {:else}
+    <SlideList
+      vault={host.vault}
+      blockId={block.id}
+      slides={deck.slides}
+      {current}
+      onshow={(index) => void show(index)}
+      onedit={(slide) => (editing = { slide, fresh: false })}
+      onduplicate={(slide) => save(duplicateSlide(deck, slide.id))}
+      ondelete={(slide, name) => void remove(slide, name)}
+      onmove={(id, before) => save(moveSlide(deck, id, before))}
+    />
+  {/if}
 
-<div class="bar">
-  <button class="btn" onclick={() => (editing = { slide: newSlide(), fresh: true })}><Plus size={14} />{t('slide.list.add')}</button>
-  <button class="btn" title={t('slide.list.capture_hint')} onclick={() => captureDialog.open({ deck: { cardId: host.cardId, blockId: block.id, title: host.cardTitle } })}><Scissors size={14} />{t('slide.list.capture')}</button>
-  <DeckConsole vault={host.vault} cardId={host.cardId} blockId={block.id} slides={deck.slides} />
+  <DeckConsole vault={host.vault} cardId={host.cardId} blockId={block.id} slides={deck.slides}>
+    <button class="deck-btn" onclick={() => (editing = { slide: newSlide(), fresh: true })}><Plus size={14} /> {t('slide.list.add')}</button>
+    <button class="deck-btn" title={t('slide.list.capture_hint')} onclick={() => captureDialog.open({ deck: { cardId: host.cardId, blockId: block.id, title: host.cardTitle } })}><Scissors size={14} /> {t('slide.list.capture')}</button>
+  </DeckConsole>
 </div>
 
 {#if editing}
@@ -78,10 +79,15 @@
 {/if}
 
 <style>
-  .bar {
+  .deck {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
     gap: var(--space-2);
+  }
+  .empty {
+    margin: 0;
+    padding: 10px 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
   }
 </style>

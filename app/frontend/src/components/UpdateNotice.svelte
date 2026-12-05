@@ -10,7 +10,8 @@
   // BRUV restarts in a moment), or why it failed. Where the server's
   // computer can't install it itself, why, with its download instead.
   // Nothing while there is no newer release. Folded, the sidebar has room
-  // for the icon alone, which updates.
+  // for the icon alone, which updates. 1.0 said a newer release only in
+  // About: this looks like that box.
   interface Props {
     /** On the folded sidebar: the icon alone. */
     collapsed?: boolean
@@ -57,28 +58,28 @@
 {/if}
 
 <style>
+  /* 1.0 had no notice of its own: it wears 1.0's About box for a newer release, and its error box. */
   .update {
     display: flex;
     flex: none;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 0.55rem;
     margin: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    background: var(--accent-glow-3);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    color: var(--text-body);
-    font-size: var(--text-sm);
+    padding: 0.7rem 0.9rem;
+    background: color-mix(in srgb, var(--warning) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warning) 40%, var(--border));
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.78rem;
   }
   .update.failed {
-    background: var(--warning-bg);
-    border-color: var(--warning-border);
-    color: var(--warning-text);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
   }
   p {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-2);
+    gap: 0.6rem;
     margin: 0;
   }
   /* An error can carry a long unbroken run: it wraps inside the notice. */

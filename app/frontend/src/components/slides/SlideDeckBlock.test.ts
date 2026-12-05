@@ -25,7 +25,7 @@ beforeEach(() => {
 describe('SlideDeckBlock', () => {
   it('says an empty deck is empty, with the console visible but off', () => {
     setup([])
-    expect(screen.getByText('No slides yet.')).toBeInTheDocument()
+    expect(screen.getByText('No slides yet. Add one below.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Present' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Add slide' })).toBeEnabled()
   })
@@ -59,7 +59,7 @@ describe('SlideDeckBlock', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Duplicate the slide Slide a' }))
     expect(saved().map((each) => each.values.title)).toEqual(['Slide a', 'Slide a', 'Slide b'])
     await userEvent.click(screen.getByRole('button', { name: 'Delete the slide Slide b' }))
-    expect(confirmState.pending?.title).toBe('Delete the slide Slide b?')
+    expect(confirmState.pending?.title).toBe('Delete slide "Slide b"?')
     expect(onchange).toHaveBeenCalledTimes(1)
     confirmState.answer(true)
     await waitFor(() => expect(saved()).toEqual([slide('a')]))

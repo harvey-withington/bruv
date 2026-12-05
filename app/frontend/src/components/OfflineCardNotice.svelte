@@ -5,10 +5,10 @@
   import type { VaultStore } from '../lib/vault.svelte'
   import OfflineConflictDialog from './OfflineConflictDialog.svelte'
 
-  // Where the edits to a card kept on this device stand, inside its
-  // dialog: saved here, on their way, clashing with edits made on the
-  // server (settle them), or refused (try again). Working offline it also
-  // says where the card is filed, since that cannot be changed from here.
+  // Where an offline card's edits stand, inside the card dialog, as 1.0's
+  // banner: saved on this device, syncing, clashing with edits made on the
+  // server (resolve them), or a failed sync (try again). Working offline it
+  // also says where the card is pinned, since that cannot be changed here.
   interface Props {
     vault: VaultStore
     cardId: string
@@ -16,55 +16,60 @@
   let { vault, cardId }: Props = $props()
 
   const summary = $derived(offline.summary(cardId))
-  let settling = $state(false)
+  const places = $derived(summary ? placesText(summary.categoryIds, (id) => vault.categoryPath(id)) : '')
+  let resolving = $state(false)
 </script>
 
 {#if summary}
-  {#if offline.working}
-    <p class="notice place" role="note">{t('offline.card.place', { place: placesText(summary.categoryIds, (id) => vault.categoryPath(id)) })}</p>
+  {#if offline.working && places}
+    <div class="offline-banner" role="note">
+      <span class="place">{t('offline.card.place', { place: places })}</span>
+    </div>
   {/if}
   {#if summary.status === 'conflict'}
-    <p class="notice warn" role="status">
+    <div class="offline-banner warn" role="status">
       <span>{t('offline.card.conflict')}</span>
-      <button class="btn" onclick={() => (settling = true)}>{t('offline.card.settle')}</button>
-    </p>
+      <button class="btn" onclick={() => (resolving = true)}>{t('offline.card.settle')}</button>
+    </div>
   {:else if summary.status === 'error' || (summary.status === 'pending' && summary.syncError)}
-    <p class="notice warn" role="status">
+    <div class="offline-banner warn" role="status">
       <span>{t('offline.card.error', { error: summary.syncError ?? '' })}</span>
       <button class="btn" disabled={offline.syncing || offline.working} onclick={() => void offline.sync()}>{t('common.retry')}</button>
-    </p>
+    </div>
   {:else if summary.status === 'pending'}
-    <p class="notice" role="status">{t(offline.working ? 'offline.card.saved_here' : 'offline.card.sending')}</p>
+    <div class="offline-banner" role="status">
+      <span>{t(offline.working ? 'offline.card.saved_here' : 'offline.card.sending')}</span>
+    </div>
   {/if}
 {/if}
 
-{#if settling}
-  <OfflineConflictDialog {cardId} onclose={() => (settling = false)} />
+{#if resolving}
+  <OfflineConflictDialog {cardId} onclose={() => (resolving = false)} />
 {/if}
 
 <style>
-  .notice {
+  .offline-banner {
     display: flex;
-    gap: var(--space-3);
     align-items: center;
     justify-content: space-between;
-    margin: 0 0 var(--space-2);
-    padding: var(--space-2) var(--space-3);
+    gap: 0.75rem;
+    padding: 0.5rem 0.9rem;
+    margin: 0 1.25rem 0.5rem;
+    border-radius: 6px;
     background: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
     color: var(--text-secondary);
-    font-size: var(--text-sm);
+    font-size: 0.8rem;
   }
-  .warn {
+  .offline-banner.warn {
     background: var(--warning-bg);
     border-color: var(--warning-border);
     color: var(--warning-text);
   }
+  .offline-banner .btn {
+    flex-shrink: 0;
+  }
   .place {
     white-space: pre-line;
-  }
-  .btn {
-    flex: none;
   }
 </style>

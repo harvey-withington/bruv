@@ -4,6 +4,7 @@
   import { SvelteSet } from 'svelte/reactivity'
   import { t } from '../../lib/i18n'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
+  import { hasWorkspaceDrag, readWorkspaceDrag } from '../../lib/workspace/drag'
   import { asFileEntries, asFilesDisplay, buildFilesTree, mergeFileEntries, newFileEntry, replaceFileEntry, sortedFileEntries, type FileEntry, type FilesNode } from '../../lib/workspace/entries'
   import { LinkedWorkspaces, type ReadyWorkspace } from '../../lib/workspace/linked.svelte'
   import { baseName } from '../../lib/workspace/paths'
@@ -12,10 +13,10 @@
   import WorkspaceFilePickerDialog from './WorkspaceFilePickerDialog.svelte'
   import WorkspaceFilesRows from './WorkspaceFilesRows.svelte'
 
-  // The Workspace Files block: the files and folders of a workspace a card
-  // is about, opened in the editor from right here. Files are added from
-  // the workspace of one of the card's projects, through a picker that is
-  // that workspace's tree.
+  // 1.0's Workspace Files block: the files and folders of a workspace a
+  // card is about, opened in the editor from right here. Files are added
+  // from the workspace of one of the card's projects, through a picker
+  // that is that workspace's tree, or dragged in from the Workspace panel.
   interface Props extends BlockEditorProps {
     host: BlockHost
   }
@@ -26,6 +27,7 @@
   const toggled = new SvelteSet<string>()
   let picking = $state<{ from: ReadyWorkspace; replacing?: FileEntry } | null>(null)
   let finding = $state(false)
+  let dragOver = $state(false)
 
   const entries = $derived(asFileEntries(block.value))
   const display = $derived(asFilesDisplay(block.meta))
@@ -78,6 +80,21 @@
     onchange({ value: next })
   }
 
+  function dragover(event: DragEvent): void {
+    if (!hasWorkspaceDrag(event.dataTransfer)) return
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+    dragOver = true
+  }
+
+  function drop(event: DragEvent): void {
+    dragOver = false
+    const dragged = readWorkspaceDrag(event.dataTransfer)
+    if (!dragged) return
+    event.preventDefault()
+    onchange({ value: mergeFileEntries(entries, [newFileEntry(dragged.workspaceId, dragged.path, dragged.isDir)]) })
+  }
+
   function open(workspaceId: string, path: string): void {
     const from = linked.ready(workspaceId)
     if (from) workspaces.open({ projectId: from.projectId, path })
@@ -85,52 +102,106 @@
   }
 </script>
 
-<div class="bar">
-  <button class="btn" disabled={finding} onclick={() => void choose()}><Plus size={14} />{t('block.files.add')}</button>
-  <span class="grow"></span>
-  <div class="display" role="group" aria-label={t('block.files.display')}>
-    <button class="icon-btn small" title={t('block.files.display_tree')} aria-label={t('block.files.display_tree')} aria-pressed={display === 'tree'} onclick={() => onchange({ meta: { display: undefined } })}><ListTree size={14} /></button>
-    <button class="icon-btn small" title={t('block.files.display_flat')} aria-label={t('block.files.display_flat')} aria-pressed={display === 'flat'} onclick={() => onchange({ meta: { display: 'flat' } })}><List size={14} /></button>
+<div class="wsfiles" class:drag-over={dragOver} role="presentation" ondragover={dragover} ondragleave={() => (dragOver = false)} ondrop={drop}>
+  <div class="bar">
+    <button class="add" disabled={finding} onclick={() => void choose()}><Plus size={12} />{t('block.files.add')}</button>
+    <span class="grow"></span>
+    {#if entries.length > 0}
+      <div class="segmented" role="group" aria-label={t('block.files.display')}>
+        <button class="seg" class:on={display === 'tree'} title={t('block.files.display_tree')} aria-label={t('block.files.display_tree')} aria-pressed={display === 'tree'} onclick={() => onchange({ meta: { display: undefined } })}><ListTree size={12} /></button>
+        <button class="seg" class:on={display === 'flat'} title={t('block.files.display_flat')} aria-label={t('block.files.display_flat')} aria-pressed={display === 'flat'} onclick={() => onchange({ meta: { display: 'flat' } })}><List size={12} /></button>
+      </div>
+    {/if}
   </div>
+
+  {#if linked.gone.length > 0}
+    <p class="warning" role="status"><TriangleAlert size={12} /> {t('block.files.workspace_gone')}</p>
+  {/if}
+
+  {#if entries.length === 0}
+    <p class="empty">{t('block.files.empty')}</p>
+  {:else}
+    <WorkspaceFilesRows {nodes} {linked} {toggled} showPath={display === 'flat'} onopen={open} onremove={(entry) => onchange({ value: entries.filter((other) => other.id !== entry.id) })} onrelink={(entry) => void choose(entry)} />
+  {/if}
 </div>
-
-{#if linked.gone.length > 0}
-  <p class="warning" role="status"><TriangleAlert size={14} />{t('block.files.workspace_gone')}</p>
-{/if}
-
-{#if entries.length === 0}
-  <p class="empty-note">{t('block.files.empty')}</p>
-{:else}
-  <WorkspaceFilesRows {nodes} {linked} {toggled} showPath={display === 'flat'} onopen={open} onremove={(entry) => onchange({ value: entries.filter((other) => other.id !== entry.id) })} onrelink={(entry) => void choose(entry)} />
-{/if}
 
 {#if picking}
   <WorkspaceFilePickerDialog vault={host.vault} projectId={picking.from.projectId} tree={picking.from.tree} card={{ id: host.cardId, title: host.cardTitle }} onpick={picked} onclose={() => (picking = null)} />
 {/if}
 
 <style>
+  .wsfiles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    border: 1px dashed transparent;
+    border-radius: 6px;
+    transition: border-color var(--duration-fast), background var(--duration-fast);
+  }
+  .wsfiles.drag-over {
+    background: var(--accent-glow-2);
+    border-color: var(--accent);
+  }
   .bar {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-    margin-bottom: var(--space-1);
+    gap: 0.3rem;
   }
   .grow {
     flex: 1;
   }
-  .display {
+  .add {
     display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.5rem;
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    cursor: pointer;
   }
-  .display [aria-pressed='true'] {
-    background: var(--bg-hover);
+  .add:hover,
+  .add:focus-visible {
+    border-color: var(--accent);
     color: var(--text-primary);
+  }
+  .segmented {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--border-muted);
+    border-radius: 4px;
+  }
+  .seg {
+    display: flex;
+    align-items: center;
+    padding: 0.15rem 0.3rem;
+    background: none;
+    border: none;
+    color: var(--text-faint);
+    cursor: pointer;
+  }
+  .seg.on {
+    background: var(--bg-elevated);
+    color: var(--accent);
+  }
+  .seg:hover {
+    color: var(--text-primary);
+  }
+  p {
+    margin: 0;
+  }
+  .empty {
+    padding: 0.3rem 0.35rem;
+    color: var(--text-faint);
+    font-size: 0.78rem;
   }
   .warning {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-    margin: 0 0 var(--space-1);
+    gap: 0.3rem;
     color: var(--warning);
-    font-size: var(--text-sm);
+    font-size: 0.72rem;
   }
 </style>

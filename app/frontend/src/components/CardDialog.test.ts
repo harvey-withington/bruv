@@ -142,7 +142,7 @@ describe('CardDialog', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull()
     await userEvent.click(toggle)
-    expect(await screen.findByText('Nothing said yet. Ask about this card, or have the AI fill it in.')).toBeInTheDocument()
+    expect(await screen.findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
     expect(localStorage.getItem('bruv-card-chat-open')).toBe('true')
     expect(screen.getAllByRole('button', { name: 'Close card detail' })).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
@@ -158,9 +158,9 @@ describe('CardDialog', () => {
     const { vault, onpromoted } = await setup({ getTree: async () => tree as never, createProjectFromCard: async () => promoted as never })
     await vault.loadTree()
     await userEvent.click(screen.getByTitle('Promote this card to its own project'))
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Promote to project' })).getByRole('button', { name: 'Promote' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Promote to Project' })).getByRole('button', { name: 'Promote' }))
     await waitFor(() => expect(onpromoted).toHaveBeenCalledExactlyOnceWith(promoted))
-    expect(screen.queryByRole('dialog', { name: 'Promote to project' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Promote to Project' })).toBeNull()
   })
 
   it('has the Details, Agent and Runs tabs, and keeps an unsaved agent from being lost on close', async () => {
@@ -212,7 +212,7 @@ describe('CardDialog', () => {
     const vault = new VaultStore('r1', repo)
     await vault.openCard('c1')
     render(CardDialog, { vault, onclose: vi.fn(), onpromoted: vi.fn() })
-    await userEvent.click(screen.getByRole('button', { name: 'Keep on this device' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Make available offline' }))
     await waitFor(() => expect(offline.isMarked('c1')).toBe(true))
   })
 

@@ -9,8 +9,9 @@ describe('appScreens', () => {
     appScreens.openSettings('mcp-servers')
     appScreens.cardTypes = true
     appScreens.about = true
+    appScreens.shortcuts = true
     expect(appScreens.settingsTab).toBe('mcp-servers')
     appScreens.closeAll()
-    expect([appScreens.settingsTab, appScreens.cardTypes, appScreens.about]).toEqual([null, false, false])
+    expect([appScreens.settingsTab, appScreens.cardTypes, appScreens.about, appScreens.shortcuts]).toEqual([null, false, false, false])
   })
 })

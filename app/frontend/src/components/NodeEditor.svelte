@@ -56,9 +56,9 @@
 </script>
 
 <div class="node-editor" use:layer={{ onEscape: () => end(false), onEnter }} {onfocusout}>
-  <input class="field" type="text" enterkeyhint="done" aria-label={t('tree.name')} bind:value={nameText} use:focusOnMount={true} />
+  <input class="rename-input" type="text" enterkeyhint="done" aria-label={t('tree.name')} bind:value={nameText} use:focusOnMount={true} />
   <div class="about">
-    <textarea class="field" rows="2" aria-label={t('tree.description')} placeholder={t('tree.description_placeholder')} bind:value={descriptionText}></textarea>
+    <textarea class="description-input" rows="2" aria-label={t('tree.description')} placeholder={t('tree.description_placeholder')} bind:value={descriptionText}></textarea>
     {#if touch}
       <!-- pointerdown, so the commit happens before the field's blur. -->
       <button class="icon-btn" title={t('common.done')} aria-label={t('common.done')} onpointerdown={() => end(true)}><Check size={16} /></button>
@@ -67,20 +67,37 @@
 </div>
 
 <style>
+  /* 1.0's rename group in the tree: the name, then the description under it. */
   .node-editor {
-    display: grid;
+    display: flex;
     flex: 1;
-    gap: var(--space-1);
+    flex-direction: column;
+    gap: 0.25rem;
     min-width: 0;
-    padding: var(--space-1) 0;
   }
   .about {
     display: flex;
     align-items: flex-start;
     gap: var(--space-1);
   }
-  .field {
+  .rename-input,
+  .description-input {
+    flex: 1;
     min-width: 0;
-    border-color: var(--accent);
+    margin: 0 0.5rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+    color: var(--text-primary);
+    outline: none;
+  }
+  .rename-input {
+    border: 1px solid var(--accent);
+    font-size: 0.8rem;
+  }
+  .description-input {
+    border: 1px solid var(--border);
+    font-size: 0.75rem;
+    resize: none;
   }
 </style>

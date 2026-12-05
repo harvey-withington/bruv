@@ -3,9 +3,9 @@
   import { t } from '../../lib/i18n'
   import type { ParamDraft } from '../../lib/workspace/templates.svelte'
 
-  // One thing a folder template asks for: its name (what `{name}` in a
-  // file name and `{{$name}}` in a file stand for), how it is asked, and
-  // where it is filled in. Dragged by its grip to change the asking order.
+  // One parameter, as 1.0's box: name, prompt, placeholder and default
+  // side by side, the match pattern across, then where it is replaced and
+  // remove. Dragged by the handle at its right, shown on hover.
   interface Props {
     param: ParamDraft
     onchange: (patch: Partial<Omit<ParamDraft, 'id'>>) => void
@@ -13,61 +13,87 @@
   }
   let { param, onchange, onremove }: Props = $props()
 
-  const id = $props.id()
-  type TextField = 'name' | 'prompt' | 'placeholder' | 'defaultValue' | 'match'
+  type TextField = 'name' | 'prompt' | 'placeholder' | 'defaultValue'
   const FIELDS: readonly TextField[] = ['name', 'prompt', 'placeholder', 'defaultValue']
 </script>
 
 <div class="param">
-  <span class="grip" title={t('common.drag')}><GripVertical size={14} /></span>
-  <div class="fields">
-    {#each FIELDS as field (field)}
-      <label for="{id}-{field}">{t(`foldertemplate.param.${field}`)}</label>
-      <input id="{id}-{field}" class="field" type="text" autocomplete="off" spellcheck="false" value={param[field]} oninput={(event) => onchange({ [field]: event.currentTarget.value })} />
-    {/each}
-    <label for="{id}-match">{t('foldertemplate.param.match')}</label>
-    <input id="{id}-match" class="field" type="text" autocomplete="off" spellcheck="false" placeholder={param.name ? `\\{${param.name}\\}` : ''} value={param.match} oninput={(event) => onchange({ match: event.currentTarget.value })} />
-    <span>{t('foldertemplate.param.replace')}</span>
-    <span class="checks">
-      <label><input type="checkbox" checked={param.inNames} onchange={(event) => onchange({ inNames: event.currentTarget.checked })} />{t('foldertemplate.param.in_names')}</label>
-      <label><input type="checkbox" checked={param.inFiles} onchange={(event) => onchange({ inFiles: event.currentTarget.checked })} />{t('foldertemplate.param.in_files')}</label>
-    </span>
+  <div class="body">
+    <div class="grid">
+      {#each FIELDS as field (field)}
+        <label>
+          <span>{t(`foldertemplate.param.${field}`)}</span>
+          <input class="field" type="text" autocomplete="off" spellcheck="false" value={param[field]} oninput={(event) => onchange({ [field]: event.currentTarget.value })} />
+        </label>
+      {/each}
+      <label class="wide">
+        <span>{t('foldertemplate.param.match')}</span>
+        <input class="field" type="text" autocomplete="off" spellcheck="false" placeholder={param.name ? `\\{${param.name}\\}` : ''} value={param.match} oninput={(event) => onchange({ match: event.currentTarget.value })} />
+      </label>
+    </div>
+    <div class="flags">
+      <label class="check"><input type="checkbox" checked={param.inNames} onchange={(event) => onchange({ inNames: event.currentTarget.checked })} />{t('foldertemplate.param.in_names')}</label>
+      <label class="check"><input type="checkbox" checked={param.inFiles} onchange={(event) => onchange({ inFiles: event.currentTarget.checked })} />{t('foldertemplate.param.in_files')}</label>
+      <button type="button" class="icon-btn danger" title={t('foldertemplate.param.remove')} aria-label={t('foldertemplate.param.remove_named', { name: param.name || t('foldertemplate.param.unnamed') })} onclick={onremove}><Trash2 size={14} /></button>
+    </div>
   </div>
-  <button type="button" class="icon-btn danger" title={t('foldertemplate.param.remove')} aria-label={t('foldertemplate.param.remove_named', { name: param.name || t('foldertemplate.param.unnamed') })} onclick={onremove}><Trash2 size={14} /></button>
+  <span class="grip" title={t('common.drag')}><GripVertical size={14} /></span>
 </div>
 
 <style>
   .param {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    background: var(--bg-elevated);
+    gap: 0.4rem;
+    padding: 0.6rem;
     border: 1px solid var(--border-muted);
-    border-radius: var(--radius-sm);
+    border-radius: 8px;
   }
-  .fields {
-    display: grid;
-    flex: 1;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-    min-width: 0;
-    font-size: var(--text-sm);
-  }
-  .checks {
+  .body {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
   }
-  .checks label {
-    display: inline-flex;
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  .flags {
+    display: flex;
     align-items: center;
-    gap: var(--space-1);
-    cursor: pointer;
+    gap: 1rem;
   }
-  .checks input {
+  .flags .check {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.76rem;
+  }
+  .check input {
     margin: 0;
-    accent-color: var(--accent);
+  }
+  .flags .icon-btn {
+    margin-left: auto;
+  }
+  /* 1.0's handle: revealed on the row's hover. */
+  .grip {
+    margin-top: 0.2rem;
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .param:hover .grip,
+  .grip:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .grip {
+      opacity: 1;
+    }
   }
 </style>

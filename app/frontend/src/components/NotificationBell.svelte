@@ -8,7 +8,8 @@
   import Popover from './Popover.svelte'
 
   // The bell in the top bar: how many notifications are unread, and the
-  // way to them. They open beside the bell, or as a whole screen on a phone.
+  // way to them. They open in 1.0's panel under the bell, or as a whole
+  // screen on a phone.
   interface Props {
     onopencard: (cardId: string) => void
   }
@@ -30,7 +31,7 @@
   }
 </script>
 
-<button class="icon-btn bell" bind:this={anchor} aria-expanded={open} title={label} aria-label={label} onclick={toggle}>
+<button class="icon-btn bell" bind:this={anchor} aria-expanded={open} title={t('notifications.title')} aria-label={label} onclick={toggle}>
   <Bell size={16} />
   {#if unread > 0}<span class="badge" aria-hidden="true">{badge}</span>{/if}
 </button>
@@ -52,24 +53,45 @@
   }
   .badge {
     position: absolute;
-    top: 2px;
+    top: 0;
     right: 0;
     min-width: 16px;
+    height: 16px;
     padding: 0 4px;
     background: var(--danger);
     border-radius: 999px;
     color: var(--on-color);
-    font-size: 10px;
+    font-size: 0.6rem;
     font-weight: 700;
     line-height: 16px;
     text-align: center;
+    pointer-events: none;
+    animation: badge-pop var(--duration-slow) var(--ease-spring);
+  }
+  @keyframes badge-pop {
+    from {
+      opacity: 0;
+      transform: scale(0);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  /* 1.0's panel is its own box: the popover around it only places it. */
+  :global(div.popover:has(> .beside)) {
+    padding: 0;
+    overflow: visible;
+    background: none;
+    border: none;
+    box-shadow: none;
   }
   .beside {
     display: flex;
     width: min(380px, calc(100vw - 24px));
     max-height: min(480px, calc(100vh - 32px));
   }
-  .beside :global(.panel) {
+  .beside :global(.notif-panel) {
     flex: 1;
     min-width: 0;
   }

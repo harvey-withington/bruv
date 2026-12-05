@@ -55,7 +55,7 @@ describe('IconGrid', () => {
   it('marks the selected icon, and previews the grid in the colour', () => {
     const { container } = setup('heart', '#dc2626')
     expect(screen.getAllByRole('button', { pressed: true }).map((cell) => cell.title)).toEqual(['heart'])
-    expect(container.querySelector('.grid')).toHaveStyle({ color: '#dc2626' })
+    expect(container.querySelector('.ip-icon-grid-wrap')).toHaveStyle({ color: '#dc2626' })
   })
 
   it('has one tab stop: the selected icon, else the first one shown', async () => {

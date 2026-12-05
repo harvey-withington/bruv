@@ -4,31 +4,35 @@
   import { offline } from '../lib/offline.svelte'
   import { markTone, statusText } from '../lib/offline/text'
 
-  // A card kept on this device says so wherever it is listed: quietly when
-  // it is up to date, louder when it has changes waiting or needs a choice.
+  // The "available offline" mark for a card, as 1.0's: a small cloud-off
+  // icon whose colour says how its copy stands: quiet when synced, accent
+  // with edits waiting, warning when it needs a choice or a retry. Nothing
+  // for a card that isn't kept offline. On cards (11) and in the card
+  // dialog's header (14).
   interface Props {
     cardId: string
+    size?: number
   }
-  let { cardId }: Props = $props()
+  let { cardId, size = 11 }: Props = $props()
 
   const summary = $derived(offline.summary(cardId))
 </script>
 
 {#if summary}
   {@const label = t('offline.mark', { status: statusText(summary, offline.working) })}
-  <span class="mark {markTone(summary)}" title={label} aria-label={label} role="img"><CloudOff size={11} /></span>
+  <span class="offline-mark {markTone(summary)}" title={label} aria-label={label} role="img"><CloudOff {size} /></span>
 {/if}
 
 <style>
-  .mark {
+  .offline-mark {
     display: inline-flex;
-    flex: none;
-    color: var(--text-faint);
+    flex-shrink: 0;
+    color: var(--text-muted);
   }
-  .pending {
+  .offline-mark.pending {
     color: var(--accent);
   }
-  .attention {
+  .offline-mark.attention {
     color: var(--warning);
   }
 </style>

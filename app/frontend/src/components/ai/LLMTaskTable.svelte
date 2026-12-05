@@ -4,9 +4,9 @@
   import type { LLMSettings } from '../../lib/llm/settings.svelte'
   import ModelChoiceSelect from './ModelChoiceSelect.svelte'
 
-  // Use for: which model or router serves each kind of AI work. A task
+  // Use for, as 1.0's: which model or router serves each AI task. A task
   // left on Default follows the Default row; that row left empty means the
-  // first model there is.
+  // first model there is. With no model yet there is nothing to choose.
   interface Props {
     llm: LLMSettings
   }
@@ -17,58 +17,50 @@
 </script>
 
 {#if none}
-  <p class="form-hint">{t('llm.use.empty')}</p>
-{/if}
-<div class="rows">
-  <div class="row">
-    <div class="what">
-      <span class="name">{t('llm.use.default')}</span>
-      <span class="form-hint">{t('llm.use.default_hint')}</span>
-    </div>
-    <ModelChoiceSelect value={llm.routing.default ?? ''} routing={llm.routing} providers={llm.providers} label={t('llm.use.default')} inheritLabel={t('llm.use.first_model')} disabled={none} onchange={(ref) => void llm.setDefault(ref)} />
-  </div>
-  {#each TASKS as task (task)}
-    <div class="row">
-      <div class="what">
-        <span class="name">{t(`llm.task.${task}`)}</span>
-        <span class="form-hint">{t(`llm.task_hint.${task}`)}</span>
-      </div>
+  <p class="use-for-empty">{t('llm.use.empty')}</p>
+{:else}
+  <div class="use-for">
+    <span class="use-for-label">{t('llm.use.default')}</span>
+    <ModelChoiceSelect value={llm.routing.default ?? ''} routing={llm.routing} providers={llm.providers} label={t('llm.use.default')} inheritLabel={t('llm.use.first_model')} onchange={(ref) => void llm.setDefault(ref)} />
+    <span class="use-for-hint">{t('llm.use.default_hint')}</span>
+    {#each TASKS as task (task)}
+      <span class="use-for-label">{t(`llm.task.${task}`)}</span>
       <ModelChoiceSelect
         value={llm.routing.tasks[task] ?? ''}
         routing={llm.routing}
         providers={llm.providers}
         label={t(`llm.task.${task}`)}
         inheritLabel={t('llm.use.inherit', { label: defaultLabel })}
-        disabled={none}
         onchange={(ref) => void llm.setTask(task, ref)}
       />
-    </div>
-  {/each}
-</div>
+      <span class="use-for-hint">{t(`llm.task_hint.${task}`)}</span>
+    {/each}
+  </div>
+{/if}
 
 <style>
-  .rows {
+  .use-for {
     display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-  }
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
+    grid-template-columns: max-content minmax(0, 1fr);
     align-items: center;
-    gap: var(--space-3);
+    gap: 0.3rem 0.75rem;
   }
-  .what {
-    display: grid;
-  }
-  .name {
-    color: var(--text-body);
+  .use-for-label {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
     font-weight: 500;
   }
-  @media (max-width: 640px) {
-    .row {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-1);
-    }
+  .use-for-hint {
+    grid-column: 2;
+    margin-top: -0.15rem;
+    margin-bottom: 0.3rem;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+  }
+  .use-for-empty {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-style: italic;
   }
 </style>

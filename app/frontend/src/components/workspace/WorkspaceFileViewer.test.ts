@@ -45,11 +45,20 @@ describe('WorkspaceFileViewer', () => {
     expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull()
   })
 
-  it('shows any other text file as its text alone', async () => {
+  it('previews any other text file as its plain text, as 1.0 did', async () => {
     await setup('notes/plan.txt')
     expect(await editor()).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Layout' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Preview' })).toHaveTextContent('# Today')
+    expect(screen.queryByRole('heading', { name: 'Today' })).toBeNull()
+    expect(screen.getByText('Plain text')).toBeInTheDocument()
+  })
+
+  it('says where the cursor is', async () => {
+    await setup()
+    const text = await editor()
+    await userEvent.type(text, '{End}{Enter}ab')
+    expect(screen.getByText('Ln 2, Col 3')).toBeInTheDocument()
   })
 
   it('saves on Ctrl+S with the hash the file was read with', async () => {
@@ -57,7 +66,8 @@ describe('WorkspaceFileViewer', () => {
     await fireEvent.input(await editor(), { target: { value: '# Tomorrow' } })
     await fireEvent.keyDown(window, { key: 's', ctrlKey: true })
     await waitFor(() => expect(updateWorkspaceFile).toHaveBeenCalledExactlyOnceWith('p1', 'notes/today.md', '# Tomorrow', 'h1'))
-    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    // The toolbar flashes it, as 1.0's did, and the status line keeps saying it.
+    expect(await screen.findAllByText('Saved')).toHaveLength(2)
   })
 
   it('saves what was typed before it closes', async () => {
@@ -72,7 +82,7 @@ describe('WorkspaceFileViewer', () => {
     const { onclose } = await setup('notes/today.md', { updateWorkspaceFile: async () => Promise.reject(new Error('disk full')) })
     await fireEvent.input(await editor(), { target: { value: '# Tomorrow' } })
     await userEvent.click(screen.getByTitle('Close'))
-    await waitFor(() => expect(confirmState.pending?.title).toBe('Close today.md without saving?'))
+    await waitFor(() => expect(confirmState.pending?.message).toBe("Your changes to today.md couldn't be saved. Close anyway and lose them?"))
     confirmState.answer(false)
     await Promise.resolve()
     expect(onclose).not.toHaveBeenCalled()
@@ -100,7 +110,7 @@ describe('WorkspaceFileViewer', () => {
     await editor()
     getWorkspaceFileStamp.mockResolvedValueOnce({ hash: 'theirs', size: 3 })
     await fireEvent.focus(window)
-    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(['today.md changed on disk and was read again']))
+    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(['today.md was updated from disk']))
   })
 
   it('says why a file could not be opened', async () => {
@@ -110,7 +120,7 @@ describe('WorkspaceFileViewer', () => {
 
   it('in a browser keeps what only the desktop app can do visible, off, and says why', async () => {
     await setup()
-    for (const name of ['Open in its own program', 'Show in its folder']) {
+    for (const name of ['Open in default app', 'Reveal in file manager']) {
       expect(screen.getByRole('button', { name })).toBeDisabled()
       expect(screen.getByRole('button', { name })).toHaveAttribute('title', 'Only in the desktop app: the files have to be on this computer.')
     }
@@ -121,16 +131,16 @@ describe('WorkspaceFileViewer', () => {
     const applyWorkspaceReveal = vi.fn(async () => {})
     await desktopSession({ applyWorkspaceOpen, applyWorkspaceReveal })
     await setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Open in its own program' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open in default app' }))
     expect(applyWorkspaceOpen).toHaveBeenCalledExactlyOnceWith('r1', 'p1', 'notes/today.md')
-    await userEvent.click(screen.getByRole('button', { name: 'Show in its folder' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Reveal in file manager' }))
     expect(applyWorkspaceReveal).toHaveBeenCalledExactlyOnceWith('r1', 'p1', 'notes/today.md')
   })
 
   it('in the desktop app using another server says a copy is needed, until this computer has one', async () => {
     await desktopSession({ getWorkspaceCheckout: async () => checkout() }, elsewhere)
     await setup()
-    for (const name of ['Open in its own program', 'Show in its folder']) {
+    for (const name of ['Open in default app', 'Reveal in file manager']) {
       expect(screen.getByRole('button', { name })).toBeDisabled()
       expect(screen.getByRole('button', { name })).toHaveAttribute('title', 'The files are on Home. Clone this workspace to this device, under Publish the workspace, to open them here.')
     }
@@ -141,10 +151,10 @@ describe('WorkspaceFileViewer', () => {
     const applyWorkspaceCheckoutReveal = vi.fn(async () => {})
     await desktopSession({ getWorkspaceCheckout: async () => checkout({ has_copy: true, local_path: 'D:/copies/song' }), applyWorkspaceCheckoutOpen, applyWorkspaceCheckoutReveal }, elsewhere)
     const { workspaceId } = await setup()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Open in its own program' })).toBeEnabled())
-    await userEvent.click(screen.getByRole('button', { name: 'Open in its own program' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open in default app' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Open in default app' }))
     expect(applyWorkspaceCheckoutOpen).toHaveBeenCalledExactlyOnceWith('r1', workspaceId, 'notes/today.md')
-    await userEvent.click(screen.getByRole('button', { name: 'Show in its folder' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Reveal in file manager' }))
     expect(applyWorkspaceCheckoutReveal).toHaveBeenCalledExactlyOnceWith('r1', workspaceId, 'notes/today.md')
   })
 })

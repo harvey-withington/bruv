@@ -45,8 +45,9 @@ describe('RouterEditor', () => {
     await userEvent.click(within(screen.getByRole('group', { name: 'Complexity' })).getByRole('checkbox', { name: 'High' }))
     expect(last(onchange).rules!.map((rule) => rule.bands)).toEqual([['low', 'high'], ['high']])
     await userEvent.click(screen.getByRole('button', { name: /#2/ }))
-    expect(screen.getAllByLabelText('Rule name')).toHaveLength(1)
-    expect(screen.getByLabelText('Rule name')).toHaveValue('Hard ones')
+    // The router's name, and the one open rule's.
+    expect(screen.getAllByLabelText('Name')).toHaveLength(2)
+    expect(screen.getAllByLabelText('Name')[1]).toHaveValue('Hard ones')
   })
 
   it('changes the fallback, the thresholds and the scoring words', async () => {
@@ -61,8 +62,8 @@ describe('RouterEditor', () => {
     await userEvent.clear(screen.getByLabelText('Medium from score'))
     await userEvent.tab()
     expect(last(onchange).thresholds.medium).toBeUndefined()
-    await userEvent.type(screen.getByLabelText('Words that raise complexity'), 'prove{Enter}')
-    expect(last(onchange).reasoning_keywords).toEqual(['prove'])
+    await userEvent.type(screen.getByLabelText('Words that raise complexity'), 'prove, derive{Enter}')
+    expect(last(onchange).reasoning_keywords).toEqual(['prove', 'derive'])
   })
 
   it('tries a message against this router', async () => {
@@ -72,8 +73,9 @@ describe('RouterEditor', () => {
     expect(preview).toHaveBeenLastCalledWith('card_chat', 'hi', true)
   })
 
-  it('says a router with no rules sends everything to the fallback', () => {
+  it('shows a router with no rules with only the way to add one', () => {
     setup({ ...router, rules: [] })
-    expect(screen.getByText('No rules: every request goes to the fallback.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /#1/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add rule' })).toBeInTheDocument()
   })
 })

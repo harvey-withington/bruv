@@ -8,20 +8,21 @@ describe('SettingsAITab', () => {
   it('shows how the AI behaves', async () => {
     const { form } = await loadedForm()
     render(SettingsAITab, { form })
-    expect(screen.getByLabelText('Chat mode')).toHaveDisplayValue('Edit: the AI fills in card fields')
-    expect(screen.getByLabelText('Minimum suggestion confidence')).toHaveDisplayValue('Any (show every suggestion)')
-    expect(screen.getByLabelText('Reply budget')).toHaveDisplayValue('Warn past the budget')
+    expect(screen.getByText('AI Behavior')).toBeInTheDocument()
+    expect(screen.getByLabelText('Chat Mode')).toHaveDisplayValue('Edit — AI fills in card fields')
+    expect(screen.getByLabelText('Minimum Suggestion Confidence')).toHaveDisplayValue('Any (show all suggestions)')
+    expect(screen.getByLabelText('Response budget')).toHaveDisplayValue('Warn when budget exceeded')
     expect(screen.getByLabelText('Budget per reply (output tokens)')).toHaveValue(16000)
-    expect(screen.getByLabelText('Conversation cache')).toHaveDisplayValue('5 minutes, cheaper')
+    expect(screen.getByLabelText('Conversation cache')).toHaveDisplayValue('5 minutes — cheaper')
     expect(screen.getByText(/Replies can run past the budget \(up to 64,000 tokens\)/)).toBeInTheDocument()
   })
 
   it('edits the working copy only, and Save sends just what changed', async () => {
     const { form, updateLLMConfig } = await loadedForm()
     render(SettingsAITab, { form })
-    await userEvent.selectOptions(screen.getByLabelText('Chat mode'), 'Suggest: you approve each edit')
-    await userEvent.selectOptions(screen.getByLabelText('Conversation cache'), '1 hour, for long sessions')
-    await userEvent.type(screen.getByLabelText('What the AI should know about you'), 'I write in British English')
+    await userEvent.selectOptions(screen.getByLabelText('Chat Mode'), 'Suggest — approve each edit')
+    await userEvent.selectOptions(screen.getByLabelText('Conversation cache'), '1 hour — for long sessions')
+    await userEvent.type(screen.getByLabelText('Additional Context for AI'), 'I write in British English')
     expect(screen.getByText(/The cache lasts an hour/)).toBeInTheDocument()
     expect(updateLLMConfig).not.toHaveBeenCalled()
     expect(form.dirty).toBe(true)
@@ -29,13 +30,21 @@ describe('SettingsAITab', () => {
     expect(updateLLMConfig).toHaveBeenCalledWith({ ai_mode: 'suggest', prompt_cache: '1h', context: 'I write in British English' })
   })
 
-  it('keeps the budget field on show with no budget, disabled, saying why', async () => {
+  it('drops the budget field with no budget, as 1.0 did, and says what that means', async () => {
     const { form } = await loadedForm()
     render(SettingsAITab, { form })
-    await userEvent.selectOptions(screen.getByLabelText('Reply budget'), 'No budget')
-    expect(screen.getByLabelText('Budget per reply (output tokens)')).toBeDisabled()
-    expect(screen.getByText('Not used while there is no budget. Choose Warn or Stop above to set one.')).toBeInTheDocument()
-    expect(screen.getByText(/without a warning/)).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Response budget'), 'No budget')
+    expect(screen.queryByLabelText('Budget per reply (output tokens)')).toBeNull()
+    expect(screen.getByText(/without warnings/)).toBeInTheDocument()
+  })
+
+  it('shows only the fields the search leaves on show', async () => {
+    const { form } = await loadedForm()
+    render(SettingsAITab, { form, visible: (key: string) => key === 'prompt_cache' })
+    expect(screen.getByLabelText('Conversation cache')).toBeInTheDocument()
+    expect(screen.getByText('AI Behavior')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Chat Mode')).toBeNull()
+    expect(screen.queryByText('Providers')).toBeNull()
   })
 
   it('saves a budget put within the limits', async () => {

@@ -58,6 +58,6 @@ describe('SlideList', () => {
 
   it('has a grip on every row to drag it by', () => {
     setup([slide('a'), slide('b')])
-    expect(screen.getAllByTitle('Drag to reorder')).toHaveLength(2)
+    expect(screen.getAllByTitle('Reorder slide')).toHaveLength(2)
   })
 })

@@ -31,7 +31,7 @@ const dropzone = () => screen.getByRole('button', { name: /Drop an image, paste,
 describe('ImageIconEditor', () => {
   it('with no image, says how to give it one and which files it takes', () => {
     const { fileInput } = setup()
-    expect(dropzone()).toHaveTextContent('PNG, JPEG, WebP, GIF or SVG, up to 1 MB')
+    expect(dropzone()).toHaveTextContent('PNG, JPEG, WebP, GIF or SVG — up to 1 MB')
     expect(fileInput.accept).toBe('image/png,image/jpeg,image/webp,image/gif,image/svg+xml')
   })
 
@@ -49,9 +49,9 @@ describe('ImageIconEditor', () => {
     const { onimage } = setup()
     const file = png()
     await fireEvent.dragOver(dropzone(), { dataTransfer: { types: ['Files'], files: [file] } })
-    expect(dropzone()).toHaveClass('over')
+    expect(dropzone()).toHaveClass('dragover')
     await fireEvent.drop(dropzone(), { dataTransfer: { types: ['Files'], files: [file] } })
-    expect(dropzone()).not.toHaveClass('over')
+    expect(dropzone()).not.toHaveClass('dragover')
     await waitFor(() => expect(onimage).toHaveBeenCalledWith(wide))
     expect(loadImageFile).toHaveBeenCalledWith(file)
   })
@@ -78,7 +78,7 @@ describe('ImageIconEditor', () => {
   })
 
   it.each([
-    ['too_large', 'That image is too large (1 MB at most)'],
+    ['too_large', 'Image is too large (max 1 MB)'],
     ['unsupported', "That file type isn't supported"],
     ['failed', "Couldn't process that image"],
   ] as const)('tells the user when the image is turned away: %s', async (failure, message) => {
@@ -91,7 +91,7 @@ describe('ImageIconEditor', () => {
 
   it('shows the image fitted in the frame, where the view puts it', () => {
     const { container } = setup(wide, { scale: 1, offsetX: 10, offsetY: 0 })
-    expect(container.querySelector('.frame')).toHaveStyle({ '--frame': '180px' })
+    expect(container.querySelector('.ip-editor-frame')).toHaveStyle({ '--frame': '180px' })
     const placed = container.querySelector('img')!
     expect(placed).toHaveAttribute('src', SRC)
     expect(placed).toHaveStyle({ left: '10px', top: '45px', width: '180px', height: '90px' })
@@ -102,7 +102,7 @@ describe('ImageIconEditor', () => {
     const { container } = setup(wide, CENTRED, '#dc2626')
     expect(container.querySelector('img')).not.toBeInTheDocument()
     expect(container.querySelector('.tinted')).toHaveStyle({ width: '180px', height: '90px' })
-    expect(container.querySelector('.frame')).toHaveStyle({ color: '#dc2626' })
+    expect(container.querySelector('.ip-editor-frame')).toHaveStyle({ color: '#dc2626' })
   })
 
   it('scales with the slider, between 0.2 and 3', async () => {
@@ -115,7 +115,7 @@ describe('ImageIconEditor', () => {
 
   it('moves the image by dragging in the frame, until the pointer is let go', async () => {
     const { onview, container } = setup(wide, { scale: 2, offsetX: 5, offsetY: 6 })
-    await fireEvent.pointerDown(container.querySelector('.frame')!, { clientX: 100, clientY: 100, button: 0 })
+    await fireEvent.pointerDown(container.querySelector('.ip-editor-frame')!, { clientX: 100, clientY: 100, button: 0 })
     await fireEvent.pointerMove(window, { clientX: 130, clientY: 90 })
     expect(onview).toHaveBeenLastCalledWith({ scale: 2, offsetX: 35, offsetY: -4 })
     await fireEvent.pointerUp(window)

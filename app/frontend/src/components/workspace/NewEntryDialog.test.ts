@@ -20,7 +20,7 @@ describe('NewEntryDialog', () => {
     const { createWorkspaceFile, oncreated, create } = await setup()
     expect(screen.getByRole('dialog', { name: 'New file' })).toBeInTheDocument()
     expect(create).toBeDisabled()
-    await userEvent.type(screen.getByLabelText('Name, in notes'), ' drafts\\one.md ')
+    await userEvent.type(screen.getByLabelText('Inside notes'), ' drafts\\one.md ')
     await userEvent.click(create)
     expect(createWorkspaceFile).toHaveBeenCalledExactlyOnceWith('p1', 'notes/drafts/one.md')
     expect(oncreated).toHaveBeenCalledExactlyOnceWith('notes/drafts/one.md', 'file')
@@ -29,14 +29,14 @@ describe('NewEntryDialog', () => {
   it('makes a folder in the workspace itself on Enter', async () => {
     const { createWorkspaceDir, oncreated } = await setup('folder', '')
     expect(screen.getByRole('dialog', { name: 'New folder' })).toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText("Name, in the workspace's folder"), 'drafts{Enter}')
+    await userEvent.type(screen.getByLabelText('At the workspace root'), 'drafts{Enter}')
     expect(createWorkspaceDir).toHaveBeenCalledExactlyOnceWith('p1', 'drafts')
     expect(oncreated).toHaveBeenCalledExactlyOnceWith('drafts', 'folder')
   })
 
   it('asks for a name before it makes anything', async () => {
     const { createWorkspaceFile, create } = await setup()
-    await userEvent.type(screen.getByLabelText('Name, in notes'), ' / ')
+    await userEvent.type(screen.getByLabelText('Inside notes'), ' / ')
     expect(create).toBeDisabled()
     expect(createWorkspaceFile).not.toHaveBeenCalled()
   })
@@ -44,7 +44,7 @@ describe('NewEntryDialog', () => {
   it('says why it could not be made, in the dialog, and stays open', async () => {
     const { createWorkspaceFile, oncreated, onclose, create } = await setup()
     createWorkspaceFile.mockRejectedValueOnce(new Error('notes/one.md already exists'))
-    await userEvent.type(screen.getByLabelText('Name, in notes'), 'one.md')
+    await userEvent.type(screen.getByLabelText('Inside notes'), 'one.md')
     await userEvent.click(create)
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't create it: notes/one.md already exists")
     expect(oncreated).not.toHaveBeenCalled()

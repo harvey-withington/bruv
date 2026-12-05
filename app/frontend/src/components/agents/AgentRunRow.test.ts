@@ -2,40 +2,48 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { run } from '../../lib/agents/fixtures'
+import type { AgentRun } from '../../lib/api/contract.gen'
 import AgentRunRow from './AgentRunRow.svelte'
 
+function setup(shown: AgentRun, open = false) {
+  const ontoggle = vi.fn()
+  render(AgentRunRow, { run: shown, open, ontoggle })
+  return { ontoggle, row: screen.getByRole('button') }
+}
+
 describe('AgentRunRow', () => {
-  it('is one line until it is opened', async () => {
-    render(AgentRunRow, { run: run('r1', { tool_calls: [{ tool: 'web_search', input: {}, result: 'Searched for fares' }] }) })
-    const head = screen.getByRole('button', { name: /Succeeded/ })
-    expect(head).toHaveAttribute('aria-expanded', 'false')
-    expect(head).toHaveTextContent('Bali from $85.')
-    expect(screen.queryByText('Took')).not.toBeInTheDocument()
-    await userEvent.click(head)
-    expect(head).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('42s')).toBeInTheDocument()
+  it('says on one line how the run went, how long it took, its tools and tokens', async () => {
+    const { row, ontoggle } = setup(run('r1', { tool_calls: [{ tool: 'web_search', input: {}, result: 'Searched for fares' }] }))
+    expect(row).toHaveAttribute('aria-expanded', 'false')
+    expect(row).toHaveTextContent('42s')
+    expect(row).toHaveTextContent('1 tools')
+    expect(row).toHaveTextContent(`${(1200).toLocaleString()} tok`)
+    expect(row).toHaveTextContent('Bali from $85.')
+    expect(screen.queryByText('Summary')).not.toBeInTheDocument()
+    await userEvent.click(row)
+    expect(ontoggle).toHaveBeenCalledOnce()
+  })
+
+  it('shows the summary, tokens, tools, model and cost when open', () => {
+    setup(run('r1', { tool_calls: [{ tool: 'web_search', input: {} }, { tool: 'update_self', input: {} }] }), true)
+    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Summary')).toBeInTheDocument()
+    expect(screen.getByText('Tokens used')).toBeInTheDocument()
+    expect(screen.getByText('web_search, update_self')).toBeInTheDocument()
     expect(screen.getByText('llama3')).toBeInTheDocument()
-    expect(screen.getByText(`${(1200).toLocaleString()} tokens · $0.01`)).toBeInTheDocument()
-    expect(screen.getByText('Tools used (1)')).toBeInTheDocument()
-    expect(screen.getByText('Web search: Searched for fares')).toBeInTheDocument()
+    expect(screen.getByText('$0.0120')).toBeInTheDocument()
   })
 
-  it('shows why a run failed', async () => {
-    render(AgentRunRow, { run: run('r1', { status: 'failure', summary: '', error: 'the model refused', tokens_used: 0, cost_usd: 0 }) })
-    const head = screen.getByRole('button', { name: /Failed/ })
-    expect(head).toHaveTextContent('the model refused')
-    await userEvent.click(head)
-    expect(screen.getByRole('alert')).toHaveTextContent('the model refused')
-    expect(screen.queryByText('Used')).not.toBeInTheDocument()
+  it('shows why a run failed, out of a JSON error too', () => {
+    const { row } = setup(run('r1', { status: 'failure', summary: '', error: '{"message":"the model refused"}', tokens_used: 0, cost_usd: 0 }), true)
+    expect(row).toHaveTextContent('the model refused')
+    expect(screen.getByText('Error')).toBeInTheDocument()
+    expect(screen.queryByText('Tokens used')).not.toBeInTheDocument()
   })
 
-  it('names the card and goes to its agent where runs of several are listed', async () => {
-    const onopencard = vi.fn()
-    render(AgentRunRow, { run: run('r1', { summary: '' }), cardTitle: 'Fares', onopencard })
-    const head = screen.getByRole('button', { name: /Fares/ })
-    expect(head).toHaveTextContent('No summary')
-    await userEvent.click(head)
-    await userEvent.click(screen.getByRole('button', { name: 'Open the agent' }))
-    expect(onopencard).toHaveBeenCalledOnce()
+  it('says when a run left no summary', () => {
+    const { row } = setup(run('r1', { summary: '', finished_at: null }))
+    expect(row).toHaveTextContent('No summary')
+    expect(row).toHaveTextContent('—')
   })
 })

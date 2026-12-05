@@ -7,7 +7,7 @@ import { card } from '../lib/offline/fixtures'
 import { toasts } from '../lib/toast.svelte'
 import OfflineKeepAll from './OfflineKeepAll.svelte'
 
-const button = () => screen.getByRole('button', { name: 'Keep these cards on this device' })
+const button = () => screen.getByRole('button', { name: 'Make every card in this category available offline' })
 
 beforeEach(() => {
   toasts.items = []
@@ -20,7 +20,7 @@ describe('OfflineKeepAll', () => {
     render(OfflineKeepAll, { cardIds: ['c1', 'c2'] })
     await userEvent.click(button())
     await waitFor(() => expect(offline.cards).toHaveLength(2))
-    await waitFor(() => expect(toasts.items.at(-1)?.message).toBe('Cards now kept on this device: 2'))
+    await waitFor(() => expect(toasts.items.at(-1)?.message).toBe('2 cards are now available offline'))
     expect(button()).toBeEnabled()
   })
 
@@ -28,7 +28,7 @@ describe('OfflineKeepAll', () => {
     offlineVault()
     render(OfflineKeepAll, { cardIds: [] })
     expect(button()).toBeDisabled()
-    expect(button()).toHaveAttribute('title', 'There are no cards here to keep')
+    expect(button()).toHaveAttribute('title', 'There are no cards in this category to make available offline')
   })
 
   it('is not there where the server cannot go out of reach', () => {

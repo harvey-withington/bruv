@@ -9,13 +9,13 @@ describe('PlaceLink', () => {
   it('goes to the project when it can', async () => {
     const onshow = vi.fn()
     render(PlaceLink, { place, onshow })
-    await userEvent.click(screen.getByRole('button', { name: 'Good Egg › Apps › BRUV › To do' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Good Egg / Apps / BRUV / To do' }))
     expect(onshow).toHaveBeenCalled()
   })
 
   it('is only words when the project is gone', () => {
     render(PlaceLink, { place })
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByText('Good Egg › Apps › BRUV › To do')).toBeInTheDocument()
+    expect(screen.getByText('Good Egg / Apps / BRUV / To do')).toBeInTheDocument()
   })
 })

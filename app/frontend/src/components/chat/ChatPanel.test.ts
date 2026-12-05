@@ -12,7 +12,7 @@ import ChatPanel from './ChatPanel.svelte'
 function setup(start: Chat = chatOf(), options: { ref?: ChatRef; repo?: Partial<RepoApi>; server?: Partial<ServerApi> } = {}) {
   const made = chatVault(start, options.repo, options.server)
   const onclose = vi.fn()
-  render(ChatPanel, { vault: made.vault, chat: options.ref ?? CARD, subject: 'Plan the launch', onclose })
+  render(ChatPanel, { vault: made.vault, chat: options.ref ?? CARD, onclose })
   return { ...made, onclose }
 }
 
@@ -31,12 +31,12 @@ describe('ChatPanel', () => {
   it('shows the chat about a card, and sends what is typed', async () => {
     const { createChatMessage, onclose } = setup(chatOf([said('m1', 'Hello'), message('m2', { content: 'Hi there.' })]))
     const panel = screen.getByRole('region', { name: 'Chat' })
-    expect(within(panel).getByText('Plan the launch')).toBeInTheDocument()
     expect(await screen.findByText('Hi there.')).toBeInTheDocument()
+    expect(within(panel).getByText('Chat (2)')).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Add a checklist{Enter}')
     await waitFor(() => expect(createChatMessage).toHaveBeenCalledExactlyOnceWith(CARD, { text: 'Add a checklist', context_level: undefined, populate: undefined }))
     // The answer is under way: it says so, and can be stopped.
-    expect(await screen.findByRole('status', { name: 'The AI is answering' })).toBeInTheDocument()
+    expect(await screen.findByRole('status', { name: 'Thinking…' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('')
     await userEvent.click(screen.getByRole('button', { name: 'Close the chat' }))
     expect(onclose).toHaveBeenCalledTimes(1)
@@ -49,29 +49,43 @@ describe('ChatPanel', () => {
     expect(await screen.findByText('Hi the')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(deleteChatTurn).toHaveBeenCalledExactlyOnceWith(CARD)
+    expect(screen.getByRole('button', { name: 'Stopping…' })).toBeDisabled()
     stored(chatOf([said('m1', 'Hello'), message('m2', { content: 'Hi the', notice: { code: 'stopped' } })]))
     backend.feed.emit('chat.changed', { chat: CARD, running: false })
     expect(await screen.findByText('Stopped.')).toBeInTheDocument()
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('says a chat nobody has written in is empty, in the words for what it is about', async () => {
+  it("says an empty chat is empty, and a project's chat is the project's", async () => {
     setup(chatOf([], { chat: PROJECT }), { ref: PROJECT })
-    expect(await screen.findByText('Nothing said yet. Ask about this project, or have the AI organise it.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Clear the chat' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Next bookmark' })).toBeDisabled()
+    expect(await screen.findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Project Chat' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear chat history' })).toBeNull()
+  })
+
+  it('tells a project chat how much of the board to read, and remembers the choice', async () => {
+    const { createChatMessage } = setup(chatOf([], { chat: PROJECT }), { ref: PROJECT })
+    await userEvent.click(screen.getByRole('button', { name: 'Titles' }))
+    expect(chatPanel.contextLevel).toBe('metadata')
+    expect(screen.getByRole('button', { name: 'Titles' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'What is left?{Enter}')
+    await waitFor(() => expect(createChatMessage).toHaveBeenCalledExactlyOnceWith(PROJECT, { text: 'What is left?', context_level: 'metadata', populate: undefined }))
   })
 
   it('keeps the field visible but off when no model is set up, and says where to add one', async () => {
     setup(chatOf(), { server: { getLLMStatus: async () => ({ configured: false, key_storage: '' }) } })
-    expect(await screen.findByText('No AI model is set up yet. Add a provider and a model in Settings, under AI.')).toBeInTheDocument()
+    const why = await screen.findByText('No AI model is set up yet. Add a provider and a model in Settings, under AI.')
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveAccessibleDescription(why.textContent ?? '')
     expect(screen.getByRole('textbox', { name: 'Message' })).toBeDisabled()
-    expect(screen.getByRole('combobox', { name: 'Model for this chat' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: /Model for this chat/ })).toBeDisabled()
   })
 
-  it('says how the AI is allowed to act when it may not simply edit', async () => {
-    setup(chatOf(), { server: { getLLMConfig: async () => llmConfig({ ai_mode: 'suggest' }) } })
-    expect(await screen.findByText('Suggests')).toHaveAttribute('title', "The AI's changes wait for you to apply them. Change this in Settings, under AI.")
+  it('moves the AI to its next mode', async () => {
+    const updateLLMConfig = vi.fn<ServerApi['updateLLMConfig']>(async (edit) => llmConfig({ ai_mode: edit.ai_mode ?? 'edit' }))
+    setup(chatOf(), { server: { getLLMConfig: async () => llmConfig({ ai_mode: 'suggest' }), updateLLMConfig } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Suggest' }))
+    expect(updateLLMConfig).toHaveBeenCalledExactlyOnceWith({ ai_mode: 'chat' })
+    expect(await screen.findByRole('button', { name: 'Chat' })).toHaveAttribute('title', "Chat only — AI won't modify card data")
   })
 
   it('keeps what was typed when it could not be sent, and says why', async () => {
@@ -83,41 +97,42 @@ describe('ChatPanel', () => {
     expect(field).toHaveValue('Hello')
   })
 
-  it('applies the suggested changes chosen, and says when the vault refused some', async () => {
+  it('applies the suggested edits chosen, and says when the vault refused some', async () => {
     const edits = [{ id: 'e1', tool: 'move_card', input: {}, label: 'Move to Done', detail: '', status: 'pending' }]
     const refused: RepoApi['applyChatEdits'] = async () => chatOf([message('m1', { pending_edits: [{ ...edits[0]!, status: 'failed', error: 'Done takes only features' }] })])
     setup(chatOf([message('m1', { pending_edits: edits })]), { repo: { applyChatEdits: refused } })
-    await userEvent.click(await screen.findByRole('button', { name: 'Apply (1)' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Apply' }))
     expect(await screen.findByText('Done takes only features')).toBeInTheDocument()
     expect(messages()).toEqual(["Couldn't make some of the changes (1). Each says why."])
   })
 
   it('chooses a model for this chat alone', async () => {
     const { updateChatModel } = setup()
-    const model = screen.getByRole('combobox', { name: 'Model for this chat' })
+    const model = screen.getByRole('combobox', { name: /Model for this chat/ })
     await waitFor(() => expect(model).toBeEnabled())
-    expect(model).toHaveDisplayValue('Default model')
+    expect(model).toHaveDisplayValue(/^Default · /)
     await userEvent.selectOptions(model, 'Opus')
     await waitFor(() => expect(updateChatModel).toHaveBeenCalledExactlyOnceWith(CARD, 'model:m-opus'))
   })
 
-  it('bookmarks a message and jumps between the bookmarked', async () => {
-    const { updateChatMessage } = setup(chatOf([message('m1', { bookmarked: true }), message('m2')]))
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Bookmark this message' }))[0]!)
-    await waitFor(() => expect(updateChatMessage).toHaveBeenCalledExactlyOnceWith(CARD, 'm2', { bookmarked: true }))
-    await userEvent.click(screen.getByRole('button', { name: 'Next bookmark' }))
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+  it('bookmarks the question in view', async () => {
+    const { updateChatMessage } = setup(chatOf([said('m1', 'Hello'), message('m2')]))
+    await screen.findByText('Hello')
+    await userEvent.click(screen.getByRole('button', { name: 'Bookmark this question' }))
+    await waitFor(() => expect(updateChatMessage).toHaveBeenCalledExactlyOnceWith(CARD, 'm1', { bookmarked: true }))
+    expect(await screen.findByTitle('Bookmarked')).toBeInTheDocument()
   })
 
   it('clears the chat only once the user is sure', async () => {
     const { deleteChatMessages } = setup(chatOf([said('m1', 'Hello')]))
     await screen.findByText('Hello')
-    await userEvent.click(screen.getByRole('button', { name: 'Clear the chat' }))
-    expect(confirmState.pending?.title).toBe('Clear the chat about Plan the launch?')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear chat history' }))
+    expect(confirmState.pending?.title).toBe('Clear all chat messages? This cannot be undone.')
     expect(deleteChatMessages).not.toHaveBeenCalled()
     confirmState.answer(true)
     await waitFor(() => expect(deleteChatMessages).toHaveBeenCalledExactlyOnceWith(CARD))
-    expect(await screen.findByText('Nothing said yet. Ask about this card, or have the AI fill it in.')).toBeInTheDocument()
+    expect(await screen.findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
+    await waitFor(() => expect(messages()).toEqual(['Chat history cleared']))
   })
 
   it('says why the chat could not be read, and reads it again', async () => {

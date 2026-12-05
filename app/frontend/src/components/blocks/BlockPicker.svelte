@@ -19,14 +19,14 @@
   }
 </script>
 
-<button class="add" bind:this={button} aria-haspopup="menu" aria-expanded={open} title={t('block.add_hint')} onclick={() => (open = !open)}><Plus size={12} />{t('block.add')}</button>
+<button class="add" bind:this={button} aria-haspopup="menu" aria-expanded={open} title={t('block.add')} onclick={() => (open = !open)}><Plus size={12} />{t('block.add')}</button>
 
 {#if open}
   <Popover anchor={button} label={t('block.add')} role="menu" onclose={() => (open = false)}>
     <div class="types">
       {#each BLOCK_TYPES as type (type)}
         {@const TypeIcon = blockIcon(type)}
-        <button class="menu-item" role="menuitem" onclick={() => pick(type)}><TypeIcon size={14} />{t(`block.type.${type}`)}</button>
+        <button class="type" role="menuitem" title={t(`block.type.${type}`)} onclick={() => pick(type)}><TypeIcon size={14} /><span>{t(`block.type.${type}`)}</span></button>
       {/each}
     </div>
   </Popover>
@@ -52,9 +52,32 @@
     background: var(--success-hover);
     border-color: var(--success-hover);
   }
+  /* 1.0's .dropdown-menu--grid of .dropdown-menu-item. */
   .types {
     display: grid;
-    grid-template-columns: repeat(2, minmax(150px, 1fr));
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    min-width: 220px;
+  }
+  .type {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    color: var(--text-body);
+    font-size: 0.8rem;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .type:hover,
+  .type:focus-visible {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    outline: none;
   }
   @media (max-width: 400px) {
     .types {

@@ -3,7 +3,6 @@
   import type { Card, PromotedProject } from '../lib/api/contract.gen'
   import { submitOnEnter } from '../lib/forms'
   import { t } from '../lib/i18n'
-  import { joinPath } from '../lib/pins'
   import type { VaultStore } from '../lib/vault.svelte'
   import Dialog from './Dialog.svelte'
 
@@ -19,14 +18,22 @@
   let { vault, card, onpromoted, onclose }: Props = $props()
 
   const fieldId = $props.id()
-  const streams = $derived((vault.tree?.brands ?? []).flatMap((brand) => brand.streams.map((stream) => ({ id: stream.id, label: joinPath([brand.name, stream.name]) }))))
+  const brands = $derived(vault.tree?.brands ?? [])
   const hasDescription = $derived((card.description ?? '').trim() !== '')
 
   let name = $state(untrack(() => card.title))
-  // Starts on the stream of the project on show, else the first there is.
-  let streamId = $state(untrack(() => vault.path(vault.projectId)?.stream.id ?? streams[0]?.id ?? ''))
+  // Starts on the brand and stream of the project on show, else the first there are.
+  const shown = untrack(() => vault.path(vault.projectId))
+  let brandId = $state(untrack(() => shown?.brand.id ?? brands[0]?.id ?? ''))
+  const streams = $derived(brands.find((brand) => brand.id === brandId)?.streams ?? [])
+  let streamId = $state(untrack(() => shown?.stream.id ?? streams[0]?.id ?? ''))
   let copyDescription = $state(false)
   let busy = $state(false)
+
+  /** A brand picked: its first stream, as 1.0 did. */
+  function pickBrand(): void {
+    streamId = streams[0]?.id ?? ''
+  }
 
   const ready = $derived(name.trim() !== '' && streamId !== '' && !busy)
 
@@ -40,26 +47,41 @@
 </script>
 
 <Dialog title={t('promote.title')} size="small" {onclose} onenter={submitOnEnter(() => void submit())}>
-  <form class="form" onsubmit={(event) => event.preventDefault()}>
-    <p class="form-hint">{t('promote.intro')}</p>
+  <form class="body" onsubmit={(event) => event.preventDefault()}>
+    <p class="intro">{t('promote.intro')}</p>
 
-    <label class="form-label" for="{fieldId}-name">{t('promote.name')}</label>
-    <input id="{fieldId}-name" class="field" type="text" autocomplete="off" bind:value={name} data-autofocus onfocus={(event) => event.currentTarget.select()} />
+    <div class="field-row">
+      <label class="field-label" for="{fieldId}-name">{t('promote.name')}</label>
+      <input id="{fieldId}-name" class="field-input" type="text" autocomplete="off" placeholder={t('promote.name_placeholder')} bind:value={name} data-autofocus onfocus={(event) => event.currentTarget.select()} />
+    </div>
 
-    <label class="form-label" for="{fieldId}-stream">{t('promote.stream')}</label>
-    <select id="{fieldId}-stream" class="field" bind:value={streamId} disabled={streams.length === 0}>
-      {#each streams as stream (stream.id)}
-        <option value={stream.id}>{stream.label}</option>
-      {/each}
-    </select>
-    {#if streams.length === 0}
-      <p class="form-hint">{t('promote.no_streams')}</p>
-    {/if}
+    <div class="field-row">
+      <span class="field-label">{t('promote.stream')}</span>
+      {#if brands.length === 0}
+        <span class="hint">{t('promote.no_streams')}</span>
+      {:else}
+        <div class="picker-row">
+          <select class="field-select" aria-label={t('promote.brand')} bind:value={brandId} onchange={pickBrand}>
+            {#each brands as brand (brand.id)}
+              <option value={brand.id}>{brand.name}</option>
+            {/each}
+          </select>
+          <select class="field-select" aria-label={t('promote.stream')} bind:value={streamId} disabled={streams.length === 0}>
+            {#each streams as stream (stream.id)}
+              <option value={stream.id}>{stream.name}</option>
+            {/each}
+          </select>
+        </div>
+        {#if streams.length === 0}
+          <span class="hint">{t('promote.no_streams')}</span>
+        {/if}
+      {/if}
+    </div>
 
     {#if hasDescription}
-      <label class="check">
+      <label class="check-row">
         <input type="checkbox" bind:checked={copyDescription} />
-        {t('promote.copy_description')}
+        <span>{t('promote.copy_description')}</span>
       </label>
     {/if}
   </form>
@@ -70,15 +92,69 @@
 </Dialog>
 
 <style>
-  .check {
+  /* 1.0's promote dialog body. */
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .intro {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .field-label {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  .field-input,
+  .field-select {
+    min-width: 0;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    outline: none;
+  }
+  .field-input {
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+  }
+  .field-select {
+    flex: 1;
+    padding: 0.45rem 0.4rem;
+  }
+  .field-input:focus,
+  .field-select:focus {
+    border-color: var(--accent);
+  }
+  .field-select:disabled {
+    opacity: 0.5;
+  }
+  .picker-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .check-row {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
+    gap: 0.5rem;
+    color: var(--text-primary);
+    font-size: 0.85rem;
     cursor: pointer;
   }
-  .check input {
-    margin: 0;
-    accent-color: var(--accent);
+  .check-row input {
+    cursor: pointer;
+  }
+  .hint {
+    color: var(--text-muted);
+    font-size: 0.75rem;
   }
 </style>

@@ -121,7 +121,7 @@ describe('Sidebar', () => {
     render(Sidebar, { selected: null, onselect })
     await userEvent.click(await screen.findByRole('button', { name: 'Import a Trello board into Apps' }))
     const dialog = await screen.findByRole('dialog', { name: 'Import from Trello' })
-    await userEvent.click(within(dialog).getByRole('button', { name: /Choose a Trello JSON file…/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /Choose Trello JSON…/ }))
     await within(dialog).findByText('roadmap.json')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Import' }))
     await waitFor(() => expect(onselect).toHaveBeenCalledExactlyOnceWith('p9'))

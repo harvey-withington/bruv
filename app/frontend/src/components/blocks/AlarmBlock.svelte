@@ -33,17 +33,17 @@
     {#if fired}
       <BellRing size={16} />
       <span class="fired">{t('block.alarm.fired')}</span>
-      <button class="btn" title={t('block.alarm.reset_hint')} onclick={reset}><RotateCcw size={14} />{t('block.alarm.reset')}</button>
+      <button class="reset" title={t('block.alarm.reset')} aria-label={t('block.alarm.reset')} onclick={reset}><RotateCcw size={12} /></button>
     {:else if time}
       <Bell size={16} />
-      <span>{alarmWhen(time) || time}</span>
-      <button class="icon-btn small" title={t('block.alarm.clear')} aria-label={t('block.alarm.clear')} onclick={clear}><BellOff size={14} /></button>
+      <span class="set">{alarmWhen(time) || time}</span>
+      <button class="clear" aria-label={t('block.alarm.clear')} onclick={clear}><BellOff size={12} /></button>
     {:else}
       <BellOff size={16} />
       <span class="unset">{t('block.alarm.none')}</span>
     {/if}
   </p>
-  <input class="field" type="datetime-local" aria-label={t('block.alarm.time')} value={isoToLocalInput(time)} onchange={(event) => set(event.currentTarget.value)} />
+  <input class="when" type="datetime-local" aria-label={t('block.alarm.time')} value={isoToLocalInput(time)} onchange={(event) => set(event.currentTarget.value)} />
   <div class="channels" role="group" aria-label={t('block.alarm.channels')}>
     {#each OPTIONAL_CHANNELS as channel (channel)}
       <label>
@@ -55,42 +55,67 @@
 </div>
 
 <style>
+  /* 1.0's alarm block. */
   .alarm {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-2);
+    gap: 8px;
   }
   .status {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-height: var(--hit);
+    gap: 8px;
     margin: 0;
+    font-size: 0.9em;
+  }
+  .set {
+    color: var(--accent);
   }
   .fired {
-    color: var(--warning);
-    font-weight: 600;
+    color: var(--danger);
   }
   .unset {
-    color: var(--text-faint);
+    color: var(--text-muted);
+    font-style: italic;
   }
-  .field {
-    width: auto;
+  .clear,
+  .reset {
+    display: flex;
+    padding: 2px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .clear:hover {
+    color: var(--danger);
+  }
+  .reset:hover {
+    color: var(--accent);
+  }
+  .when {
+    padding: 4px 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.9em;
+  }
+  .when:focus {
+    border-color: var(--accent);
+    outline: none;
   }
   .channels {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
+    gap: 12px;
   }
   label {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 4px;
+    color: var(--text-muted);
+    font-size: 0.8em;
     cursor: pointer;
-  }
-  label input {
-    margin: 0;
-    accent-color: var(--accent);
   }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { BotMessageSquare, Briefcase, Inbox, Layers, Plug, Scissors, Tags } from 'lucide-svelte'
-  import AgentsDialog from './components/agents/AgentsDialog.svelte'
+  import { BotMessageSquare, Briefcase, Inbox, Layers, Plug, Scissors, Tags, Timer } from 'lucide-svelte'
+  import { untrack } from 'svelte'
+  import AgentsPage from './components/agents/AgentsPage.svelte'
   import AppScreens from './components/AppScreens.svelte'
   import BoardSearch from './components/BoardSearch.svelte'
   import Breadcrumb from './components/Breadcrumb.svelte'
@@ -82,8 +83,15 @@
 
   function select(projectId: string | null): void {
     if (vault) rememberProject(vault.repoId, projectId)
+    agentScreens.closeOverview()
     route.showProject(projectId)
   }
+
+  // 1.0's Agents page stands in the board's place until a project is on show, whichever way it came.
+  const onAgents = $derived(Boolean(vault) && agentScreens.overview)
+  $effect(() => {
+    if (route.project) untrack(() => agentScreens.closeOverview())
+  })
 </script>
 
 {#snippet sidebar(slot: SidebarSlot)}
@@ -99,12 +107,15 @@
 {/snippet}
 
 {#snippet header()}
-  {#if vault && !route.project}
+  {#if onAgents}
+    <span class="place"><Timer size={14} />{t('agents.open')}</span>
+  {:else if vault && !route.project}
     <span class="place"><Inbox size={14} />{t('inbox.title')}</span>
   {:else}
     <Breadcrumb path={vault?.path(route.project) ?? null} />
   {/if}
-  <BoardSearch disabled={!vault} />
+  <!-- 1.0 had no search on its Agents page. -->
+  {#if !onAgents}<BoardSearch disabled={!vault} />{/if}
   <!-- 1.0's top bar: the bell, card types, MCP servers, tags, chat, workspace. Capture and Export are 2.0's own, after them. -->
   <span class="actions">
     <NotificationBell onopencard={(cardId) => route.openCard(cardId)} />
@@ -122,7 +133,15 @@
   <OfflineWorkspace {vault} onopencard={(cardId) => route.openCard(cardId)} />
 {:else}
 <Shell {sidebar} {header}>
-  {#if vault && !route.project}
+  {#if vault && onAgents}
+    <AgentsPage
+      {vault}
+      onopen={(cardId) => {
+        route.openCard(cardId)
+        agentScreens.openCard()
+      }}
+    />
+  {:else if vault && !route.project}
     <InboxView {vault} onopencard={(cardId) => route.openCard(cardId)} onshowproject={select} />
   {:else if vault}
     <div class="stage">
@@ -132,7 +151,7 @@
       {/if}
       {#if chatPanel.open && route.project}
         <SidePanel label={t('chat.title')} layout={chatPanel} onclose={() => chatPanel.toggle()}>
-          <ChatPanel {vault} chat={{ kind: 'project', id: route.project }} subject={vault.path(route.project)?.project.name ?? ''} onclose={() => chatPanel.toggle()} />
+          <ChatPanel {vault} chat={{ kind: 'project', id: route.project }} onclose={() => chatPanel.toggle()} />
         </SidePanel>
       {/if}
     </div>
@@ -157,17 +176,6 @@
 {/if}
 
 <AppScreens />
-
-{#if vault && agentScreens.overview}
-  <AgentsDialog
-    {vault}
-    onclose={() => agentScreens.closeOverview()}
-    onopen={(cardId) => {
-      route.openCard(cardId)
-      agentScreens.openCard()
-    }}
-  />
-{/if}
 
 {#if vault && mentions.field}
   <MentionPicker {vault} />

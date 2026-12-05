@@ -4,9 +4,10 @@
   import { keepAll, offline } from '../lib/offline.svelte'
   import Spinner from './Spinner.svelte'
 
-  // Keeps every card of a list on this device at once: a category's,
-  // before a trip. It is not shown where the server cannot go out of
-  // reach (the desktop app with its own).
+  // 1.0's "Make every card in this category available offline", beside a
+  // category's name: keeps all its cards on this device at once, before a
+  // trip. It is not shown where the server cannot go out of reach (the
+  // desktop app with its own); with no cards it stays, disabled, saying so.
   interface Props {
     cardIds: readonly string[]
   }

@@ -16,8 +16,8 @@ describe('TemplateEditor', () => {
     const onclose = vi.fn()
     const { vault } = await openVault({}, { createCardTemplate })
     render(TemplateEditor, { vault, template: null, onclose })
-    await userEvent.type(screen.getByLabelText('Name'), 'Recipe')
-    await userEvent.click(screen.getByRole('button', { name: 'Add a block' }))
+    await userEvent.type(screen.getByLabelText('Template Name'), 'Recipe')
+    await userEvent.click(screen.getByRole('button', { name: 'Add block' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Checklist' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -44,7 +44,7 @@ describe('TemplateEditor', () => {
     const onclose = vi.fn()
     const { vault } = await openVault()
     render(TemplateEditor, { vault, template: bug, onclose })
-    await userEvent.type(screen.getByLabelText('Name'), ' v2')
+    await userEvent.type(screen.getByLabelText('Template Name'), ' v2')
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(confirmState.pending?.title).toBe('Discard the changes to this template?')
     expect(onclose).not.toHaveBeenCalled()
@@ -58,5 +58,16 @@ describe('TemplateEditor', () => {
     render(TemplateEditor, { vault, template: bug, onclose })
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onclose).toHaveBeenCalled()
+  })
+
+  it("shows 1.0's badge, the types using it, and a line while it has no blocks", async () => {
+    const { vault } = await openVault()
+    vault.cardTypes = [{ id: 'bug', label: 'Bug', color: '#ef4444', description: '', builtin: false, template_id: 't1' }]
+    render(TemplateEditor, { vault, template: { ...bug, blocks: [] }, onclose: vi.fn() })
+    expect(screen.getByText('Template')).toBeInTheDocument()
+    expect(screen.getByText('Edit Template')).toBeInTheDocument()
+    expect(screen.getByText('Used by')).toBeInTheDocument()
+    expect(screen.getByText('Bug')).toBeInTheDocument()
+    expect(screen.getByText('No blocks yet. Add one below.')).toBeInTheDocument()
   })
 })

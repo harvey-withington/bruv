@@ -42,7 +42,7 @@
 {:else if block.type === 'divider'}
   <DividerBlock />
 {:else if block.type === 'media'}
-  <MediaBlock {block} {onchange} />
+  <MediaBlock {block} {onchange} {host} />
 {:else if block.type === 'select'}
   <SelectBlock {block} {onchange} />
 {:else if block.type === 'number'}
@@ -56,7 +56,7 @@
 {:else if block.type === 'radio' || block.type === 'checkbox_group'}
   <ChoiceBlock {block} {onchange} />
 {:else if block.type === 'image'}
-  <ImageBlock {block} {onchange} />
+  <ImageBlock {block} {onchange} {host} />
 {:else if block.type === 'progress'}
   <ProgressBlock {block} {onchange} />
 {:else if block.type === 'alarm'}

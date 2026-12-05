@@ -32,8 +32,8 @@ describe('WorkspacePublishing', () => {
 
   it('says the folder is being prepared, and can start that again', async () => {
     const { updateWorkspace } = await setup({ git_serve: 'initializing' })
-    expect(screen.getByRole('status')).toHaveTextContent('Preparing the folder…')
-    await userEvent.click(screen.getByRole('button', { name: 'Start again' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^Preparing the workspace on .*…$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Taking too long? Start it again' }))
     expect(updateWorkspace).toHaveBeenCalledExactlyOnceWith('p1', { published: true })
   })
 
@@ -59,25 +59,25 @@ describe('WorkspacePublishing', () => {
 
   it('stops publishing only once the user is sure', async () => {
     const { updateWorkspace } = await setup({ git_serve: 'ready' })
-    await userEvent.click(screen.getByRole('button', { name: 'Stop publishing' }))
-    expect(confirmState.pending?.title).toBe('Stop publishing this workspace?')
+    await userEvent.click(screen.getByRole('button', { name: 'Stop publishing this workspace' }))
+    expect(confirmState.pending?.message).toMatch(/^Stop publishing this workspace from .*\? Existing copies stay on disk but can no longer sync\. Nothing is deleted\.$/)
     confirmState.answer(false)
     await Promise.resolve()
     expect(updateWorkspace).not.toHaveBeenCalled()
-    await userEvent.click(screen.getByRole('button', { name: 'Stop publishing' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Stop publishing this workspace' }))
     confirmState.answer(true)
     await waitFor(() => expect(updateWorkspace).toHaveBeenCalledExactlyOnceWith('p1', { published: false }))
   })
 
   it('says why publishing stopped, and offers to try again', async () => {
     await setup({ git_serve: 'error', git_serve_error: 'git exited with 128' })
-    expect(screen.getByRole('alert')).toHaveTextContent('Publishing stopped: git exited with 128')
+    expect(screen.getByRole('alert')).toHaveTextContent('git exited with 128')
     expect(screen.getByRole('button', { name: 'Try again…' })).toBeInTheDocument()
   })
 
   it("has this computer's copy below, which only the desktop app using another server can make", async () => {
     await setup()
-    expect(screen.getByRole('region', { name: "This computer's copy" })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'This device' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clone to this device' })).toBeDisabled()
     expect(screen.getByText(/^Only in the desktop app, when it uses another BRUV Server/)).toBeInTheDocument()
   })

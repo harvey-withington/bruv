@@ -3,13 +3,15 @@
 // Clicking a delete button always asks; removing a row inside something
 // being edited (a checklist item, a tag chip) never does.
 
+// 1.0 asked with one message and Cancel / Confirm; a title and a verb of
+// its own are optional, for a question that reads better split in two.
 export interface ConfirmOptions {
   /** What is about to happen: "Delete this card?" */
-  title: string
-  /** What it means, if the title doesn't say it all. */
+  title?: string
+  /** What it means, or the whole question when there is no title. */
   message?: string
-  /** The verb on the button that goes ahead: "Delete". */
-  confirmLabel: string
+  /** The verb on the button that goes ahead; 1.0's Confirm when absent. */
+  confirmLabel?: string
   /** Colours the button as destructive (default true). */
   danger?: boolean
 }

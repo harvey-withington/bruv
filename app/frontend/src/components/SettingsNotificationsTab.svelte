@@ -1,85 +1,98 @@
 <script lang="ts">
+  import { Eye, EyeOff } from 'lucide-svelte'
   import { t } from '../lib/i18n'
   import type { SettingsForm } from '../lib/settingsForm.svelte'
+  import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import DeviceNotifications from './DeviceNotifications.svelte'
   import DueDateSettings from './DueDateSettings.svelte'
-  import SecretField from './SecretField.svelte'
-  import Toggle from './Toggle.svelte'
 
-  // Settings, Notifications: whether this device hears of them with BRUV
-  // closed, how the server reaches you beyond the app itself (email, a
-  // webhook), and the due-date reminders it sends.
+  // Settings, Notifications, as 1.0's: whether this device hears of them
+  // with BRUV closed (where 1.0 tested the desktop's own), email (SMTP)
+  // and webhook delivery, and the due-date reminders.
   interface Props {
     form: SettingsForm
+    /** Which fields the dialog's search leaves on show. */
+    visible?: FieldVisible
   }
-  let { form }: Props = $props()
+  let { form, visible = allVisible }: Props = $props()
 
   const id = $props.id()
   const notify = $derived(form.notify.draft)
+  let showPassword = $state(false)
 </script>
 
-<section aria-labelledby="{id}-device">
-  <h3 id="{id}-device">{t('push.title')}</h3>
+{#if visible('push')}
   <DeviceNotifications />
-</section>
-
-<section aria-labelledby="{id}-due">
-  <h3 id="{id}-due">{t('settings.due.title')}</h3>
-  <DueDateSettings {form} />
-</section>
+{/if}
 
 {#if notify}
-  <section aria-labelledby="{id}-email">
-    <h3 id="{id}-email">{t('settings.email.title')}</h3>
-    <div class="form">
-      <label class="form-label" for="{id}-host">{t('settings.email.host')}</label>
-      <input id="{id}-host" class="field" type="text" autocomplete="off" spellcheck="false" placeholder={t('settings.email.host_placeholder')} bind:value={notify.smtp_host} />
-
-      <label class="form-label" for="{id}-port">{t('settings.email.port')}</label>
-      <input id="{id}-port" class="field short" type="number" min="1" max="65535" bind:value={notify.smtp_port} />
-
-      <label class="form-label" for="{id}-user">{t('settings.email.username')}</label>
-      <input id="{id}-user" class="field" type="text" autocomplete="off" spellcheck="false" bind:value={notify.smtp_username} />
-
-      <label class="form-label" for="{id}-password">{t('settings.email.password')}</label>
-      <SecretField id="{id}-password" bind:value={notify.smtp_password} />
-
-      <label class="form-label" for="{id}-from">{t('settings.email.from')}</label>
-      <input id="{id}-from" class="field" type="email" autocomplete="off" placeholder={t('settings.email.from_placeholder')} bind:value={notify.smtp_from_addr} />
-
-      <label class="form-label" for="{id}-to">{t('settings.email.to')}</label>
-      <input id="{id}-to" class="field" type="email" autocomplete="off" placeholder={t('settings.email.to_placeholder')} bind:value={notify.smtp_to_addr} />
-
-      <Toggle checked={notify.smtp_tls} label={t('settings.email.tls')} text={t('settings.email.tls')} onchange={(checked) => (notify.smtp_tls = checked)} />
+  {#if visible('smtp')}
+    <div class="field-section-label">{t('settings.email.title')}</div>
+    <label class="field-row">
+      <span class="field-label">{t('settings.email.host')}</span>
+      <span class="field-value"><input type="text" autocomplete="off" spellcheck="false" placeholder={t('settings.email.host_placeholder')} bind:value={notify.smtp_host} /></span>
+    </label>
+    <label class="field-row">
+      <span class="field-label">{t('settings.email.port')}</span>
+      <span class="field-value"><input type="number" class="field-input-short" min="1" max="65535" bind:value={notify.smtp_port} /></span>
+    </label>
+    <label class="field-row">
+      <span class="field-label">{t('settings.email.username')}</span>
+      <span class="field-value"><input type="text" autocomplete="off" spellcheck="false" bind:value={notify.smtp_username} /></span>
+    </label>
+    <div class="field-row">
+      <label class="field-label" for="{id}-password">{t('settings.email.password')}</label>
+      <div class="field-value">
+        <div class="key-row">
+          <input id="{id}-password" type={showPassword ? 'text' : 'password'} autocomplete="off" spellcheck="false" bind:value={notify.smtp_password} />
+          <button class="icon-toggle" type="button" aria-pressed={showPassword} title={t(showPassword ? 'settings.email.hide_password' : 'settings.email.show_password')} aria-label={t(showPassword ? 'settings.email.hide_password' : 'settings.email.show_password')} onclick={() => (showPassword = !showPassword)}>
+            {#if showPassword}<EyeOff size={14} />{:else}<Eye size={14} />{/if}
+          </button>
+        </div>
+      </div>
     </div>
-  </section>
+    <label class="field-row">
+      <span class="field-label">{t('settings.email.from')}</span>
+      <span class="field-value"><input type="email" autocomplete="off" placeholder={t('settings.email.from_placeholder')} bind:value={notify.smtp_from_addr} /></span>
+    </label>
+    <label class="field-row">
+      <span class="field-label">{t('settings.email.to')}</span>
+      <span class="field-value"><input type="email" autocomplete="off" placeholder={t('settings.email.to_placeholder')} bind:value={notify.smtp_to_addr} /></span>
+    </label>
+    <label class="field-row">
+      <span class="field-label">{t('settings.email.tls')}</span>
+      <span class="field-value"><input type="checkbox" bind:checked={notify.smtp_tls} /></span>
+    </label>
+  {/if}
 
-  <section aria-labelledby="{id}-webhook">
-    <h3 id="{id}-webhook">{t('settings.webhook.title')}</h3>
-    <div class="form">
-      <label class="form-label" for="{id}-url">{t('settings.webhook.url')}</label>
-      <input id="{id}-url" class="field" type="url" autocomplete="off" spellcheck="false" placeholder={t('settings.webhook.url_placeholder')} bind:value={notify.webhook_url} />
+  {#if visible('webhook')}
+    <div class="field-section-label">{t('settings.webhook.title')}</div>
+    <label class="field-row">
+      <span class="field-label">{t('settings.webhook.url')}</span>
+      <span class="field-value"><input type="url" autocomplete="off" spellcheck="false" placeholder={t('settings.webhook.url_placeholder')} bind:value={notify.webhook_url} /></span>
+    </label>
+    <label class="field-row">
+      <span class="field-label">{t('settings.webhook.auth')}</span>
+      <span class="field-value"><input type="text" autocomplete="off" spellcheck="false" placeholder={t('settings.webhook.auth_placeholder')} bind:value={notify.webhook_auth_header} /></span>
+    </label>
+  {/if}
+{/if}
 
-      <label class="form-label" for="{id}-auth">{t('settings.webhook.auth')}</label>
-      <SecretField id="{id}-auth" placeholder={t('settings.webhook.auth_placeholder')} bind:value={notify.webhook_auth_header} />
-      <p class="form-hint">{t('settings.webhook.auth_hint')}</p>
-    </div>
-  </section>
+{#if visible('due_date')}
+  <DueDateSettings {form} />
 {/if}
 
 <style>
-  section + section {
-    margin-top: var(--space-5);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border-muted);
+  .icon-toggle {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
   }
-  h3 {
-    margin: 0 0 var(--space-1);
+  .icon-toggle:hover {
     color: var(--text-primary);
-    font-size: var(--text-md);
-    font-weight: 600;
-  }
-  .short {
-    max-width: 8rem;
   }
 </style>

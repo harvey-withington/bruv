@@ -8,12 +8,12 @@ const summary = (over: Partial<OfflineCardSummary> = {}): OfflineCardSummary => 
 
 describe('statusText', () => {
   it('says where a card stands', () => {
-    expect(statusText(summary(), false)).toBe('Up to date just now')
-    expect(statusText(summary({ status: 'pending' }), false)).toBe('Sending your changes…')
-    expect(statusText(summary({ status: 'pending' }), true)).toBe('Changes saved on this device')
+    expect(statusText(summary(), false)).toBe('Synced just now')
+    expect(statusText(summary({ status: 'pending' }), false)).toBe('Syncing changes made offline…')
+    expect(statusText(summary({ status: 'pending' }), true)).toBe('Edited on this device')
     expect(statusText(summary({ status: 'pending', created: true }), true)).toBe('New, not on the server yet')
     expect(statusText(summary({ status: 'conflict' }), false)).toBe('Needs your choice')
-    expect(statusText(summary({ status: 'error' }), false)).toBe("Couldn't be sent")
+    expect(statusText(summary({ status: 'error' }), false)).toBe('Sync failed')
   })
 
   it('is as loud as the card needs', () => {
@@ -30,8 +30,8 @@ describe('a conflict', () => {
   it('is named for what it is about', () => {
     expect(conflictLabel(conflict({}))).toBe('Title')
     expect(conflictLabel(conflict({ kind: 'due_date' }))).toBe('Due date')
-    expect(conflictLabel(conflict({ kind: 'block', label: 'Notes' }))).toBe('Field: Notes')
-    expect(conflictLabel(conflict({ kind: 'block', label: '' }))).toBe('Field: unnamed')
+    expect(conflictLabel(conflict({ kind: 'block', label: 'Notes' }))).toBe('Field “Notes”')
+    expect(conflictLabel(conflict({ kind: 'block', label: '' }))).toBe('Field “untitled”')
   })
 
   it('shows each side as text', () => {

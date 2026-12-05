@@ -34,9 +34,9 @@ describe('TemplateForm', () => {
     expect(templatePreview).toHaveBeenLastCalledWith('tpl-1', { title: 'Steel' })
   })
 
-  it('says so when the template asks for nothing or makes nothing', async () => {
+  it('says so when the template asks for nothing and makes nothing', async () => {
     await setup({ templateParams: async () => [], templatePreview: async () => ({ entries: [], warnings: ['The template has no files.'] }) })
-    expect(screen.getByText('This template asks for nothing.')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.getByText('The template would make nothing.')).toBeInTheDocument()
     expect(screen.getByText('The template has no files.')).toBeInTheDocument()
   })
@@ -48,6 +48,6 @@ describe('TemplateForm', () => {
 
   it('says why the template could not be read at all', async () => {
     await setup({ templateParams: async () => Promise.reject(new Error('gone')) })
-    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't read the template: gone")
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load the template: gone")
   })
 })

@@ -9,7 +9,7 @@ import { desktopSession } from '../lib/thisComputer.fixtures'
 import { toasts } from '../lib/toast.svelte'
 import DeviceNotifications from './DeviceNotifications.svelte'
 
-const toggle = () => screen.getByRole('switch', { name: 'Notify this device when BRUV is closed' })
+const toggle = () => screen.getByRole('checkbox', { name: 'Notify this device when BRUV is closed' })
 
 async function inBrowser(browser: PushBrowser, subscribed = false) {
   const server = fakePushServer(subscribed)
@@ -26,22 +26,22 @@ beforeEach(() => {
 describe('DeviceNotifications', () => {
   it('subscribes this device when turned on, and unsubscribes it when turned off', async () => {
     const server = await inBrowser(fakeBrowser())
-    expect(toggle()).toHaveAttribute('aria-checked', 'false')
+    expect(toggle()).not.toBeChecked()
     expect(screen.getByText(/The browser asks for permission first/)).toBeInTheDocument()
 
     await userEvent.click(toggle())
-    await waitFor(() => expect(toggle()).toHaveAttribute('aria-checked', 'true'))
+    await waitFor(() => expect(toggle()).toBeChecked())
     expect(server.createPushSubscription).toHaveBeenCalledOnce()
     expect(screen.getByText('This device is told of notifications even when BRUV is closed.')).toBeInTheDocument()
 
     await userEvent.click(toggle())
-    await waitFor(() => expect(toggle()).toHaveAttribute('aria-checked', 'false'))
+    await waitFor(() => expect(toggle()).not.toBeChecked())
     expect(server.deletePushSubscription).toHaveBeenCalledOnce()
   })
 
   it('shows a device that is already subscribed as on', async () => {
     await inBrowser(fakeBrowser({}, 'granted', true), true)
-    await waitFor(() => expect(toggle()).toHaveAttribute('aria-checked', 'true'))
+    await waitFor(() => expect(toggle()).toBeChecked())
   })
 
   it.each([
@@ -51,7 +51,7 @@ describe('DeviceNotifications', () => {
   ])('stays visible but disabled where it cannot be used, saying why', async (over, why) => {
     await inBrowser(fakeBrowser(over))
     expect(toggle()).toBeDisabled()
-    expect(toggle()).toHaveAttribute('aria-checked', 'false')
+    expect(toggle()).not.toBeChecked()
     expect(screen.getByText(why)).toBeInTheDocument()
   })
 

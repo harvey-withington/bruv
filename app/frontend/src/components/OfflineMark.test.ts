@@ -14,7 +14,7 @@ describe('OfflineMark', () => {
   it('marks a kept card quietly, and says where it stands', async () => {
     await keptVault()
     render(OfflineMark, { cardId: 'c1' })
-    expect(screen.getByRole('img', { name: 'Kept on this device. Up to date just now' })).toHaveClass('quiet')
+    expect(screen.getByRole('img', { name: 'Available offline · Synced just now' })).toHaveClass('quiet')
   })
 
   it('is louder on a card with changes waiting', async () => {
@@ -22,7 +22,7 @@ describe('OfflineMark', () => {
     goOffline(server)
     await api.updateCard('c1', { title: 'Edited' })
     render(OfflineMark, { cardId: 'c1' })
-    expect(screen.getByRole('img', { name: 'Kept on this device. Changes saved on this device' })).toHaveClass('pending')
+    expect(screen.getByRole('img', { name: 'Available offline · Edited on this device' })).toHaveClass('pending')
     expect(offline.pendingCount).toBe(1)
   })
 })

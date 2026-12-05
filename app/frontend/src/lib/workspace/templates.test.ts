@@ -20,7 +20,7 @@ describe('folder templates', () => {
 
   it('says who a template is for', () => {
     const brands = (id: string) => (id === 'b1' ? 'Good Egg' : undefined)
-    expect(scopeLabel(template('global'), brands)).toBe('Every brand')
+    expect(scopeLabel(template('global'), brands)).toBe('Global')
     expect(scopeLabel(template('brand', 'b1'), brands)).toBe('Good Egg')
     expect(scopeLabel(template('brand', 'gone'), brands)).toBe('One brand')
     expect(scopeLabel(template('workspace'), brands)).toBe('This workspace')

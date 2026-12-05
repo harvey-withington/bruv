@@ -27,7 +27,8 @@ describe('PromoteCardDialog', () => {
     const { name } = await setup()
     expect(name).toHaveValue('Buy eggs')
     expect(name.selectionEnd).toBe('Buy eggs'.length)
-    expect(screen.getByLabelText('Stream')).toHaveDisplayValue('Good Egg › Apps')
+    expect(screen.getByLabelText('Brand')).toHaveDisplayValue('Good Egg')
+    expect(screen.getByLabelText('Stream')).toHaveDisplayValue('Apps')
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
@@ -40,7 +41,7 @@ describe('PromoteCardDialog', () => {
 
   it('offers the description only when the card has one, and off to begin with', async () => {
     const { createProjectFromCard } = await setup('Six, free range.')
-    const copy = screen.getByRole('checkbox', { name: "Use the card's description as the project's" })
+    const copy = screen.getByRole('checkbox', { name: "Use the card's description as the project description" })
     expect(copy).not.toBeChecked()
     await userEvent.click(copy)
     await userEvent.click(screen.getByRole('button', { name: 'Promote' }))
@@ -57,7 +58,7 @@ describe('PromoteCardDialog', () => {
 
   it('says so with no stream to put it in', async () => {
     await setup('', { getTree: async () => ({ brands: [] }) })
-    expect(screen.getByText('No streams yet. Add a brand and a stream first.')).toBeInTheDocument()
+    expect(screen.getByText('No streams yet — create a brand and stream first.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Promote' })).toBeDisabled()
   })
 

@@ -53,7 +53,7 @@
   </div>
   {#if overflowing || expanded}
     <button class="more" onclick={() => (expanded = !expanded)}>
-      {#if expanded}<Minimize2 size={12} />{t('markdown.collapse')}{:else}<Maximize2 size={12} />{t('markdown.expand')}{/if}
+      {#if expanded}<Minimize2 size={11} />{t('markdown.collapse')}{:else}<Maximize2 size={11} />{t('markdown.expand')}{/if}
     </button>
   {/if}
 {/if}
@@ -89,19 +89,19 @@
     color: var(--text-faint);
     font-style: italic;
   }
+  /* 1.0's text block "Show full content" / "Collapse". */
   .more {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: var(--space-1);
-    align-self: flex-start;
-    padding: 0 var(--space-1);
+    gap: 0.3rem;
+    padding: 0.2rem 0;
     background: none;
     border: none;
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: 0.7rem;
     cursor: pointer;
   }
   .more:hover {
-    color: var(--text-primary);
+    color: var(--accent);
   }
 </style>

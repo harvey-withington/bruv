@@ -59,7 +59,7 @@ describe('notifications', () => {
   it('says when a change failed and reads the history again', async () => {
     const { listNotifications } = await connect({ deleteNotification: async () => Promise.reject(new Error('disk full')) })
     await notifications.remove('a')
-    expect(toasts.items.at(-1)).toMatchObject({ kind: 'error', message: "Couldn't delete the notification: disk full" })
+    expect(toasts.items.at(-1)).toMatchObject({ kind: 'error', message: "Couldn't dismiss notification: disk full" })
     await vi.waitFor(() => expect(notifications.items).toHaveLength(2))
     expect(listNotifications).toHaveBeenCalledTimes(2)
   })

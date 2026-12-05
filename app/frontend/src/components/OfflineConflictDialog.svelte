@@ -6,36 +6,47 @@
   import { errorMessage, showToast } from '../lib/toast.svelte'
   import Dialog from './Dialog.svelte'
 
-  // A card was changed on this device and on the server in the same
-  // place. Each such place is shown with both versions; the person chooses
-  // which to keep (or both, where that means something), and once every
-  // one is chosen the card is sent with those choices.
+  // 1.0's "Changes made offline": for each part both this device and the
+  // server changed, both versions side by side and a choice of which to
+  // keep (or both, for text). Applying records every choice; the card then
+  // syncs.
   interface Props {
     cardId: string
     onclose: () => void
   }
   let { cardId, onclose }: Props = $props()
 
-  let conflicts = $state<OfflineConflict[] | null>(null)
+  let conflicts = $state<OfflineConflict[]>([])
   let choices = $state<Record<string, ConflictChoice>>({})
+  let loading = $state(true)
   let applying = $state(false)
-  const ready = $derived(conflicts !== null && conflicts.every((conflict) => choices[conflict.id]))
+  const ready = $derived(!loading && !applying && conflicts.length > 0 && conflicts.every((conflict) => choices[conflict.id]))
 
   $effect(() => {
-    void offline.conflictsFor(cardId).then((found) => {
-      conflicts = found.conflicts
-      choices = { ...found.resolutions }
-    })
+    offline.conflictsFor(cardId).then(
+      (found) => {
+        conflicts = found.conflicts
+        choices = { ...found.resolutions }
+        loading = false
+      },
+      (error: unknown) => {
+        showToast(t('offline.error.settle', { error: errorMessage(error) }), 'error')
+        loading = false
+      },
+    )
   })
 
-  const CHOICES: { choice: ConflictChoice; key: string }[] = [
-    { choice: 'mine', key: 'offline.conflict.keep_mine' },
-    { choice: 'theirs', key: 'offline.conflict.keep_theirs' },
-    { choice: 'both', key: 'offline.conflict.keep_both' },
-  ]
+  function options(conflict: OfflineConflict): { choice: ConflictChoice; label: string }[] {
+    const all: { choice: ConflictChoice; label: string }[] = [
+      { choice: 'mine', label: t('offline.conflict.keep_mine') },
+      { choice: 'theirs', label: t('offline.conflict.keep_theirs') },
+    ]
+    if (canKeepBoth(conflict)) all.push({ choice: 'both', label: t('offline.conflict.keep_both') })
+    return all
+  }
 
   async function apply(): Promise<void> {
-    if (!conflicts || !ready || applying) return
+    if (!ready) return
     applying = true
     try {
       // The last choice recorded sends the card.
@@ -50,81 +61,95 @@
 </script>
 
 <Dialog title={t('offline.conflict.heading')} size="large" {onclose}>
-  {#if conflicts === null}
-    <p class="form-hint">{t('common.loading')}</p>
-  {:else}
-    <p class="form-hint">{t(offline.working ? 'offline.conflict.intro_working' : 'offline.conflict.intro')}</p>
+  <div class="conflicts">
+    <p class="intro">{t(offline.working ? 'offline.conflict.intro_working' : 'offline.conflict.intro')}</p>
+    {#if loading}
+      <p class="intro">{t('common.loading')}</p>
+    {/if}
     {#each conflicts as conflict (conflict.id)}
-      <section aria-label={conflictLabel(conflict)}>
+      <section class="conflict" aria-label={conflictLabel(conflict)}>
         <h3>{conflictLabel(conflict)}</h3>
         <div class="sides">
-          <div>
-            <h4>{t('offline.conflict.mine')}</h4>
-            <pre>{conflictValueText(conflict, 'mine')}</pre>
+          <div class="side">
+            <span class="side-label">{t('offline.conflict.mine')}</span>
+            <pre class="value">{conflictValueText(conflict, 'mine')}</pre>
           </div>
-          <div>
-            <h4>{t('offline.conflict.theirs')}</h4>
-            <pre>{conflictValueText(conflict, 'theirs')}</pre>
+          <div class="side">
+            <span class="side-label">{t('offline.conflict.theirs')}</span>
+            <pre class="value">{conflictValueText(conflict, 'theirs')}</pre>
           </div>
         </div>
-        <div class="choices" role="group" aria-label={t('offline.conflict.choose', { what: conflictLabel(conflict) })}>
-          {#each CHOICES as option (option.choice)}
-            {#if option.choice !== 'both' || canKeepBoth(conflict)}
-              <button class="btn" aria-pressed={choices[conflict.id] === option.choice} onclick={() => (choices[conflict.id] = option.choice)}>{t(option.key)}</button>
-            {/if}
+        <div class="choices" role="radiogroup" aria-label={conflictLabel(conflict)}>
+          {#each options(conflict) as option (option.choice)}
+            <button class="btn" class:primary={choices[conflict.id] === option.choice} role="radio" aria-checked={choices[conflict.id] === option.choice} onclick={() => (choices[conflict.id] = option.choice)}>{option.label}</button>
           {/each}
         </div>
       </section>
     {/each}
-  {/if}
+  </div>
   {#snippet footer()}
     <button class="btn" onclick={onclose}>{t('common.cancel')}</button>
-    <button class="btn primary" disabled={!ready || applying} title={ready ? undefined : t('offline.conflict.choose_all')} onclick={() => void apply()}>{t('offline.conflict.apply')}</button>
+    <button class="btn primary" disabled={!ready} title={ready || loading || applying ? undefined : t('offline.conflict.choose_all')} onclick={() => void apply()}>{applying ? t('offline.busy') : t('offline.conflict.apply')}</button>
   {/snippet}
 </Dialog>
 
 <style>
-  section {
-    margin-top: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-muted);
+  .conflicts {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
   }
-  h3 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-md);
-  }
-  h4 {
-    margin: 0 0 var(--space-1);
+  .intro {
+    margin: 0;
     color: var(--text-muted);
-    font-size: var(--text-sm);
-    font-weight: 500;
+    font-size: 0.8rem;
+  }
+  .conflict {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .conflict h3 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    font-weight: 600;
   }
   .sides {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--space-3);
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
   }
-  pre {
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  .side-label {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .value {
     max-height: 12rem;
     margin: 0;
-    padding: var(--space-2);
+    padding: 0.5rem 0.6rem;
     overflow: auto;
-    background: var(--bg-subtle);
+    background: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: 6px;
+    color: var(--text-primary);
     font-family: inherit;
-    font-size: var(--text-sm);
+    font-size: 0.8rem;
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .choices {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-  }
-  .choices .btn[aria-pressed='true'] {
-    border-color: var(--accent);
-    color: var(--accent);
+    gap: 0.4rem;
   }
 </style>

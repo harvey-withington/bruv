@@ -32,7 +32,14 @@
   let importingInto = $state<string | null>(null)
   const vault = $derived(session.vault)
   const unfiledCount = $derived(vault?.unfiled.cards.length ?? 0)
-  const onInbox = $derived(vault !== null && selected === null)
+  const onAgents = $derived(vault !== null && agentScreens.overview)
+  const onInbox = $derived(vault !== null && selected === null && !onAgents)
+
+  // 1.0's Agents page shows no project: choosing it leaves the one on show.
+  function showAgents(): void {
+    onselect(null)
+    agentScreens.openOverview()
+  }
 
   async function describe(repoId: string, description: string): Promise<void> {
     try {
@@ -62,7 +69,7 @@
     <button class="icon-btn" class:current={onInbox} disabled={!vault} title={vault ? t('inbox.count', { count: unfiledCount }) : t('inbox.need_vault')} aria-label={t('inbox.title')} onclick={() => onselect(null)}>
       <Inbox size={16} />{#if unfiledCount > 0}<span class="dot"></span>{/if}
     </button>
-    <button class="icon-btn" disabled={!vault} title={t(vault ? 'agents.open_all_hint' : 'agents.open_no_vault')} aria-label={t('agents.open')} onclick={() => agentScreens.openOverview()}><Timer size={16} /></button>
+    <button class="icon-btn" class:current={onAgents} disabled={!vault} title={t(vault ? 'agents.open_all_hint' : 'agents.open_no_vault')} aria-label={t('agents.open')} onclick={showAgents}><Timer size={16} /></button>
   {:else}
     {#if session.repo}
       {@const repo = session.repo}
@@ -76,7 +83,7 @@
         <Inbox size={14} /><span>{t('inbox.title')}</span>
         {#if unfiledCount > 0}<span class="badge" title={t('inbox.count', { count: unfiledCount })}>{unfiledCount}</span>{/if}
       </button>
-      <button class="item" disabled={!vault} title={t(vault ? 'agents.open_all_hint' : 'agents.open_no_vault')} onclick={() => agentScreens.openOverview()}>
+      <button class="item" disabled={!vault} aria-current={onAgents ? 'page' : undefined} title={t(vault ? 'agents.open_all_hint' : 'agents.open_no_vault')} onclick={showAgents}>
         <Timer size={14} /><span>{t('agents.open')}</span>
       </button>
     </div>

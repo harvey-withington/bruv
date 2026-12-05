@@ -11,6 +11,12 @@ describe('Folding', () => {
     expect(open(new Folding(blocks))).toBe('a line')
   })
 
+  it('keeps open the first block not asked to be folded, as 1.0', () => {
+    const asked = [block('a', { meta: { collapsed: true } }), block('line', { type: 'divider' }), block('b'), block('c')]
+    const folding = new Folding(asked)
+    expect(asked.filter((item) => !folding.isFolded(item.id)).map((item) => item.id).join(' ')).toBe('line b')
+  })
+
   it('opens one block at a time in single mode', () => {
     const folding = new Folding(blocks)
     folding.toggle('b', blocks)

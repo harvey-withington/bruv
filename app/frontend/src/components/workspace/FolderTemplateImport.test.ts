@@ -13,6 +13,7 @@ async function setup(found: Partial<FolderTemplateInspection> = {}) {
   const { vault } = await workspaceVault(attached(), { importFolderTemplate, getFolderTemplateInspection })
   const onimported = vi.fn()
   render(FolderTemplateImport, { vault, onimported })
+  await userEvent.click(screen.getByRole('button', { name: 'Import template folder…' }))
   return { importFolderTemplate, getFolderTemplateInspection, onimported, path: screen.getByLabelText('Template folder'), submit: screen.getByRole('button', { name: 'Import' }) }
 }
 
@@ -31,8 +32,10 @@ describe('FolderTemplateImport', () => {
     await waitFor(() => expect(onimported).toHaveBeenCalledTimes(1))
     expect(getFolderTemplateInspection).toHaveBeenCalledExactlyOnceWith('D:/Templates/Screenplay')
     expect(importFolderTemplate).toHaveBeenCalledExactlyOnceWith('D:/Templates/Screenplay', 'b1')
-    expect(toasts.items.map((toast) => toast.message)).toEqual(['Imported Screenplay'])
-    expect(path).toHaveValue('')
+    expect(toasts.items.map((toast) => toast.message)).toEqual(['Template imported'])
+    // Done, the line folds back into 1.0's button.
+    expect(path).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Import template folder…' })).toBeInTheDocument()
   })
 
   it('imports on Enter, for every brand unless told otherwise', async () => {
@@ -45,7 +48,7 @@ describe('FolderTemplateImport', () => {
     const { importFolderTemplate, path, submit } = await setup({ is_template: false })
     await userEvent.type(path, 'D:/Photos')
     await userEvent.click(submit)
-    expect(await screen.findByRole('alert')).toHaveTextContent("That folder isn't a folder template")
+    expect(await screen.findByRole('alert')).toHaveTextContent('That folder has no .ft/template.json')
     expect(importFolderTemplate).not.toHaveBeenCalled()
   })
 
@@ -53,7 +56,7 @@ describe('FolderTemplateImport', () => {
     const { importFolderTemplate, path, submit } = await setup({ large_warning: true, size_bytes: 300 * 1024 * 1024, issues: ['{year} is never asked for.'] })
     await userEvent.type(path, 'D:/Templates/Film')
     await userEvent.click(submit)
-    await waitFor(() => expect(confirmState.pending?.title).toBe('This template is 300.0 MB'))
+    await waitFor(() => expect(confirmState.pending?.title).toBe("This template is 300.0 MB — it will ride along with your vault's backup/sync. Import anyway?"))
     expect(screen.getByText('{year} is never asked for.')).toBeInTheDocument()
     confirmState.answer(false)
     await waitFor(() => expect(submit).toBeEnabled())

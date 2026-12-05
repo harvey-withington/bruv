@@ -49,6 +49,9 @@
     border: 1px dashed currentColor;
     border-radius: 3px;
     font-size: calc(var(--size) * 0.7);
+    font-weight: 700;
     line-height: 1;
+    opacity: 0.6;
+    cursor: help;
   }
 </style>

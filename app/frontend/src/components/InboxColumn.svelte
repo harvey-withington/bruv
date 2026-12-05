@@ -3,12 +3,12 @@
   import { t } from '../lib/i18n'
   import LoadError from './LoadError.svelte'
 
-  // One column of the Inbox: its heading and count, then whichever of
-  // these applies: it couldn't load, it is loading, it has nothing, or
-  // its content.
+  // One column of the Inbox, as 1.0 drew it: a small uppercase heading
+  // that stays put while the column scrolls, then whichever of these
+  // applies: it couldn't load, it is loading, it has nothing, or its
+  // content.
   interface Props {
     title: string
-    count: string | number
     /** Buttons beside the heading. */
     tools?: Snippet
     /** Why it couldn't load; '' when it could. */
@@ -17,76 +17,105 @@
     loading: boolean
     /** What to say when there is nothing to show; '' when there is something. */
     empty: string
+    /** The empty line in the fainter colour 1.0 used for an empty feed. */
+    faint?: boolean
+    /** Offers Clear search under the empty line, for a search that matched nothing. */
+    onclear?: () => void
     children: Snippet
   }
-  let { title, count, tools, failure, onretry, loading, empty, children }: Props = $props()
+  let { title, tools, failure, onretry, loading, empty, faint = false, onclear, children }: Props = $props()
 
   const headingId = $props.id()
 </script>
 
-<section class="column" aria-labelledby={headingId}>
-  <header>
-    <h2 id={headingId}>{title}</h2>
-    <span class="count">{count}</span>
-    {#if tools}<span class="tools">{@render tools()}</span>{/if}
-  </header>
+<section class="inbox-col" aria-labelledby={headingId}>
+  <div class="col-heading-row">
+    <h2 class="col-heading" id={headingId}>{title}</h2>
+    {#if tools}{@render tools()}{/if}
+  </div>
   {#if failure}
     <LoadError message={failure} {onretry} />
   {:else if loading}
-    <p class="note">{t('common.loading')}</p>
+    <p class="col-note">{t('inbox.loading')}</p>
+  {:else if empty && onclear}
+    <div class="col-empty-filtered">
+      <p>{empty}</p>
+      <button class="clear-search-btn" onclick={onclear}>{t('inbox.filter_clear')}</button>
+    </div>
   {:else if empty}
-    <p class="note">{empty}</p>
+    <p class="col-note" class:faint>{empty}</p>
   {:else}
     {@render children()}
   {/if}
 </section>
 
 <style>
-  .column {
+  .inbox-col {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
     min-width: 0;
     min-height: 0;
     height: 100%;
+    padding-right: 0.35rem;
+    padding-bottom: 1rem;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
-  header {
+  .col-heading-row {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     display: flex;
-    flex: none;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    min-height: var(--hit);
+    justify-content: space-between;
+    padding-top: 0.25rem;
+    padding-bottom: 0.4rem;
+    background: var(--bg-base);
   }
-  h2 {
+  .col-heading {
     margin: 0;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
+    padding: 0 0.1rem;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
     font-weight: 600;
-    /* As tall as a button, so the headings line up when a column's tools wrap under its own. */
-    line-height: var(--hit);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
-  .count {
-    padding: 0 var(--space-2);
-    background: var(--bg-subtle);
-    border-radius: 999px;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-left: auto;
-  }
-  .note {
-    display: grid;
-    flex: 1;
-    place-content: center;
+  .col-note {
     margin: 0;
-    padding: var(--space-4) 0;
     color: var(--text-muted);
+    font-size: 0.88rem;
+    animation: fade-in var(--duration-moderate) var(--ease-out);
+  }
+  .col-note.faint {
+    color: var(--text-faint);
+  }
+  .col-empty-filtered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 1.5rem 0.5rem;
     text-align: center;
+  }
+  .col-empty-filtered p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+  .clear-search-btn {
+    padding: 0.2rem 0.6rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-muted);
+    border-radius: 4px;
+    color: var(--accent);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .clear-search-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-color);
   }
 </style>

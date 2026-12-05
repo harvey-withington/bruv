@@ -4,7 +4,7 @@
   import { modelLabel, TASKS } from '../../lib/llm/refs'
   import { errorMessage } from '../../lib/toast.svelte'
 
-  // Try it: type a message and see how the router scores it and which
+  // Try it, as 1.0's: type a message and see how the router scores it and which
   // model it would pick, against the routing as it stands. No model is
   // called. It asks again a moment after anything changes.
   interface Props {
@@ -57,24 +57,27 @@
 </script>
 
 <div class="try">
-  <div class="controls">
-    <select class="field" aria-label={t('llm.try.task')} bind:value={task}>
+  <div class="try-controls">
+    <select aria-label={t('llm.try.task')} bind:value={task}>
       {#each TASKS as option (option)}
         <option value={option}>{t(`llm.task.${option}`)}</option>
       {/each}
     </select>
-    <label><input type="checkbox" bind:checked={tools} />{t('llm.try.tools')}</label>
+    <label class="try-tools"><input type="checkbox" bind:checked={tools} /> {t('llm.try.tools')}</label>
   </div>
-  <textarea class="field" rows="2" aria-label={t('llm.try.message')} placeholder={t('llm.try.placeholder')} bind:value={message}></textarea>
+  <textarea rows="2" aria-label={t('llm.try.message')} placeholder={t('llm.try.placeholder')} bind:value={message}></textarea>
   {#if failure}
-    <p class="form-failure" role="alert">{t('llm.try.failed', { error: failure })}</p>
+    <p class="try-error" role="alert">{t('llm.try.failed', { error: failure })}</p>
   {:else if result}
-    <div class="result" role="status">
-      <p><strong>{picked ? modelLabel(picked) : t('llm.try.nothing')}</strong> <span class="via">{via}</span></p>
-      <p class="form-hint">{t('llm.try.complexity', { band: t(`llm.band.${result.assessment.band}`), score: result.assessment.score })}</p>
-      <ul>
+    <div class="try-result" role="status">
+      <div class="try-pick">
+        <strong>{picked ? modelLabel(picked) : t('llm.try.nothing')}</strong>
+        <span>{via}</span>
+      </div>
+      <div class="try-score">{t('llm.try.complexity', { band: t(`llm.band.${result.assessment.band}`), score: result.assessment.score })}</div>
+      <ul class="try-signals">
         {#each result.assessment.signals as signal (signal.key)}
-          <li><span class="points" class:minus={signal.points < 0}>{signed(signal.points)}</span> {t(`llm.signal.${signal.key}`)}{signal.detail ? ` (${signal.detail})` : ''}</li>
+          <li><span class="pts" class:neg={signal.points < 0}>{signed(signal.points)}</span> {t(`llm.signal.${signal.key}`)}{signal.detail ? ` (${signal.detail})` : ''}</li>
         {/each}
       </ul>
     </div>
@@ -83,57 +86,77 @@
 
 <style>
   .try {
-    display: grid;
-    gap: var(--space-2);
-  }
-  .controls {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
+    flex-direction: column;
+    gap: 0.35rem;
   }
-  .controls label {
-    display: inline-flex;
+  .try-controls {
+    display: flex;
     align-items: center;
-    gap: var(--space-1);
-    min-height: var(--hit);
-    cursor: pointer;
+    gap: 0.6rem;
   }
-  .controls input {
+  .try-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+  }
+  .try-tools input {
     margin: 0;
-    accent-color: var(--accent);
   }
-  textarea {
+  textarea,
+  select {
+    padding: 0.3rem 0.45rem;
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    outline: none;
     resize: vertical;
   }
-  .form-failure {
+  textarea:focus,
+  select:focus {
+    border-color: var(--accent);
+  }
+  .try-error {
     margin: 0;
+    color: var(--danger);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
   }
-  .result {
-    padding: var(--space-2);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-muted);
-    border-radius: var(--radius-sm);
+  .try-result {
+    padding: 0.45rem 0.55rem;
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    border-radius: 6px;
+    color: var(--text-body);
+    font-size: 0.78rem;
   }
-  .result p {
-    margin: 0;
+  .try-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
   }
-  .via {
+  .try-pick span,
+  .try-score {
     color: var(--text-secondary);
   }
-  ul {
-    margin: var(--space-1) 0 0;
-    padding: 0;
-    font-size: var(--text-sm);
+  .try-signals {
+    margin: 0.25rem 0 0;
+    padding-left: 0;
+    color: var(--text-muted);
+    font-size: 0.72rem;
     list-style: none;
   }
-  .points {
+  .pts {
     display: inline-block;
-    min-width: 2.5em;
+    min-width: 2.2em;
     color: var(--success);
-    font-family: monospace;
+    font-variant-numeric: tabular-nums;
   }
-  .points.minus {
+  .pts.neg {
     color: var(--danger);
   }
 </style>

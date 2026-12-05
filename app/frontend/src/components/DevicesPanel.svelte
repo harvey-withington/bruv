@@ -7,6 +7,7 @@
   import { formatWhen } from '../lib/countdown'
   import { t } from '../lib/i18n'
   import { session } from '../lib/session.svelte'
+  import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import InlineEdit from './InlineEdit.svelte'
   import LoadError from './LoadError.svelte'
   import PairingCode from './PairingCode.svelte'
@@ -17,6 +18,11 @@
   // waiting to be allowed, rename one, unpair one. Self-contained: it
   // reads and changes everything through the access store, so it can sit
   // in any dialog or tab.
+  interface Props {
+    /** Whether the settings dialog's search leaves the panel on show. */
+    visible?: FieldVisible
+  }
+  let { visible = allVisible }: Props = $props()
   let renaming = $state<string | null>(null)
   let opening = $state(false)
 
@@ -48,6 +54,7 @@
   }
 </script>
 
+{#if visible('devices')}
 <div class="devices">
   <div class="top">
     <p class="form-hint">{t('devices.intro')}</p>
@@ -103,6 +110,7 @@
     </ul>
   {/if}
 </div>
+{/if}
 
 <style>
   .devices {
@@ -120,11 +128,16 @@
     flex: 1;
     min-width: 200px;
   }
+  /* 1.0's settings section label (.field-section-label). */
   h3 {
-    margin: var(--space-2) 0 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+    margin: 0.5rem 0 0;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid var(--border-muted);
+    color: var(--text-muted);
+    font-size: 0.75rem;
     font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
   ul {
     display: grid;

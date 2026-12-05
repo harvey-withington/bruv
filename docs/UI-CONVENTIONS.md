@@ -77,10 +77,10 @@ adds only layout.
 
 | Component | Props | Notes |
 |---|---|---|
-| `Toasts` | none; driven by `showToast(message, kind)` from `lib/toast.svelte` | Kinds `info`, `success`, `error`. Errors stay until dismissed; the rest go after 4 s |
-| `LoadError` | `message`, `onretry`, `ways?` (`{label, run}`) | A view that couldn't load, with Try again, and a button for each other way out. Never show a failed load as an empty view |
-| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `bare?`, `role` | Modal: focus trap, scrim, Escape closes. Fades in and out as 1.0's did, and moves when dragged by its title bar (`use:movable`). Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name). `bare` leaves the whole layout, close button included, to the content. Size `card` (1.0's card: 85vh tall, near the top, as wide as its content) |
-| `ConfirmDialog` | none; driven by `askConfirm({title, message?, confirmLabel, danger?})` from `lib/confirm.svelte` | Mounted once in `App`. Resolves true or false |
+| `Toasts` | none; driven by `showToast(message, kind)` from `lib/toast.svelte` | 1.0's toasts, bottom right, tinted by kind: `info`, `success`, `error`. Errors stay until dismissed; the rest go after 4 s |
+| `LoadError` | `message`, `onretry`, `ways?` (`{label, run}`) | 1.0's load error: what couldn't load in red, a small Try again, and a button like it for each other way out. Never show a failed load as an empty view |
+| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `bare?`, `role` | Modal: focus trap, scrim, Escape closes. Fades in and out as 1.0's did, and moves when dragged by its title bar (`use:movable`). Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name). `bare` leaves the whole layout, close button included, to the content. Size `card` (1.0's card: 85vh tall, near the top, as wide as its content); size `picker` (as wide as its content, 1.0's corners: `IconPicker`, `ColorPicker`) |
+| `ConfirmDialog` | none; driven by `askConfirm({title?, message?, confirmLabel?, danger?})` from `lib/confirm.svelte` | Mounted once in `App`. 1.0's confirm: the question alone (title and message as paragraphs, no header), Cancel and Confirm (or `confirmLabel`). 1.0 asked with one message: pass `message` only for that. Resolves true or false |
 | `Icon` | `value`, `size` | An entity's icon: a Lucide name, an image, either tinted. An unknown name shows a "?" |
 | `InlineEdit` | `value`, `label`, `oncommit`, `oncancel(escaped)`, `multiline?`, `placeholder?`, `selectAll?` | The one edit-in-place field; owns the keyboard contract below. `oncancel` says whether it was Escape or only nothing changed: a new card is thrown away on the first, never on the second |
 | `DropLine` | `zone`, `before`, `axis` | Where a dragged item would land; takes no room |
@@ -95,7 +95,7 @@ adds only layout.
 | `SidebarFooter` | `collapsed?` | Profile; offline cards, theme, About, Settings. Profile carries a dot while the server's profile has no name to sign activity with (`lib/profile.svelte`) |
 | `AppScreens` | none; driven by `lib/appScreens.svelte` | Settings (on a tab), Card types and About, opened from the top bar and the sidebar alike. Mounted once in `Workspace` |
 | `FoldToolbar` | `label`, `expandLabel`, `collapseLabel`, `single`, `modeLabel`, `modeHint`, `onexpand`, `oncollapse`, `ontogglemode` | 1.0's small boxed group on a dividing line: expand all, collapse all, one open at a time or many. It sits on the top edge of its container (position: relative), at the right. Used by `VaultTree` and `BlockList` |
-| `Splitter` | `label`, `value`, `min`, `max`, `step?`, `reversed?`, `at?`, `onresize(value)`, `ondrag(clientX)`, `onkeep()` | The edge between two panes, as a slider: dragged, or arrowed when focused. Nothing selects while it is dragged. `reversed` when it sizes the pane to its right. Used by `DesktopShell`, `SidePanel` and `CardChat` |
+| `Splitter` | `label`, `value`, `min`, `max`, `step?`, `reversed?`, `at?`, `horizontal?`, `onresize(value)`, `ondrag(clientX or clientY)`, `onkeep()` | The edge between two panes, as a slider: dragged, or arrowed when focused. Nothing selects while it is dragged. `reversed` when it sizes the pane to its right; `horizontal` lies across the top of the pane below (dragging up grows it, `ondrag` gets clientY). Used by `DesktopShell`, `SidePanel`, `CardChat` and `AgentsPage` |
 | `SlideOutPanel` | `width` (px, or null to fill), `children` | 1.0's card chat slide: grows out of the edge beside it on open, shrinks back on close (width and opacity, 240ms); its content keeps its final width. No slide when filling, or with reduced motion |
 | `VaultWelcome` | none; reads `session` | What a first run shows with no vault open. It never makes a vault: it offers Add a vault… and Connect to a server… (off in a browser, saying why), each opening `VaultPicker` straight onto adding (`start`) |
 | `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
@@ -116,13 +116,13 @@ adds only layout.
 | `ProjectExportButton` | `vault`, `disabled?` | The top bar's Export: saves the project on show as `<slug>-export.json`. Disabled, saying why, with no project on show |
 | `ConnectScreen` | `code?`, `onpaired` | What a browser that is not a paired device sees in place of the app; see Connecting below |
 | `ConnectForm` | `flow`, `oncancel?` | The form that pairs with a server (code, connection token, Pair this computer) and the wait to be allowed. `ConnectScreen` and `AddServerDialog` wrap it; `oncancel` adds Back |
-| `ServersPanel` | none; reads `session` | Settings, Servers: this computer's own server and the ones the desktop app is paired with. Use, rename, Forget, Add a server. See Connecting below |
+| `ServersPanel` | `visible?`; reads `session` | Settings, Servers: this computer's own server and the ones the desktop app is paired with. Use, rename, Forget, Add a server. See Connecting below |
 | `AddServerDialog` | `servers`, `onadded`, `onclose` | Adds a server to a `ServerList`: its address, checked, then `ConnectForm` |
 | `DevicesPanel` | none; reads `lib/access.svelte` | The paired devices: pair another, answer the ones waiting, rename, unpair. Self-contained, so it sits in any dialog or tab |
 | `PairingCode` | `pairing`, `oncancel`, `onexpire` | An open pairing code: the code, and the link and QR code when the server has an address other devices can reach |
 | `PairingRequestInfo` | `request`, `onexpire?` | A device waiting to be allowed: its name, where it calls from, the time left |
 | `PairingPrompt` | none; reads `lib/access.svelte` | Mounted once in `App`. Asks, on a paired device, whether a waiting device may come in |
-| `ConnectionNotice` | none; reads `lib/access.svelte` | Mounted once in `App`. Says the connection is lost (with Try again), that the server speaks another protocol, and that it was updated since the page loaded (with Reload) |
+| `ConnectionNotice` | none; reads `lib/access.svelte` | Mounted once in `App`. 1.0's overlay over the blurred app when the connection is lost (Try again, Work offline, and Use this computer in the desktop app on another server); 1.0's warning bottom left when the server speaks another protocol, or was updated since the page loaded (with Reload) |
 | `Countdown` | `until`, `onexpire?` | The time left until a moment, as `m:ss`, ticking |
 | `UpdateNotice` | `collapsed?` | A newer BRUV: Update now and What's new, then how the install is going, or why it can't. See Updates |
 | `Spinner` | `size` | The turning circle a button shows in place of its icon while its work runs. Decoration: the button's tooltip says what is under way |
@@ -135,31 +135,32 @@ adds only layout.
 | `AddRow` | `label`, `placeholder`, `onadd`, `singleLine?`, `action?`, `mention?` | Adding one thing after another: Enter adds and leaves the field ready for the next |
 | `DescriptionField` | `value`, `label`, `placeholder`, `onsave`, `onediting?` | A line or two about something, clamped to two lines and edited in place; empty, it shows its placeholder |
 | `NodeEditor` | `name`, `description`, `oncommit(change)`, `oncancel` | Name and description as one edit (tree rows). `oncommit` is called even with nothing changed; `oncancel` on Escape or an emptied name |
-| `ColorSwatches` | `colors`, `value`, `label`, `onpick` | One colour out of a short fixed set (`lib/swatches.ts`: card types, project tags). Anything that takes any colour uses `ColorPicker` |
+| `ColorSwatches` | `colors`, `value`, `label`, `onpick`, `shape?` | One colour out of a short fixed set (`lib/swatches.ts`: card types, project tags), as 1.0's 22 px swatches: `round` for a card type (the default), `square` for a tag; the chosen one ringed. Anything that takes any colour uses `ColorPicker` |
 | `BoardSearch` | `disabled?` | The top bar's filter for the board on show, joined to its three field toggles (a green tick when on); state in `lib/boardFilter.svelte` |
 | `MentionPicker` | `vault` | The one `@` picker, mounted once in `Workspace`; see Mentions below |
 | `ProjectTagsDialog` | `vault`, `onclose` | The tags of the project on show: one field narrows and creates; each row (`ProjectTagRow`) renames, re-colours, sets an icon, deletes |
 | `PromoteCardDialog` | `vault`, `card`, `onpromoted`, `onclose` | Makes a project of a card |
-| `blocks/BlockList` | `blocks`, `onedit(change, failKey?)`, `freshBlockId?`, `onpromoteitem?` | Any list of blocks, edited as a whole: a card's (`CardBlocks`) or a template's. 1.0's rule runs above them, with a `FoldToolbar` on it once two blocks fold. Options and settings dialogs open from each block's header |
+| `blocks/BlockList` | `blocks`, `onedit(change, failKey?)`, `freshBlockId?`, `onpromoteitem?` | Any list of blocks, edited as a whole: a card's (`CardBlocks`) or a template's. 1.0's rule runs above them, with a `FoldToolbar` on it once two blocks fold. Each block (`BlockShell`) is 1.0's: a small uppercase label row (fold chevron, name to rename, count, actions shown while the row is hovered) over its editor; the whole block drags, as do checklist rows, survey questions and options. Options and settings dialogs open from each block's label row |
 | `blocks/BlockSettingsDialog` | `block`, `onsave(change)`, `onclose` | A number's limits and unit, a rating's stars (`lib/blocks/settings.ts`). A draft until Save |
 | `Tabs` | `tabs` (`{id, label}`), `active`, `label`, `onselect` | A row of tabs; the caller renders what the active one shows |
 | `InboxView` | `vault`, `onopencard`, `onshowproject` | The Inbox: unfiled cards, recently updated, activity; see Inbox below |
-| `InboxColumn` | `title`, `count`, `tools?`, `failure`, `onretry`, `loading`, `empty`, `children` | One Inbox column: heading and count, then a failed load, loading, an empty line, or its content |
-| `PlaceLink` | `place`, `onshow?` | Where a card is filed, on one line; a link to the project when `onshow` is given |
+| `InboxColumn` | `title`, `tools?`, `failure`, `onretry`, `loading`, `empty`, `faint?`, `onclear?`, `children` | One Inbox column, as 1.0's: a sticky uppercase heading, then a failed load, loading, an empty line (with Clear search when `onclear` is given), or its content |
+| `PlaceLink` | `place`, `onshow?` | Where a card is filed, 1.0's small "Brand / Stream / Project / Category" line; a link to the project when `onshow` is given |
 | `NotificationBell` | `onopencard` | The top bar's bell with its unread count; opens `NotificationPanel` in a `Popover`, or a `Dialog` on a phone. State in `lib/notifications.svelte` |
-| `SettingsDialog` | `server`, `shell`, `onclose`, `initialTab?` | The settings, in tabs; see Settings below |
+| `SettingsDialog` | `server`, `shell`, `onclose`, `initialTab?` | The settings, in tabs, with 1.0's search in the header (`SettingsSearchBox`); see Settings below |
+| `SettingsSearchBox` | `value` (bindable) | The Settings dialog's search field, with an X to clear it. Enter in it neither saves nor closes |
 | `SecretField` | `id`, `value` (bindable), `placeholder?` | A password or token: hidden, with a button to show it |
 | `FolderField` | `id`, `value` (bindable), `label`, `placeholder?`, `disabled?`, `autofocus?`, `onkeydown?` | A folder's full path, with Browse opening the system's dialog in the desktop app; `label` is that dialog's title. See This computer below |
-| `AboutDialog` | `build`, `onclose` | Which BRUV this is, Check for updates and Open data folder; see This computer below |
+| `AboutDialog` | `build`, `onclose` | 1.0's About: logo, version and build date, a column of buttons (Check for updates, the website, the source, Open data folder), `AboutUpdate` (what a check found), credits; see This computer below |
+| `KeyboardShortcuts` | `onclose` | 1.0's list of keyboard shortcuts, with a search. `AppScreens` opens it on `?` (`appScreens.shortcuts`) unless a field has the keyboard or a layer is open. List only keys BRUV answers to |
 | `RadioRows` | `legend`, `rows` (`{value, label, hint?}`), `value`, `onchange`, `disabled?` | One choice out of a few, a row each with room to say what it means. The mark follows `value`: a choice the owner turns down stays unmarked |
-| `ChipsField` | `values`, `label`, `onchange`, `placeholder?` | A short list of words as chips: Enter or the plus adds, a chip's X removes, Escape empties what is typed |
-| `agents/CardAgent` | `vault`, `editor`, `cardTitle`, `view` (`agent` or `runs`) | The open card's Agent and Runs tabs: settings in steps, run now and stop, run history; see Agents below |
-| `agents/AgentsDialog` | `vault`, `onclose`, `onopen(cardId)` | Every agent in the vault: overview, run history, analytics |
+| `agents/CardAgent` | `vault`, `editor`, `cardTitle`, `view` (`agent` or `runs`) | The open card's Agent and Runs tabs, as 1.0's AgentTab: header with Enable Agent, Run Now, Cancel and Save, three numbered steps, Export history and Remove; see Agents below |
+| `agents/AgentsPage` | `vault`, `onopen(cardId)` | 1.0's Agents page in the board's place: stats bar, Overview (agent table over the analytics, the edge between them dragging) and Run History |
 | `agents/AgentToolPicker` | `options`, `allowed`, `onchange(allowed)`, `failure?` | The tools an agent may use, ticked in groups |
-| `mcp/MCPServersPanel` | none (reads `session.vault.mcp`) | Settings, MCP servers: the vault's servers, with Add and Restart all |
+| `mcp/MCPServersPanel` | `visible?` (reads `session.vault.mcp`) | Settings, MCP servers: the vault's servers, with Add and Restart all |
 | `mcp/MCPServerRow` | `server`, `busy?`, `onedit`, `ontoggle(enabled)`, `onapprove`, `ondelete` | One server: its command, how it is doing, its tools; Approve when it isn't approved |
 | `mcp/MCPServerDialog` | `list`, `server?`, `onclose` | Adds a server or changes one; values of its environment variables are write-only |
-| `agents/AgentRunRow` | `run`, `cardTitle?`, `onopencard?` | One run, a line until opened |
+| `agents/AgentRunRow` | `run`, `open`, `ontoggle` | One run on a card's Runs tab, 1.0's line until opened |
 
 ### IconPicker
 
@@ -323,7 +324,7 @@ devices; a component that shows settings hears of a change through
 - With BRUV closed they reach a browser by Web Push: `lib/push.svelte`
   (`DevicePush`, given the browser as a `PushBrowser` so tests pass their
   own) and the worker `public/sw.js`, which only shows what is pushed and
-  handles no requests. `DeviceNotifications` is the switch, in Settings,
+  handles no requests. `DeviceNotifications` is the checkbox, in Settings,
   Notifications: always shown, disabled with the reason in the desktop
   app, on plain HTTP, in a browser without push, and where the site is
   blocked. A tapped notification asks the open page to go to its card
@@ -334,14 +335,30 @@ devices; a component that shows settings hears of a change through
 
 ## Settings
 
-`SettingsDialog`, opened from the gear in the sidebar's footer. Its tabs
-are the `settingsTabs` array in `components/settingsTabs.ts`: to add a tab,
-write its component (it is given `form`) and add one line there. A tab that
-loads and saves for itself is given as `panel` and is handed nothing; on
-such a tab, with nothing changed on the others, the footer is just Close.
-A panel whose settings belong to the open vault (Capture, Slide
-templates) reads it from `session.vault`, and says a vault must be open when none is.
+`SettingsDialog`, opened from the gear in the sidebar's footer, laid out as
+1.0's: a header with the title, the search and the X; the tab bar; the tab;
+Cancel and Save. Its tabs are the `settingsTabs` array in
+`components/settingsTabs.ts`, 1.0's five first in 1.0's order (General, AI,
+Notifications, Slide Templates, Capture), then 2.0's (Profile, MCP servers,
+Devices, Servers): to add a tab, write its component (it is given `form`
+and `visible`) and add one line there, and its fields to
+`lib/settingsSearch.ts`. A tab that loads and saves for itself is given as
+`panel` and is handed only `visible`; on such a tab, with nothing changed
+on the others, the footer is just Close. A panel whose settings belong to
+the open vault (Capture, Slide Templates) reads it from `session.vault`,
+and says a vault must be open when none is.
 
+- The fields are 1.0's `.settings-form` vocabulary, global in `app.css`:
+  `.settings-field` (1.0's `.field`, renamed because `.field` is the shared
+  input) or `.field-row` with `.field-label` and `.field-value`,
+  `.field-hint`, `.field-section-label`, `.toggle`, `.checkbox-group`,
+  `.range-row`, `.number-input`. Native inputs inside them take 1.0's look;
+  don't put `.field` on them. A label with a hint under it is a
+  `<label for>`, not a wrapper, so the hint isn't part of the field's name.
+- The search is 1.0's: each searchable field has a key and words in
+  `lib/settingsSearch.ts`; a tab hides the fields whose key `visible(key)`
+  turns down, tabs with nothing found are dimmed, and the dialog moves to
+  the first tab that has something.
 - The working copy is a `SettingsForm` (`lib/settingsForm.svelte`), made
   afresh each time the dialog opens, in sections read and saved apart:
   `preferences`, `notify`, `profile` (the server's) and `ui` (the desktop
@@ -361,18 +378,18 @@ templates) reads it from `session.vault`, and says a vault must be open when non
 
 ### AI
 
-Two tabs, because AI is saved two ways.
+One tab, as in 1.0 (`SettingsAITab`), saved two ways.
 
-- **AI models** (`components/ai/AIModelsPanel`, a `panel`) takes effect at
-  once through `lib/llm/settings.svelte`: provider accounts (`LLMProviders`,
-  drag to order; `LLMProviderForm`), each provider's models
-  (`LLMModelsList`, `LLMModelRow`, and `ModelDiscovery`, whose asking is
-  also the test of the address and key), which model serves each kind of
-  work (`LLMTaskTable`), and routers (`LLMRouters`, `RouterEditor`,
+- The providers, models and routers (`components/ai/AIModelsPanel`) take
+  effect at once through `lib/llm/settings.svelte`: provider accounts
+  (`LLMProviders`, drag to order; `LLMProviderForm`), each provider's
+  models (`LLMModelsList`, `LLMModelRow`, and `ModelDiscovery`, whose
+  asking is also the test of the address and key), which model serves each
+  kind of work (`LLMTaskTable`), and routers (`LLMRouters`, `RouterEditor`,
   `RoutingRuleRow`, `RouteTryIt`). `ModelChoiceSelect` is the one picker
   for "which model serves this".
-- **AI behaviour** (`SettingsAITab`, on the form's `llm` section) is saved
-  with the dialog.
+- AI Behavior, under them, is the form's `llm` section and is saved with
+  the dialog.
 - An API key is write-only: a saved one is never shown, only said to be
   set (with its last characters); one is sent only when typed, and an
   emptied field forgets it. Changing a provider's address without typing
@@ -431,8 +448,9 @@ the one it has (any call or feed answered 401 calls `session.signOut()`).
   stays in `DevicesPanel`).
 - A feed reconnects by itself, at once when the browser comes back online,
   and takes a line that has said nothing for a minute for dead. Down for
-  more than two seconds, `ConnectionNotice` says so and offers Try again.
-  The app stays usable; a call that fails says so as a toast.
+  more than two seconds, `ConnectionNotice` covers the app, as 1.0 did,
+  until it is back, and offers Try again and Work offline. A call that
+  fails says so as a toast.
 - The desktop app cannot unpair itself: its Unpair is disabled and says
   why.
 
@@ -535,20 +553,37 @@ the screens.
   are unfolded are kept on the device (`panel.svelte.ts`).
 - `SidePanel` is what sits beside the board, given a `SidePanelLayout`
   (`lib/sidePanel.svelte.ts`) that keeps whether it is open and how wide.
-  In the wide layout its left edge drags to resize it (or takes the arrow
-  keys when focused); on a phone it is the whole screen and Escape closes
-  it. `PanelSection` is a
-  section that folds under its heading, with an optional badge.
-- The panel is a toolbar, the files, then Details, Settings and Publishing
-  folded under them. The files keep a third of the panel however much is
-  unfolded; the sections scroll.
+  It slides out of the board's edge as 1.0's did (`SlideOutPanel`). In the
+  wide layout its left edge drags to resize it (or takes the arrow keys
+  when focused); on a phone it is the whole screen and Escape closes it.
+- The panel is 1.0's: a header (Workspace, then Refresh index, Detach
+  workspace and Close), the Files heading (`WorkspaceToolbar`: the label,
+  `WorkspaceStructureActions` as icons, and the boxed group that expands
+  the folders already read, collapses all and switches single- or
+  multi-expand), the tree in an elevated box, then two folds
+  (`PanelSection`: chevron, optional icon, small uppercase title and a
+  pill badge): On this device (badge Local or On {server};
+  `WorkspaceSettings`, then `WorkspacePublishing` with this computer's
+  copy) and Details (badge the adapter's id; `WorkspaceDetails`). Inside
+  the panel buttons are 1.0's smaller ones.
+- `WorkspaceStructureActions` (`onnew(action)`, `compact?`): New file, New
+  folder, From template. Icons only in the Files heading, labelled in the
+  file picker. `NewEntryDialog` and the picker are `CompactDialog`s,
+  1.0's small workspace dialog (`size` `small`, `medium` or `fit`;
+  `note?` beside the title).
 - `WorkspaceFileTree` reads one folder at a time, the first time it is
   opened (`tree.svelte.ts`). A folder is loading, listed or failed, and a
   folder that couldn't be read is never shown as an empty one: it says so
-  with Try again. Given `selected` and `ontoggle` it is a picker.
-- A text file opens in `WorkspaceFileViewer` (`document.svelte.ts`): it
-  saves by itself a second after the typing stops, Ctrl+S saves now, and
-  closing saves first. A Markdown file has Edit, Split and Preview. Every
+  with Try again. Given `selected` and `ontoggle` it is a picker. Given
+  `workspaceId`, a row drags out (`lib/workspace/drag.ts`) onto a card's
+  Workspace Files block, which takes it as an entry.
+- A text file opens in `WorkspaceFileViewer` (`document.svelte.ts`), 1.0's
+  editor box: `FileEditorToolbar` (path, `SaveIndicator`, Edit / Split /
+  Preview, Open in default app, Reveal in file manager, Close) over the
+  text and its preview (Markdown rendered, any other text as itself), and
+  `FileEditorStatus` under them (format, words, Ln/Col, where the draft
+  stands). It saves by itself a second after the typing stops, Ctrl+S
+  saves now, and closing saves first. Every
   save carries the hash of the file as the editor last saw it; when
   another program has changed it under unsaved edits,
   `FileConflictDialog` asks which wins, and closing that any other way
@@ -564,8 +599,7 @@ the screens.
   with a box on every row, on the workspace the block already uses, else
   that of the first of the card's projects that has one; what is made
   there is ticked. A folder the card names opens onto what it holds now.
-  An entry no longer in its workspace is struck through with "Missing"
-  and a button to choose again, never on a guess: a folder that couldn't
+  An entry no longer in its workspace is greyed with "Missing" and Relink, never on a guess: a folder that couldn't
   be read leaves its entries as they are (`linked.svelte.ts`). Removing an
   entry never asks: the file stays.
 - A block that needs more than its own value takes a `host` (`BlockHost`:
@@ -614,7 +648,8 @@ itself.
   beside it opening the system's own folder dialog.
 - `AboutDialog` opens from the version at the foot of the sidebar: the
   version and when it was built, Check for updates (the server's, so in a
-  browser too; with Update now when one is found) and Open data folder.
+  browser too; with Update now when one is found, in 1.0's result box),
+  the website and source links, and Open data folder.
 
 ## Updates
 
@@ -645,31 +680,42 @@ state (`vault.chats.session(ref)`, one `ChatSession` per chat),
 `components/chat` the screens, and `lib/llm/ai.svelte` what a chat needs
 to know of the server's AI settings.
 
-- `ChatPanel` serves both: it is given a `ChatRef` and what the chat is
-  about. A project's sits beside the board in a `SidePanel`, opened by
-  Chat in the header (disabled off a project, with a tooltip saying so);
-  a card's sits beside the card inside its dialog, opened from the
+- `ChatPanel` serves both, ported from 1.0's `ChatSection`: it is given
+  a `ChatRef`. A project's sits beside the board in a `SidePanel`, opened
+  by Chat in the header (disabled off a project, with a tooltip saying
+  so); a card's sits beside the card inside its dialog, opened from the
   dialog's footer, and on a phone takes the card's place until closed.
   Both are remembered on the device (`lib/chat/panel.svelte.ts`).
+- `ChatHeader`: "Chat (n)" or "Project Chat (n)"; in a project's chat the
+  Context segments (All, Titles, None); the chat's model as a chip, whose
+  empty choice reads "Default · <the model it follows>"; and the close
+  button (an open card's chat closes the card).
 - Sending returns once the message is saved. The answer comes over the
   vault's feed: `chat.progress` as it is written, `chat.changed` when it
-  ends, at which the chat is read again. `ChatTurnStatus` shows the
-  answer so far, the time, the tokens against the budget, and Stop.
-- What is typed is kept on the device per chat until it is sent, and
-  given back when sending fails. Enter sends and Shift+Enter is a new
-  line; on a phone Enter is a new line and the button sends.
-- With no model set up, or when the settings can't be read, the field
-  stays visible, disabled, with a line saying what is missing and where
-  to fix it. A mode other than Edit shows as a badge with a tooltip.
-- A message shows which model answered (the reason in the tooltip), what
-  the AI did (folded), what the turn cost, and a notice when it ended
-  unusually (`lib/chat/labels.ts` words them). A message can be
-  bookmarked; the header steps through the bookmarked.
-- Changes the AI suggests (`ChatEdits`) are ticked to start with. Apply
-  makes the ticked and leaves the rest waiting; Reject all drops what
-  waits. A change the vault refused says why, and a toast counts them.
-- The model select is the chat's own choice; "Default model" goes back to
-  the one set for that kind of work in Settings.
+  ends, at which the chat is read again. `ChatTurnStatus` is 1.0's bubble
+  (dots, m:ss, ~tokens, Stop then Stopping…, the over-budget warning),
+  with the answer so far above it.
+- `ChatComposer`: the field, and beside it the AI's mode (Edit, Suggest,
+  Chat; pressed, it moves to the next for every chat), Create with AI in
+  a card's chat, and Send. What is typed is kept on the device per chat
+  until it is sent, and given back when sending fails. Enter sends and
+  Shift+Enter is a new line; on a phone Enter is a new line and the
+  button sends. `ChatNav` floats over its top edge: previous and next
+  question, previous and next bookmark (or first and last question),
+  bookmark the question in view, and Clear when there is anything.
+- With no model set up, or when the settings can't be read, a banner
+  under the header says what is missing and where to fix it, and the
+  field stays visible, disabled.
+- `ChatMessageRow` is 1.0's bubble: the user's on the right in the accent
+  colour, an answer on the left, a system message centred. Under an
+  answer: what the AI did (`lib/chat/labels.ts` words each as 1.0 did;
+  a card it made has Open card), the edits it suggests, where it would
+  pin the card, then the time, the model (the reason in the tooltip) and
+  what the turn cost. `ChatNotice` says why a turn ended unusually.
+- `ChatEdits` is 1.0's Suggested edits box: each waiting edit ticked to
+  start with, Select all, Apply (makes the ticked, drops the rest) and
+  2.0's Reject all. A row shows its value cropped, the whole on hover; an
+  edit the vault refused says why on hover, and a toast counts them.
 - Create with AI, in a card's chat, sends what is typed as a fill-in
   turn: the AI's changes are made at once, whatever the mode.
 
@@ -728,16 +774,25 @@ card. `lib/slides` holds the rules and the state (`vault.stage`),
   own skin is data in `templates.ts`, the one slide file that may hold
   colours. The output page keeps its own copy of the kinds and
   templates: change both together.
-- `SlideDeckBlock` is the list (`SlideList`: drag to reorder, show, edit,
-  duplicate, delete with a confirmation) over the console
-  (`DeckConsole`). The console is always there: with no slides its
-  controls are disabled and it says so.
-- `SlideEditorDialog` edits a draft (`SlideDraft`) beside its preview;
-  nothing reaches the card until Save, and a new slide is added only
-  then. A slide can show another card (`LinkedCardField`) and take a
-  field from one of that card's blocks (`SlideFieldEditor`); the choice
-  of block stays visible, disabled, until a card is linked. Unlinking
-  the card unbinds every field.
+- `SlideDeckBlock` is the list (`SlideList`, 1.0's bordered rows:
+  thumbnail, name, kind badge, seconds; grip and edit, duplicate, delete
+  on hover; delete confirmed; the number puts a slide up) over the
+  console (`DeckConsole`), 1.0's toolbar: Add slide, Capture a post and
+  Present on the left, `‹ n / total ›` in the middle, the slide's own
+  controls and the output link buttons on the right. The console is
+  always there: with no slides its controls are disabled and it says so.
+  Presenting, Present wears the running-agent shimmer.
+- `SlideEditorDialog` edits a draft (`SlideDraft`) beside its preview, as
+  1.0's: small uppercase labels, italic hints, and segmented buttons for
+  the content type, template (Auto only when the slide has a link) and
+  overflow; nothing reaches the card until Save, and a new slide is
+  added only then. A slide can show another card (`LinkedCardField`)
+  and take a field from one of that card's blocks (`SlideFieldEditor`):
+  once a card is linked, each field's link button lists the blocks that
+  suit it, and a bound field shows the block's name with a ✕ to unbind.
+  A media field (`SlideMediaField`) is a row per address, Add URL, and
+  Pick an attachment…. Escape or a press elsewhere closes these lists,
+  not the editor. Unlinking the card unbinds every field.
 - A slide left on Auto takes the first template whose pattern matches its
   link (`resolveTemplate`). Settings, Slide templates
   (`SlideTemplateSettingsPanel`) sets the order by dragging and a pattern
@@ -754,39 +809,52 @@ tools it is given. `lib/agents` holds the state (`vault.agents`: the
 shows), `components/agents` the screens, and `lib/agents/dialog.svelte`
 which of the two screens is open.
 
-- The card's Agent tab (`CardAgent`) holds the settings in steps: Setup,
-  Schedule, Permissions, Limits; its Runs tab the history. The card reads
-  its agent as it opens, so the Agent tab carries a dot when there is one
-  (pulsing while it runs). The agents overview opens a card on its Agent
-  tab (`agentScreens.openCard`). The settings are a draft until Save:
-  "Not saved yet" shows beside Save, Revert goes back to what the server
-  holds, and the draft survives a look at Details; closing the card with
-  changes asks first. A card with no agent reads as one switched off with
-  nothing set; saving makes it, Remove (confirmed) takes it away.
-- Run now and Stop (`AgentStatusBar`) act on the agent as saved. Run now
-  is disabled, with a line saying what is missing, while the agent has
-  no goal, is switched off, or has changes waiting.
+- The card's Agent tab (`CardAgent`) is 1.0's `AgentTab`: the header
+  (`AgentStatusBar`), three numbered step pills (Setup: goal and model;
+  Schedule: schedule with preset chips, dates, active window, run once,
+  timezone; Permissions: Allowed Tools beside Safety & Limits, then
+  Notifications), and Export history and Remove under them. Its Runs
+  tab is the history. Each setting sits in a bordered `.config-card`
+  with an uppercase `.config-label`, two to a `.config-row`, its inputs
+  `.agent-input`; these are global under `.agent-form` (app.css) as the
+  steps are child components. The card reads its agent as it opens, so
+  the Agent tab carries a dot when there is one (pulsing while it runs).
+  The agents overview opens a card on its Agent tab
+  (`agentScreens.openCard`). The settings are a draft until Save, which
+  shows in the header (with Revert) only while there are changes; the
+  draft survives a look at Details, and closing the card with changes
+  asks first. Ticking Enable Agent saves at once, as in 1.0. A card with
+  no agent reads as one switched off with nothing set; saving makes it,
+  Remove (confirmed) takes it away.
+- Run Now and Cancel (`AgentStatusBar`) act on the agent as saved; the
+  status badge is 1.0's coloured pill, the running one with the neon
+  shimmer. Run Now is disabled, with a line saying what is missing,
+  while the agent has no goal, is switched off, or has changes waiting.
 - The server says when a run starts or ends (`agent.changed`); the
   editor reads the agent again and keeps what was typed
   (`lib/agents/config.ts` knows which settings are the user's and which
   are the server's facts).
 - Schedule shows the next runs as the server works them out, a moment
   after typing rests, in the agent's own timezone; a schedule that can't
-  be read says why under the field.
+  be read says so under the field, the server's reason in its tooltip.
 - Permissions (`AgentToolPicker`) lists the tools the server offers, in
-  groups (`lib/agents/tools.ts`), with a tick against every tool the
-  agent holds. A tool it holds that is no longer on offer still shows,
-  in a group of its own, so it can be taken away. None ticked is said
-  plainly: the agent can then only answer in words.
+  1.0's groups (`lib/agents/tools.ts`) and 1.0's names, each group's
+  header a tick that gives or takes the lot. A tool the agent holds that
+  is no longer on offer still shows, in a group of its own, so it can be
+  taken away. None ticked is said plainly: the agent can then only reply
+  in text.
 - A limit left empty is its default, shown as the placeholder.
-- `AgentsDialog`, from Agents in the header (disabled with no vault
-  open), is every agent in the vault: Overview (totals, the switch that
-  pauses scheduled runs, each agent with how it last did), Run history
-  and Analytics. An agent's name opens its card with the agent over it.
-- `AgentRunRow` is a run on one line (status, what it said, when), opened
-  to show the summary, the error, the tools used and the cost. The
-  charts in Analytics say their numbers in each bar's tooltip and
-  accessible name; colour only repeats them.
+- `AgentsPage`, from Agents in the sidebar (disabled with no vault
+  open), is 1.0's page in the board's place (`agentScreens.overview`;
+  choosing a project or the Inbox leaves it, and the header says Agents
+  with no search): `AgentsStats` along the top, then Overview
+  (`AgentsOverview`, the agent table with Run Now / Cancel, over
+  `AgentsAnalytics`, the height of which drags and is kept on the
+  device) or Run History (`AgentsHistory`). A row opens its card on the
+  Agent tab over the page. Each chart bar says its numbers in its tooltip.
+- A card's Runs tab (`AgentRuns`) is 1.0's: a live line while the agent
+  runs, the success / failure counts with Clear, and `AgentRunRow`s, one
+  open at a time, showing summary, error, tokens, tools, model and cost.
 
 ## MCP servers
 

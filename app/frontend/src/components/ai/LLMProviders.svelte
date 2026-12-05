@@ -10,9 +10,9 @@
   import LLMModelsList from './LLMModelsList.svelte'
   import LLMProviderForm from './LLMProviderForm.svelte'
 
-  // The provider accounts, in order of preference (drag to change it): one
-  // open at a time, showing its fields and its models. Everything here
-  // takes effect at once.
+  // The provider accounts, as 1.0's: in order of preference (drag to
+  // change it), one open at a time showing its fields and its models.
+  // Everything here takes effect at once.
   interface Props {
     llm: LLMSettings
   }
@@ -46,125 +46,198 @@
   }
 </script>
 
-{#if llm.accounts.length === 0 && !adding}
-  <p class="empty-note">{t('llm.provider.empty')}</p>
-{/if}
-<ul use:dropZone={{ id: ZONE, accepts, ondrop: (item, before) => void llm.moveAccount(item.id, before) }}>
-  {#each llm.accounts as account (account.id)}
-    {@const count = llm.modelsOf(account.id).length}
-    {@const expanded = open === account.id}
-    <DropLine zone={ZONE} before={account.id} />
-    <li use:draggable={{ kind: 'llm-provider', id: account.id, zone: ZONE, handle: '.grip', ghost: '.head' }}>
-      <div class="head">
-        <span class="grip" title={t('common.drag')}><GripVertical size={14} /></span>
-        <button class="toggle" aria-expanded={expanded} onclick={() => (open = expanded ? null : account.id)}>
-          {#if expanded}<ChevronDown size={16} />{:else}<ChevronRight size={16} />{/if}
-          <span class="name">{account.label}</span>
-          <span class="kind">{t(`llm.kind.${account.provider}`)}</span>
-          {#if count === 0}
-            <span class="count none" title={t('llm.provider.no_models_hint')}><TriangleAlert size={14} />{t('llm.provider.no_models')}</span>
-          {:else}
-            <span class="count">{t('llm.provider.model_count', { count })}</span>
-          {/if}
-        </button>
-      </div>
-      {#if expanded}
-        <div class="body">
-          <LLMProviderForm kinds={llm.kinds} {account} onupdate={(edit) => llm.updateAccount(account.id, edit)} />
-          <LLMModelsList {llm} {account} discover={fresh === account.id} />
-          <div class="foot">
-            <button class="btn danger" title={t('llm.provider.delete_hint')} onclick={() => void remove(account)}><Trash2 size={14} />{t('llm.provider.delete')}</button>
-          </div>
-        </div>
-      {/if}
-    </li>
-  {/each}
-  <DropLine zone={ZONE} before={DROP_END} />
-</ul>
+<div class="providers">
+  {#if llm.accounts.length === 0 && !adding}
+    <p class="providers-empty">{t('llm.provider.empty')}</p>
+  {/if}
 
-{#if adding}
-  <div class="body new" role="group" aria-label={t('llm.provider.add')}>
-    <LLMProviderForm kinds={llm.kinds} oncreate={create} oncancel={() => (adding = false)} />
-  </div>
-{:else}
-  <button class="btn" onclick={() => (adding = true)}><Plus size={16} />{t('llm.provider.add')}</button>
-{/if}
+  <ul class="providers-list" use:dropZone={{ id: ZONE, accepts, ondrop: (item, before) => void llm.moveAccount(item.id, before) }}>
+    {#each llm.accounts as account (account.id)}
+      {@const count = llm.modelsOf(account.id).length}
+      {@const expanded = open === account.id}
+      <DropLine zone={ZONE} before={account.id} />
+      <li class="provider-row" class:expanded use:draggable={{ kind: 'llm-provider', id: account.id, zone: ZONE, handle: '.drag-handle', ghost: '.provider-header-row' }}>
+        <div class="provider-header-row">
+          <span class="grip drag-handle" title={t('common.drag')}><GripVertical size={14} /></span>
+          <button class="provider-header" aria-expanded={expanded} onclick={() => (open = expanded ? null : account.id)}>
+            <span class="expand-icon">{#if expanded}<ChevronDown size={14} />{:else}<ChevronRight size={14} />{/if}</span>
+            <span class="provider-label">{account.label}</span>
+            <span class="provider-badge">{t(`llm.kind.${account.provider}`)}</span>
+            {#if count === 0}
+              <span class="provider-warning" title={t('llm.provider.no_models_hint')}><TriangleAlert size={12} /> {t('llm.provider.no_models')}</span>
+            {:else}
+              <span class="provider-count">{t('llm.provider.model_count', { count })}</span>
+            {/if}
+          </button>
+        </div>
+        {#if expanded}
+          <div class="provider-detail">
+            <LLMProviderForm kinds={llm.kinds} {account} onupdate={(edit) => llm.updateAccount(account.id, edit)} />
+            <LLMModelsList {llm} {account} discover={fresh === account.id} />
+            <div class="provider-actions">
+              <button class="btn subtle provider-delete" title={t('llm.provider.delete_hint')} onclick={() => void remove(account)}><Trash2 size={12} /> {t('common.delete')}</button>
+            </div>
+          </div>
+        {/if}
+      </li>
+    {/each}
+    <DropLine zone={ZONE} before={DROP_END} />
+  </ul>
+
+  {#if adding}
+    <div class="provider-row expanded" role="group" aria-label={t('llm.provider.add')}>
+      <div class="provider-detail">
+        <LLMProviderForm kinds={llm.kinds} oncreate={create} oncancel={() => (adding = false)} />
+      </div>
+    </div>
+  {:else}
+    <button class="add-btn" onclick={() => (adding = true)}><Plus size={14} /> {t('llm.provider.add')}</button>
+  {/if}
+</div>
 
 <style>
-  ul {
+  .providers {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-2);
+    gap: 0.5rem;
+  }
+  .providers-empty {
+    margin: 0;
+    font-size: 0.8rem;
+    font-style: italic;
+    color: var(--text-muted);
+  }
+  .providers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
-  ul:empty {
+  .providers-list:empty {
     display: none;
   }
-  li,
-  .new {
-    background: var(--bg-surface);
+  .provider-row {
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: border-color var(--duration-normal);
   }
-  .head {
+  .provider-row.expanded {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  }
+  .provider-header-row {
+    display: flex;
+    align-items: stretch;
+  }
+  /* The grip shows on the row's hover, as 1.0's: pressing the row opens it. */
+  .drag-handle {
+    width: 22px;
+    min-height: 0;
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .provider-row:hover .drag-handle,
+  .drag-handle:focus-visible {
+    opacity: 1;
+  }
+  .provider-header {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-    padding-left: var(--space-1);
-  }
-  .toggle {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
+    gap: 0.4rem;
+    width: 100%;
     min-width: 0;
-    min-height: var(--hit);
-    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+    padding: 0.5rem 0.65rem;
     background: none;
     border: none;
-    color: var(--text-primary);
+    color: var(--text-body);
+    font-size: 0.82rem;
     text-align: left;
     cursor: pointer;
+    transition: background var(--duration-fast);
   }
-  .name {
-    font-weight: 600;
+  .provider-header:hover {
+    background: var(--bg-subtle-hover);
+  }
+  .expand-icon {
+    display: flex;
+    color: var(--text-muted);
+  }
+  .provider-label {
+    font-weight: 500;
     overflow-wrap: anywhere;
   }
-  .kind {
-    padding: 0 var(--space-2);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+  .provider-badge {
+    padding: 0.05rem 0.35rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-muted);
+    border-radius: 3px;
+    color: var(--text-muted);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
   }
-  .count {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
+  .provider-count {
     margin-left: auto;
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: 0.7rem;
   }
-  .count.none {
+  .provider-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
     color: var(--warning);
+    font-size: 0.7rem;
+    font-weight: 600;
   }
-  .body {
-    padding: 0 var(--space-3) var(--space-3);
-  }
-  li .body {
-    border-top: 1px solid var(--border-muted);
-  }
-  .new {
-    margin-bottom: var(--space-2);
-  }
-  .foot {
+  .provider-detail {
     display: flex;
-    justify-content: flex-end;
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.65rem;
+    background: var(--bg-elevated);
     border-top: 1px solid var(--border-muted);
+  }
+  .provider-row.expanded:not(:has(.provider-header-row)) .provider-detail {
+    border-top: none;
+  }
+  .provider-actions {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .provider-delete {
+    margin-left: auto;
+  }
+  .provider-delete:hover:not(:disabled) {
+    color: var(--danger);
+  }
+  .btn.subtle {
+    min-height: 0;
+    padding: 0.35rem 0.75rem;
+    background: none;
+    border-color: transparent;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+  }
+  .add-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.65rem;
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color var(--duration-normal), color var(--duration-normal);
+  }
+  .add-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 </style>

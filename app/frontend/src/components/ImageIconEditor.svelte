@@ -95,8 +95,8 @@
 <svelte:window onpaste={onPaste} onpointermove={onPanMove} onpointerup={() => (pan = null)} onpointercancel={() => (pan = null)} />
 
 {#if image && box}
-  <div class="editor">
-    <button class="frame" class:panning={pan !== null} aria-label={t('icon.frame')} style:--frame="{EDITOR_FRAME}px" style:color onpointerdown={startPan} onkeydown={nudge}>
+  <div class="ip-editor">
+    <button class="ip-editor-frame" class:panning={pan !== null} aria-label={t('icon.frame')} style:--frame="{EDITOR_FRAME}px" style:color onpointerdown={startPan} onkeydown={nudge}>
       {#if color}
         <!-- In a chosen colour: the colour painted through the image's alpha, as Icon draws it. -->
         <span class="placed tinted" style:--mask="url('{image.src}')" style:left="{box.left}px" style:top="{box.top}px" style:width="{box.width}px" style:height="{box.height}px"></span>
@@ -104,52 +104,55 @@
         <img class="placed" src={image.src} alt="" draggable="false" style:left="{box.left}px" style:top="{box.top}px" style:width="{box.width}px" style:height="{box.height}px" />
       {/if}
     </button>
-    <label class="scale">
-      {t('icon.scale')}
-      <input type="range" min={MIN_SCALE} max={MAX_SCALE} step="0.01" value={view.scale} oninput={(event) => onview({ ...view, scale: event.currentTarget.valueAsNumber })} />
-    </label>
-    <div class="actions">
-      <button class="btn" title={t('icon.reset_hint')} onclick={() => onview(CENTRED)}><RotateCcw size={14} />{t('icon.reset')}</button>
-      <button class="btn" title={t('icon.replace_hint')} onclick={() => fileInput?.click()}><Upload size={14} />{t('icon.replace')}</button>
-      <button class="btn" onclick={clear}><X size={14} />{t('icon.clear_image')}</button>
+    <div class="ip-editor-controls">
+      <label class="ip-scale">
+        <span>{t('icon.scale')}</span>
+        <input type="range" min={MIN_SCALE} max={MAX_SCALE} step="0.01" value={view.scale} oninput={(event) => onview({ ...view, scale: event.currentTarget.valueAsNumber })} />
+      </label>
+      <div class="ip-editor-actions">
+        <button class="ip-mini-btn" title={t('icon.reset_hint')} onclick={() => onview(CENTRED)}><RotateCcw size={12} />{t('icon.reset')}</button>
+        <button class="ip-mini-btn" title={t('icon.replace_hint')} onclick={() => fileInput?.click()}><Upload size={12} />{t('icon.replace')}</button>
+        <button class="ip-mini-btn danger" onclick={clear}><X size={12} />{t('icon.clear_image')}</button>
+      </div>
     </div>
-    <p class="hint">{t('icon.editor_hint')}</p>
+    <p class="ip-editor-hint">{t('icon.editor_hint')}</p>
   </div>
 {:else}
-  <button class="dropzone" class:over ondragenter={onDragOver} ondragover={onDragOver} ondragleave={() => (over = false)} ondrop={onDrop} onclick={() => fileInput?.click()}>
+  <button class="ip-dropzone" class:dragover={over} ondragenter={onDragOver} ondragover={onDragOver} ondragleave={() => (over = false)} ondrop={onDrop} onclick={() => fileInput?.click()}>
     <ImagePlus size={36} />
-    <span class="title">{t('icon.drop_title')}</span>
-    <span class="hint">{t('icon.drop_hint')}</span>
+    <span class="ip-dropzone-title">{t('icon.drop_title')}</span>
+    <span class="ip-dropzone-hint">{t('icon.drop_hint')}</span>
     {#if loading}
-      <span class="loading" role="status">{t('common.loading')}</span>
+      <span class="ip-dropzone-processing" role="status">{t('common.loading')}</span>
     {/if}
   </button>
 {/if}
 <input type="file" accept={ACCEPTED_IMAGE_TYPES.join(',')} hidden tabindex="-1" bind:this={fileInput} onchange={onChosen} />
 
 <style>
-  .editor {
+  /* 1.0's image tab, as it rendered: --bg-main was never defined there, so
+     the frame and the small buttons had no fill. */
+  .ip-editor {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-3);
+    gap: 12px;
   }
-  .frame {
+  .ip-editor-frame {
     position: relative;
     flex: none;
     width: var(--frame);
     height: var(--frame);
     padding: 0;
     overflow: hidden;
-    /* A chequerboard, so the image's transparent parts show as such. */
-    background: repeating-conic-gradient(var(--bg-hover) 0% 25%, var(--bg-base) 0% 50%) 50% / 20px 20px;
+    background: none;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 8px;
     cursor: grab;
     touch-action: none;
     user-select: none;
   }
-  .frame.panning {
+  .ip-editor-frame.panning {
     cursor: grabbing;
   }
   .placed {
@@ -160,62 +163,95 @@
   }
   .tinted {
     background-color: currentColor;
-    mask: var(--mask) center / 100% 100% no-repeat;
+    mask: var(--mask) center / contain no-repeat;
   }
-  .scale {
+  .ip-editor-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  .ip-scale {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    font-size: var(--text-sm);
+    gap: 10px;
     color: var(--text-muted);
+    font-size: 0.78rem;
   }
-  .scale input {
+  .ip-scale input {
     flex: 1;
     accent-color: var(--accent);
   }
-  .actions {
+  .ip-editor-actions {
     display: flex;
-    flex-wrap: wrap;
     justify-content: center;
-    gap: var(--space-2);
+    gap: 6px;
   }
-  .hint {
+  .ip-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-family: var(--font-control);
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+  .ip-mini-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .ip-mini-btn.danger:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .ip-editor-hint {
     margin: 0;
-    font-size: var(--text-sm);
     color: var(--text-muted);
+    font-size: 0.7rem;
     text-align: center;
   }
-  .dropzone {
+  .ip-dropzone {
     display: flex;
+    flex: 1;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: 8px;
     width: 100%;
-    min-height: 240px;
-    padding: var(--space-5);
+    padding: 24px;
     background: none;
     border: 2px dashed var(--border);
-    border-radius: var(--radius);
+    border-radius: 8px;
     color: var(--text-muted);
+    font-family: inherit;
     cursor: pointer;
+    transition: border-color var(--duration-normal), color var(--duration-normal);
   }
-  .dropzone:hover,
-  .dropzone.over {
+  .ip-dropzone:hover,
+  .ip-dropzone.dragover {
     border-color: var(--accent);
-    background: var(--bg-subtle);
+    color: var(--accent);
   }
   /* The zone itself is the only drag target: leaving a child is not leaving it. */
-  .dropzone > :global(*) {
+  .ip-dropzone > :global(*) {
     pointer-events: none;
   }
-  .title {
-    font-weight: 600;
+  .ip-dropzone-title {
     color: var(--text-primary);
+    font-size: 0.9rem;
+    font-weight: 600;
   }
-  .loading {
-    font-size: var(--text-sm);
+  .ip-dropzone-hint {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    text-align: center;
+  }
+  .ip-dropzone-processing {
     color: var(--accent);
+    font-size: 0.78rem;
   }
 </style>

@@ -9,13 +9,14 @@
   import { errorMessage, showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
   import { TemplateDraft } from '../../lib/workspace/templates.svelte'
-  import Dialog from '../Dialog.svelte'
   import DropLine from '../DropLine.svelte'
+  import CompactDialog from './CompactDialog.svelte'
   import TemplateParamEditor from './TemplateParamEditor.svelte'
 
-  // A folder template's descriptor: what it is called, where it generates
-  // by default, and what it asks for, in the order it asks. A draft until
-  // Save; closing any other way throws the changes away.
+  // 1.0's Template Editor: name, description, default target path, and
+  // the parameters in the order they are asked, dragged by the handle at
+  // each one's right. A draft until Save; closing any other way throws
+  // the changes away.
   interface Props {
     vault: VaultStore
     template: FolderTemplate
@@ -24,7 +25,6 @@
   let { vault, template, onclose }: Props = $props()
 
   const ZONE = 'template-params'
-  const id = $props.id()
   const draft = new TemplateDraft(untrack(() => template))
   let busy = $state(false)
   let failure = $state('')
@@ -44,7 +44,7 @@
     failure = ''
     try {
       await vault.workspaces.saveTemplate(template.id, draft.descriptor())
-      showToast(t('foldertemplate.editor.saved', { name: draft.name.trim() }), 'success')
+      showToast(t('foldertemplate.editor.saved'), 'success')
       onclose()
     } catch (error) {
       failure = errorMessage(error)
@@ -56,30 +56,29 @@
   const accepts = (item: DragItem) => item.kind === 'template-param'
 </script>
 
-<Dialog title={t('foldertemplate.editor.title')} {onclose} onenter={submitOnEnter(() => void save())}>
+<CompactDialog title={t('foldertemplate.editor.title')} size="medium" {onclose} onenter={submitOnEnter(() => void save())}>
   <form class="form" onsubmit={(event) => event.preventDefault()}>
     {#each issues as issue (issue)}
       <p class="form-warning">{issue}</p>
     {/each}
 
-    <label class="form-label" for="{id}-name">{t('foldertemplate.editor.name')}</label>
-    <input id="{id}-name" class="field" type="text" autocomplete="off" data-autofocus bind:value={draft.name} />
+    <label>
+      <span>{t('foldertemplate.editor.name')}</span>
+      <input class="field" type="text" autocomplete="off" data-autofocus bind:value={draft.name} />
+    </label>
+    <label>
+      <span>{t('foldertemplate.editor.description')}</span>
+      <input class="field" type="text" autocomplete="off" bind:value={draft.description} />
+    </label>
+    <label>
+      <span>{t('foldertemplate.editor.target')}</span>
+      <input class="field" type="text" autocomplete="off" spellcheck="false" bind:value={draft.defaultTargetPath} />
+    </label>
 
-    <label class="form-label" for="{id}-description">{t('foldertemplate.editor.description')}</label>
-    <textarea id="{id}-description" class="field" rows="2" bind:value={draft.description}></textarea>
-
-    <label class="form-label" for="{id}-target">{t('foldertemplate.editor.target')}</label>
-    <input id="{id}-target" class="field" type="text" autocomplete="off" spellcheck="false" bind:value={draft.defaultTargetPath} />
-    <p class="form-hint">{t('foldertemplate.editor.target_hint')}</p>
-
-    <div class="heading">
-      <span class="form-label">{t('foldertemplate.editor.params')}</span>
-      <button type="button" class="btn" onclick={() => draft.add()}><Plus size={14} />{t('foldertemplate.editor.add_param')}</button>
+    <div class="params-head">
+      <span class="label">{t('foldertemplate.editor.params')}</span>
+      <button type="button" class="btn subtle" onclick={() => draft.add()}><Plus size={13} />{t('foldertemplate.editor.add_param')}</button>
     </div>
-    <p class="form-hint">{t('foldertemplate.editor.params_hint')}</p>
-    {#if draft.params.length === 0}
-      <p class="empty-note">{t('foldertemplate.editor.no_params')}</p>
-    {/if}
     <ul use:dropZone={{ id: ZONE, accepts, ondrop: (item, before) => draft.move(item.id, before) }}>
       {#each draft.params as param (param.id)}
         <DropLine zone={ZONE} before={param.id} />
@@ -93,25 +92,51 @@
     {#if failure}
       <p class="form-failure" role="alert">{t('foldertemplate.editor.error', { error: failure })}</p>
     {/if}
+    <footer>
+      <button type="button" class="btn subtle" onclick={onclose}>{t('common.cancel')}</button>
+      <button type="button" class="btn primary" disabled={!draft.valid || busy} onclick={() => void save()}>{t(busy ? 'common.saving' : 'common.save')}</button>
+    </footer>
   </form>
-  {#snippet footer()}
-    <button class="btn" onclick={onclose}>{t('common.cancel')}</button>
-    <button class="btn primary" disabled={!draft.valid || busy} onclick={() => void save()}>{t('common.save')}</button>
-  {/snippet}
-</Dialog>
+</CompactDialog>
 
 <style>
-  .heading {
+  .form {
     display: flex;
-    align-items: flex-end;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.9rem;
+  }
+  .form :global(label) {
+    gap: 0.2rem;
+    font-size: 0.74rem;
+  }
+  .form :global(.field) {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.8rem;
+  }
+  .params-head {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
+    margin-top: 0.3rem;
+  }
+  .label {
+    color: var(--text-faint);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
   ul {
-    display: grid;
-    gap: var(--space-1);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .form-warning,
+  .form-failure {
+    margin: 0;
   }
 </style>

@@ -30,7 +30,9 @@
 </script>
 
 {#if editing}
-  <InlineEdit value={text} {label} multiline mention rows={1} oncommit={commit} oncancel={() => (editing = false)} />
+  <span class="item-edit">
+    <InlineEdit value={text} {label} multiline mention rows={1} oncommit={commit} oncancel={() => (editing = false)} />
+  </span>
 {:else}
   <span class="item-text" class:struck role="button" tabindex="0" title={t('common.click_to_edit')} onclick={() => (editing = true)} onkeydown={onKeydown}>
     <Markdown {text} inline />
@@ -38,21 +40,42 @@
 {/if}
 
 <style>
+  /* 1.0's EditableText as a checklist or list item (.editable-display.cl-text). */
   .item-text {
     flex: 1;
     min-width: 0;
-    padding: var(--space-1);
-    border-radius: var(--radius-sm);
+    padding: 1px 3px;
+    border-radius: 3px;
+    color: var(--text-body);
+    font-size: 0.85rem;
+    line-height: 1.4;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     cursor: text;
   }
   .item-text:hover,
   .item-text:focus-visible {
-    background: var(--bg-hover);
+    background: var(--bg-elevated);
     outline: none;
   }
   .struck {
     color: var(--text-faint);
     text-decoration: line-through;
+  }
+  /* 1.0's .inline-edit-input. */
+  .item-edit {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    font-size: 0.85rem;
+  }
+  .item-edit :global(.field) {
+    min-height: 0;
+    padding: 1px 4px;
+    background: var(--bg-elevated);
+    border-radius: 3px;
+    font-size: inherit;
+    line-height: 1.4;
+    resize: none;
   }
 </style>

@@ -7,10 +7,10 @@ import { session } from '../../lib/session.svelte'
 import { toasts } from '../../lib/toast.svelte'
 import AIModelsPanel from './AIModelsPanel.svelte'
 
-async function start(server: Partial<ServerApi> = {}) {
+async function start(server: Partial<ServerApi> = {}, visible?: (key: string) => boolean) {
   const made = llmBackend(server)
   await session.start(made.backend)
-  render(AIModelsPanel)
+  render(AIModelsPanel, visible ? { visible } : {})
   return made
 }
 
@@ -23,17 +23,22 @@ describe('AIModelsPanel', () => {
   it('shows the providers, what each kind of work uses, and the routers', async () => {
     await start()
     expect(await screen.findByRole('region', { name: 'Providers' })).toHaveTextContent('Work Claude')
-    expect(screen.getByRole('region', { name: 'Use for' })).toHaveTextContent('Card chat')
+    expect(screen.getByRole('region', { name: 'Use For' })).toHaveTextContent('Card chat')
     expect(screen.getByRole('region', { name: 'Routers' })).toHaveTextContent('Everyday')
-    expect(screen.getByText('Changes on this tab take effect at once.')).toBeInTheDocument()
-    expect(screen.queryByText(/nothing to run on/)).toBeNull()
+    expect(screen.getByText('A router picks a model for each request by how complex it looks. Choose one anywhere you choose a model.')).toBeInTheDocument()
     expect(screen.queryByText(/kept in its data folder/)).toBeNull()
   })
 
-  it('says the AI has nothing to run on, and that keys are kept in the data folder, when that is so', async () => {
+  it('says that keys are kept in the data folder, when that is so', async () => {
     await start({ getLLMStatus: async () => ({ configured: false, key_storage: 'file' }) })
-    expect(await screen.findByText('The AI has nothing to run on yet. Add a provider below, then add a model to it.')).toBeInTheDocument()
-    expect(screen.getByText('This server has no keychain it can use, so API keys are kept in its data folder.')).toBeInTheDocument()
+    expect(await screen.findByText('This server has no keychain it can use, so API keys are kept in its data folder.')).toBeInTheDocument()
+  })
+
+  it('shows only the sections the search leaves on show', async () => {
+    await start({}, (key) => key === 'routers')
+    expect(await screen.findByRole('region', { name: 'Routers' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Providers' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Use For' })).toBeNull()
   })
 
   it('says why it could not load, and loads on Try again', async () => {

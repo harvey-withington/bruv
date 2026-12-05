@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronRight, ChevronsUp, GripVertical, ListTree, Pencil, SlidersHorizontal, Trash2, X } from 'lucide-svelte'
+  import { ChevronDown, ChevronRight, ChevronsUp, ListTree, Pencil, SlidersHorizontal, Trash2, X } from 'lucide-svelte'
   import type { Snippet } from 'svelte'
   import type { Block } from '../../lib/api/contract.gen'
   import { blockBadge, blockName, hasOptions, isCollapsible, isEmpty, type BlockType } from '../../lib/blocks/kinds'
@@ -10,10 +10,9 @@
   import InlineEdit from '../InlineEdit.svelte'
   import Popover from '../Popover.svelte'
 
-  // What every block has around its editor: the grip it is dragged by, a
-  // chevron to fold it, its name (click to rename), a count, and the
-  // actions that apply to it. The grip is the one drag handle in the app:
-  // a block's body is somewhere to type, so it cannot be the drag surface.
+  // 1.0's block: a label row (fold chevron, the name to click and rename,
+  // a count, the actions shown on hover) over the block's editor. The
+  // whole block is dragged; a press in a field types instead.
   interface Props {
     block: Block
     folded: boolean
@@ -48,137 +47,213 @@
   }
 </script>
 
-<section class="block" aria-label={name} use:draggable={{ kind: 'block', id: block.id, zone: 'blocks', handle: '.grip', ghost: '.head' }}>
-  <span class="grip" title={t('common.drag')}><GripVertical size={14} /></span>
-  <div class="main">
+<section class="block" aria-label={name} data-block-id={block.id} use:draggable={{ kind: 'block', id: block.id, zone: 'blocks', ghost: '.head' }}>
+  {#if renaming}
+    <span class="label-edit">
+      <InlineEdit value={block.label} label={t('block.name')} oncommit={rename} oncancel={() => (renaming = false)} />
+    </span>
+  {:else}
     <header class="head">
       {#if collapsible}
-        <button class="icon-btn small" aria-expanded={!folded} title={t(folded ? 'block.expand' : 'block.collapse')} aria-label={t(folded ? 'block.expand' : 'block.collapse')} onclick={ontogglefold}>
-          <span class="chevron" class:open={!folded}><ChevronRight size={14} /></span>
+        <button class="collapse" aria-expanded={!folded} title={t(folded ? 'block.expand' : 'block.collapse')} aria-label={t(folded ? 'block.expand' : 'block.collapse')} onclick={ontogglefold}>
+          {#if folded}<ChevronRight size={14} />{:else}<ChevronDown size={14} />{/if}
         </button>
       {/if}
-      {#if renaming}
-        <InlineEdit value={block.label} label={t('block.name')} oncommit={rename} oncancel={() => (renaming = false)} />
-      {:else}
-        <button class="name" title={t('block.rename')} onclick={() => (renaming = true)}>{name}</button>
-        {#if badge}<span class="badge">{badge}</span>{/if}
-        <span class="actions">
-          {#if targets.length > 0}
-            <button class="icon-btn small" bind:this={promoteButton} aria-haspopup="menu" aria-expanded={promoting} title={t('block.promote')} aria-label={t('block.promote')} onclick={() => (promoting = !promoting)}>
-              <ChevronsUp size={14} />
-            </button>
-          {/if}
-          {#if hasOptions(block.type)}
-            <button class="icon-btn small" title={t('block.edit_options')} aria-label={t('block.edit_options')} onclick={onoptions}><ListTree size={14} /></button>
-          {:else if hasSettings(block.type)}
-            <button class="icon-btn small" title={t('block.settings.open')} aria-label={t('block.settings.open')} onclick={onoptions}><SlidersHorizontal size={14} /></button>
-          {/if}
-          {#if collapsible && !isEmpty(block.value)}
-            <button class="icon-btn small" title={t('block.clear')} aria-label={t('block.clear')} onclick={onclear}><X size={14} /></button>
-          {/if}
-          <button class="icon-btn small" title={t('block.rename')} aria-label={t('block.rename')} onclick={() => (renaming = true)}><Pencil size={14} /></button>
-          <button class="icon-btn small danger" title={t('block.delete')} aria-label={t('block.delete')} onclick={ondelete}><Trash2 size={14} /></button>
-        </span>
-      {/if}
+      <button class="name" onclick={() => (renaming = true)}>{name}</button>
+      {#if badge}<span class="count">{badge}</span>{/if}
+      <span class="actions">
+        {#if targets.length > 0}
+          <button class="act" bind:this={promoteButton} aria-haspopup="menu" aria-expanded={promoting} title={t('block.promote')} aria-label={t('block.promote')} onclick={() => (promoting = !promoting)}>
+            <ChevronsUp size={11} />
+          </button>
+        {/if}
+        {#if hasOptions(block.type)}
+          <button class="act edit" title={t('block.edit_options')} aria-label={t('block.edit_options')} onclick={onoptions}><ListTree size={11} /></button>
+        {:else if hasSettings(block.type)}
+          <button class="act edit" title={t('block.settings.open')} aria-label={t('block.settings.open')} onclick={onoptions}><SlidersHorizontal size={11} /></button>
+        {/if}
+        {#if collapsible && !isEmpty(block.value)}
+          <button class="act" title={t('block.clear')} aria-label={t('block.clear')} onclick={onclear}><X size={11} /></button>
+        {/if}
+        <button class="act edit" title={t('block.rename')} aria-label={t('block.rename')} onclick={() => (renaming = true)}><Pencil size={11} /></button>
+        <button class="act danger" title={t('block.delete')} aria-label={t('block.delete')} onclick={ondelete}><Trash2 size={11} /></button>
+      </span>
     </header>
-    {#if !folded || !collapsible}
-      <div class="body">{@render children()}</div>
-    {/if}
-  </div>
+  {/if}
+  {#if !folded || !collapsible}
+    <div class="body">{@render children()}</div>
+  {/if}
 </section>
 
 {#if promoting}
   <Popover anchor={promoteButton} label={t('block.promote')} role="menu" onclose={() => (promoting = false)}>
     {#each targets as target (target)}
-      <button class="menu-item" role="menuitem" onclick={() => promote(target)}>{t(`block.type.${target}`)}</button>
+      <button class="promote-item" role="menuitem" onclick={() => promote(target)}>{t(`block.type.${target}`)}</button>
     {/each}
   </Popover>
 {/if}
 
 <style>
   .block {
-    display: flex;
-    gap: var(--space-1);
-    padding: var(--space-1) 0;
-    border-radius: var(--radius-sm);
+    position: relative;
+    min-width: 0;
+    border-radius: 6px;
+    transition: opacity var(--duration-normal);
+  }
+  /* 1.0's gap between blocks, as a margin so a drop line between them adds none. */
+  :global(section[data-block-id] ~ section[data-block-id]) {
+    margin-top: 0.75rem;
   }
   .block:focus-within {
-    outline: 1px solid var(--accent-light);
-  }
-  .main {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
+    outline: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    outline-offset: 2px;
   }
   .head {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-    min-height: var(--hit);
-    background: var(--bg-surface);
+    gap: 0.25rem;
+    margin: 0 0 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
-  .chevron {
-    display: grid;
-    transition: transform var(--duration-fast);
+  .collapse {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin: -0.25rem 0;
+    padding: 0.25rem;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    color: var(--text-muted);
+    line-height: 1;
+    cursor: pointer;
+    transition: background var(--duration-fast), color var(--duration-fast);
   }
-  .chevron.open {
-    transform: rotate(90deg);
+  .collapse:hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
   }
   .name {
     min-width: 0;
     overflow: hidden;
-    padding: 0 var(--space-1);
+    padding: 0.1rem 0.2rem;
     background: none;
     border: none;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    border-radius: 3px;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
     text-overflow: ellipsis;
-    text-transform: uppercase;
+    text-transform: inherit;
     white-space: nowrap;
     cursor: text;
   }
   .name:hover {
-    color: var(--text-primary);
+    background: var(--bg-elevated);
+    color: var(--accent-light);
   }
-  .badge {
-    padding: 0 var(--space-1);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+  .count {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
   }
   .actions {
     display: flex;
+    gap: 0.15rem;
     margin-left: auto;
     opacity: 0;
     transition: opacity var(--duration-fast);
   }
-  .grip {
-    opacity: 0;
-    margin-top: var(--space-1);
-    transition: opacity var(--duration-fast);
-  }
   .block:hover .actions,
-  .block:focus-within .actions,
-  .block:hover .grip {
+  .actions:focus-within {
     opacity: 1;
   }
-  .body {
-    padding-left: var(--space-2);
+  /* 1.0's .action-reveal: an icon that shows while its row is hovered. */
+  .act {
+    display: flex;
+    align-items: center;
+    padding: 0.15rem;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    color: transparent;
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--duration-fast), background var(--duration-fast);
   }
-  /* A dragged block is a stack of headers: the bodies get out of the way. */
+  .head:hover .act,
+  .act:focus-visible {
+    color: var(--text-muted);
+  }
+  .act:hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary) !important;
+  }
+  .act.edit:hover,
+  .act.edit:focus-visible {
+    color: var(--accent-light) !important;
+  }
+  .act.danger:hover {
+    background: var(--danger-hover-bg);
+    color: var(--danger-light) !important;
+  }
+  .act.danger:focus-visible {
+    color: var(--danger-light);
+  }
+  /* 1.0's rename field: the label's own type, outlined in the accent. */
+  .label-edit {
+    display: flex;
+    margin-bottom: 0.5rem;
+  }
+  .label-edit :global(.field) {
+    min-height: 0;
+    padding: 0.15rem 0.4rem;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .body {
+    padding-left: 8px;
+  }
+  .promote-item {
+    display: block;
+    width: 100%;
+    min-width: 8rem;
+    padding: 5px 8px;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .promote-item:hover,
+  .promote-item:focus-visible {
+    background: var(--bg-hover);
+    outline: none;
+  }
+  /* A dragged block is a stack of label rows: the bodies get out of the way. */
   :global(body[data-dragging='block']) .body {
     display: none;
   }
-  /* Where nothing hovers, everything a block offers is on show. */
-  @media (hover: none) {
-    .actions,
-    .grip {
+  /* Touch has no hover: the actions show, muted, all the time. */
+  @media (pointer: coarse) {
+    .actions {
       opacity: 1;
+    }
+    .act {
+      color: var(--text-muted);
     }
   }
 </style>

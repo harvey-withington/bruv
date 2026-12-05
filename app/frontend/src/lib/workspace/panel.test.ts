@@ -29,11 +29,11 @@ describe('the Workspace panel layout', () => {
   })
 
   it('remembers which sections are unfolded, and survives junk in storage', () => {
-    workspacePanel.setSection('publishing', true)
+    workspacePanel.setSection('device', true)
     workspacePanel.reset()
-    expect([workspacePanel.shows('publishing'), workspacePanel.shows('settings')]).toEqual([true, false])
+    expect([workspacePanel.shows('device'), workspacePanel.shows('details')]).toEqual([true, false])
     localStorage.setItem('bruv-workspace-panel-sections', 'not json')
     workspacePanel.reset()
-    expect(workspacePanel.shows('publishing')).toBe(false)
+    expect(workspacePanel.shows('device')).toBe(false)
   })
 })

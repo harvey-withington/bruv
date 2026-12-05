@@ -64,7 +64,7 @@ export interface NamedPlace {
 
 /** Where a card is filed, a line for each place: "Home › Blog › Writing › Drafts". Filed nowhere, it is in the Inbox; places the device does not know are left out. */
 export function placesText(categoryIds: readonly string[], find: (categoryId: string) => NamedPlace | null): string {
-  if (categoryIds.length === 0) return t('inbox.title')
+  if (categoryIds.length === 0) return t('offline.place_inbox')
   return categoryIds
     .flatMap((id) => {
       const place = find(id)

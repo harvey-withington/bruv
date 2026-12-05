@@ -43,9 +43,9 @@
   {/if}
   <div class="chat" bind:this={pane}>
     {#if phone}
-      <ChatPanel {vault} {chat} subject={detail.card.title} onclose={() => chatPanel.toggleCard()} />
+      <ChatPanel {vault} {chat} onclose={() => chatPanel.toggleCard()} />
     {:else}
-      <ChatPanel {vault} {chat} subject={detail.card.title} closeLabel={t('card.close')} {onclose} />
+      <ChatPanel {vault} {chat} closeLabel={t('card.close')} {onclose} />
     {/if}
   </div>
 </SlideOutPanel>

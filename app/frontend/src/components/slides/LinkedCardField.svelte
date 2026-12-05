@@ -1,12 +1,15 @@
 <script lang="ts">
   import { X } from 'lucide-svelte'
+  import { clickOutside } from '../../lib/actions'
   import { t } from '../../lib/i18n'
+  import { layer } from '../../lib/layers'
   import { errorMessage } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
 
-  // The card a slide shows. Linked, it is named with a way to unlink it;
-  // not linked, a field finds one: the cards touched last before anything
-  // is typed, then whatever the words find.
+  // The card a slide shows, as 1.0's: linked, a chip with a way to
+  // unlink it; not linked, a search that lists the cards touched last
+  // before anything is typed, then whatever the words find. Escape or a
+  // press elsewhere closes the list, not the editor.
   interface Props {
     vault: VaultStore
     /** The card the deck is on: a slide gains nothing from linking to it by search, so it is not offered. */
@@ -51,80 +54,80 @@
     }
   })
 
-  function pick(choice: Choice): void {
+  function close(): void {
     searching = false
+  }
+
+  function pick(choice: Choice): void {
+    close()
     query = ''
     choices = []
     onlink(choice.id)
   }
 </script>
 
-<label class="form-label" for="{id}-card">{t('slide.card.label')}</label>
-{#if cardId}
-  <p id="{id}-card" class="linked">
-    <span class="name">{linkedTitle}</span>
-    <button class="icon-btn small" title={t('slide.card.unlink')} aria-label={t('slide.card.unlink')} onclick={onunlink}><X size={13} /></button>
-  </p>
-  <p class="form-hint">{t('slide.card.linked_hint')}</p>
-{:else}
-  <input id="{id}-card" class="field" type="search" autocomplete="off" placeholder={t('slide.card.search')} bind:value={query} onfocus={() => (searching = true)} />
-  {#if failure}
-    <p class="form-failure" role="alert">{t('slide.error.search', { error: failure })}</p>
-  {:else if searching && choices.length > 0}
-    <ul aria-label={t('slide.card.results')}>
-      {#each choices as choice (choice.id)}
-        <li><button onclick={() => pick(choice)}>{choice.title || t('slide.card.untitled')}</button></li>
-      {/each}
-    </ul>
-  {:else if searching && query.trim()}
-    <p class="form-hint">{t('slide.card.no_results')}</p>
+<div class="slide-field">
+  <label class="slide-label" for="{id}-card">{t('slide.card.label')}</label>
+  {#if cardId}
+    <p id="{id}-card" class="linked-chip">
+      <span class="linked-name">{linkedTitle}</span>
+      <button type="button" class="chip-x" title={t('slide.card.unlink')} aria-label={t('slide.card.unlink')} onclick={onunlink}><X size={12} /></button>
+    </p>
+    <span class="slide-hint">{t('slide.card.linked_hint')}</span>
   {:else}
-    <p class="form-hint">{t('slide.card.hint')}</p>
+    <div class="card-search" use:clickOutside={{ onOutside: close }}>
+      <input id="{id}-card" class="slide-input" type="search" autocomplete="off" placeholder={t('slide.card.search')} bind:value={query} onfocus={() => (searching = true)} />
+      {#if failure}
+        <p class="form-failure" role="alert">{t('slide.error.search', { error: failure })}</p>
+      {:else if searching && choices.length > 0}
+        <ul class="slide-picker" aria-label={t('slide.card.results')} use:layer={{ onEscape: close }}>
+          {#each choices as choice (choice.id)}
+            <li><button type="button" onclick={() => pick(choice)}>{choice.title || t('slide.card.untitled')}</button></li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
   {/if}
-{/if}
+</div>
 
 <style>
-  .linked {
+  .linked-chip {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: 6px;
     margin: 0;
-    padding-left: var(--space-2);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
+    padding: var(--space-1) var(--space-2);
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
-  .name {
+  .linked-name {
     flex: 1;
     min-width: 0;
     overflow: hidden;
+    font-size: 13px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  ul {
-    max-height: 12rem;
-    margin: 0;
-    padding: var(--space-1);
-    overflow: auto;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    list-style: none;
-  }
-  li button {
-    width: 100%;
-    padding: var(--space-1) var(--space-2);
-    overflow: hidden;
+  .chip-x {
+    display: flex;
+    padding: 0;
     background: none;
-    border: 0;
-    border-radius: var(--radius-sm);
-    color: inherit;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    border: none;
+    color: var(--text-muted);
     cursor: pointer;
   }
-  li button:hover,
-  li button:focus-visible {
-    background: var(--bg-hover);
+  .chip-x:hover {
+    color: var(--danger);
+  }
+  .card-search {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .slide-picker {
+    max-height: 10rem;
+    margin-top: 2px;
+    overflow-y: auto;
   }
 </style>

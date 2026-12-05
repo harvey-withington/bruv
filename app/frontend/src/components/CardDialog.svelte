@@ -22,6 +22,7 @@
   import LoadError from './LoadError.svelte'
   import OfflineCardNotice from './OfflineCardNotice.svelte'
   import PinPanel from './PinPanel.svelte'
+  import PendingClipBanner from './capture/PendingClipBanner.svelte'
   import PromoteCardDialog from './PromoteCardDialog.svelte'
   import CardAgent from './agents/CardAgent.svelte'
   import CardChat from './CardChat.svelte'
@@ -158,6 +159,7 @@
         <p class="loading">{t('common.loading')}</p>
       {:else}
         <CardHeader {vault} {detail} {renaming} onstartrename={() => (renaming = true)} onrename={rename} oncancelrename={cancelRename} onclose={() => void close()} />
+        <PendingClipBanner {vault} card={detail.card} />
         <OfflineCardNotice {vault} cardId={detail.card.id} />
         {#if !away}
           <PinPanel {vault} {detail} />

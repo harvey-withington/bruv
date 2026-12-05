@@ -63,7 +63,7 @@ describe('Workspaces', () => {
     expect(await workspaces.detach()).toBe(false)
     expect(await workspaces.update({ launch_command: 'code .' })).toBe(false)
     await workspaces.reindex()
-    expect(messages()).toEqual(["Couldn't disconnect the workspace: locked", "Couldn't save the workspace's settings: read-only", "Couldn't rebuild the index: gone"])
+    expect(messages()).toEqual(["Couldn't detach the workspace: locked", "Couldn't save the workspace's settings: read-only", "Couldn't refresh the index: gone"])
     expect(workspaces.reindexing).toBe(false)
   })
 

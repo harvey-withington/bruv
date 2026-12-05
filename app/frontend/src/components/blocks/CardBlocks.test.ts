@@ -71,7 +71,7 @@ describe('CardBlocks', () => {
     expect(screen.getByRole('checkbox')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Expand all' }))
     expect(screen.getByText('Some notes')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'One block open at a time' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Single-expand mode' }))
     expect(localStorage.getItem('bruv:blockAccordionMode')).toBe('multi')
   })
 
@@ -83,7 +83,7 @@ describe('CardBlocks', () => {
   it('makes a card of a checklist item, filed with this one', async () => {
     const createCard = vi.fn(async () => ({ id: 'c2' }) as Card)
     const { saved } = await setup([steps()], { createCard })
-    await userEvent.click(screen.getByRole('button', { name: 'Make a card of this item' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Promote to card' }))
     await waitFor(() => expect(createCard).toHaveBeenCalledWith({ title: 'Book venue', type: 'task', category_id: 'todo' }))
     await waitFor(() => expect(saved()[0]!.value).toEqual([{ id: 'ck-1', text: 'Book venue', done: true }]))
     expect(toasts.items.map((toast) => toast.message)).toEqual(['Created card: Book venue'])
@@ -106,7 +106,7 @@ describe('CardBlocks', () => {
     const { updateCard } = await setup([size()])
     await userEvent.click(screen.getByRole('button', { name: 'Edit options' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Remove option' })[0]!)
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(updateCard).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Edit options' }))

@@ -1,82 +1,85 @@
 <script lang="ts">
-  import { ChevronRight } from 'lucide-svelte'
+  import { ChevronDown, ChevronRight, type Icon as IconType } from 'lucide-svelte'
   import type { Snippet } from 'svelte'
   import { workspacePanel, type PanelSection } from '../../lib/workspace/panel.svelte'
 
-  // A section of the Workspace panel that folds away under its heading.
+  // 1.0's fold under the Workspace panel's files: a small uppercase
+  // heading with a word beside it, and what it holds once unfolded.
   // Whether it is open is kept on the device.
   interface Props {
     section: PanelSection
     title: string
-    /** A word beside the title: the kind of workspace, how far publishing is. */
+    /** Before the title (On this device's device icon). */
+    icon?: typeof IconType
+    /** A word beside the title: the kind of folder, where the files are. */
     badge?: string
+    /** The badge in the accent, as 1.0's where-the-files-are. */
+    accent?: boolean
     children: Snippet
   }
-  let { section, title, badge = '', children }: Props = $props()
+  let { section, title, icon: Icon, badge = '', accent = false, children }: Props = $props()
 
   const open = $derived(workspacePanel.shows(section))
 </script>
 
-<section>
-  <h3>
-    <button aria-expanded={open} onclick={() => workspacePanel.setSection(section, !open)}>
-      <span class="chevron" class:open><ChevronRight size={14} /></span>
-      <span class="title">{title}</span>
-      {#if badge}<span class="badge">{badge}</span>{/if}
-    </button>
-  </h3>
+<section class="expando">
+  <button class="section-toggle" aria-expanded={open} onclick={() => workspacePanel.setSection(section, !open)}>
+    {#if open}<ChevronDown size={13} />{:else}<ChevronRight size={13} />{/if}
+    {#if Icon}<Icon size={12} />{/if}
+    <span class="label">{title}</span>
+    {#if badge}<span class="badge" class:accent>{badge}</span>{/if}
+  </button>
   {#if open}
-    <div class="body">{@render children()}</div>
+    {@render children()}
   {/if}
 </section>
 
 <style>
-  section {
-    flex: none;
+  .expando {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 0.45rem;
+    max-height: 45%;
+    padding: 0.5rem 0.75rem;
+    overflow: auto;
     border-top: 1px solid var(--border-muted);
   }
-  h3 {
-    margin: 0;
-    font-size: inherit;
-  }
-  button {
+  .section-toggle {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    min-height: var(--hit);
-    padding: 0 var(--space-3);
+    gap: 0.3rem;
+    padding: 0.1rem 0;
     background: none;
     border: none;
-    color: var(--text-secondary);
-    font-weight: 600;
+    color: var(--text-muted);
     text-align: left;
     cursor: pointer;
   }
-  button:hover {
+  .label {
+    flex: 1;
+    color: var(--text-faint);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .section-toggle:hover .label,
+  .section-toggle:focus-visible .label {
     color: var(--text-primary);
   }
-  .title {
-    flex: 1;
-  }
-  .chevron {
-    display: grid;
-    transition: transform var(--duration-fast);
-  }
-  .chevron.open {
-    transform: rotate(90deg);
-  }
   .badge {
-    padding: 0 var(--space-2);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-    font-weight: 400;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
-  .body {
-    max-height: 45vh;
-    padding: 0 var(--space-3) var(--space-3);
-    overflow: auto;
+  .badge.accent {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 </style>

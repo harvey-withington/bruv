@@ -71,62 +71,120 @@
   }
 </script>
 
-<div class="form" onfocusin={() => (inside = true)} onfocusout={() => (inside = false)} use:layer={{ enabled: inside, onEscape: () => false, onEnter }}>
-  <label class="form-label" for="{id}-label">{t('llm.provider.label')}</label>
-  <input id="{id}-label" class="field" type="text" autocomplete="off" placeholder={t('llm.provider.label_placeholder')} bind:value={fields.label} />
+<!-- 1.0's provider fields: label, kind, key, base URL, each a small label over its field. -->
+<div class="provider-fields" onfocusin={() => (inside = true)} onfocusout={() => (inside = false)} use:layer={{ enabled: inside, onEscape: () => false, onEnter }}>
+  <div class="acct-field">
+    <label class="acct-field-label" for="{id}-label">{t('llm.provider.label')}</label>
+    <input id="{id}-label" type="text" autocomplete="off" placeholder={t('llm.provider.label_placeholder')} bind:value={fields.label} />
+  </div>
 
-  <label class="form-label" for="{id}-kind">{t('llm.provider.kind')}</label>
-  <select id="{id}-kind" class="field" disabled={account !== undefined} bind:value={fields.provider}>
-    {#each kinds as option (option.kind)}
-      <option value={option.kind}>{t(`llm.kind.${option.kind}`)}</option>
-    {/each}
-  </select>
-  {#if account}<p class="form-hint">{t('llm.provider.kind_fixed')}</p>{/if}
+  <div class="acct-field">
+    <label class="acct-field-label" for="{id}-kind">{t('llm.provider.kind')}</label>
+    <select id="{id}-kind" disabled={account !== undefined} bind:value={fields.provider}>
+      {#each kinds as option (option.kind)}
+        <option value={option.kind}>{t(`llm.kind.${option.kind}`)}</option>
+      {/each}
+    </select>
+    {#if account}<span class="acct-field-hint">{t('llm.provider.kind_fixed')}</span>{/if}
+  </div>
 
-  <label class="form-label" for="{id}-address">{t('llm.provider.address')}</label>
-  <input id="{id}-address" class="field" type="url" autocomplete="off" spellcheck="false" placeholder={kind?.default_base_url || t('llm.provider.address_placeholder')} bind:value={fields.base_url} />
-  <p class="form-hint">{t(kind?.default_base_url ? 'llm.provider.address_hint' : 'llm.provider.address_needed')}</p>
+  {#if kind?.uses_key !== false}
+    <div class="acct-field">
+      <label class="acct-field-label" for="{id}-key">{t(kind?.default_base_url ? 'llm.provider.key' : 'llm.provider.key_optional')}</label>
+      <SecretField id="{id}-key" placeholder={t(account?.has_key ? 'llm.provider.key_replace' : 'llm.provider.key_placeholder')} bind:value={fields.api_key} />
+      {#if account}
+        <span class="acct-field-hint key-state">
+          <span>{keyState}</span>
+          <button class="btn subtle" type="button" disabled={!account.has_key || busy} title={t(account.has_key ? 'llm.provider.forget_hint' : 'llm.provider.key_none')} onclick={() => void forget()}>{t('llm.provider.forget')}</button>
+        </span>
+      {/if}
+    </div>
+  {/if}
+
+  <div class="acct-field">
+    <label class="acct-field-label" for="{id}-address">{t('llm.provider.address')}</label>
+    <input id="{id}-address" type="url" autocomplete="off" spellcheck="false" placeholder={t(kind?.default_base_url ? 'llm.provider.address_default' : 'llm.provider.address_placeholder')} bind:value={fields.base_url} />
+    {#if !kind?.default_base_url}<span class="acct-field-hint">{t('llm.provider.address_needed')}</span>{/if}
+  </div>
   {#if account && forgetsKey(account, fields)}
     <p class="form-warning" role="status">{t('llm.provider.address_forgets_key')}</p>
   {/if}
 
-  {#if kind?.uses_key !== false}
-    <label class="form-label" for="{id}-key">{t(kind?.default_base_url ? 'llm.provider.key' : 'llm.provider.key_optional')}</label>
-    <SecretField id="{id}-key" placeholder={t(account?.has_key ? 'llm.provider.key_replace' : 'llm.provider.key_placeholder')} bind:value={fields.api_key} />
-    {#if account}
-      <p class="form-hint key-state">
-        <span>{keyState}</span>
-        <button class="btn" type="button" disabled={!account.has_key || busy} title={t(account.has_key ? 'llm.provider.forget_hint' : 'llm.provider.key_none')} onclick={() => void forget()}>{t('llm.provider.forget')}</button>
-      </p>
-    {/if}
-  {/if}
-
-  <div class="actions">
-    {#if problem}<span class="form-hint">{t(problem)}</span>{/if}
-    {#if oncancel}<button class="btn" type="button" onclick={oncancel}>{t('common.cancel')}</button>{/if}
+  <div class="provider-actions">
     <button class="btn primary" type="button" disabled={busy || problem !== '' || !changed} onclick={() => void save()}>
       {#if busy}<Spinner />{/if}{t(account ? 'llm.provider.save' : 'common.add')}
     </button>
+    {#if oncancel}<button class="btn subtle" type="button" onclick={oncancel}>{t('common.cancel')}</button>{/if}
+    {#if problem}<span class="acct-field-hint">{t(problem)}</span>{/if}
   </div>
 </div>
 
 <style>
+  .provider-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .acct-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .acct-field-label {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .acct-field-hint {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+  }
+  .acct-field input,
+  .acct-field select,
+  .acct-field :global(.secret .field) {
+    min-height: 0;
+    padding: 0.35rem 0.5rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    outline: none;
+  }
+  .acct-field input:focus,
+  .acct-field select:focus {
+    border-color: var(--accent);
+  }
+  .acct-field :global(.secret .icon-btn) {
+    width: 32px;
+    height: auto;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
   .key-state {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
+    gap: 0.4rem;
   }
-  .actions {
+  .provider-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
+    gap: 0.4rem;
   }
-  .actions .form-hint {
-    margin-right: auto;
+  .btn.primary,
+  .btn.subtle {
+    min-height: 0;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+  }
+  .btn.subtle {
+    background: none;
+    border-color: transparent;
+    color: var(--text-muted);
   }
 </style>

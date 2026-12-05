@@ -25,11 +25,11 @@ describe('OfflineWorkspace', () => {
     offlineView.show()
     show()
     expect(screen.getByRole('heading', { name: 'Offline cards' })).toBeInTheDocument()
-    expect(await screen.findByText('Everything here is up to date with the server.')).toBeInTheDocument()
+    expect(await screen.findByText(/Back online — everything is synced with/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Post/ }))
     expect(onopencard).toHaveBeenCalledWith('c1')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Back to projects' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Back to your projects' }))
     expect(offlineView.open).toBe(false)
   })
 
@@ -37,7 +37,7 @@ describe('OfflineWorkspace', () => {
     const made = offlineVault()
     offlineView.show()
     render(OfflineWorkspace, { vault: new VaultStore('r1', made.repo), onopencard: vi.fn() })
-    expect(screen.getByText(/No cards are kept on this device/)).toBeInTheDocument()
+    expect(screen.getByText(/No cards are kept offline on this device yet/)).toBeInTheDocument()
   })
 
   it('working offline, says so, adds a card to this device and tries the server when asked', async () => {
@@ -45,15 +45,15 @@ describe('OfflineWorkspace', () => {
     goOffline(server)
     show()
     expect(screen.getByRole('heading', { name: 'Working offline' })).toBeInTheDocument()
-    expect(screen.getByText(/The server is out of reach. Cards kept on this device: 1/)).toBeInTheDocument()
+    expect(screen.getByText(/1 cards are on this device/)).toBeInTheDocument()
 
-    await userEvent.type(screen.getByLabelText('Title of a new card'), 'Idea on the train{Enter}')
+    await userEvent.type(screen.getByLabelText('New card title — it goes in your Inbox'), 'Idea on the train{Enter}')
     await waitFor(() => expect(onopencard).toHaveBeenCalledOnce())
     expect(screen.getByRole('button', { name: /Idea on the train.*New, not on the server yet/ })).toBeInTheDocument()
     expect(offline.cards).toHaveLength(2)
 
     const reconnect = vi.spyOn(session, 'reconnect').mockImplementation(() => {})
-    await userEvent.click(screen.getByRole('button', { name: 'Try the server' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Try to reconnect' }))
     expect(reconnect).toHaveBeenCalledOnce()
     reconnect.mockRestore()
   })
@@ -65,7 +65,7 @@ describe('OfflineWorkspace', () => {
     const restart = vi.fn(async () => {})
     session.restart = restart
     show()
-    await userEvent.click(screen.getByRole('button', { name: 'Back to projects' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Back to your projects' }))
     expect(restart).toHaveBeenCalledOnce()
   })
 })

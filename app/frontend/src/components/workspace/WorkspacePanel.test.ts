@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoApi, WorkspaceState } from '../../lib/api/contract.gen'
 import { confirmState } from '../../lib/confirm.svelte'
+import { toasts } from '../../lib/toast.svelte'
 import { viewport } from '../../lib/viewport.svelte'
 import { attached, workspaceVault } from '../../lib/workspace/fixtures'
 import { workspacePanel } from '../../lib/workspace/panel.svelte'
@@ -25,34 +26,34 @@ describe('WorkspacePanel', () => {
   it("shows the files of the project's workspace, and opens the one pressed", async () => {
     const { vault, panel, onclose } = await setup()
     expect(within(panel).getByRole('heading', { name: 'Workspace' })).toBeInTheDocument()
-    expect(within(panel).getByText('BRUV')).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'README.md' }))
     expect(vault.workspaces.viewing).toEqual({ projectId: 'p1', path: 'README.md' })
-    await userEvent.click(screen.getByRole('button', { name: 'Close the workspace panel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onclose).toHaveBeenCalledTimes(1)
   })
 
-  it('folds what it knows of the folder, its settings and its publishing under the files', async () => {
+  it("folds, under the files, what this device does with them and what BRUV knows of the folder, as 1.0's", async () => {
     await setup(attached({ adapter: 'obsidian-vault', git_serve: 'ready' }))
-    expect(await screen.findByRole('button', { name: 'Details Obsidian vault' })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Publishing Published' }))
+    expect(await screen.findByRole('button', { name: 'Details obsidian-vault' })).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(screen.getByRole('button', { name: 'On this device Local' }))
+    expect(screen.getByRole('button', { name: 'Open folder' })).toBeInTheDocument()
     expect(screen.getByText('/repos/r1/workspaces/w1/git/')).toBeInTheDocument()
   })
 
   it('offers a project with no workspace one', async () => {
     await setup({ attached: false })
-    expect(await screen.findByText('This project has no workspace.')).toBeInTheDocument()
+    expect(await screen.findByText('Connect this project to a real body of work — a folder, a repo, a vault.')).toBeInTheDocument()
     expect(screen.queryByRole('toolbar')).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Connect a folder' }))
-    expect(screen.getByRole('dialog', { name: 'Connect a workspace' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Attach a workspace' }))
+    expect(screen.getByRole('dialog', { name: 'Attach Workspace' })).toBeInTheDocument()
   })
 
   it('makes a file where asked, shows it in the tree and opens it', async () => {
     const createWorkspaceFile = vi.fn<RepoApi['createWorkspaceFile']>(async (_projectId, path) => path)
     const { vault, listWorkspaceDir } = await setup(attached(), { createWorkspaceFile })
-    await userEvent.click(await screen.findByRole('button', { name: 'New file in notes' }))
-    await userEvent.type(screen.getByLabelText('Name, in notes'), 'idea.md{Enter}')
+    const notes = within((await screen.findByRole('button', { name: 'notes' })).parentElement!)
+    await userEvent.click(notes.getByRole('button', { name: 'New file' }))
+    await userEvent.type(screen.getByLabelText('Inside notes'), 'idea.md{Enter}')
     await waitFor(() => expect(vault.workspaces.viewing).toEqual({ projectId: 'p1', path: 'notes/idea.md' }))
     expect(createWorkspaceFile).toHaveBeenCalledExactlyOnceWith('p1', 'notes/idea.md')
     expect(screen.queryByRole('dialog', { name: 'New file' })).toBeNull()
@@ -61,34 +62,34 @@ describe('WorkspacePanel', () => {
     expect(vault.workspaces.tree.isOpen('notes')).toBe(true)
   })
 
-  it("makes a folder, or a folder from a template, in the workspace's own folder from the toolbar", async () => {
+  it("makes a folder, or a folder from a template, in the workspace's own folder from the Files heading", async () => {
     const createWorkspaceDir = vi.fn<RepoApi['createWorkspaceDir']>(async (_projectId, path) => path)
     const { vault } = await setup(attached(), { createWorkspaceDir, listProjectFolderTemplates: async () => [] })
-    const toolbar = await screen.findByRole('toolbar', { name: 'Workspace actions' })
+    const toolbar = await screen.findByRole('toolbar', { name: 'Files' })
     await userEvent.click(within(toolbar).getByRole('button', { name: 'New folder' }))
-    await userEvent.type(screen.getByLabelText("Name, in the workspace's folder"), 'drafts{Enter}')
+    await userEvent.type(screen.getByLabelText('At the workspace root'), 'drafts{Enter}')
     await waitFor(() => expect(createWorkspaceDir).toHaveBeenCalledExactlyOnceWith('p1', 'drafts'))
     expect(vault.workspaces.viewing).toBeNull()
-    await userEvent.click(within(toolbar).getByRole('button', { name: 'New from template' }))
-    expect(screen.getByRole('dialog', { name: 'New from template' })).toBeInTheDocument()
+    await userEvent.click(within(toolbar).getByRole('button', { name: 'From template' }))
+    expect(screen.getByRole('dialog', { name: 'From template' })).toBeInTheDocument()
   })
 
-  it('disconnects the workspace only once the user is sure, and says the files stay', async () => {
+  it('detaches the workspace only once the user is sure, and says the files stay', async () => {
     const deleteWorkspace = vi.fn<RepoApi['deleteWorkspace']>(async () => undefined)
     const { stored } = await setup(attached(), { deleteWorkspace })
-    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
-    expect(confirmState.pending?.title).toBe('Disconnect the workspace of BRUV?')
-    expect(confirmState.pending?.message).toMatch(/every file in it stay exactly as they are/)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detach workspace' }))
+    expect(confirmState.pending?.message).toBe('Detach this workspace? The folder and its files are not touched — only the project link is removed.')
     stored({ attached: false })
     confirmState.answer(true)
     await waitFor(() => expect(deleteWorkspace).toHaveBeenCalledExactlyOnceWith('p1'))
-    expect(await screen.findByText('This project has no workspace.')).toBeInTheDocument()
+    expect(await screen.findByText('Connect this project to a real body of work — a folder, a repo, a vault.')).toBeInTheDocument()
+    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toContain('Workspace detached'))
   })
 
-  it('rebuilds the index from the toolbar', async () => {
+  it('refreshes the index from the header', async () => {
     const updateWorkspaceIndex = vi.fn<RepoApi['updateWorkspaceIndex']>()
     await setup(attached(), { updateWorkspaceIndex })
-    await userEvent.click(await screen.findByRole('button', { name: 'Rebuild the index' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Refresh index' }))
     await waitFor(() => expect(updateWorkspaceIndex).toHaveBeenCalledExactlyOnceWith('p1'))
   })
 

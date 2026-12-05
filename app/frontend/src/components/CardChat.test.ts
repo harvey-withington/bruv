@@ -24,7 +24,7 @@ beforeEach(() => {
 describe('CardChat', () => {
   it('chats about the card, and its close button closes the card', async () => {
     const { onclose } = setup()
-    expect(await screen.findByText('Nothing said yet. Ask about this card, or have the AI fill it in.')).toBeInTheDocument()
+    expect(await screen.findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
     expect(onclose).toHaveBeenCalledOnce()
   })

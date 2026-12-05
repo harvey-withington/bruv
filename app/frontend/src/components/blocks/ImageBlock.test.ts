@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { VaultStore } from '../../lib/vault.svelte'
 import { block } from './fixtures'
 import ImageBlock from './ImageBlock.svelte'
 
@@ -18,7 +19,7 @@ const caption = () => screen.getByLabelText('Caption')
 describe('ImageBlock', () => {
   it('is its form while it has no image, and needs an address to save', async () => {
     const { onchange } = setup(null)
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await userEvent.type(caption(), 'A cat{Enter}')
     expect(onchange).not.toHaveBeenCalled()
   })
@@ -92,5 +93,13 @@ describe('ImageBlock', () => {
     await userEvent.clear(caption())
     await userEvent.click(document.body)
     expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: { url: cat.url } })
+  })
+
+  it("shows an attachment of the card from the address it is fetched at, as 1.0", () => {
+    const mediaUrl = vi.fn(() => 'blob:the-cat')
+    const host = { vault: { stage: { mediaUrl } } as unknown as VaultStore, cardId: 'card-1', cardTitle: 'Cats', categoryIds: [] }
+    render(ImageBlock, { block: block('image', { url: 'att-1' }), onchange: vi.fn(), host })
+    expect(mediaUrl).toHaveBeenCalledWith('attachment:card-1/att-1')
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:the-cat')
   })
 })

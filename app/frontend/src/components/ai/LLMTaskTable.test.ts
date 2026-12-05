@@ -11,7 +11,7 @@ describe('LLMTaskTable', () => {
     expect(screen.getByLabelText('Default')).toHaveDisplayValue('Opus')
     expect(screen.getByLabelText('Agents')).toHaveDisplayValue('Auto · Everyday')
     expect(screen.getByLabelText('Card chat')).toHaveDisplayValue('Default (Opus)')
-    expect(screen.getByText('The chat on a project.')).toBeInTheDocument()
+    expect(screen.getByText('The chat panel on a project board.')).toBeInTheDocument()
   })
 
   it('saves a task its own choice, and puts it back on Default', async () => {
@@ -26,11 +26,10 @@ describe('LLMTaskTable', () => {
     expect(screen.getByLabelText('Project chat')).toHaveDisplayValue('Default (First available model)')
   })
 
-  it('stays on show with no models, disabled, saying what to do first', async () => {
+  it('says what to do first while there is no model, as 1.0 did, with nothing to choose', async () => {
     const { llm } = await loadedLLM({ getLLMRouting: async () => ({ models: [], routers: [], tasks: {} }) })
     render(LLMTaskTable, { llm })
     expect(screen.getByText(/Add a model to a provider above/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Default')).toBeDisabled()
-    expect(screen.getByLabelText('Agents')).toBeDisabled()
+    expect(screen.queryByLabelText('Default')).toBeNull()
   })
 })

@@ -27,15 +27,16 @@ describe('ConnectionNotice', () => {
     access.attach(backend)
     render(ConnectionNotice)
     backend.serverFeed.state('retrying')
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     await vi.advanceTimersByTimeAsync(LOST_AFTER_MS)
-    expect(await screen.findByRole('status')).toHaveTextContent('Connection lost. Reconnecting…')
+    const overlay = await screen.findByRole('alertdialog', { name: "Can't reach the server" })
+    expect(overlay).toHaveTextContent("We'll reconnect automatically — or retry now.")
 
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Try again' }))
     expect(backend.reconnects).toBe(1)
 
     backend.serverFeed.state('live')
-    await vi.waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 
   it('warns of an older server until dismissed, and remembers that for this pair of versions', async () => {
@@ -79,13 +80,13 @@ describe('ConnectionNotice', () => {
     server.down = true
     backend.serverFeed.state('retrying')
     await vi.advanceTimersByTimeAsync(LOST_AFTER_MS)
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole('button', { name: 'Work offline' }))
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole('button', { name: /^Work offline \(\d+ cards\)$/ }))
     expect(offline.working).toBe(true)
     expect(offlineView.open).toBe(true)
-    expect(screen.queryByRole('button', { name: 'Work offline' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
-  it('offers no offline work on a device that keeps none', async () => {
+  it('keeps Work offline visible but off on a device that keeps none, and says how to keep one', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     offlineVault()
     const backend = speaking(PROTOCOL)
@@ -93,7 +94,8 @@ describe('ConnectionNotice', () => {
     render(ConnectionNotice)
     backend.serverFeed.state('retrying')
     await vi.advanceTimersByTimeAsync(LOST_AFTER_MS)
-    await screen.findByRole('status')
-    expect(screen.queryByRole('button', { name: 'Work offline' })).not.toBeInTheDocument()
+    await screen.findByRole('alertdialog')
+    expect(screen.getByRole('button', { name: 'Work offline (0 cards)' })).toHaveProperty('disabled', true)
+    expect(screen.getByText(/No cards are kept offline on this device yet/)).toBeInTheDocument()
   })
 })

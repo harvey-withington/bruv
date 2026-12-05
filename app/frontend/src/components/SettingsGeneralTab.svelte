@@ -2,18 +2,24 @@
   import { DEFAULT_ACTIVITY_LIMIT, DEFAULT_RECENT_LIMIT, MAX_ACTIVITY_LIMIT, MAX_RECENT_LIMIT } from '../lib/devicePreferences.svelte'
   import { t } from '../lib/i18n'
   import type { SettingsForm } from '../lib/settingsForm.svelte'
+  import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import { MAX_WIDTH, MIN_WIDTH } from '../lib/sidebarLayout.svelte'
   import { theme, type ThemeChoice } from '../lib/theme.svelte'
 
-  // Settings, General: how the app looks on this device, and what the
-  // server gives a new project, and what it does about a newer BRUV. The
-  // theme applies at once; the rest on Save.
+  // Settings, General, as 1.0's: how the app looks on this device, the
+  // category a new project starts with, the Inbox's limits and the local
+  // port; then what the server does about a newer BRUV. The theme applies
+  // at once; the rest on Save. In a browser this device's own settings are
+  // shown disabled, saying why.
   interface Props {
     form: SettingsForm
+    /** Which fields the dialog's search leaves on show. */
+    visible?: FieldVisible
   }
-  let { form }: Props = $props()
+  let { form, visible = allVisible }: Props = $props()
 
-  const THEMES: readonly ThemeChoice[] = ['system', 'dark', 'light']
+  const THEMES: readonly ThemeChoice[] = ['dark', 'light', 'system']
+  const BADGES = ['text', 'color', 'hidden'] as const
   const UPDATES = ['auto', 'notify', 'off'] as const
   const WIDTH_STEP = 10
   const MAX_PORT = 65535
@@ -24,83 +30,102 @@
   const ui = $derived(form.ui.draft)
 </script>
 
-<div class="form">
-  <label class="form-label" for="{id}-theme">{t('settings.theme')}</label>
-  <select id="{id}-theme" class="field" value={theme.choice} onchange={(event) => theme.set(event.currentTarget.value as ThemeChoice)}>
-    {#each THEMES as choice (choice)}
-      <option value={choice}>{t(`settings.theme.${choice}`)}</option>
-    {/each}
-  </select>
-  <p class="form-hint">{t('settings.theme_hint')}</p>
+{#snippet desktopOnly()}
+  {#if !ui}<span class="field-hint">{t('settings.desktop_only')}</span>{/if}
+{/snippet}
 
-  <label class="form-label" for="{id}-width">{t('settings.sidebar_width')}</label>
-  <div class="slider">
-    <input id="{id}-width" type="range" min={MIN_WIDTH} max={MAX_WIDTH} step={WIDTH_STEP} bind:value={form.sidebarWidth} />
-    <output for="{id}-width">{t('settings.pixels', { count: form.sidebarWidth })}</output>
+{#if visible('theme')}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-theme">{t('settings.theme')}</label>
+    <select id="{id}-theme" value={theme.choice} onchange={(event) => theme.set(event.currentTarget.value as ThemeChoice)}>
+      {#each THEMES as choice (choice)}
+        <option value={choice}>{t(`settings.theme.${choice}`)}</option>
+      {/each}
+    </select>
   </div>
-  <p class="form-hint">{t('settings.sidebar_width_hint')}</p>
+{/if}
 
-  {#if preferences}
-    <label class="form-label" for="{id}-category">{t('settings.default_category')}</label>
-    <input id="{id}-category" class="field" type="text" autocomplete="off" placeholder={t('settings.default_category_placeholder')} bind:value={preferences.default_category_name} />
-    <p class="form-hint">{t('settings.default_category_hint')}</p>
+{#if visible('sidebar_width')}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-width">{t('settings.sidebar_width')}</label>
+    <div class="range-row">
+      <input id="{id}-width" type="range" min={MIN_WIDTH} max={MAX_WIDTH} step={WIDTH_STEP} bind:value={form.sidebarWidth} />
+      <span class="range-value">{t('settings.pixels', { count: form.sidebarWidth })}</span>
+    </div>
+  </div>
+{/if}
 
-    <label class="form-label" for="{id}-updates">{t('settings.updates')}</label>
-    <select id="{id}-updates" class="field" bind:value={preferences.updates}>
+{#if visible('type_badge_display')}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-badges">{t('settings.type_badges')}</label>
+    {#if ui}
+      <select id="{id}-badges" bind:value={ui.type_badge_display}>
+        {#each BADGES as choice (choice)}
+          <option value={choice}>{t(`settings.type_badges.${choice}`)}</option>
+        {/each}
+      </select>
+    {:else}
+      <select id="{id}-badges" disabled><option>{t('settings.type_badges.color')}</option></select>
+    {/if}
+    {@render desktopOnly()}
+  </div>
+{/if}
+
+{#if visible('default_category_name') && preferences}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-category">{t('settings.default_category')}</label>
+    <input id="{id}-category" type="text" autocomplete="off" placeholder={t('settings.default_category_placeholder')} bind:value={preferences.default_category_name} />
+    <span class="field-hint">{t('settings.default_category_hint')}</span>
+  </div>
+{/if}
+
+{#if visible('inbox_recent_cards_limit')}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-recent">{t('settings.recent_limit')}</label>
+    {#if ui}
+      <input id="{id}-recent" type="number" class="number-input" min="1" max={MAX_RECENT_LIMIT} bind:value={ui.inbox_recent_cards_limit} />
+    {:else}
+      <input id="{id}-recent" type="number" class="number-input" value={DEFAULT_RECENT_LIMIT} disabled />
+    {/if}
+    <span class="field-hint">{t('settings.recent_limit_hint')}</span>
+    {@render desktopOnly()}
+  </div>
+{/if}
+
+{#if visible('inbox_activity_limit')}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-activity">{t('settings.activity_limit')}</label>
+    {#if ui}
+      <input id="{id}-activity" type="number" class="number-input" min="1" max={MAX_ACTIVITY_LIMIT} bind:value={ui.inbox_activity_limit} />
+    {:else}
+      <input id="{id}-activity" type="number" class="number-input" value={DEFAULT_ACTIVITY_LIMIT} disabled />
+    {/if}
+    <span class="field-hint">{t('settings.activity_limit_hint')}</span>
+    {@render desktopOnly()}
+  </div>
+{/if}
+
+{#if visible('local_server_port')}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-port">{t('settings.local_port')}</label>
+    {#if ui}
+      <input id="{id}-port" type="number" class="number-input" min="0" max={MAX_PORT} bind:value={ui.local_server_port} />
+    {:else}
+      <input id="{id}-port" type="number" class="number-input" value="0" disabled />
+    {/if}
+    <span class="field-hint">{t('settings.local_port_hint')}</span>
+    {@render desktopOnly()}
+  </div>
+{/if}
+
+{#if visible('updates') && preferences}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-updates">{t('settings.updates')}</label>
+    <select id="{id}-updates" bind:value={preferences.updates}>
       {#each UPDATES as choice (choice)}
         <option value={choice}>{t(`settings.updates.${choice}`)}</option>
       {/each}
     </select>
-    <p class="form-hint">{t('settings.updates_hint')}</p>
-  {/if}
-
-  <label class="form-label" for="{id}-recent">{t('settings.recent_limit')}</label>
-  {#if ui}
-    <input id="{id}-recent" class="field short" type="number" min="1" max={MAX_RECENT_LIMIT} bind:value={ui.inbox_recent_cards_limit} />
-  {:else}
-    <input id="{id}-recent" class="field short" type="number" value={DEFAULT_RECENT_LIMIT} disabled />
-  {/if}
-  <p class="form-hint">{t(ui ? 'settings.recent_limit_hint' : 'settings.desktop_only')}</p>
-
-  <label class="form-label" for="{id}-activity">{t('settings.activity_limit')}</label>
-  {#if ui}
-    <input id="{id}-activity" class="field short" type="number" min="1" max={MAX_ACTIVITY_LIMIT} bind:value={ui.inbox_activity_limit} />
-  {:else}
-    <input id="{id}-activity" class="field short" type="number" value={DEFAULT_ACTIVITY_LIMIT} disabled />
-  {/if}
-  <p class="form-hint">{t(ui ? 'settings.activity_limit_hint' : 'settings.desktop_only')}</p>
-
-  <label class="form-label" for="{id}-port">{t('settings.local_port')}</label>
-  {#if ui}
-    <input id="{id}-port" class="field short" type="number" min="0" max={MAX_PORT} bind:value={ui.local_server_port} />
-  {:else}
-    <input id="{id}-port" class="field short" type="number" value="0" disabled />
-  {/if}
-  <p class="form-hint">{t(ui ? 'settings.local_port_hint' : 'settings.desktop_only')}</p>
-</div>
-
-<style>
-  .slider {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .slider input {
-    flex: 1;
-    min-width: 0;
-    accent-color: var(--accent);
-  }
-  output {
-    flex: none;
-    min-width: 4.5em;
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-  .short {
-    max-width: 8rem;
-  }
-  .field:disabled {
-    opacity: 0.5;
-  }
-</style>
+    <span class="field-hint">{t('settings.updates_hint')}</span>
+  </div>
+{/if}

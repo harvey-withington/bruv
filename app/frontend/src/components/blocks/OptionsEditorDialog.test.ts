@@ -33,7 +33,7 @@ describe('OptionsEditorDialog', () => {
 
   it('renames an option in place, keeping the old name when the new one is taken', async () => {
     const { save, onsave } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Small' }))
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Small' }))
     await userEvent.keyboard('Tiny{Enter}')
     await userEvent.click(screen.getAllByRole('button', { name: 'Rename option' })[1]!)
     await userEvent.keyboard('Large{Enter}')
@@ -44,7 +44,7 @@ describe('OptionsEditorDialog', () => {
 
   it('cancels a rename on Escape without closing', async () => {
     const { onclose } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Small' }))
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Small' }))
     await userEvent.keyboard('Tiny{Escape}')
     expect(shown()).toEqual(['Small', 'Medium', 'Large'])
     expect(onclose).not.toHaveBeenCalled()
@@ -89,9 +89,9 @@ describe('OptionsEditorDialog', () => {
     expect(onsave).toHaveBeenCalledExactlyOnceWith({ meta: { options: ['Small', 'Medium', 'Large', 'Huge'], multi: false } })
   })
 
-  it('has a grip on each row to drag it by', () => {
+  it('drags a row by itself, with no grip', () => {
     setup()
     const rows = screen.getAllByRole('listitem')
-    expect(rows.every((row) => row.getAttribute('data-drag-kind') === 'option' && row.querySelector('.grip') !== null)).toBe(true)
+    expect(rows.every((row) => row.getAttribute('data-drag-kind') === 'option' && row.querySelector('.grip') === null)).toBe(true)
   })
 })

@@ -22,13 +22,14 @@ describe('LLMModelsList', () => {
     const { updateLLMRouting } = await setup()
     expect(screen.getByLabelText('Model name of Opus')).toBeInTheDocument()
     expect(screen.queryByLabelText('Model name of llama3.1')).toBeNull()
-    await userEvent.click(screen.getByRole('switch', { name: 'Use claude-haiku-5' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Use claude-haiku-5' }))
     await waitFor(() => expect(lastSaved(updateLLMRouting).models[1]!.enabled).toBe(true))
   })
 
-  it('adds a model by name, suggesting the one the provider starts with', async () => {
+  it('adds a model manually, by the name asked for, suggesting the one the provider starts with', async () => {
     const { updateLLMRouting } = await setup()
-    await userEvent.type(screen.getByPlaceholderText('Add by name, e.g. claude-opus-5'), 'claude-sonnet-5{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Add manually' }))
+    await userEvent.type(screen.getByPlaceholderText('Model id, e.g. claude-opus-5'), 'claude-sonnet-5{Enter}')
     await waitFor(() => expect(lastSaved(updateLLMRouting).models.at(-1)).toMatchObject({ account_id: 'acc-claude', name: 'claude-sonnet-5', tier: 'balanced', enabled: true, supports_tools: true }))
     expect(await screen.findByLabelText('Model name of claude-sonnet-5')).toBeInTheDocument()
   })
@@ -48,10 +49,12 @@ describe('LLMModelsList', () => {
     expect(screen.getByRole('button', { name: 'Find models' })).toBeInTheDocument()
   })
 
-  it('opens on Find models for a provider only just added, and warns that it has no models', async () => {
+  it('opens on Find models for a provider only just added, and warns that it has no models once that is closed', async () => {
     await setup({ getLLMRouting: async () => ({ models: [], routers: [], tasks: {} }), listLLMProviderModels: async () => [{ id: 'llama3.1', tier: 'balanced' }] }, local, true)
-    expect(screen.getByText(/No models yet, so the AI can't use this provider/)).toBeInTheDocument()
     expect(await screen.findByRole('checkbox', { name: /llama3.1/ })).toBeInTheDocument()
+    expect(screen.queryByText(/No models yet/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText(/No models yet — AI can't use this provider until you add one/)).toBeInTheDocument()
   })
 
   it('tests a model and shows the answer beside it', async () => {

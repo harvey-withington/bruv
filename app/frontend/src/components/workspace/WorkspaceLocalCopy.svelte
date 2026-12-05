@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowDownToLine, ArrowUpFromLine, FolderOpen, GitMerge, HardDriveDownload, Unlink } from 'lucide-svelte'
+  import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, FolderOpen, GitMerge, HardDriveDownload, Unlink } from 'lucide-svelte'
   import type { Workspace } from '../../lib/api/contract.gen'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { t } from '../../lib/i18n'
@@ -9,9 +9,9 @@
   import { publishState } from '../../lib/workspace/publish'
   import Spinner from '../Spinner.svelte'
 
-  // This computer's own copy of a workspace on another server: clone it,
-  // then get, send and merge. It applies only to the desktop app using
-  // another server; anywhere else Clone stays, disabled, and says why.
+  // 1.0's This device: the copy of a workspace on another server, cloned
+  // here, then got, sent and merged. It applies only to the desktop app
+  // using another server; anywhere else Clone stays, disabled, and says why.
   interface Props {
     repoId: string
     workspace: Workspace
@@ -54,99 +54,162 @@
   }
 
   async function forget(): Promise<void> {
-    const sure = await askConfirm({ title: t('workspace.copy.forget_title'), message: t('workspace.copy.forget_message', { path: info?.local_path ?? '' }), confirmLabel: t('workspace.copy.forget') })
+    const sure = await askConfirm({ title: t('workspace.copy.forget_title', { path: info?.local_path ?? '' }), confirmLabel: t('workspace.copy.forget') })
     if (sure) await copy?.forget()
   }
 </script>
 
-<section class="copy" aria-label={t('workspace.copy.title')}>
-  <span class="form-label">{t('workspace.copy.title')}</span>
+<section class="local-copy" aria-label={t('workspace.copy.title')}>
+  <span class="label">{t('workspace.copy.title')}</span>
+
   {#if copy && info?.has_copy}
-    <code title={info.local_path}>{info.local_path}</code>
+    <p class="path" title={info.local_path}>{info.local_path}</p>
     <p class="state">
       {#if info.branch}<span class="branch">{info.branch}</span>{/if}
-      {#if info.dirty}<span class="mark">{t('workspace.copy.dirty')}</span>{/if}
-      {#if info.ahead > 0}<span class="mark">{t('workspace.copy.ahead', { count: info.ahead })}</span>{/if}
-      {#if info.behind > 0}<span class="mark">{t('workspace.copy.behind', { count: info.behind })}</span>{/if}
-      {#if inSync}<span class="mark">{t('workspace.copy.in_sync')}</span>{/if}
+      {#if info.dirty}<span class="chip dirty">{t('workspace.copy.dirty')}</span>{/if}
+      {#if info.ahead > 0}<span class="chip">{t('workspace.copy.ahead', { count: info.ahead })}</span>{/if}
+      {#if info.behind > 0}<span class="chip">{t('workspace.copy.behind', { count: info.behind })}</span>{/if}
+      {#if inSync}<span class="chip clean">{t('workspace.copy.in_sync')}</span>{/if}
     </p>
     {#if !info.git_available}
-      <p class="form-failure" role="alert">{t('workspace.copy.no_git')}</p>
+      <p class="warning" role="alert"><AlertTriangle size={12} />{t('workspace.copy.no_git')}</p>
     {:else if info.diverged}
-      <!-- Both sides moved: neither Get nor Send can go through, so the one thing that helps is offered first. -->
-      <p class="form-failure" role="alert">{t('workspace.copy.diverged', { server: copy.server })}</p>
+      <!-- Both sides moved: neither Get nor Send can go through, so say so once and offer what resolves it. -->
+      <p class="warning" role="alert"><AlertTriangle size={12} />{t('workspace.copy.diverged', { server: copy.server })}</p>
+      <div class="action-row">
+        <button class="btn primary" disabled={copy.busy} onclick={() => void copy.merge()}><GitMerge size={13} />{t('workspace.copy.merge')}</button>
+      </div>
     {/if}
-    <div class="actions">
-      {#if info.diverged}
-        <button class="btn primary" disabled={copy.busy} onclick={() => void copy.merge()}><GitMerge size={14} />{t('workspace.copy.merge')}</button>
-      {/if}
-      <button class="btn" onclick={() => void copy.open()}><FolderOpen size={14} />{t('workspace.copy.open')}</button>
-      <button class="btn" disabled={copy.busy || !info.git_available} onclick={() => void copy.pull()}><ArrowDownToLine size={14} />{t('workspace.copy.pull')}</button>
-      <button class="btn" disabled={copy.busy || !info.git_available} title={t('workspace.copy.push_hint', { server: copy.server })} onclick={() => void copy.push()}><ArrowUpFromLine size={14} />{t('workspace.copy.push')}</button>
-      <button class="btn" disabled={copy.busy} title={t('workspace.copy.forget_hint')} onclick={() => void forget()}><Unlink size={14} />{t('workspace.copy.forget')}</button>
+    <div class="action-row">
+      <button class="btn" onclick={() => void copy.open()}><FolderOpen size={13} />{t('workspace.copy.open')}</button>
+      <button class="btn" disabled={copy.busy || !info.git_available} onclick={() => void copy.pull()}><ArrowDownToLine size={13} />{t('workspace.copy.pull')}</button>
+      <button class="btn" disabled={copy.busy || !info.git_available} title={t('workspace.copy.push_hint', { server: copy.server })} onclick={() => void copy.push()}><ArrowUpFromLine size={13} />{t('workspace.copy.push')}</button>
+      <button class="btn subtle" title={t('workspace.copy.forget_hint')} onclick={() => void forget()}><Unlink size={13} />{t('workspace.copy.forget')}</button>
     </div>
   {:else if copy?.cloning}
-    <p class="line" role="status"><Spinner />{t('workspace.copy.cloning')}</p>
-    {#if info?.progress}<p class="form-hint progress">{info.progress}</p>{/if}
+    <p class="busy" role="status"><Spinner size={13} />{t('workspace.copy.cloning')}</p>
+    {#if info?.progress}<p class="progress">{info.progress}</p>{/if}
   {:else if unavailable}
-    <button class="btn" disabled><HardDriveDownload size={14} />{t('workspace.device.clone')}</button>
-    <p class="form-hint">{unavailable}</p>
+    <p class="hint">{unavailable}</p>
+    <div class="action-row">
+      <button class="btn primary" disabled><HardDriveDownload size={13} />{t('workspace.device.clone')}</button>
+    </div>
+  {:else if copy && info?.status === 'error'}
+    <p class="warning" role="alert"><AlertTriangle size={12} />{t('workspace.copy.error.clone', { error: info.error })}</p>
+    <div class="action-row">
+      <button class="btn" disabled={copy.busy} onclick={() => void copy.clone(name)}>{t('common.retry')}</button>
+    </div>
   {:else if copy}
-    {#if info?.status === 'error'}
-      <p class="form-failure" role="alert">{t('workspace.copy.error.clone', { error: info.error })}</p>
-    {:else}
-      <p class="form-hint">{t('workspace.copy.hint', { server: copy.server })}</p>
-    {/if}
-    <div class="actions">
-      <button class="btn primary" disabled={copy.busy || !info} onclick={() => void copy.clone(name)}><HardDriveDownload size={14} />{t(info?.status === 'error' ? 'common.retry' : 'workspace.device.clone')}</button>
+    <p class="hint">{t('workspace.copy.hint', { server: copy.server })}</p>
+    <div class="action-row">
+      <button class="btn primary" disabled={copy.busy || !info} onclick={() => void copy.clone(name)}><HardDriveDownload size={13} />{t('workspace.device.clone')}</button>
       <button class="btn" disabled={copy.busy || !info} onclick={() => void cloneElsewhere()}>{t('workspace.copy.choose_folder')}</button>
     </div>
   {/if}
 </section>
 
 <style>
-  .copy {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-muted);
+  .local-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem 0 0;
+    border-top: 1px solid var(--border);
   }
-  .form-hint,
-  .form-failure,
-  .line,
+  .label {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .hint,
+  .busy,
+  .progress,
+  .path,
   .state {
     margin: 0;
+    color: var(--text-muted);
+    font-size: 0.78rem;
   }
-  .line {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+  .path {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  code,
   .progress {
     font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    overflow-wrap: anywhere;
+    font-size: 0.72rem;
   }
-  .state,
-  .actions {
+  .busy {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .state {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.3rem;
   }
   .branch {
+    color: var(--text-primary);
     font-family: var(--font-mono);
-    font-size: var(--text-sm);
   }
-  .mark {
-    padding: 0 var(--space-2);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-muted);
-    border-radius: var(--radius-sm);
+  .chip {
+    padding: 0.05rem 0.35rem;
+    background: var(--bg-subtle);
+    border-radius: 999px;
+    font-size: 0.7rem;
+  }
+  .chip.dirty {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+  }
+  .chip.clean {
     color: var(--text-muted);
-    font-size: var(--text-sm);
+  }
+  .warning {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    color: var(--danger);
+    font-size: 0.75rem;
+  }
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  /* 1.0's buttons in this section. */
+  .action-row .btn {
+    gap: 0.3rem;
+    min-height: 0;
+    padding: 0.35rem 0.75rem;
+    background: var(--bg-base);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: normal;
+  }
+  .action-row .btn:hover:not(:disabled) {
+    background: var(--bg-subtle-hover);
+    color: var(--text-primary);
+  }
+  .action-row .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-color);
+  }
+  .action-row .btn.primary:hover:not(:disabled) {
+    opacity: 1;
+    filter: brightness(1.08);
+  }
+  .action-row .btn.subtle {
+    background: none;
+    border-color: transparent;
+    color: var(--text-muted);
   }
 </style>

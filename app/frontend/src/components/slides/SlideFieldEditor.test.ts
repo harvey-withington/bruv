@@ -28,40 +28,45 @@ describe('SlideFieldEditor', () => {
     expect(screen.getByRole('textbox', { name: 'Text' }).tagName).toBe('TEXTAREA')
   })
 
-  it('keeps the binding choice visible but off until a card is linked, and says how to get it', () => {
+  it('offers binding only once a card is linked', () => {
     setup(AUTHOR)
-    const source = screen.getByRole('combobox', { name: 'Where Author comes from' })
-    expect(source).toBeDisabled()
-    expect(source.parentElement).toHaveAttribute('title', 'Link a card above to show one of its blocks here')
+    expect(screen.queryByRole('button', { name: 'Bind to a card block' })).toBeNull()
   })
 
-  it('binds the field to one of the linked card’s blocks that suit it', async () => {
+  it('binds the field to one of the linked card’s blocks that suit it, from the link button', async () => {
     const { onbind } = setup(AUTHOR, { linked: true })
-    const source = screen.getByRole('combobox', { name: 'Where Author comes from' })
-    expect(source).toHaveDisplayValue('Written here')
-    expect([...source.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['Written here', 'Text', 'Author', 'Source'])
-    await userEvent.selectOptions(source, 'Author')
+    await userEvent.click(screen.getByRole('button', { name: 'Bind to a card block' }))
+    expect(screen.getByRole('button', { name: 'Text' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Source' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Author' }))
     expect(onbind).toHaveBeenCalledExactlyOnceWith('b-author')
+    expect(screen.queryByRole('button', { name: 'Source' })).toBeNull()
+  })
+
+  it('closes the block list on Escape', async () => {
+    setup(AUTHOR, { linked: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Bind to a card block' }))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: 'Source' })).toBeNull()
   })
 
   it('shows what a bound block says now in place of the field, and unbinds it', async () => {
     const { onunbind } = setup(TEXT, { linked: true, binding: 'b-text', bound: 'We are live.', value: 'Left over' })
     expect(screen.getByText('We are live.')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).toBeNull()
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Where Text comes from' }), 'Written here')
+    await userEvent.click(screen.getByTitle('Unbind'))
     expect(onunbind).toHaveBeenCalledTimes(1)
   })
 
-  it('says so when the bound block is empty, and goes back to the field when the block is gone', () => {
+  it('shows a dash for an empty bound block, and goes back to the field when the block is gone', () => {
     setup(TEXT, { linked: true, binding: 'b-text' })
-    expect(screen.getByText('The block has nothing in it yet.')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
     setup(AUTHOR, { linked: true, binding: 'gone', value: 'Mine' })
     expect(screen.getByRole('textbox', { name: 'Author' })).toHaveValue('Mine')
   })
 
   it('edits a picture field as a list', () => {
     setup(MEDIA, { value: 'https://img.test/a.jpg' })
-    expect(screen.getByRole('textbox', { name: 'Address for Pictures' })).toBeInTheDocument()
-    expect(screen.getByText('https://img.test/a.jpg')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Address for Media' })).toHaveValue('https://img.test/a.jpg')
   })
 })

@@ -14,7 +14,7 @@ describe('SelectBlock', () => {
   it('shows a placeholder until something is picked, with nothing to clear', () => {
     setup('')
     expect(screen.getByRole('button', { name: 'Select…' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
   })
 
   it('picks one option and closes', async () => {
@@ -29,7 +29,7 @@ describe('SelectBlock', () => {
 
   it('clears what was picked', async () => {
     const { onchange } = setup('Small')
-    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: '' })
   })
 
@@ -48,7 +48,7 @@ describe('SelectBlock', () => {
     expect(screen.getAllByRole('listitem').map((chip) => chip.textContent?.trim())).toEqual(['Small', 'Large'])
     await userEvent.click(screen.getByRole('button', { name: 'Remove Small' }))
     expect(onchange).toHaveBeenLastCalledWith({ value: ['Large'] })
-    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onchange).toHaveBeenLastCalledWith({ value: [] })
   })
 

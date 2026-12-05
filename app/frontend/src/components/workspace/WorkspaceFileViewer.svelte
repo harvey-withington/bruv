@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Columns2, ExternalLink, Eye, FolderSearch, Pencil } from 'lucide-svelte'
+  import { ExternalLink, FolderSearch } from 'lucide-svelte'
   import { onDestroy, onMount, untrack } from 'svelte'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { t } from '../../lib/i18n'
@@ -13,10 +13,13 @@
   import Markdown from '../Markdown.svelte'
   import FileConflictDialog from './FileConflictDialog.svelte'
   import FileEditorStatus from './FileEditorStatus.svelte'
+  import FileEditorToolbar, { type DocumentLayout } from './FileEditorToolbar.svelte'
 
-  // A text file of a workspace, open to edit. It saves by itself a second
-  // after the typing stops; Ctrl+S saves now; closing (Escape, the X,
-  // Ctrl+Enter) saves first. A Markdown file has a preview beside it.
+  // 1.0's document editor: a text file of a workspace in a large box over
+  // everything, its toolbar on top and its status line under it. It saves
+  // by itself a second after the typing stops; Ctrl+S saves now; closing
+  // (Escape, the X, Ctrl+Enter) saves first. Edit, Split or Preview, kept
+  // on the device.
   interface Props {
     vault: VaultStore
     file: OpenFile
@@ -24,22 +27,16 @@
   }
   let { vault, file, onclose }: Props = $props()
 
-  type Layout = 'edit' | 'split' | 'preview'
-  const LAYOUTS = [
-    { id: 'edit', icon: Pencil },
-    { id: 'split', icon: Columns2 },
-    { id: 'preview', icon: Eye },
-  ] as const
   const LAYOUT_KEY = 'bruv-document-layout'
+  const LAYOUTS: readonly DocumentLayout[] = ['edit', 'split', 'preview']
 
   const name = $derived(baseName(file.path))
   const markdown = $derived(isMarkdown(file.path))
   /** The file on this computer, where it has the workspace's files. */
   const here = $derived(new DeviceFiles(vault.repoId, file.projectId, vault.workspaces.projectId === file.projectId ? (vault.workspaces.workspace?.id ?? null) : null))
-  /** What a button for this computer says when hovered: what it does, or why it can't. */
-  const onComputer = (key: string): string => here.why || t(key)
-  let chosen = $state<Layout>(LAYOUTS.find((option) => option.id === localStorage.getItem(LAYOUT_KEY))?.id ?? 'split')
-  const layout = $derived(markdown ? chosen : 'edit')
+  const stored = localStorage.getItem(LAYOUT_KEY)
+  let layout = $state<DocumentLayout>(LAYOUTS.find((option) => option === stored) ?? 'split')
+  let cursor = $state({ line: 1, col: 1 })
 
   /** Answers the question a change on disk raised, while it is being asked. */
   let conflict = $state<((choice: ConflictChoice) => void) | null>(null)
@@ -67,16 +64,23 @@
     resolve?.(choice)
   }
 
-  function setLayout(next: Layout): void {
-    chosen = next
+  function setLayout(next: DocumentLayout): void {
+    layout = next
     localStorage.setItem(LAYOUT_KEY, next)
+  }
+
+  /** Where the cursor is, as 1.0's status line said it: line and column from 1. */
+  function track(event: Event): void {
+    const area = event.currentTarget as HTMLTextAreaElement
+    const before = area.value.slice(0, area.selectionStart)
+    const lines = before.split('\n')
+    cursor = { line: lines.length, col: (lines.at(-1)?.length ?? 0) + 1 }
   }
 
   /** Saves, then closes. What couldn't be saved is only thrown away if the user says so. */
   async function close(): Promise<void> {
     if (session.status === 'ready' && !(await session.flush()) && session.dirty) {
-      const sure = await askConfirm({ title: t('document.discard_title', { name }), message: t('document.discard_message'), confirmLabel: t('document.discard') })
-      if (!sure) return
+      if (!(await askConfirm({ message: t('document.discard_confirm', { name }) }))) return
     }
     onclose()
   }
@@ -95,36 +99,36 @@
 
 <svelte:window {onkeydown} />
 
-<Dialog title={name} size="large" onclose={() => void close()} {onenter}>
-  {#snippet heading()}
-    <span class="path" title={file.path}>{file.path}</span>
-    {#if markdown}
-      <span class="layouts" role="group" aria-label={t('document.layout')}>
-        {#each LAYOUTS as option (option.id)}
-          <button class="btn" class:primary={layout === option.id} aria-pressed={layout === option.id} title={t(`document.layout.${option.id}`)} onclick={() => setLayout(option.id)}><option.icon size={14} /><span>{t(`document.layout.${option.id}`)}</span></button>
-        {/each}
-      </span>
-    {/if}
-    <button class="icon-btn" disabled={!here.reachable} title={onComputer('workspace.device.open_file')} aria-label={t('workspace.device.open_file')} onclick={() => void here.open(file.path)}><ExternalLink size={16} /></button>
-    <button class="icon-btn" disabled={!here.reachable} title={onComputer('workspace.device.reveal')} aria-label={t('workspace.device.reveal')} onclick={() => void here.reveal(file.path)}><FolderSearch size={16} /></button>
-  {/snippet}
+<Dialog title={name} size="picker" bare onclose={() => void close()} {onenter}>
+  <div class="doc-editor">
+    <FileEditorToolbar path={file.path} {layout} onlayout={setLayout} saving={session.saving} unreachable={here.why} onopenexternal={() => void here.open(file.path)} onreveal={() => void here.reveal(file.path)} onclose={() => void close()} />
 
-  {#if session.status === 'loading'}
-    <p class="note">{t('common.loading')}</p>
-  {:else if session.status === 'error'}
-    <p class="form-failure" role="alert">{t('document.open_error', { name, error: session.loadError })}</p>
-    <p class="form-hint">{t('document.open_error_hint')}</p>
-  {:else}
-    <div class="panes {layout}">
-      {#if layout !== 'preview'}
-        <textarea class="field" aria-label={t('document.text', { name })} spellcheck="true" data-autofocus value={session.text} oninput={(event) => session.edit(event.currentTarget.value)}></textarea>
-      {/if}
-      {#if layout !== 'edit'}
-        <section class="preview" aria-label={t('document.preview')}><Markdown text={session.text} /></section>
-      {/if}
-    </div>
-    <FileEditorStatus {session} onsave={() => void session.flush()} />
-  {/if}
+    {#if session.status === 'loading'}
+      <div class="state"><p class="loading">{t('common.loading')}</p></div>
+    {:else if session.status === 'error'}
+      <div class="state">
+        <p class="error" role="alert">{t('document.open_error', { name, error: session.loadError })}</p>
+        <div class="error-actions">
+          <button class="way-out" disabled={!here.reachable} title={here.why} onclick={() => void here.open(file.path)}><ExternalLink size={13} /> {t('workspace.device.open_file')}</button>
+          <button class="way-out" disabled={!here.reachable} title={here.why} onclick={() => void here.reveal(file.path)}><FolderSearch size={13} /> {t('workspace.device.reveal')}</button>
+        </div>
+      </div>
+    {:else}
+      <div class="body" class:split={layout === 'split'}>
+        {#if layout !== 'preview'}
+          <textarea class="pane editor" aria-label={t('document.text', { name })} spellcheck="true" data-autofocus value={session.text} oninput={(event) => { session.edit(event.currentTarget.value); track(event) }} onkeyup={track} onclick={track} onselect={track}></textarea>
+        {/if}
+        {#if layout !== 'edit'}
+          <section class="pane preview" aria-label={t('document.preview')}>
+            <div class="doc-preview">
+              {#if markdown}<Markdown text={session.text} />{:else}<pre class="doc-plain">{session.text}</pre>{/if}
+            </div>
+          </section>
+        {/if}
+      </div>
+      <FileEditorStatus {session} format={t(markdown ? 'document.format.markdown' : 'document.format.plaintext')} {cursor} onsave={() => void session.flush()} />
+    {/if}
+  </div>
 </Dialog>
 
 {#if conflict}
@@ -132,53 +136,106 @@
 {/if}
 
 <style>
-  .path {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .layouts {
+  .doc-editor {
     display: flex;
-    flex: none;
-    gap: var(--space-1);
+    flex-direction: column;
+    width: min(1280px, 94vw);
+    height: min(88vh, 1000px);
+    overflow: hidden;
+    background: var(--bg-elevated);
+    border-radius: inherit;
   }
-  .note {
-    color: var(--text-muted);
-  }
-  .panes {
+  .body {
     display: grid;
-    gap: var(--space-3);
-    height: 62vh;
-    min-height: 240px;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
   }
-  .panes.split {
-    grid-template-columns: 1fr 1fr;
+  .body.split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  textarea {
+  .pane {
+    min-width: 0;
     height: 100%;
-    padding: var(--space-3);
-    font-family: var(--font-mono);
-    line-height: 1.6;
+    min-height: 0;
+  }
+  .pane + .pane {
+    border-left: 1px solid var(--border-muted);
+  }
+  /* The text, as 1.0's editor set it: the app's font at a reading size, on the base. */
+  .editor {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 1rem 1.25rem;
+    background: var(--bg-base);
+    border: none;
+    border-radius: 0;
+    color: var(--text-primary);
+    caret-color: var(--text-primary);
+    font-size: 0.95rem;
+    line-height: 1.65;
     resize: none;
   }
-  .preview {
-    min-width: 0;
-    padding: var(--space-3);
-    overflow: auto;
-    border: 1px solid var(--border-muted);
-    border-radius: var(--radius-sm);
+  .editor:focus {
+    outline: none;
   }
-  @media (max-width: 900px) {
-    .layouts span {
-      display: none;
-    }
-    .panes.split {
-      grid-template-columns: 1fr;
-      grid-template-rows: 1fr 1fr;
-    }
+  .preview {
+    padding: 1rem 1.5rem 3rem;
+    overflow: auto;
+    background: var(--bg-surface);
+  }
+  .doc-preview {
+    max-width: 46rem;
+    margin: 0 auto;
+  }
+  .doc-plain {
+    margin: 0;
+    color: var(--text-body);
+    font-family: inherit;
+    font-size: 0.85rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .state {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+  }
+  .state p {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+  .error {
+    color: var(--danger);
+  }
+  .loading {
+    color: var(--text-faint);
+  }
+  .error-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .way-out {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.75rem;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .way-out:hover:not(:disabled) {
+    background: var(--bg-subtle-hover);
+    color: var(--text-primary);
+  }
+  .way-out:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 </style>

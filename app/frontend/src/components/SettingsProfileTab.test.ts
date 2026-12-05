@@ -8,7 +8,7 @@ describe('SettingsProfileTab', () => {
   it('edits who uses the server in the working copy', async () => {
     const { form, updateProfile } = await loadedForm()
     render(SettingsProfileTab, { form })
-    const name = screen.getByLabelText('Display name')
+    const name = screen.getByLabelText('Display Name')
     expect(name).toHaveValue('Harvey')
     await userEvent.clear(name)
     await userEvent.type(name, 'Harv')

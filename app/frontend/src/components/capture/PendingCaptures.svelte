@@ -37,7 +37,7 @@
     finishing = clip.cardId
     try {
       const result = await vault.captures.finish(clip.cardId)
-      showToast(t('capture.pending.finished', { title: clip.title }), 'success')
+      showToast(t('capture.pending.finished'), 'success')
       for (const warning of captureWarnings(result, targetOptions({ categoryId: '', deck: null }))) showToast(warning, 'info')
       await pending.refresh()
     } catch (error) {
@@ -67,7 +67,7 @@
             <span class="where">{clip.platform ? platformName(clip.platform) : ''} {clip.url}</span>
           </button>
           <button class="btn" disabled={why !== '' || finishing !== null} title={why || t('capture.pending.retry_hint')} aria-label={t('capture.pending.retry_named', { title: clip.title })} onclick={() => void finish(clip)}>
-            {#if finishing === clip.cardId}<Spinner />{:else}<RefreshCw size={14} />{/if}{t('common.retry')}
+            {#if finishing === clip.cardId}<Spinner />{t('capture.pending.retrying')}{:else}<RefreshCw size={14} />{t('capture.pending.retry')}{/if}
           </button>
         </li>
       {/each}

@@ -17,10 +17,12 @@ export class Folding {
   mode = $state<FoldMode>(storedMode())
   #folded = $state<ReadonlySet<string>>(new Set())
 
-  /** Starts a card off: in single mode only its first block is open; otherwise those it asks to be folded are. */
+  /** Starts a card off, as 1.0: the blocks it asks to be folded are; in single mode only the first left open stays open. */
   constructor(blocks: readonly Block[]) {
     const foldable = blocks.filter(isCollapsible)
-    this.#folded = new Set((this.mode === 'single' ? foldable.slice(1) : foldable.filter((block) => block.meta?.collapsed === true)).map((block) => block.id))
+    const asked = foldable.filter((block) => block.meta?.collapsed === true)
+    const keep = foldable.find((block) => !asked.includes(block))
+    this.#folded = new Set((this.mode === 'single' ? foldable.filter((block) => block !== keep) : asked).map((block) => block.id))
   }
 
   isFolded(id: string): boolean {

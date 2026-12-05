@@ -19,7 +19,7 @@ function setup(value: unknown = media()) {
 describe('MediaBlock', () => {
   it('says so when there is nothing in it', () => {
     setup([])
-    expect(screen.getByText('No media yet. Add an address below.')).toBeInTheDocument()
+    expect(screen.getByText('No media yet. Add a URL below.')).toBeInTheDocument()
   })
 
   it('shows images lazily and videos with their controls', () => {
@@ -66,10 +66,10 @@ describe('MediaBlock', () => {
 
   it('opens an item in a new window, and removes one without asking', async () => {
     const { onchange } = setup()
-    const open = screen.getAllByRole('link', { name: 'Open in a new window' })[0]!
+    const open = screen.getAllByRole('link', { name: 'Open' })[0]!
     expect(open).toHaveAttribute('href', 'https://a.example/cat.png')
     expect(open).toHaveAttribute('target', '_blank')
-    await userEvent.click(screen.getAllByRole('button', { name: 'Remove media' })[0]!)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]!)
     expect(onchange.mock.lastCall![0].value.map((item: { id: string }) => item.id)).toEqual(['med-2', 'med-3'])
   })
 

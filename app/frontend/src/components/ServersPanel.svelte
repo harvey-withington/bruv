@@ -6,6 +6,7 @@
   import { t } from '../lib/i18n'
   import { ServerList } from '../lib/servers.svelte'
   import { session } from '../lib/session.svelte'
+  import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import { showToast } from '../lib/toast.svelte'
   import AddServerDialog from './AddServerDialog.svelte'
   import InlineEdit from './InlineEdit.svelte'
@@ -18,6 +19,11 @@
   // the list through the desktop shell. A browser has no list (it uses
   // the server whose address it has open), so there the panel says so and
   // its Add stays, disabled.
+  interface Props {
+    /** Whether the settings dialog's search leaves the panel on show. */
+    visible?: FieldVisible
+  }
+  let { visible = allVisible }: Props = $props()
   const servers = new ServerList(session.shell, () => session.restart())
   let adding = $state(false)
   let renaming = $state<string | null>(null)
@@ -53,6 +59,7 @@
   {/if}
 {/snippet}
 
+{#if visible('servers')}
 <div class="servers">
   <div class="top">
     <p class="form-hint">{t(servers.available ? 'servers.intro' : 'servers.browser_only', { url: session.serverUrl })}</p>
@@ -95,6 +102,7 @@
     {/if}
   {/if}
 </div>
+{/if}
 
 {#if adding}
   <AddServerDialog {servers} onadded={added} onclose={() => (adding = false)} />

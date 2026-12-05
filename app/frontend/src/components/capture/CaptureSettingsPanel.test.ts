@@ -24,21 +24,23 @@ afterEach(() => {
 describe('CaptureSettingsPanel', () => {
   it('shows how the vault captures, and saves each change as it is made', async () => {
     const { updateCapturePrefs } = setup()
-    expect(await screen.findByRole('radio', { name: /The best that fits/ })).toBeChecked()
-    expect(screen.getByRole('radio', { name: /Store every picture/ })).toBeChecked()
-    expect(screen.getByRole('radio', { name: /Ask when it matters/ })).toBeChecked()
-    await userEvent.click(screen.getByRole('radio', { name: /The best quality/ }))
+    const video = await screen.findByRole('combobox', { name: 'Video' })
+    expect(video).toHaveValue('fit')
+    expect(screen.getByRole('combobox', { name: 'Images' })).toHaveValue('all')
+    expect(screen.getByRole('combobox', { name: 'Ask before capturing' })).toHaveValue('triggers')
+    expect(screen.getByText(/These defaults belong to this vault, not this device/)).toBeInTheDocument()
+    await userEvent.selectOptions(video, 'Always best quality')
     await waitFor(() => expect(updateCapturePrefs).toHaveBeenLastCalledWith(prefs({ videoMode: 'best' })))
-    await waitFor(() => expect(screen.getByRole('radio', { name: /The best quality/ })).toBeChecked())
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Video' })).toHaveValue('best'))
   })
 
   it('takes whole numbers for the sizes, and a budget of at least one', async () => {
     const { updateCapturePrefs } = setup()
-    const budget = await screen.findByRole('spinbutton', { name: 'Largest video to store, in MB' })
+    const budget = await screen.findByRole('spinbutton', { name: /^Budget/ })
     await userEvent.clear(budget)
     await userEvent.tab()
     await waitFor(() => expect(updateCapturePrefs).toHaveBeenLastCalledWith(prefs({ videoBudgetMB: 1 })))
-    const over = screen.getByRole('spinbutton', { name: 'A post has more pictures than' })
+    const over = screen.getByRole('spinbutton', { name: /^Gallery over \(images\)/ })
     await waitFor(() => expect(over).toBeEnabled())
     await userEvent.clear(over)
     await userEvent.type(over, '12.7')
@@ -48,22 +50,23 @@ describe('CaptureSettingsPanel', () => {
 
   it('changes one condition and keeps the others, the ones it does not show included', async () => {
     const { updateCapturePrefs } = setup()
-    await userEvent.click(await screen.findByRole('switch', { name: 'The platform refuses BRUV, so the post would be a pending clip' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Platform blocked the server' }))
     await waitFor(() => expect(updateCapturePrefs).toHaveBeenCalledExactlyOnceWith(prefs({ triggers: { ...prefs().triggers, blocked: false } })))
   })
 
-  it('keeps the conditions visible but off when they do not apply, and says when they do', async () => {
-    setup(prefs({ askMode: 'always' }))
-    expect(await screen.findByText('These apply when BRUV asks only when it matters.')).toBeInTheDocument()
-    expect(screen.getByRole('spinbutton', { name: 'The video to store is larger than, in MB' })).toBeDisabled()
-    expect(screen.getByRole('switch', { name: "BRUV can't capture the address, so it would be a plain link" })).toBeDisabled()
+  it('shows the budget only for the best that fits, and the conditions only when it asks when it matters', async () => {
+    setup(prefs({ askMode: 'always', videoMode: 'best' }))
+    expect(await screen.findByRole('combobox', { name: 'Ask before capturing' })).toHaveValue('always')
+    expect(screen.queryByRole('spinbutton', { name: /^Budget/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton', { name: /^Video larger than/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: "Platform isn't supported" })).not.toBeInTheDocument()
   })
 
   it('says a change could not be saved, and shows what the vault still holds', async () => {
     setup(prefs(), { updateCapturePrefs: async () => Promise.reject(new Error('the vault is read-only')) })
-    await userEvent.click(await screen.findByRole('radio', { name: /Never ask/ }))
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Ask before capturing' }), 'Never')
     await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(["Couldn't save the capture settings: the vault is read-only"]))
-    await waitFor(() => expect(screen.getByRole('radio', { name: /Ask when it matters/ })).toBeChecked())
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Ask before capturing' })).toHaveValue('triggers'))
   })
 
   it('says why the settings could not be read, and reads them again', async () => {
@@ -71,11 +74,19 @@ describe('CaptureSettingsPanel', () => {
     setup(prefs(), { getCapturePrefs })
     expect(await screen.findByText("Couldn't load the capture settings: offline")).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('radio', { name: /Never ask/ })).toBeInTheDocument()
+    expect(await screen.findByRole('combobox', { name: 'Ask before capturing' })).toBeInTheDocument()
   })
 
   it('says a vault must be open when none is', () => {
     render(CaptureSettingsPanel)
     expect(screen.getByText('Open a vault to set how it captures.')).toBeInTheDocument()
+  })
+
+  it('hides the section when the search matches none of its fields', () => {
+    setup()
+    document.body.innerHTML = ''
+    render(CaptureSettingsPanel, { visible: () => false })
+    expect(screen.queryByText('Open a vault to set how it captures.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 })

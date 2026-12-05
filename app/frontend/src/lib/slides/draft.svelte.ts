@@ -10,6 +10,8 @@ import { AUTO_TEMPLATE, templatesFor } from './templates'
 export interface AttachmentChoice {
   ref: string
   name: string
+  /** It is the linked card's, not the deck's own card's. */
+  linked: boolean
 }
 
 export class SlideDraft {
@@ -101,7 +103,7 @@ const suits = (attachment: FileAttachment, type: SlideFieldType): boolean => att
 /** The attachments a media field can show: the deck's own card's first, then the linked card's. */
 export function attachmentChoices(type: SlideFieldType, ...cards: (Card | undefined)[]): AttachmentChoice[] {
   if (!isMediaField(type)) return []
-  return cards.flatMap((card) => (card?.file_attachments ?? []).filter((attachment) => suits(attachment, type)).map((attachment) => ({ ref: attachmentRef(card!.id, attachment.id), name: attachment.name })))
+  return cards.flatMap((card, at) => (card?.file_attachments ?? []).filter((attachment) => suits(attachment, type)).map((attachment) => ({ ref: attachmentRef(card!.id, attachment.id), name: attachment.name, linked: at > 0 })))
 }
 
 /** A media value's name for a person: the attachment's file name, or the address as it is. */

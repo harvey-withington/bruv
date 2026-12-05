@@ -53,13 +53,13 @@ describe('RouteTryIt', () => {
     view.unmount()
     setup(async () => ({ ...answer, model_id: 'm-llama', via: 'fallback' }))
     await userEvent.type(screen.getByLabelText('A message to try'), 'a')
-    expect(await screen.findByRole('status')).toHaveTextContent('llama3.1 no rule matched: the fallback')
+    expect(await screen.findByRole('status')).toHaveTextContent('llama3.1 no rule matched, fallback')
   })
 
   it('says so when no model fits', async () => {
     setup(async () => ({ assessment: answer.assessment, model_id: '' }))
     await userEvent.type(screen.getByLabelText('A message to try'), 'a')
-    expect(await screen.findByRole('status')).toHaveTextContent('No model no model that is on fits')
+    expect(await screen.findByRole('status')).toHaveTextContent('— no enabled model fits')
   })
 
   it('says why the route could not be worked out, and clears when the message is emptied', async () => {

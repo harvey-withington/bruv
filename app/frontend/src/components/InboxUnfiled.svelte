@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Lightbulb, MapPin, SquareCheckBig, Trash2 } from 'lucide-svelte'
+  import { MapPin, SquareCheckBig, Trash2 } from 'lucide-svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import { boardFilter } from '../lib/boardFilter.svelte'
   import { askConfirm } from '../lib/confirm.svelte'
@@ -13,7 +13,8 @@
   // The Inbox's first column: the cards filed in no category, newest
   // change first. It is where a new idea lands, and where a card goes when
   // the last place it was filed is deleted. Cards are filed or deleted one
-  // at a time from their own dialog, or several at once here.
+  // at a time from their own dialog, or several at once here: the tick
+  // button by the heading starts selecting.
   interface Props {
     vault: VaultStore
     onopencard: (cardId: string) => void
@@ -26,6 +27,7 @@
   let selecting = $state(false)
   const picked = new SvelteSet<string>()
   let filing = $state(false)
+  let busy = $state(false)
   /** Cards the vault's own search found for the words typed: it reads descriptions and blocks too. */
   let found = $state<ReadonlySet<string>>(new Set())
 
@@ -33,6 +35,7 @@
   const context = $derived({ cardTypes: vault.cardTypes, tags: [] })
   const shown = $derived(boardFilter.active ? unfiled.cards.filter((card) => found.has(card.id) || boardFilter.matches(card, context)) : unfiled.cards)
   const chosen = $derived(shown.filter((card) => picked.has(card.id)))
+  const allPicked = $derived(shown.length > 0 && chosen.length === shown.length)
 
   $effect(() => {
     const query = boardFilter.query.trim()
@@ -54,9 +57,14 @@
     }
   })
 
-  function stopSelecting(): void {
-    selecting = false
+  function toggleSelecting(): void {
+    selecting = !selecting
     picked.clear()
+  }
+
+  function toggleAll(): void {
+    if (allPicked) picked.clear()
+    else shown.forEach((card) => picked.add(card.id))
   }
 
   function open(cardId: string): void {
@@ -64,63 +72,70 @@
     if (!picked.delete(cardId)) picked.add(cardId)
   }
 
-  async function addCard(): Promise<void> {
-    const card = await vault.attempt('error.create', (api) => api.createCard({ title: t('card.new') }))
-    if (!card) return
-    vault.freshCardId = card.id
-    onopencard(card.id)
-  }
-
   async function removeChosen(): Promise<void> {
     const ids = chosen.map((card) => card.id)
-    const sure = await askConfirm({ title: t('inbox.delete_title', { count: ids.length }), message: t('inbox.delete_message'), confirmLabel: t('common.delete') })
-    if (!sure) return
+    if (!(await askConfirm({ message: t('inbox.confirm_bulk_delete', { count: ids.length }) }))) return
+    busy = true
     const done = await vault.attempt('error.delete', async (api) => {
       for (const id of ids) await api.deleteCard(id)
       return true
     })
-    if (done) showToast(t('inbox.deleted', { count: ids.length }), 'success')
-    stopSelecting()
+    busy = false
+    if (done) showToast(t('inbox.bulk_deleted', { count: ids.length }), 'success')
+    toggleSelecting()
     void unfiled.refresh()
   }
 
   async function fileChosen(path: CategoryPath): Promise<void> {
     filing = false
+    busy = true
     const ids = chosen.map((card) => card.id)
     const done = await vault.attempt('error.pin', async (api) => {
       for (const id of ids) await api.pinCard(id, path.category.id, '')
       return true
     })
+    busy = false
     if (done) showToast(t('inbox.filed', { count: ids.length, name: path.category.name }), 'success')
-    stopSelecting()
+    toggleSelecting()
     void unfiled.refresh()
   }
 </script>
 
 <InboxColumn
   title={t('inbox.unfiled')}
-  count={boardFilter.active ? t('category.count_of', { shown: shown.length, count: unfiled.cards.length }) : unfiled.cards.length}
   failure={unfiled.state === 'error' && unfiled.cards.length === 0 ? t('inbox.error', { error: unfiled.error }) : ''}
   onretry={() => void unfiled.refresh()}
   loading={unfiled.state === 'loading' || unfiled.state === 'idle'}
   empty={shown.length === 0 ? t(boardFilter.active ? 'inbox.no_matches' : 'inbox.empty') : ''}
 >
   {#snippet tools()}
-    {#if selecting}
-      <button class="btn" onclick={() => shown.forEach((card) => picked.add(card.id))}>{t('inbox.select_all')}</button>
-      <button class="btn" disabled={chosen.length === 0} onclick={() => (filing = true)}><MapPin size={14} />{t('inbox.file', { count: chosen.length })}</button>
-      <button class="btn danger" disabled={chosen.length === 0} onclick={() => void removeChosen()}><Trash2 size={14} />{t('inbox.delete', { count: chosen.length })}</button>
-      <button class="btn" onclick={stopSelecting}>{t('common.done')}</button>
-    {:else}
-      <button class="btn" disabled={unfiled.cards.length === 0} title={t(unfiled.cards.length === 0 ? 'inbox.select_none' : 'inbox.select_hint')} onclick={() => (selecting = true)}><SquareCheckBig size={14} />{t('inbox.select')}</button>
-      <button class="btn primary" title={t('inbox.new_hint')} onclick={() => void addCard()}><Lightbulb size={14} />{t('inbox.new')}</button>
-    {/if}
+    <button
+      class="select-toggle"
+      class:active={selecting}
+      disabled={unfiled.cards.length === 0}
+      title={t(unfiled.cards.length === 0 ? 'inbox.select_none' : 'inbox.select')}
+      aria-label={t('inbox.select')}
+      aria-pressed={selecting}
+      onclick={toggleSelecting}><SquareCheckBig size={13} /></button
+    >
   {/snippet}
-  <ul class="cards">
+  {#if selecting}
+    <div class="select-toolbar">
+      <label class="select-all-label">
+        <input type="checkbox" checked={allPicked} onchange={toggleAll} />
+        {t('inbox.select_all')}
+      </label>
+      {#if chosen.length > 0}
+        <button class="bulk-btn" disabled={busy} onclick={() => (filing = true)}><MapPin size={12} />{t('inbox.file', { count: chosen.length })}</button>
+        <button class="bulk-btn danger" disabled={busy} onclick={() => void removeChosen()}><Trash2 size={12} />{t('inbox.delete_selected', { count: chosen.length })}</button>
+      {/if}
+    </div>
+  {/if}
+  <ul class="cards-grid">
     {#each shown as card (card.id)}
-      <li class:picked={picked.has(card.id)}>
+      <li class="card-slot" class:selected={selecting && picked.has(card.id)}>
         {#if selecting}
-          <input type="checkbox" aria-label={t('inbox.pick', { title: card.title })} checked={picked.has(card.id)} onchange={() => open(card.id)} />
+          <input type="checkbox" class="card-checkbox" aria-label={t('inbox.pick', { title: card.title })} checked={picked.has(card.id)} onchange={() => open(card.id)} />
         {/if}
         <CardTile {card} categoryId="" tagColors={vault.tagColors} type={vault.cardType(card.type)} onopen={() => open(card.id)} />
       </li>
@@ -133,36 +148,109 @@
 {/if}
 
 <style>
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: var(--space-2);
-    align-content: start;
-    min-height: 0;
-    margin: 0;
-    padding: 2px;
-    overflow-y: auto;
-    list-style: none;
-  }
-  li {
+  .select-toggle {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    border-radius: var(--radius);
+    justify-content: center;
+    padding: 3px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color 0.15s,
+      border-color 0.15s,
+      background 0.15s;
   }
-  li :global(.tile) {
+  .select-toggle:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .select-toggle.active {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .select-toggle:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .select-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+  }
+  .select-all-label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .select-all-label input {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .bulk-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .bulk-btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+  .bulk-btn.danger {
+    background: color-mix(in srgb, var(--danger) 8%, var(--bg-elevated));
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .bulk-btn.danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 18%, var(--bg-elevated));
+  }
+  .bulk-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    align-content: start;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card-slot {
+    display: flex;
+    align-items: stretch;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .card-slot.selected {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    border-radius: 6px;
+  }
+  .card-slot :global(.tile) {
     flex: 1;
     min-width: 0;
   }
-  li.picked {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  li input {
-    flex: none;
-    width: 18px;
-    height: 18px;
+  .card-checkbox {
+    flex-shrink: 0;
+    margin-left: 2px;
     accent-color: var(--accent);
+    cursor: pointer;
   }
 </style>

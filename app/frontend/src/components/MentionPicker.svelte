@@ -3,7 +3,7 @@
   import type { CardSearchResult, RecentCard } from '../lib/api/contract.gen'
   import { t } from '../lib/i18n'
   import { cardLink, mentions, projectLink, searchProjects } from '../lib/mentions.svelte'
-  import { joinPath, projectLabel, step } from '../lib/pins'
+  import { joinPath, step } from '../lib/pins'
   import type { ProjectPath, VaultStore } from '../lib/vault.svelte'
   import Popover from './Popover.svelte'
   import TypeBadge from './TypeBadge.svelte'
@@ -30,6 +30,9 @@
     context: string
   }
   type Row = { key: string; card: CardChoice; path?: never } | { key: string; path: ProjectPath; card?: never }
+
+  /** 1.0's project mention: "Brand / Stream / Project", shown and linked alike. */
+  const projectLabel = (path: ProjectPath): string => [path.brand.name, path.stream.name, path.project.name].join(' / ')
 
   const found = (hit: CardSearchResult): CardChoice => ({ id: hit.card_id, title: hit.title, type: hit.type, context: hit.project_context })
   function recent(card: RecentCard): CardChoice {
@@ -98,77 +101,125 @@
 
 <Popover anchor={mentions.field} label={t('mention.title')} onclose={() => mentions.close()} onenter={() => pick(rows[highlight])}>
   <div class="mention-picker">
-    <input class="field" type="search" aria-label={t('mention.search')} placeholder={t('mention.search')} bind:value={query} oninput={() => (highlight = 0)} onkeydown={onKeydown} bind:this={search} />
-    <ul role="listbox" aria-label={t('mention.title')}>
-      {#each rows as row, index (row.key)}
-        <li role="option" aria-selected={index === highlight}>
-          <button class="menu-item" class:selected={index === highlight} tabindex="-1" onpointerenter={() => (highlight = index)} onclick={() => pick(row)}>
+    <div class="mention-search">
+      <input class="mention-input" type="text" aria-label={t('mention.search')} placeholder={t('mention.search')} bind:value={query} oninput={() => (highlight = 0)} onkeydown={onKeydown} bind:this={search} />
+    </div>
+    {#if status === 'error'}<div class="mention-load-error" role="alert">{t('mention.failed')}</div>{/if}
+    {#if rows.length > 0}
+      <div class="mention-results" role="listbox" aria-label={t('mention.title')}>
+        {#each rows as row, index (row.key)}
+          <button class="mention-result" class:active={index === highlight} role="option" aria-selected={index === highlight} tabindex="-1" onpointerenter={() => (highlight = index)} onclick={() => pick(row)}>
             {#if row.card}
               <TypeBadge id={row.card.type} type={vault.cardType(row.card.type)} />
-              <span class="text">
-                <span class="title">{row.card.title}</span>
-                {#if row.card.context}<span class="context">{row.card.context}</span>{/if}
+              <span class="mention-text">
+                <span class="mention-label">{row.card.title}</span>
+                {#if row.card.context}<span class="mention-subtitle">{row.card.context}</span>{/if}
               </span>
             {:else}
-              <span class="kind">{t('mention.project')}</span>
-              <span class="text"><span class="title">{projectLabel(row.path)}</span></span>
+              <span class="mention-badge">{t('mention.project')}</span>
+              <span class="mention-text"><span class="mention-label">{projectLabel(row.path)}</span></span>
             {/if}
           </button>
-        </li>
-      {:else}
-        {#if status === 'ready'}<li class="empty-note">{t('mention.none')}</li>{/if}
-      {/each}
-      {#if status === 'error'}<li class="form-failure" role="alert">{t('mention.failed')}</li>{/if}
-    </ul>
+        {/each}
+      </div>
+    {:else if status === 'ready' && query.trim()}
+      <div class="mention-empty">{t('mention.none')}</div>
+    {/if}
   </div>
 </Popover>
 
 <style>
+  /* 1.0's picker, filling the popover edge to edge. */
   .mention-picker {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
     width: 340px;
     max-width: 100%;
+    margin: calc(-1 * var(--space-1));
+    overflow: hidden;
+    background: var(--bg-surface);
+    border-radius: var(--radius);
   }
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .mention-search {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border-muted);
   }
-  .menu-item {
-    padding: var(--space-1) var(--space-2);
-    font-weight: 400;
+  .mention-input {
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    outline: none;
   }
-  .menu-item.selected {
-    background: var(--bg-hover);
-    color: var(--text-body);
+  .mention-input:focus {
+    border-color: var(--accent);
   }
-  .text {
+  .mention-results {
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .mention-result {
     display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--border-muted);
+    color: var(--text-body);
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--duration-fast);
+  }
+  .mention-result:last-child {
+    border-bottom: none;
+  }
+  .mention-result:hover,
+  .mention-result.active {
+    background: var(--bg-elevated);
+  }
+  .mention-badge {
+    flex-shrink: 0;
+    padding: 0.1rem 0.35rem;
+    background: var(--text-muted);
+    border-radius: 3px;
+    color: var(--on-color);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .mention-text {
+    display: flex;
+    flex: 1;
     flex-direction: column;
     min-width: 0;
+    overflow: hidden;
   }
-  .title,
-  .context {
+  .mention-label,
+  .mention-subtitle {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .context {
+  .mention-subtitle {
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: 0.65rem;
   }
-  .kind {
-    flex: none;
-    padding: 0 var(--space-1);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
+  .mention-empty {
+    padding: 0.6rem;
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: 0.8rem;
+    text-align: center;
   }
-  .empty-note,
-  .form-failure {
-    padding: var(--space-2);
+  .mention-load-error {
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border-muted);
+    color: var(--danger);
+    font-size: 0.75rem;
+    text-align: center;
   }
 </style>

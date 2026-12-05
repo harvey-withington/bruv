@@ -1,59 +1,74 @@
 <script lang="ts">
-  import { ChevronsDownUp, ChevronsUpDown, FilePlus, FolderPlus, LayoutTemplate, ListCollapse, RefreshCw, Unplug } from 'lucide-svelte'
+  import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree } from 'lucide-svelte'
   import { t } from '../../lib/i18n'
   import type { WorkspaceTree } from '../../lib/workspace/tree.svelte'
   import type { NewAction } from '../../lib/workspace/workspaces.svelte'
-  import Spinner from '../Spinner.svelte'
+  import WorkspaceStructureActions from './WorkspaceStructureActions.svelte'
 
-  // What can be done to a workspace as a whole, above its files: make
-  // something in its own folder, fold and unfold the tree, read the folder
-  // again, disconnect it.
+  // 1.0's Files heading over the workspace's tree: the label, the
+  // structure actions for the workspace's own folder, and the small boxed
+  // group that folds the tree. Expanding opens only the folders already
+  // read: reading the whole workspace is what reading a folder at a time
+  // is there to avoid.
   interface Props {
     tree: WorkspaceTree
-    /** The folder is being read again. */
-    reindexing: boolean
     /** Makes something in the workspace's own folder. */
     onnew: (action: NewAction) => void
-    onreindex: () => void
-    ondetach: () => void
   }
-  let { tree, reindexing, onnew, onreindex, ondetach }: Props = $props()
+  let { tree, onnew }: Props = $props()
 
-  const NEW = [
-    { action: 'file', icon: FilePlus },
-    { action: 'folder', icon: FolderPlus },
-    { action: 'template', icon: LayoutTemplate },
-  ] as const
+  const modeLabel = $derived(t(tree.accordion ? 'workspace.tree.mode_single' : 'workspace.tree.mode_multi'))
+  const modeHint = $derived(t(tree.accordion ? 'workspace.tree.mode_single_hint' : 'workspace.tree.mode_multi_hint'))
 </script>
 
-<div class="toolbar" role="toolbar" aria-label={t('workspace.toolbar')}>
-  {#each NEW as item (item.action)}
-    <button class="icon-btn" title={t(`workspace.new.${item.action}`)} aria-label={t(`workspace.new.${item.action}`)} onclick={() => onnew(item.action)}><item.icon size={16} /></button>
-  {/each}
-  <span class="spacer"></span>
-  <button class="icon-btn" title={t('workspace.tree.expand')} aria-label={t('workspace.tree.expand')} onclick={() => tree.expandLoaded()}><ChevronsUpDown size={16} /></button>
-  <button class="icon-btn" title={t('workspace.tree.collapse')} aria-label={t('workspace.tree.collapse')} onclick={() => tree.collapseAll()}><ChevronsDownUp size={16} /></button>
-  <button class="icon-btn" class:on={tree.accordion} aria-pressed={tree.accordion} title={t('workspace.tree.accordion')} aria-label={t('workspace.tree.accordion')} onclick={() => tree.setAccordion(!tree.accordion)}><ListCollapse size={16} /></button>
-  <button class="icon-btn" disabled={reindexing} title={t('workspace.reindex')} aria-label={t('workspace.reindex')} onclick={onreindex}>
-    {#if reindexing}<Spinner />{:else}<RefreshCw size={16} />{/if}
-  </button>
-  <button class="icon-btn danger" title={t('workspace.detach')} aria-label={t('workspace.detach')} onclick={ondetach}><Unplug size={16} /></button>
+<div class="section-head" role="toolbar" aria-label={t('workspace.files')}>
+  <span class="label">{t('workspace.files')}</span>
+  <WorkspaceStructureActions {onnew} compact />
+  <div class="tree-ctrl-group">
+    <button class="tree-ctrl-btn" title={t('workspace.tree.expand')} aria-label={t('workspace.tree.expand')} onclick={() => tree.expandLoaded()}><ChevronsUpDown size={12} /></button>
+    <button class="tree-ctrl-btn" title={t('workspace.tree.collapse')} aria-label={t('workspace.tree.collapse')} onclick={() => tree.collapseAll()}><ChevronsDownUp size={12} /></button>
+    <button class="tree-ctrl-btn" aria-label={modeLabel} title={modeHint} onclick={() => tree.setAccordion(!tree.accordion)}>
+      {#if tree.accordion}<ListCollapse size={12} />{:else}<ListTree size={12} />{/if}
+    </button>
+  </div>
 </div>
 
 <style>
-  .toolbar {
+  .section-head {
     display: flex;
-    flex: none;
     align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-1) var(--space-2);
-    border-bottom: 1px solid var(--border-muted);
+    gap: 0.35rem;
   }
-  .spacer {
+  .label {
     flex: 1;
+    color: var(--text-faint);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
-  .on {
-    background: var(--bg-subtle);
-    color: var(--accent);
+  .tree-ctrl-group {
+    display: flex;
+    gap: 0.15rem;
+    padding: 0 0.1rem;
+    border: 1px solid var(--border-muted);
+    border-radius: 4px;
+  }
+  .tree-ctrl-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.1rem;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.12s, background 0.12s;
+  }
+  .tree-ctrl-btn:hover,
+  .tree-ctrl-btn:focus-visible {
+    background: var(--bg-elevated);
+    color: var(--text-strong);
   }
 </style>

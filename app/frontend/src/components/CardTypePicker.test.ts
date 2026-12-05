@@ -85,7 +85,7 @@ describe('CardTypePicker', () => {
     await setup()
     await userEvent.click(screen.getByRole('button', { name: 'Change card type' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Create card type from this card…' }))
-    expect(screen.getByRole('dialog', { name: 'New type from this card' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Create card type from card' })).toBeTruthy()
     expect(screen.queryByRole('menu')).toBeNull()
   })
 })

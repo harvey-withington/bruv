@@ -1,28 +1,45 @@
 <script lang="ts">
-  import { Send, Sparkles } from 'lucide-svelte'
-  import { autoGrow } from '../../lib/actions'
-  import type { ProjectChatContextLevel } from '../../lib/api/contract.gen'
-  import { CONTEXT_LEVELS, chatPanel } from '../../lib/chat/panel.svelte'
+  import { ListChecks, MessageCircle, PencilLine, Send, Sparkles } from 'lucide-svelte'
+  import type { Snippet } from 'svelte'
+  import type { AIMode } from '../../lib/api/contract.gen'
+  import { chatPanel } from '../../lib/chat/panel.svelte'
   import type { ChatSession, SendOptions } from '../../lib/chat/session.svelte'
   import { t } from '../../lib/i18n'
   import { viewport } from '../../lib/viewport.svelte'
 
-  // Where a message to the AI is typed. Enter sends and Shift+Enter is a
-  // new line; on a phone Enter is a new line and the button sends. What is
-  // typed is kept until it is sent. When the chat can't be used the field
-  // stays, off, with a line saying what is missing.
+  // Where a message to the AI is typed, as 1.0's: the field, and beside it
+  // the AI's mode (pressed, it moves to the next) over Send. A card's chat
+  // also has Create with AI. Enter sends and Shift+Enter is a new line; on
+  // a phone Enter is a new line and the button sends. What is typed is
+  // kept until it is sent. When the chat can't be used the field stays,
+  // off, described by the line saying what is missing.
   interface Props {
     session: ChatSession
-    /** Why nothing can be sent; '' when it can. */
-    blocked?: string
+    mode: AIMode
+    /** Nothing can be sent; `describedby` names the line that says why. */
+    blocked?: boolean
+    describedby?: string
+    /** What floats over the top edge: 1.0's question and bookmark steps. */
+    nav?: Snippet
     onsend: (options: SendOptions) => void
+    onmode: () => void
   }
-  let { session, blocked = '', onsend }: Props = $props()
+  let { session, mode, blocked = false, describedby, nav, onsend, onmode }: Props = $props()
 
-  const id = $props.id()
+  const MAX_HEIGHT = 150
+  const MODE_ICONS = { edit: PencilLine, suggest: ListChecks, chat: MessageCircle } as const
+  const ModeIcon = $derived(MODE_ICONS[mode])
   const project = $derived(session.ref.kind === 'project')
-  const off = $derived(blocked !== '' || session.running || session.sending)
-  const ready = $derived(!off && session.draft.trim() !== '')
+  const ready = $derived(!blocked && !session.running && !session.sending && session.draft.trim() !== '')
+  let field = $state<HTMLTextAreaElement | null>(null)
+
+  // The field grows with what is typed, up to 1.0's 150px, and shrinks back once it is sent.
+  $effect(() => {
+    void session.draft
+    if (!field) return
+    field.style.height = 'auto'
+    field.style.height = `${Math.min(field.scrollHeight, MAX_HEIGHT)}px`
+  })
 
   function send(populate = false): void {
     if (!ready) return
@@ -40,69 +57,125 @@
   }
 </script>
 
-<div class="composer">
-  {#if blocked}
-    <p class="form-hint" id="{id}-why">{blocked}</p>
-  {/if}
-  <textarea
-    class="field"
-    rows="1"
-    aria-label={t('chat.compose.label')}
-    aria-describedby={blocked ? `${id}-why` : undefined}
-    placeholder={t(project ? 'chat.compose.placeholder_project' : 'chat.compose.placeholder_card')}
-    disabled={blocked !== ''}
-    bind:value={session.draft}
-    use:autoGrow={session.draft}
-    {onkeydown}
-  ></textarea>
-  <div class="row">
-    {#if project}
-      <label class="context">
-        <span>{t('chat.context.label')}</span>
-        <select class="field" value={chatPanel.contextLevel} title={t('chat.context.hint')} onchange={(event) => (chatPanel.contextLevel = event.currentTarget.value as ProjectChatContextLevel)}>
-          {#each CONTEXT_LEVELS as level (level)}
-            <option value={level}>{t(`chat.context.${level}`)}</option>
-          {/each}
-        </select>
-      </label>
-    {:else}
-      <button class="btn" disabled={!ready} title={t('chat.populate_hint')} onclick={() => send(true)}><Sparkles size={14} />{t('chat.populate')}</button>
-    {/if}
-    <span class="grow"></span>
-    <button class="btn primary" disabled={!ready} title={t('chat.send_hint')} onclick={() => send()}><Send size={14} />{t('chat.send')}</button>
+<div class="chat-input-wrapper">
+  {@render nav?.()}
+  <div class="chat-input-row">
+    <textarea
+      bind:this={field}
+      rows="2"
+      aria-label={t('chat.compose.label')}
+      aria-describedby={blocked ? describedby : undefined}
+      placeholder={t('chat.compose.placeholder')}
+      disabled={blocked}
+      bind:value={session.draft}
+      {onkeydown}
+    ></textarea>
+    <div class="chat-actions-col">
+      <button class="mode-btn mode-{mode}" title={t(`chat.mode.${mode}_hint`)} onclick={onmode}><ModeIcon size={11} />{t(`chat.mode.${mode}`)}</button>
+      {#if !project}
+        <button class="mode-btn" disabled={!ready} title={t('chat.populate_hint')} aria-label={t('chat.populate')} onclick={() => send(true)}><Sparkles size={11} /></button>
+      {/if}
+      <button class="chat-send-btn" disabled={!ready} onclick={() => send()}><Send size={14} />{t('chat.send')}</button>
+    </div>
   </div>
 </div>
 
 <style>
-  .composer {
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3) var(--space-3);
-    border-top: 1px solid var(--border);
+  .chat-input-wrapper {
+    position: relative;
+    flex-shrink: 0;
+    border-top: 1px solid var(--border-muted);
   }
-  .form-hint {
-    margin: 0;
+  .chat-input-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    padding: 0.65rem 0.75rem 0.5rem;
   }
   textarea {
+    flex: 1;
+    min-height: 52px;
+    max-height: 150px;
+    padding: 6px 10px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    line-height: 1.4;
     resize: none;
   }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
+  textarea:focus {
+    border-color: var(--accent);
+    outline: none;
   }
-  .grow {
-    flex: 1;
+  .chat-actions-col {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 4px;
+    width: 72px;
   }
-  .context {
+  .mode-btn {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    padding: 4px 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-elevated);
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: 0.7rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      color 0.15s,
+      border-color 0.15s,
+      background 0.15s;
   }
-  .context select {
-    width: auto;
+  .mode-btn:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
+  .mode-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .mode-btn.mode-chat {
+    border-color: color-mix(in srgb, var(--success) 50%, transparent);
+    color: var(--success);
+  }
+  .mode-btn.mode-suggest {
+    border-color: color-mix(in srgb, var(--warning) 50%, transparent);
+    color: var(--warning);
+  }
+  .mode-btn.mode-edit {
+    border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+    color: var(--danger);
+  }
+  .chat-send-btn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--on-color);
+    font-size: 0.7rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .chat-send-btn:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+  .chat-send-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 </style>

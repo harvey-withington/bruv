@@ -6,10 +6,11 @@
   import ColorSwatches from './ColorSwatches.svelte'
   import IconPicker from './IconPicker.svelte'
   import InlineEdit from './InlineEdit.svelte'
-  import TagChip from './TagChip.svelte'
+  import Icon from './Icon.svelte'
 
-  // One of a project's tags, in the tags dialog: press the tag to rename
-  // it; the buttons change its icon and colour, or delete it.
+  // One of a project's tags, in the tags dialog, as 1.0's tag editor row:
+  // press the tag to rename it; the buttons, shown on hover, change its
+  // icon and colour, or take it out of the project.
   interface Props {
     tag: ProjectTag
     /** How many of the project's cards carry it. */
@@ -35,23 +36,26 @@
 </script>
 
 <li>
-  <div class="row">
+  <div class="tag-row">
     {#if renaming}
       <InlineEdit value={tag.name} label={t('project_tags.rename', { name: tag.name })} oncommit={rename} oncancel={() => (renaming = false)} />
     {:else}
-      <button class="tag" title={t('project_tags.rename', { name: tag.name })} aria-label={t('project_tags.rename', { name: tag.name })} onclick={() => (renaming = true)}>
-        <TagChip look={{ name: tag.name, color: tag.color || undefined, icon: tag.icon || undefined }} />
+      <button class="tag-chip" style:--tag={tag.color || undefined} title={t('project_tags.rename', { name: tag.name })} aria-label={t('project_tags.rename', { name: tag.name })} onclick={() => (renaming = true)}>
+        {#if tag.icon}<span class="tag-chip-icon"><Icon value={tag.icon} size={11} /></span>{/if}
+        <span class="name">{tag.name}</span>
       </button>
-      <span class="count">{count > 0 ? t('project_tags.used', { count }) : t('project_tags.unused')}</span>
+      <span class="tag-usage" class:unused={count === 0}>{count === 0 ? t('project_tags.unused') : count}</span>
+      <span class="tag-actions">
+        <button class="action-btn icon" title={t('project_tags.icon')} aria-label={t('project_tags.icon')} onclick={() => (picking = true)}><Smile size={12} /></button>
+        <button class="action-btn" title={t('project_tags.color')} aria-label={t('project_tags.color')} aria-expanded={coloring} onclick={() => (coloring = !coloring)}><Palette size={12} /></button>
+        <button class="action-btn delete" title={t('project_tags.delete')} aria-label={t('project_tags.delete')} onclick={ondelete}><Trash2 size={12} /></button>
+      </span>
     {/if}
-    <span class="actions">
-      <button class="icon-btn small" title={t('project_tags.icon', { name: tag.name })} aria-label={t('project_tags.icon', { name: tag.name })} onclick={() => (picking = true)}><Smile size={14} /></button>
-      <button class="icon-btn small" title={t('project_tags.color', { name: tag.name })} aria-label={t('project_tags.color', { name: tag.name })} aria-expanded={coloring} onclick={() => (coloring = !coloring)}><Palette size={14} /></button>
-      <button class="icon-btn small danger" title={t('project_tags.delete', { name: tag.name })} aria-label={t('project_tags.delete', { name: tag.name })} onclick={ondelete}><Trash2 size={14} /></button>
-    </span>
   </div>
   {#if coloring}
-    <ColorSwatches colors={TAG_COLORS} value={tag.color} label={t('project_tags.color', { name: tag.name })} onpick={recolor} />
+    <div class="color-picker">
+      <ColorSwatches colors={TAG_COLORS} value={tag.color} label={t('project_tags.color')} onpick={recolor} />
+    </div>
   {/if}
 </li>
 
@@ -60,40 +64,94 @@
 {/if}
 
 <style>
+  /* 1.0's tag editor row. */
   li {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-1) 0;
   }
-  .row {
+  .tag-row {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-height: var(--hit);
+    gap: 0.4rem;
+    padding: 0.25rem 0.3rem;
+    border-radius: 6px;
   }
-  .tag {
+  .tag-row:hover {
+    background: var(--bg-elevated);
+  }
+  .tag-chip {
     display: inline-flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.3rem;
     min-width: 0;
-    padding: 2px;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    cursor: text;
+    padding: 0.15rem 0.5rem;
+    background: var(--tag, var(--border));
+    border: none;
+    border-radius: 4px;
+    color: var(--on-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
   }
-  .tag:hover,
-  .tag:focus-visible {
-    border-color: var(--border);
-    outline: none;
-  }
-  .count {
-    color: var(--text-faint);
-    font-size: var(--text-sm);
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .actions {
+  .tag-chip-icon {
     display: inline-flex;
-    flex: none;
-    margin-left: auto;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .tag-usage {
+    min-width: 2rem;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .tag-usage.unused {
+    color: var(--text-faint);
+    font-style: italic;
+  }
+  .tag-actions {
+    display: flex;
+    gap: 0.15rem;
+    opacity: 0;
+    transition: opacity var(--duration-normal);
+  }
+  .tag-row:hover .tag-actions,
+  .tag-row:focus-within .tag-actions {
+    opacity: 1;
+  }
+  .action-btn {
+    display: flex;
+    align-items: center;
+    padding: 0.2rem;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    color: var(--text-faint);
+    cursor: pointer;
+    transition: color var(--duration-normal);
+  }
+  .action-btn:hover {
+    color: var(--accent);
+  }
+  .action-btn.icon:hover {
+    color: var(--icon-picker-accent);
+  }
+  .action-btn.delete:hover {
+    color: var(--danger);
+  }
+  .color-picker {
+    padding: 0.3rem 0.3rem 0.3rem 0.5rem;
+  }
+  @media (hover: none) {
+    .tag-actions {
+      opacity: 1;
+    }
   }
 </style>

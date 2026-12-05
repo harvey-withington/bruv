@@ -7,7 +7,7 @@ import { goOffline, keptVault, offlineVault } from '../lib/offline.fixtures'
 import { toasts } from '../lib/toast.svelte'
 import OfflineToggle from './OfflineToggle.svelte'
 
-const toggle = () => screen.getByRole('button', { name: 'Keep on this device' })
+const toggle = () => screen.getByRole('button', { name: /available offline/i })
 
 beforeEach(() => {
   toasts.items = []
@@ -21,7 +21,7 @@ describe('OfflineToggle', () => {
     expect(toggle()).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(toggle())
     await waitFor(() => expect(toggle()).toHaveAttribute('aria-pressed', 'true'))
-    expect(toasts.items.at(-1)?.message).toBe('"Post" is kept on this device.')
+    expect(toasts.items.at(-1)?.message).toBe('“Post” is available offline')
     await userEvent.click(toggle())
     await waitFor(() => expect(toggle()).toHaveAttribute('aria-pressed', 'false'))
   })
@@ -32,7 +32,7 @@ describe('OfflineToggle', () => {
     await api.updateCard('c1', { title: 'Edited in a tunnel' })
     render(OfflineToggle, { cardId: 'c1', title: 'Edited in a tunnel' })
     await userEvent.click(toggle())
-    await waitFor(() => expect(confirmState.pending?.title).toBe('Lose unsent changes?'))
+    await waitFor(() => expect(confirmState.pending?.title).toBe("This card has changes made offline that haven't synced yet. Stop keeping it offline and discard them?"))
     confirmState.answer(false)
     await waitFor(() => expect(toggle()).toBeEnabled())
     expect(offline.isMarked('c1')).toBe(true)

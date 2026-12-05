@@ -1,18 +1,21 @@
 <script lang="ts">
+  import { ChevronDown, Pencil } from 'lucide-svelte'
   import { untrack } from 'svelte'
-  import type { CardTypeInfo } from '../lib/api/contract.gen'
+  import type { CardTemplate, CardTypeInfo } from '../lib/api/contract.gen'
   import { submitOnEnter } from '../lib/forms'
   import { t } from '../lib/i18n'
-  import { DEFAULT_TYPE_COLOR, TYPE_COLORS } from '../lib/swatches'
+  import { DEFAULT_TYPE_COLOR } from '../lib/swatches'
+  import { showToast } from '../lib/toast.svelte'
   import type { VaultStore } from '../lib/vault.svelte'
-  import ColorSwatches from './ColorSwatches.svelte'
+  import CardTypeLook from './CardTypeLook.svelte'
   import Dialog from './Dialog.svelte'
-  import Icon from './Icon.svelte'
-  import IconPicker from './IconPicker.svelte'
-  import TypeBadge from './TypeBadge.svelte'
+  import Popover from './Popover.svelte'
+  import TemplateEditor from './TemplateEditor.svelte'
 
-  // One card type, new or existing. Of a built-in type only the colour,
-  // the icon and the template can change. Nothing is saved until Save.
+  // One card type, new or existing, as 1.0's editor: label, colour, icon,
+  // description, AI hint and template. Of a built-in type only the colour,
+  // the icon and the template can change. Nothing is saved until Save; a
+  // template made or changed from here is saved by its own editor.
   interface Props {
     vault: VaultStore
     /** The type to change; null makes a new one. */
@@ -28,15 +31,41 @@
   let description = $state(untrack(() => type?.description ?? ''))
   let aiHint = $state(untrack(() => type?.ai_hint ?? ''))
   let templateId = $state(untrack(() => type?.template_id ?? ''))
-  let choosingIcon = $state(false)
   let busy = $state(false)
+  let picking = $state(false)
+  let pickerButton = $state<HTMLButtonElement | null>(null)
+  /** The template open in its editor: null makes a new one. */
+  let editingTemplate = $state<CardTemplate | null | undefined>(undefined)
+  let templatesBefore: ReadonlySet<string> = new Set()
   const id = $props.id()
 
-  const ready = $derived(label.trim() !== '' && !busy)
-  const preview = $derived<CardTypeInfo>({ id: type?.id ?? '', label: label.trim() || t('types.new_type'), color, icon, description, builtin })
+  const slug = $derived(label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))
+  const selected = $derived(vault.cardTemplates.find((template) => template.id === templateId))
+
+  function openTemplate(template: CardTemplate | null): void {
+    picking = false
+    templatesBefore = new Set(vault.cardTemplates.map((each) => each.id))
+    editingTemplate = template
+  }
+
+  // A template made from here is the one the type then uses.
+  function closeTemplate(): void {
+    const made = vault.cardTemplates.find((template) => !templatesBefore.has(template.id))
+    if (editingTemplate === null && made) templateId = made.id
+    editingTemplate = undefined
+  }
+
+  function choose(templateChoice: string): void {
+    templateId = templateChoice
+    picking = false
+  }
 
   async function save(): Promise<void> {
-    if (!ready) return
+    if (busy) return
+    if (!label.trim()) {
+      showToast(t('types.label_required'), 'error')
+      return
+    }
     busy = true
     const look = { color, icon, template_id: templateId }
     const draft = builtin ? look : { ...look, label: label.trim(), description: description.trim(), ai_hint: aiHint.trim() }
@@ -47,53 +76,164 @@
 </script>
 
 <Dialog title={t(type ? 'types.edit_type' : 'types.new_type')} size="small" {onclose} onenter={submitOnEnter(() => void save())}>
-  <form class="form" onsubmit={(event) => event.preventDefault()}>
-    <div class="preview"><TypeBadge id={preview.id} type={preview} /></div>
+  <form class="editor" onsubmit={(event) => event.preventDefault()}>
+    {#if !builtin}
+      <div class="field-row">
+        <label class="field-label" for="{id}-label">{t('types.label')}</label>
+        <input id="{id}-label" class="field-input" type="text" autocomplete="off" placeholder={t('types.label_placeholder')} data-autofocus bind:value={label} />
+        {#if !type && slug}
+          <span class="slug-preview">{t('types.id_preview')}: <code>{slug}</code></span>
+        {/if}
+      </div>
+    {/if}
 
-    <label class="form-label" for="{id}-label">{t('types.label')}</label>
-    <input id="{id}-label" class="field" type="text" autocomplete="off" disabled={builtin} data-autofocus bind:value={label} />
-    {#if builtin}<p class="form-hint">{t('types.builtin_hint')}</p>{/if}
-
-    <span class="form-label">{t('types.color')}</span>
-    <ColorSwatches colors={TYPE_COLORS} value={color} label={t('types.color')} onpick={(picked) => (color = picked)} />
-
-    <span class="form-label">{t('types.icon')}</span>
-    <div><button type="button" class="btn" onclick={() => (choosingIcon = true)}>{#if icon}<Icon value={icon} size={14} />{/if}{t(icon ? 'types.icon_change' : 'types.icon_choose')}</button></div>
-
-    <label class="form-label" for="{id}-template">{t('types.template')}</label>
-    <select id="{id}-template" class="field" bind:value={templateId}>
-      <option value="">{t(builtin ? 'types.template_builtin' : 'types.template_none')}</option>
-      {#each vault.cardTemplates as template (template.id)}
-        <option value={template.id}>{template.name}</option>
-      {/each}
-    </select>
-    <p class="form-hint">{t('types.template_hint')}</p>
+    <CardTypeLook bind:color bind:icon preview={label || t('types.label_placeholder')} />
 
     {#if !builtin}
-      <label class="form-label" for="{id}-description">{t('types.description')}</label>
-      <input id="{id}-description" class="field" type="text" autocomplete="off" bind:value={description} />
+      <div class="field-row">
+        <label class="field-label" for="{id}-description">{t('types.description')}</label>
+        <textarea id="{id}-description" class="field-input textarea" rows="2" placeholder={t('types.description_placeholder')} bind:value={description}></textarea>
+      </div>
 
-      <label class="form-label" for="{id}-hint">{t('types.ai_hint')}</label>
-      <textarea id="{id}-hint" class="field" rows="2" bind:value={aiHint}></textarea>
-      <p class="form-hint">{t('types.ai_hint_hint')}</p>
+      <div class="field-row">
+        <label class="field-label" for="{id}-hint">{t('types.ai_hint')}</label>
+        <textarea id="{id}-hint" class="field-input textarea" rows="2" placeholder={t('types.ai_hint_placeholder')} bind:value={aiHint}></textarea>
+      </div>
     {/if}
+
+    <div class="field-row">
+      <span class="field-label" id="{id}-template">{t('types.template')}</span>
+      <div class="template-row">
+        <button type="button" class="template-picker-btn" aria-labelledby="{id}-template" aria-haspopup="listbox" aria-expanded={picking} bind:this={pickerButton} onclick={() => (picking = !picking)}>
+          <span class="template-picker-label">{selected?.name || t('types.template_none')}</span>
+          <ChevronDown size={14} />
+        </button>
+        {#if selected}
+          <button type="button" class="template-action-btn" title={t('types.template_edit')} aria-label={t('types.template_edit')} onclick={() => openTemplate(selected)}><Pencil size={14} /></button>
+        {/if}
+      </div>
+      <button type="button" class="link-btn" onclick={() => openTemplate(null)}>{t('types.template_new')}</button>
+    </div>
   </form>
   {#snippet footer()}
-    <button class="btn" onclick={onclose}>{t('common.cancel')}</button>
-    <button class="btn primary" disabled={!ready} onclick={() => void save()}>{t('common.save')}</button>
+    <button class="btn-secondary" onclick={onclose}>{t('common.cancel')}</button>
+    <button class="btn-primary" disabled={busy} onclick={() => void save()}>{t(busy ? 'common.saving' : 'common.save')}</button>
   {/snippet}
 </Dialog>
 
-{#if choosingIcon}
-  <IconPicker value={icon} onapply={(picked) => (icon = picked)} onclose={() => (choosingIcon = false)} />
+{#if picking}
+  <Popover anchor={pickerButton} label={t('types.template')} role="listbox" matchWidth onclose={() => (picking = false)}>
+    <button class="template-dropdown-option" class:active={!templateId} role="option" aria-selected={!templateId} onclick={() => choose('')}>{t('types.template_none')}</button>
+    {#each vault.cardTemplates as template (template.id)}
+      <button class="template-dropdown-option" class:active={templateId === template.id} role="option" aria-selected={templateId === template.id} onclick={() => choose(template.id)}>{template.name}</button>
+    {/each}
+  </Popover>
+{/if}
+
+{#if editingTemplate !== undefined}
+  <TemplateEditor {vault} template={editingTemplate} onclose={closeTemplate} />
 {/if}
 
 <style>
-  .preview {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-2);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
+  /* 1.0's CardTypeEditor. */
+  .editor { display: flex; flex-direction: column; gap: 0.85rem; padding-top: 0.25rem; }
+  .field-row { display: flex; flex-direction: column; gap: 0.35rem; }
+  .field-label { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); }
+  .field-input {
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    outline: none;
   }
+  .field-input:focus { border-color: var(--accent); }
+  .field-input.textarea { resize: vertical; min-height: 56px; }
+
+  .slug-preview { font-size: 0.7rem; color: var(--text-muted); }
+  .slug-preview code { color: var(--text-primary); padding: 1px 4px; border-radius: 3px; }
+
+  .template-row { display: flex; gap: 6px; align-items: center; }
+  .template-picker-btn {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .template-picker-btn:hover { border-color: var(--accent); }
+  .template-picker-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .template-dropdown-option {
+    display: block;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    background: none;
+    border: none;
+    border-radius: 5px;
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .template-dropdown-option:hover,
+  .template-dropdown-option.active { background: var(--bg-surface); }
+
+  .template-action-btn {
+    flex-shrink: 0;
+    padding: 6px 8px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    line-height: 1;
+    cursor: pointer;
+  }
+  .template-action-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+
+  .link-btn {
+    align-self: flex-start;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .link-btn:hover { text-decoration: underline; }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border: none;
+    color: var(--on-color);
+    font-weight: 500;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+  .btn-secondary:hover { background: var(--bg-hover); }
 </style>

@@ -22,9 +22,9 @@ beforeEach(() => {
 describe('AgentLimits', () => {
   it('shows each limit, the default as its placeholder, and takes a new one', async () => {
     const { editor } = await setup(cardAgent({ config: config({ max_turns: 10 }) }))
-    const turns = screen.getByRole('spinbutton', { name: /^Turns a run/ })
+    const turns = screen.getByRole('spinbutton', { name: /^Max Turns/ })
     expect(turns).toHaveValue(10)
-    const tokens = screen.getByRole('spinbutton', { name: /^Tokens a run/ })
+    const tokens = screen.getByRole('spinbutton', { name: /^Token Budget/ })
     expect(tokens).toHaveValue(null)
     expect(tokens).toHaveAttribute('placeholder', '50000')
     await userEvent.type(tokens, '20000')
@@ -33,7 +33,7 @@ describe('AgentLimits', () => {
     await userEvent.clear(turns)
     await userEvent.tab()
     expect(editor.draft.max_turns).toBe(0)
-    const budget = screen.getByRole('spinbutton', { name: /^Cost budget/ })
+    const budget = screen.getByRole('spinbutton', { name: /^Cost Budget/ })
     await userEvent.type(budget, '2.5')
     await userEvent.tab()
     expect(editor.draft.cost_budget_usd).toBe(2.5)
@@ -41,13 +41,14 @@ describe('AgentLimits', () => {
 
   it('resets what the agent has spent once that is confirmed', async () => {
     const { updateCardAgent } = await setup(cardAgent({ config: config({ cost_spent_usd: 1.25 }) }))
-    expect(screen.getByText('Spent so far: $1.25')).toBeInTheDocument()
+    expect(screen.getByText('Spent: $1.2500')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
-    await waitFor(() => expect(confirmState.pending?.message).toBe('$1.25 spent so far goes back to $0.00. The run history is kept.'))
+    await waitFor(() => expect(confirmState.pending?.message).toBe('Reset cost tracking to $0.00?'))
     confirmState.answer(true)
     await waitFor(() => expect(updateCardAgent).toHaveBeenCalledExactlyOnceWith('c1', config({ cost_spent_usd: 0 })))
-    expect(await screen.findByText('Spent so far: $0.00')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
+    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(['Cost tracking reset']))
+    // Nothing spent, nothing to reset.
+    expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
   })
 
   it('says the cost could not be reset', async () => {

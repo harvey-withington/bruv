@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Search } from 'lucide-svelte'
+  import { Plus, Search, TriangleAlert } from 'lucide-svelte'
   import { untrack } from 'svelte'
   import type { DiscoveredModel, LLMAccount, LLMModel } from '../../lib/api/contract.gen'
   import { askConfirm } from '../../lib/confirm.svelte'
@@ -10,8 +10,9 @@
   import LLMModelRow from './LLMModelRow.svelte'
   import ModelDiscovery from './ModelDiscovery.svelte'
 
-  // The models set up on one provider: change, test and delete each; add
-  // one by name, or ask the provider what it offers (Find models).
+  // The models set up on one provider, as 1.0's: change, test and delete
+  // each; ask the provider what it offers (Find models), or add one by
+  // hand. A model has to have a name, so Add manually asks for it first.
   interface Props {
     llm: LLMSettings
     account: LLMAccount
@@ -21,6 +22,7 @@
   let { llm, account, discover = false }: Props = $props()
 
   let finding = $state(untrack(() => discover))
+  let manual = $state(false)
   const models = $derived(llm.modelsOf(account.id))
   const example = $derived(llm.kind(account)?.default_model || t('llm.model.name_example'))
 
@@ -38,53 +40,97 @@
   }
 </script>
 
-<h4>{t('llm.model.title')}</h4>
-{#if models.length === 0}
-  <p class="form-warning" role="status">{t('llm.model.empty')}</p>
-{:else}
-  <ul>
-    {#each models as model (model.id)}
-      <LLMModelRow {model} test={llm.tests[model.id]} onchange={(patch) => void llm.updateModel(model.id, patch)} ontest={() => void llm.testModel(model.id)} ondelete={() => void remove(model)} />
-    {/each}
-  </ul>
-{/if}
+<div class="models">
+  <div class="models-title">{t('llm.model.title')}</div>
+  {#if models.length === 0 && !finding}
+    <div class="models-empty" role="status"><TriangleAlert size={14} /><span>{t('llm.model.empty')}</span></div>
+  {/if}
+  {#if models.length > 0}
+    <ul>
+      {#each models as model (model.id)}
+        <LLMModelRow {model} test={llm.tests[model.id]} onchange={(patch) => void llm.updateModel(model.id, patch)} ontest={() => void llm.testModel(model.id)} ondelete={() => void remove(model)} />
+      {/each}
+    </ul>
+  {/if}
 
-{#if finding}
-  <ModelDiscovery load={() => llm.discover(account.id)} existing={models.map((model) => model.name)} onadd={addFound} onclose={() => (finding = false)} />
-{:else}
-  <div class="add">
-    <button class="btn" title={t('llm.discover.hint')} onclick={() => (finding = true)}><Search size={14} />{t('llm.discover.title')}</button>
+  {#if finding}
+    <ModelDiscovery load={() => llm.discover(account.id)} existing={models.map((model) => model.name)} onadd={addFound} onclose={() => (finding = false)} />
+  {:else if manual}
     <div class="by-name">
-      <AddRow label={t('llm.model.add')} placeholder={t('llm.model.add_placeholder', { example })} singleLine onadd={(name) => void llm.addModels(account.id, [{ name, tier: 'balanced' }])} />
+      <AddRow label={t('llm.model.add')} placeholder={t('llm.model.add_placeholder', { example })} singleLine onadd={(name) => { manual = false; void llm.addModels(account.id, [{ name, tier: 'balanced' }]) }} />
+      <button class="btn subtle" onclick={() => (manual = false)}>{t('common.cancel')}</button>
     </div>
-  </div>
-{/if}
+  {:else}
+    <div class="models-actions">
+      <button class="btn" title={t('llm.discover.hint')} onclick={() => (finding = true)}><Search size={12} /> {t('llm.discover.title')}</button>
+      <button class="btn subtle" onclick={() => (manual = true)}><Plus size={12} /> {t('llm.model.add')}</button>
+    </div>
+  {/if}
+</div>
 
 <style>
-  h4 {
-    margin: var(--space-3) 0 var(--space-1);
+  .models {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border-muted);
+  }
+  .models-title {
     color: var(--text-secondary);
-    font-size: var(--text-sm);
+    font-size: 0.75rem;
     font-weight: 600;
   }
+  .models-empty {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    padding: 0.45rem 0.55rem;
+    background: color-mix(in srgb, var(--warning) 10%, transparent);
+    border: 1px solid var(--warning-border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.78rem;
+  }
+  .models-empty :global(svg) {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--warning);
+  }
   ul {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
-  .add {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
+  .models-actions,
   .by-name {
-    flex: 1 1 14rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .by-name :global(.add-row) {
+    flex: 1;
     min-width: 0;
   }
   .by-name :global(.field) {
     flex: 1;
+    min-height: 0;
+    padding: 0.3rem 0.45rem;
+    border-radius: 5px;
+    font-size: 0.8rem;
+  }
+  .btn {
+    min-height: 0;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+  }
+  .btn.subtle {
+    background: none;
+    border-color: transparent;
+    color: var(--text-muted);
   }
 </style>

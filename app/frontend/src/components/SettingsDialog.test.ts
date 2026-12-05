@@ -22,10 +22,25 @@ beforeEach(() => {
 })
 
 describe('SettingsDialog', () => {
+  it('searches the settings as 1.0 did: dims the tabs with nothing found, moves to one with something, and shows only what matches', async () => {
+    const { onclose } = await setup()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search settings…' }), 'webhook')
+    expect(screen.getByRole('tab', { name: 'Notifications' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'General' })).toHaveClass('dimmed')
+    expect(screen.getByRole('tab', { name: 'Notifications' })).not.toHaveClass('dimmed')
+    expect(screen.getByLabelText('Webhook URL')).toBeInTheDocument()
+    expect(screen.queryByLabelText('SMTP Host')).toBeNull()
+    await userEvent.keyboard('{Enter}')
+    expect(onclose).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear the search' }))
+    expect(screen.getByLabelText('SMTP Host')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'General' })).not.toHaveClass('dimmed')
+  })
+
   it('has a tab for each registered one and opens on the first', async () => {
     await setup()
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'Notifications', 'Profile', 'AI models', 'AI behaviour', 'Capture', 'Slide templates', 'MCP servers', 'Devices', 'Servers'])
-    expect(settingsTabs.map((tab) => tab.id)).toEqual(['general', 'notifications', 'profile', 'ai', 'ai-behaviour', 'capture', 'slide-templates', 'mcp-servers', 'devices', 'servers'])
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'AI', 'Notifications', 'Slide Templates', 'Capture', 'Profile', 'MCP servers', 'Devices', 'Servers'])
+    expect(settingsTabs.map((tab) => tab.id)).toEqual(['general', 'ai', 'notifications', 'slide-templates', 'capture', 'profile', 'mcp-servers', 'devices', 'servers'])
     expect(screen.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByLabelText('Default category name')).toHaveValue('Ideas')
   })
@@ -41,25 +56,27 @@ describe('SettingsDialog', () => {
   })
 
   it('saves how the AI behaves with the rest, and leaves Enter on a tab that saves for itself to that tab', async () => {
-    const { updateLLMConfig, onclose } = await setup({}, 'ai-behaviour')
-    await userEvent.selectOptions(screen.getByLabelText('Chat mode'), 'Chat only: no card edits')
+    const { backend, updateLLMConfig } = settingsBackend()
+    const onclose = vi.fn()
+    render(SettingsDialog, { server: backend.server, shell: backend.shell, onclose, initialTab: 'ai' })
+    await userEvent.selectOptions(await screen.findByLabelText('Chat Mode'), 'Suggest — approve each edit')
     await userEvent.click(screen.getByRole('tab', { name: 'Devices' }))
     await userEvent.keyboard('{Enter}')
     expect(onclose).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onclose).toHaveBeenCalled())
-    expect(updateLLMConfig).toHaveBeenCalledWith({ ai_mode: 'chat' })
+    expect(updateLLMConfig).toHaveBeenCalledWith({ ai_mode: 'suggest' })
   })
 
   it('opens on the tab asked for, and keeps what was typed when the tab changes', async () => {
     await setup({}, 'profile')
-    const name = screen.getByLabelText('Display name')
+    const name = screen.getByLabelText('Display Name')
     await userEvent.clear(name)
     await userEvent.type(name, 'Harv')
     await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }))
-    expect(screen.getByRole('region', { name: 'Webhook' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Webhook URL')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Profile' }))
-    expect(screen.getByLabelText('Display name')).toHaveValue('Harv')
+    expect(screen.getByLabelText('Display Name')).toHaveValue('Harv')
   })
 
   it('saves what changed and closes; Enter in a field does the same', async () => {
@@ -94,6 +111,6 @@ describe('SettingsDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('offline')
     expect(screen.queryByLabelText('Display name')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByLabelText('Display name')).toHaveValue('Harvey')
+    expect(await screen.findByLabelText('Display Name')).toHaveValue('Harvey')
   })
 })

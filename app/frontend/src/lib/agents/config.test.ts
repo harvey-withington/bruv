@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { channelsOf, editable, sameSettings, toggled, wholeNumber, withServerFacts } from './config'
+import { channelsOf, editable, sameSettings, toggled, untilNextRun, wholeNumber, withServerFacts } from './config'
 import { config } from './fixtures'
 
 describe('agent settings', () => {
@@ -45,5 +45,15 @@ describe('agent settings', () => {
     expect(wholeNumber('')).toBe(0)
     expect(wholeNumber('-3')).toBe(0)
     expect(wholeNumber('lots')).toBe(0)
+  })
+})
+
+describe('untilNextRun', () => {
+  const now = Date.parse('2026-03-01T09:00:00Z')
+  it('says how long until the next run as 1.0 did', () => {
+    expect(untilNextRun('2026-03-01T08:59:00Z', now)).toEqual({ overdue: true })
+    expect(untilNextRun('2026-03-01T09:42:30Z', now)).toEqual({ overdue: false, time: '42m' })
+    expect(untilNextRun('2026-03-01T12:05:00Z', now)).toEqual({ overdue: false, time: '3h 5m' })
+    expect(untilNextRun('2026-03-04T09:00:00Z', now)).toEqual({ overdue: false, time: new Date('2026-03-04T09:00:00Z').toLocaleDateString() })
   })
 })

@@ -17,14 +17,16 @@ async function setup(source: Partial<DocumentSource> = {}, choice: ConflictChoic
   )
   await session.load()
   const onsave = vi.fn()
-  render(FileEditorStatus, { session, onsave })
+  render(FileEditorStatus, { session, format: 'Markdown', cursor: { line: 3, col: 7 }, onsave })
   return { session, onsave }
 }
 
 describe('FileEditorStatus', () => {
-  it('counts the words and says the file is saved', async () => {
+  it("is 1.0's status line: the format, the words, where the cursor is, and that the file is saved", async () => {
     await setup()
+    expect(screen.getByText('Markdown')).toBeInTheDocument()
     expect(screen.getByText('2 words')).toBeInTheDocument()
+    expect(screen.getByText('Ln 3, Col 7')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Saved')
   })
 
@@ -32,7 +34,7 @@ describe('FileEditorStatus', () => {
     const { session } = await setup()
     session.edit('one')
     expect(await screen.findByText('1 word')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Unsaved')
+    expect(screen.getByRole('status')).toHaveTextContent('Unsaved changes')
     session.dispose()
   })
 
@@ -49,7 +51,7 @@ describe('FileEditorStatus', () => {
     const { session, onsave } = await setup({ save: async () => ({ diverged: true, stamp: { hash: 'other', size: 1 } }) })
     session.edit('mine')
     await session.flush()
-    expect(await screen.findByText('Saving is paused')).toBeInTheDocument()
+    expect(await screen.findByText('Autosave paused — the file changed on disk')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(onsave).toHaveBeenCalledTimes(1)
   })

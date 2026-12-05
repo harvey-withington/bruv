@@ -20,7 +20,7 @@ describe('CardDetails', () => {
     expect(screen.getByRole('button', { name: 'Remove tag eggs' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Description' })).toBeInTheDocument()
     expect(screen.getByText('Free range')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Show it all' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show full content' })).toBeNull()
   })
 
   it('sets the due date as that day', async () => {

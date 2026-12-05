@@ -44,10 +44,9 @@ describe('NotificationPanel', () => {
     expect(rows.map((row) => within(row).getAllByRole('button')[0]!.textContent)).toEqual([expect.stringContaining('Due in 1 hour'), expect.stringContaining('Alarm'), expect.stringContaining('Overdue')])
     expect(rows[0]).toHaveTextContent('Buy eggs is due at 5 pm')
     expect(rows[0]).toHaveTextContent('2h ago')
-    expect(within(rows[0]!).getByRole('img', { name: 'Unread' })).toBeInTheDocument()
-    expect(within(rows[1]!).queryByRole('img', { name: 'Unread' })).toBeNull()
+    expect(within(rows[0]!).getAllByRole('button')[0]).toHaveClass('unread')
+    expect(within(rows[1]!).getAllByRole('button')[0]).not.toHaveClass('unread')
     expect(rows[2]).toHaveTextContent('In another vault: Work')
-    expect(screen.getByText('Unread: 2')).toBeInTheDocument()
   })
 
   it('opens the card of a notification in the open vault, marking it read', async () => {
@@ -74,8 +73,8 @@ describe('NotificationPanel', () => {
     expect(updateNotification).toHaveBeenCalledWith('b', { read: false })
     await userEvent.click(screen.getByRole('button', { name: /Mark all read/ }))
     expect(updateNotifications).toHaveBeenCalledWith({ read: true })
-    expect(screen.getByText('Unread: 0')).toBeInTheDocument()
-    await userEvent.click(screen.getAllByRole('button', { name: 'Delete this notification' })[0]!)
+    expect(screen.getByRole('button', { name: 'Mark all read' })).toHaveProperty('disabled', true)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Dismiss' })[0]!)
     expect(deleteNotification).toHaveBeenCalledWith('a')
     expect(screen.queryByText('Due in 1 hour')).toBeNull()
   })
@@ -83,18 +82,18 @@ describe('NotificationPanel', () => {
   it('clears them all only after asking', async () => {
     const deleteNotifications = vi.fn(async () => undefined)
     await setup({ deleteNotifications })
-    await userEvent.click(screen.getByRole('button', { name: /Clear/ }))
-    expect(confirmState.pending?.title).toBe('Clear every notification?')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    expect(confirmState.pending?.message).toBe("Remove every notification from this list? This can't be undone.")
     expect(deleteNotifications).not.toHaveBeenCalled()
     confirmState.answer(true)
     await waitFor(() => expect(deleteNotifications).toHaveBeenCalled())
-    expect(await screen.findByText(/No notifications yet/)).toBeInTheDocument()
+    expect(await screen.findByText('No notifications yet')).toBeInTheDocument()
   })
 
   it('keeps its actions visible but off when there is nothing to act on', async () => {
     await setup({}, [])
     expect(screen.getByRole('button', { name: /Mark all read/ })).toHaveProperty('disabled', true)
-    expect(screen.getByRole('button', { name: /Clear/ })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Clear all' })).toHaveProperty('disabled', true)
   })
 
   it('shows a failed load as a failure', async () => {

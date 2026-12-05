@@ -69,3 +69,15 @@ export function wholeNumber(text: string): number {
   const value = Math.floor(Number(text))
   return Number.isFinite(value) && value > 0 ? value : 0
 }
+
+/** 1.0's word on the next run: overdue, in minutes, hours and minutes, or on a date. */
+export function untilNextRun(iso: string, now: number = Date.now()): { overdue: true } | { overdue: false; time: string } {
+  const when = new Date(iso)
+  const diff = when.getTime() - now
+  if (diff < 0) return { overdue: true }
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 60) return { overdue: false, time: `${minutes}m` }
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return { overdue: false, time: `${hours}h ${minutes % 60}m` }
+  return { overdue: false, time: when.toLocaleDateString() }
+}

@@ -5,7 +5,6 @@
 // shown of that project's workspace, `foldertemplates.changed` the lists
 // of folder templates.
 import type { FolderTemplate, FolderTemplateDescriptor, FolderTemplateInspection, FolderTemplateParam, FolderTemplatePreview, RepoApi, Workspace, WorkspaceEdit, WorkspaceLocation, WorkspacePublishReport, WorkspaceState } from '../api/contract.gen'
-import { t } from '../i18n'
 import { LiveList, type ListState } from '../liveList.svelte'
 import { errorMessage } from '../toast.svelte'
 import type { DocumentSource } from './document.svelte'
@@ -18,12 +17,6 @@ export type EntryKind = 'file' | 'folder'
 
 /** What can be made in a folder of a workspace. */
 export type NewAction = EntryKind | 'template'
-
-/** What kind of folder a workspace is, in words; an adapter this version does not know is shown by its id. */
-export function adapterName(adapter: string): string {
-  const name = t(`workspace.adapter.${adapter}`)
-  return name.startsWith('workspace.adapter.') ? adapter : name
-}
 
 /** A file open in the editor. */
 export interface OpenFile {

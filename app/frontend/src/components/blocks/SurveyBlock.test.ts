@@ -21,13 +21,13 @@ describe('SurveyBlock', () => {
     expect(screen.getByText('No questions yet. Add one below.')).toBeInTheDocument()
   })
 
-  it('shows each question with its answer, dragged by its grip', () => {
+  it('shows each question with its answer, dragged by itself', () => {
     const { view } = setup()
     expect(screen.getAllByLabelText('Question').map((field) => (field as HTMLInputElement).value)).toEqual(['How was it?', 'Lunch?'])
     expect(screen.getByLabelText('Answer')).toHaveValue('Fine')
     const rows = [...view.container.querySelectorAll('li[data-drag-kind="question"]')]
     expect(rows.map((row) => row.getAttribute('data-drag-id'))).toEqual(['sq-1', 'sq-2'])
-    expect(rows.every((row) => row.querySelector('.grip') !== null)).toBe(true)
+    expect(rows.every((row) => row.getAttribute('data-drag-kind') === 'question' && row.querySelector('.grip') === null)).toBe(true)
   })
 
   it('adds a text question with nothing asked yet', async () => {

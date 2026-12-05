@@ -79,7 +79,7 @@
       expandLabel={t('block.expand_all')}
       collapseLabel={t('block.collapse_all')}
       single={folding.mode === 'single'}
-      modeLabel={t('block.mode_single')}
+      modeLabel={t(folding.mode === 'single' ? 'block.mode_single' : 'block.mode_multi')}
       modeHint={t(folding.mode === 'single' ? 'block.mode_single_hint' : 'block.mode_multi_hint')}
       onexpand={() => folding.expandAll()}
       oncollapse={() => folding.collapseAll(blocks)}

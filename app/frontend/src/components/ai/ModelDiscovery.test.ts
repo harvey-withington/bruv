@@ -18,11 +18,10 @@ function setup(load: () => Promise<DiscoveredModel[]>, existing: string[] = []) 
 }
 
 describe('ModelDiscovery', () => {
-  it('lists what the provider offers, which says the connection works, and adds the ticked ones', async () => {
+  it('lists what the provider offers and adds the ticked ones', async () => {
     const { onadd } = setup(async () => offered, ['claude-opus-5'])
     expect(screen.getByRole('status')).toHaveTextContent('Asking the provider for its models…')
-    expect(await screen.findByText('Connected. The provider offers 3 models: tick the ones to add.')).toBeInTheDocument()
-    expect(screen.getByText('Claude Opus 5')).toBeInTheDocument()
+    expect(await screen.findByText('Claude Opus 5')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /claude-opus-5/ })).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: /claude-opus-5/ })).toBeChecked()
     expect(screen.getByRole('button', { name: 'Add (0)' })).toBeDisabled()
@@ -35,7 +34,7 @@ describe('ModelDiscovery', () => {
   it('says why the provider could not be asked, and asks again on Try again', async () => {
     const load = vi.fn<() => Promise<DiscoveredModel[]>>().mockRejectedValueOnce(new Error('the key was refused')).mockResolvedValue(offered)
     const { onclose } = setup(load)
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't list the provider's models: the key was refused")
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't list models: the key was refused")
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('claude-sonnet-5')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -44,7 +43,7 @@ describe('ModelDiscovery', () => {
 
   it('says so when the provider lists nothing', async () => {
     setup(async () => [])
-    expect(await screen.findByText('Connected, but the provider listed no models. Add one by name.')).toBeInTheDocument()
+    expect(await screen.findByText("The provider didn't list any models. Add one manually.")).toBeInTheDocument()
   })
 
   it('filters a long list by name, keeping what was ticked', async () => {
@@ -57,7 +56,8 @@ describe('ModelDiscovery', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add (2)' }))
     expect(onadd.mock.calls[0]![0].map((model) => model.id)).toEqual(['model-3', 'special'])
     await userEvent.clear(screen.getByLabelText('Filter models…'))
-    await userEvent.type(screen.getByLabelText('Filter models…'), 'zzz')
-    expect(screen.getByText('No model matches the filter.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Filter models…'), 'zzz{Enter}')
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(onadd).toHaveBeenCalledTimes(1)
   })
 })

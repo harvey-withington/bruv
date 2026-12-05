@@ -39,6 +39,17 @@ describe("what a chat knows of the server's AI", () => {
     expect([ai.error, ai.configured]).toEqual(['offline', null])
   })
 
+  it('changes how the AI may act, and puts it back when the server refuses', async () => {
+    const updateLLMConfig = vi.fn<ServerApi['updateLLMConfig']>(async (edit) => llmConfig({ ai_mode: edit.ai_mode ?? 'edit' }))
+    connect({ updateLLMConfig })
+    await ai.setMode('chat')
+    expect(updateLLMConfig).toHaveBeenCalledExactlyOnceWith({ ai_mode: 'chat' })
+    expect(ai.mode).toBe('chat')
+    updateLLMConfig.mockRejectedValueOnce(new Error('offline'))
+    await expect(ai.setMode('suggest')).rejects.toThrow('offline')
+    expect(ai.mode).toBe('chat')
+  })
+
   it('forgets one server when another is connected', async () => {
     connect()
     await ai.ensure()

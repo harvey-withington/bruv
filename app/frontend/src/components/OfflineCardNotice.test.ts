@@ -26,7 +26,7 @@ describe('OfflineCardNotice', () => {
     await api.updateCard('c1', { title: 'Edited' })
     show()
     expect(screen.getByRole('status')).toHaveTextContent('Changes are saved on this device')
-    expect(screen.getByRole('note')).toHaveTextContent('Pinned in Inbox')
+    expect(screen.getByRole('note')).toHaveTextContent('Pinned in Inbox (not in a project)')
   })
 
   it('offers to settle a clash with the server', async () => {
@@ -39,8 +39,8 @@ describe('OfflineCardNotice', () => {
     await offline.sync()
     show()
     expect(screen.getByRole('status')).toHaveTextContent('changed here and on the server in the same place')
-    await userEvent.click(screen.getByRole('button', { name: 'Choose' }))
-    expect(await screen.findByRole('dialog', { name: 'Choose what to keep' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Resolve' }))
+    expect(await screen.findByRole('dialog', { name: 'Changes made offline' })).toBeInTheDocument()
   })
 
   it('says why changes could not be sent, and tries again when asked', async () => {
@@ -53,7 +53,7 @@ describe('OfflineCardNotice', () => {
     offline.working = false
     await offline.sync()
     show()
-    expect(screen.getByRole('status')).toHaveTextContent("Couldn't send this card's changes: no such card")
+    expect(screen.getByRole('status')).toHaveTextContent("Couldn't sync the changes made offline: no such card")
     if (kept) server.add(kept)
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())

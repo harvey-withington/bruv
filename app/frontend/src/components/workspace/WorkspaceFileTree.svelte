@@ -1,14 +1,16 @@
 <script lang="ts">
-  import { ChevronRight, File, FilePlus, Folder, FolderPlus, LayoutTemplate, Link2, Square, SquareCheck, TriangleAlert } from 'lucide-svelte'
+  import { ChevronRight, FilePlus, FileText, Folder, FolderPlus, LayoutTemplate, Link2, Square, SquareCheck, TriangleAlert } from 'lucide-svelte'
   import { t } from '../../lib/i18n'
+  import { setWorkspaceDrag } from '../../lib/workspace/drag'
   import type { TreeNode, WorkspaceTree } from '../../lib/workspace/tree.svelte'
   import type { NewAction } from '../../lib/workspace/workspaces.svelte'
   import WorkspaceFileTree from './WorkspaceFileTree.svelte'
 
-  // One folder of a workspace, and under each open folder the same again.
-  // A folder is read the first time it is opened. Pressing a file opens
-  // it; with `selected` given the tree is a picker instead, and every row
-  // has a box to tick.
+  // One folder of a workspace, and under each open folder the same again,
+  // as 1.0's tree. A folder is read the first time it is opened. Pressing
+  // a file opens it; with `selected` given the tree is a picker instead,
+  // and every row has a box to tick. Given the workspace's id, a row drags
+  // out onto a card's Workspace Files block.
   interface Props {
     tree: WorkspaceTree
     /** The folder listed; '' is the workspace's own. */
@@ -21,11 +23,18 @@
     ontoggle?: (node: TreeNode) => void
     /** Makes something inside a folder; left out, the rows have no such buttons. */
     onnew?: (action: NewAction, dir: string) => void
+    /** Lets the rows be dragged onto a card, as entries of this workspace. */
+    workspaceId?: string
   }
-  let { tree, dir = '', depth = 0, onopen, selected, ontoggle, onnew }: Props = $props()
+  let { tree, dir = '', depth = 0, onopen, selected, ontoggle, onnew, workspaceId }: Props = $props()
 
   const listed = $derived(tree.dir(dir))
   const picking = $derived(selected !== undefined)
+  const NEW = [
+    { action: 'file', icon: FilePlus },
+    { action: 'folder', icon: FolderPlus },
+    { action: 'template', icon: LayoutTemplate },
+  ] as const
 
   $effect(() => {
     void tree.ensure(dir)
@@ -36,51 +45,59 @@
     else if (picking) ontoggle?.(node)
     else onopen(node.path)
   }
+
+  function dragstart(event: DragEvent, node: TreeNode): void {
+    if (workspaceId) setWorkspaceDrag(event.dataTransfer, { workspaceId, path: node.path, isDir: node.isDir })
+  }
 </script>
 
 {#if listed?.status === 'loading'}
-  <p class="status" style:--depth={depth}>{t('common.loading')}</p>
+  <p class="status" class:nested={depth > 0}>{t('common.loading')}</p>
 {:else if listed?.status === 'error'}
-  <p class="status failed" style:--depth={depth} role="alert" title={listed.error}>
-    <TriangleAlert size={14} />
-    <span>{t('workspace.tree.error')}</span>
+  <!-- Never "empty": a folder that couldn't be listed says so, or it reads as an empty folder on disk. -->
+  <p class="status failed" class:nested={depth > 0} role="alert">
+    <TriangleAlert size={12} />
+    <span class="msg" title={listed.error}>{t('workspace.tree.error')}</span>
     <button class="retry" onclick={() => void tree.reload(dir)}>{t('common.retry')}</button>
   </p>
 {:else if listed?.status === 'ready'}
   {#if listed.children.length === 0}
-    <p class="status" style:--depth={depth}>{t(depth === 0 ? 'workspace.tree.empty' : 'workspace.tree.empty_folder')}</p>
+    <p class="status" class:nested={depth > 0}>{t(depth === 0 ? 'workspace.tree.empty' : 'workspace.tree.empty_folder')}</p>
   {/if}
-  <ul aria-label={depth === 0 ? t('workspace.files') : undefined}>
+  <ul class:nested={depth > 0} aria-label={depth === 0 ? t('workspace.files') : undefined}>
     {#each listed.children as node (node.path)}
       {@const open = node.isDir && tree.isOpen(node.path)}
       {@const ticked = selected?.has(node.path) === true}
+      {@const template = node.isDir && tree.isTemplate(node.path)}
       <li>
-        <div class="row" style:--depth={depth}>
+        <div class="row" role="presentation" draggable={workspaceId !== undefined} ondragstart={(event) => dragstart(event, node)}>
           {#if picking}
-            <button class="icon-btn small" aria-pressed={ticked} aria-label={t('workspace.tree.select', { name: node.name })} onclick={() => ontoggle?.(node)}>
-              {#if ticked}<SquareCheck size={14} />{:else}<Square size={14} />{/if}
+            <button class="check" class:on={ticked} aria-pressed={ticked} aria-label={t('workspace.tree.select', { name: node.name })} onclick={() => ontoggle?.(node)}>
+              {#if ticked}<SquareCheck size={13} />{:else}<Square size={13} />{/if}
             </button>
           {/if}
-          <button class="label" class:folder={node.isDir} title={node.path} aria-expanded={node.isDir ? open : undefined} onclick={() => press(node)}>
+          <button class="node" class:dir={node.isDir} class:tpl={template} title={node.path} aria-expanded={node.isDir ? open : undefined} onclick={() => press(node)}>
             {#if node.isDir}
-              <span class="chevron" class:open><ChevronRight size={14} /></span>
-              {#if tree.isTemplate(node.path)}<span class="template"><LayoutTemplate size={14} /></span>{:else}<Folder size={14} />{/if}
+              <span class="chev" class:open><ChevronRight size={12} /></span>
+              {#if template}<LayoutTemplate size={13} />{:else}<Folder size={13} />{/if}
+            {:else if node.symlink}
+              <Link2 size={13} />
             {:else}
-              <span class="chevron"></span>
-              {#if node.symlink}<Link2 size={14} />{:else}<File size={14} />{/if}
+              <FileText size={13} />
             {/if}
             <span class="name">{node.name}</span>
           </button>
           {#if node.isDir && onnew}
-            <span class="actions">
-              <button class="icon-btn small" title={t('workspace.new.file_in', { dir: node.name })} aria-label={t('workspace.new.file_in', { dir: node.name })} onclick={() => onnew('file', node.path)}><FilePlus size={14} /></button>
-              <button class="icon-btn small" title={t('workspace.new.folder_in', { dir: node.name })} aria-label={t('workspace.new.folder_in', { dir: node.name })} onclick={() => onnew('folder', node.path)}><FolderPlus size={14} /></button>
-              <button class="icon-btn small" title={t('workspace.new.template_in', { dir: node.name })} aria-label={t('workspace.new.template_in', { dir: node.name })} onclick={() => onnew('template', node.path)}><LayoutTemplate size={14} /></button>
+            <span class="create-actions">
+              {#each NEW as item (item.action)}
+                <button class="mini" title={t(`workspace.new.${item.action}`)} aria-label={t(`workspace.new.${item.action}`)} onclick={() => onnew(item.action, node.path)}><item.icon size={12} /></button>
+              {/each}
             </span>
           {/if}
         </div>
+        <!-- Only an open folder's rows are made, and making them is what reads it. -->
         {#if open}
-          <WorkspaceFileTree {tree} dir={node.path} depth={depth + 1} {onopen} {selected} {ontoggle} {onnew} />
+          <WorkspaceFileTree {tree} dir={node.path} depth={depth + 1} {onopen} {selected} {ontoggle} {onnew} {workspaceId} />
         {/if}
       </li>
     {/each}
@@ -93,84 +110,120 @@
     padding: 0;
     list-style: none;
   }
+  .nested {
+    padding-left: 0.9rem;
+  }
   .row {
     display: flex;
     align-items: center;
-    padding-left: calc(var(--depth) * var(--space-4));
-    border-radius: var(--radius-sm);
+    gap: 0.1rem;
+    border-radius: 4px;
+  }
+  .row[draggable='true'] {
+    cursor: grab;
   }
   .row:hover,
   .row:focus-within {
-    background: var(--bg-hover);
+    background: var(--accent-glow-2);
   }
-  .label {
+  .node {
     display: flex;
     flex: 1;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0.35rem;
     min-width: 0;
-    min-height: var(--hit);
-    padding: 0 var(--space-1);
+    padding: 0.2rem 0.35rem;
     background: none;
     border: none;
+    border-radius: 4px;
     color: var(--text-body);
+    font-size: 0.82rem;
     text-align: left;
     cursor: pointer;
   }
-  .label.folder {
+  .row:hover .node,
+  .node:focus-visible {
+    color: var(--text-primary);
+  }
+  .node.dir {
     color: var(--text-primary);
     font-weight: 500;
   }
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  /* A Folder Template's own folder reads as something that makes folders, not as content. */
+  .node.dir.tpl,
+  .row:hover .node.dir.tpl {
+    color: var(--template-accent);
   }
-  .chevron {
-    display: grid;
-    flex: none;
-    width: 14px;
-    transition: transform var(--duration-fast);
+  .row:hover .node.dir.tpl {
+    filter: brightness(1.15);
   }
-  .chevron.open {
-    transform: rotate(90deg);
-  }
-  .template {
-    display: grid;
-    color: var(--info);
-  }
-  .actions {
+  .check,
+  .mini {
     display: flex;
-    flex: none;
-    opacity: 0;
+    align-items: center;
+    padding: 0.15rem;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    color: var(--text-faint);
+    cursor: pointer;
   }
-  .row:hover .actions,
-  .row:focus-within .actions {
-    opacity: 1;
+  .check.on {
+    color: var(--accent);
+  }
+  .check:hover,
+  .mini:hover,
+  .mini:focus-visible {
+    color: var(--text-primary);
+  }
+  /* Three icons on every folder at rest would drown the tree: they show on its hover and focus. */
+  .create-actions {
+    display: none;
+    padding-right: 0.2rem;
+  }
+  .row:hover .create-actions,
+  .row:focus-within .create-actions {
+    display: flex;
   }
   @media (pointer: coarse) {
-    .actions {
-      opacity: 1;
+    .create-actions {
+      display: flex;
     }
   }
   .status {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0.3rem;
     margin: 0;
-    padding: var(--space-1) var(--space-2) var(--space-1) calc(var(--depth) * var(--space-4) + var(--space-2));
+    padding: 0.2rem 0.35rem;
     color: var(--text-faint);
-    font-size: var(--text-sm);
+    font-size: 0.76rem;
   }
   .status.failed {
-    color: var(--danger-text);
+    color: var(--danger);
+  }
+  .msg,
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .retry {
-    padding: 0;
+    flex: none;
+    padding: 0 0.15rem;
     background: none;
     border: none;
-    color: inherit;
+    color: var(--accent);
+    font-size: 0.76rem;
     text-decoration: underline;
     cursor: pointer;
+  }
+  .chev {
+    display: inline-flex;
+    flex: none;
+    transition: transform 120ms ease;
+  }
+  .chev.open {
+    transform: rotate(90deg);
   }
 </style>

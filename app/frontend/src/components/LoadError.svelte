@@ -9,8 +9,9 @@
 <script lang="ts">
   import { t } from '../lib/i18n'
 
-  // Something couldn't be loaded: why, and a way to try again. Where
-  // there are other ways out, they are offered beside it.
+  // 1.0's load error: something couldn't be loaded, in red, and a small
+  // button to try again. Where there are other ways out, they are offered
+  // beside it in the same style.
   interface Props {
     message: string
     onretry: () => void
@@ -21,47 +22,53 @@
 </script>
 
 <div class="load-error" role="alert">
-  <p>{message}</p>
+  <span class="load-error-text">{message}</span>
   <div class="ways">
-    <button onclick={onretry}>{t('common.retry')}</button>
+    <button class="retry-btn" onclick={onretry}>{t('common.retry')}</button>
     {#each ways as way (way.label)}
-      <button class="other" onclick={way.run}>{way.label}</button>
+      <button class="retry-btn" onclick={way.run}>{way.label}</button>
     {/each}
   </div>
 </div>
 
 <style>
   .load-error {
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     height: 100%;
-    padding: var(--space-6);
+    padding: 2rem;
+    color: var(--text-muted);
     text-align: center;
   }
-  p {
-    max-width: 420px;
-    margin: 0;
+  .load-error-text {
+    max-width: 36rem;
+    color: var(--danger);
+    overflow-wrap: anywhere;
+    user-select: text;
   }
   .ways {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
     justify-content: center;
+    gap: 0.5rem;
   }
-  .other {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-  }
-  button {
-    min-height: var(--hit);
-    padding: 0 var(--space-4);
-    background: var(--accent);
-    border: none;
-    border-radius: var(--radius);
-    color: var(--on-color);
+  .retry-btn {
+    padding: 0.3rem 0.75rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-muted);
+    border-radius: 5px;
+    color: var(--text-body);
+    font-size: 0.75rem;
     cursor: pointer;
+    transition:
+      border-color var(--duration-normal),
+      color var(--duration-normal);
+  }
+  .retry-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 </style>

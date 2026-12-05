@@ -21,7 +21,7 @@
     /** Enter while nothing in the dialog handles it. Return false to decline. */
     onenter?: (event: KeyboardEvent) => void | boolean
     /** card: 1.0's card dialog, most of the window tall, near the top, as wide as its content (the card, and the chat when it slides out beside it). */
-    size?: 'small' | 'medium' | 'large' | 'wide' | 'card'
+    size?: 'small' | 'medium' | 'large' | 'wide' | 'card' | 'picker'
     /** The content lays out the whole dialog, header and close button included (the open card does). */
     bare?: boolean
     /** alertdialog for a question that must be answered. */
@@ -120,6 +120,13 @@
   .wide {
     max-width: 1320px;
   }
+  /* picker: 1.0's icon and colour pickers, as wide as their own content, with 1.0's corners and shadow. */
+  .picker {
+    width: auto;
+    max-width: 95vw;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px var(--shadow);
+  }
   .card {
     align-self: start;
     width: auto;
@@ -194,6 +201,9 @@
     .card {
       width: 100%;
       margin-top: 0;
+    }
+    .picker {
+      width: 100%;
     }
   }
 </style>

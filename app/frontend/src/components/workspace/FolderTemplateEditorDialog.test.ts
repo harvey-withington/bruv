@@ -23,7 +23,7 @@ describe('FolderTemplateEditorDialog', () => {
   it('edits a draft, and saves the whole descriptor', async () => {
     const { updateFolderTemplate, onclose, save } = await setup()
     await fireEvent.input(screen.getAllByLabelText('Name')[0]!, { target: { value: ' Film script ' } })
-    await fireEvent.input(screen.getByLabelText('Default folder'), { target: { value: 'scripts' } })
+    await fireEvent.input(screen.getByLabelText('Default target path'), { target: { value: 'scripts' } })
     await userEvent.click(save)
     expect(updateFolderTemplate).toHaveBeenCalledExactlyOnceWith('tpl-1', {
       name: 'Film script',
@@ -31,14 +31,14 @@ describe('FolderTemplateEditorDialog', () => {
       default_target_path: 'scripts',
       parameters: [{ name: 'title', type: 'text', prompt: 'Screenplay title?', placeholder: 'e.g. Brick and Steel', default_value: null, match: null, replace_in_file_names: true, replace_in_files: true }],
     })
-    expect(toasts.items.map((toast) => toast.message)).toEqual(['Saved Film script'])
+    expect(toasts.items.map((toast) => toast.message)).toEqual(['Template saved'])
     expect(onclose).toHaveBeenCalledTimes(1)
   })
 
   it('adds and removes what the template asks for', async () => {
     const { updateFolderTemplate, save } = await setup()
     expect(params()).toHaveLength(1)
-    await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add parameter' }))
     expect(params()).toHaveLength(2)
     await fireEvent.input(within(params()[1]!).getByLabelText('Name'), { target: { value: 'author' } })
     await userEvent.click(screen.getByRole('button', { name: 'Remove title' }))
@@ -46,10 +46,11 @@ describe('FolderTemplateEditorDialog', () => {
     expect(updateFolderTemplate.mock.lastCall?.[1].parameters.map((param) => param.name)).toEqual(['author'])
   })
 
-  it('says so when the template asks for nothing', async () => {
+  it('shows no parameters, as 1.0 did, when the template asks for nothing', async () => {
     await setup()
     await userEvent.click(screen.getByRole('button', { name: 'Remove title' }))
-    expect(screen.getByText('This template asks for nothing.')).toBeInTheDocument()
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Add parameter' })).toBeInTheDocument()
   })
 
   it('needs a name', async () => {

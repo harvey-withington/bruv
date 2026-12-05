@@ -19,7 +19,7 @@ async function setup(repo: Partial<RepoApi> = {}) {
   mentionable(field)
   await userEvent.type(field, 'see @')
   render(MentionPicker, { vault })
-  await waitFor(() => expect(screen.getByLabelText('Search cards and projects…')).toHaveFocus())
+  await waitFor(() => expect(screen.getByLabelText('Search cards & projects…')).toHaveFocus())
   return { field, searchCards }
 }
 
@@ -50,19 +50,20 @@ describe('MentionPicker', () => {
     await userEvent.keyboard('egg')
     await screen.findByText('Egg timer')
     expect(searchCards).toHaveBeenLastCalledWith('egg', 8)
-    expect(options()).toEqual(['Task Egg timer Good Egg › Apps › BRUV', 'Project Good Egg › Apps › BRUV'])
-    await userEvent.click(screen.getByText('Good Egg › Apps › BRUV', { selector: '.title' }))
-    expect(field.value).toBe('see [Good Egg › Apps › BRUV](bruv:project:p1) ')
+    expect(options()).toEqual(['Task Egg timer Good Egg › Apps › BRUV', 'project Good Egg / Apps / BRUV'])
+    await userEvent.click(screen.getByText('Good Egg / Apps / BRUV', { selector: '.mention-label' }))
+    expect(field.value).toBe('see [Good Egg / Apps / BRUV](bruv:project:p1) ')
   })
 
-  it('says so when nothing matches', async () => {
-    await setup({ listRecentCards: async () => [] })
-    expect(await screen.findByText('No results found.')).toBeInTheDocument()
+  it('says so when nothing matches what is typed', async () => {
+    await setup({ searchCards: async () => [] })
+    await userEvent.keyboard('zzz')
+    expect(await screen.findByText('No results found')).toBeInTheDocument()
   })
 
   it('says so when the cards cannot be read', async () => {
     await setup({ listRecentCards: async () => Promise.reject(new Error('offline')) })
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load cards.")
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load cards")
   })
 
   it('closes on Escape, leaving the @ and the caret in the field', async () => {

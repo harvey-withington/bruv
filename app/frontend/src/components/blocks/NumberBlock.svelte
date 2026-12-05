@@ -23,14 +23,23 @@
 </div>
 
 <style>
+  /* 1.0's number block. */
   .number {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    max-width: 240px;
+    gap: 6px;
+  }
+  .number :global(.field) {
+    width: 120px;
+    min-height: 0;
+    padding: 6px 10px;
+    background: var(--bg-surface);
+    border-radius: 6px;
+    font-size: 0.95em;
   }
   .suffix {
-    color: var(--text-secondary);
+    color: var(--text-muted);
+    font-size: 0.9em;
     white-space: nowrap;
   }
 </style>

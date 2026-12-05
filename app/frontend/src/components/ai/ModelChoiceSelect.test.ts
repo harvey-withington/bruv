@@ -23,7 +23,7 @@ describe('ModelChoiceSelect', () => {
 
   it('keeps showing a choice that is off or gone, and asks for one where there is none', () => {
     const off = render(ModelChoiceSelect, { value: 'model:m-haiku', routing: routing(), providers, label: 'Use', onchange: vi.fn() })
-    expect(screen.getByRole('option', { name: 'claude-haiku-5 (off)' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'claude-haiku-5 (disabled)' })).toBeInTheDocument()
     off.unmount()
     const gone = render(ModelChoiceSelect, { value: 'router:gone', routing: routing(), providers, label: 'Use', onchange: vi.fn() })
     expect(screen.getByLabelText('Use')).toHaveDisplayValue('Missing (deleted)')

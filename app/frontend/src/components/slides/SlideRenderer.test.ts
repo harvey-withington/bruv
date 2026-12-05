@@ -28,7 +28,7 @@ describe('SlideRenderer', () => {
 
   it('says so on a slide with nothing on it', () => {
     setup(slide('a', { values: {} }))
-    expect(screen.getByText('Nothing on this slide yet')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
   })
 
   it('draws a post from the card it shows, in the skin of the platform its link names', () => {

@@ -17,18 +17,18 @@ describe('TemplateParamEditor', () => {
   it('shows what the template asks and where the answer goes', () => {
     setup()
     expect(screen.getByLabelText('Name')).toHaveValue('title')
-    expect(screen.getByLabelText('Question')).toHaveValue('Screenplay title?')
+    expect(screen.getByLabelText('Prompt')).toHaveValue('Screenplay title?')
     // Left empty, the pattern is the name in braces.
-    expect(screen.getByLabelText('Pattern')).toHaveAttribute('placeholder', '\\{title\\}')
+    expect(screen.getByLabelText('Match (regex)')).toHaveAttribute('placeholder', '\\{title\\}')
     expect(screen.getByRole('checkbox', { name: 'File names' })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Inside files' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'File contents' })).not.toBeChecked()
   })
 
   it('reports each change as it is made', async () => {
     const { onchange } = setup()
-    await fireEvent.input(screen.getByLabelText('Default'), { target: { value: 'Untitled' } })
-    await fireEvent.input(screen.getByLabelText('Pattern'), { target: { value: 'TITLE' } })
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Inside files' }))
+    await fireEvent.input(screen.getByLabelText('Default value'), { target: { value: 'Untitled' } })
+    await fireEvent.input(screen.getByLabelText('Match (regex)'), { target: { value: 'TITLE' } })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'File contents' }))
     expect(onchange.mock.calls).toEqual([[{ defaultValue: 'Untitled' }], [{ match: 'TITLE' }], [{ inFiles: true }]])
   })
 

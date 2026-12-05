@@ -32,7 +32,7 @@ describe('LocalCopy', () => {
   it('says why the copy could not be checked', async () => {
     const { copy } = setup({ getWorkspaceCheckout: () => Promise.reject(new Error('the file is broken')) })
     await copy.refresh()
-    expect(messages()).toEqual(["Couldn't check this computer's copy: the file is broken"])
+    expect(messages()).toEqual(["Couldn't check this device's copy: the file is broken"])
   })
 
   it('starts a clone named after the project, in the usual folder or a chosen one', async () => {
@@ -55,10 +55,10 @@ describe('LocalCopy', () => {
   it.each([
     ['pull', 'ok', 'Got the latest from Home'],
     ['push', 'ok', 'Changes sent to Home'],
-    ['merge', 'ok', "Merged. Send your changes to Home when you're ready."],
+    ['merge', 'ok', "Merged — send your changes to Home when you're ready"],
     ['pull', 'up_to_date', 'Already up to date'],
-    ['push', 'diverged', 'This copy and Home have both changed: merge them first.'],
-    ['push', 'server_dirty', "Home has edits in the folder that aren't committed, so it won't take changes yet. Nothing was lost."],
+    ['push', 'diverged', 'This copy and Home have both changed — merge them first.'],
+    ['push', 'server_dirty', "Home has edits in the folder that aren't committed, so it won't accept changes yet. Nothing was lost."],
   ] as const)('after a %s that ended %s, says so in its own words and looks at the copy again', async (kind, status, message) => {
     const run = vi.fn(async () => sync(status))
     const { copy, getWorkspaceCheckout } = setup({ applyWorkspaceCheckoutPull: run, applyWorkspaceCheckoutPush: run, applyWorkspaceCheckoutMerge: run })

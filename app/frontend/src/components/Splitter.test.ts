@@ -8,8 +8,8 @@ function setup() {
   return { ...handlers, edge: screen.getByRole('slider', { name: 'Resize it' }) }
 }
 
-function pointer(type: string, target: Element, clientX: number): void {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX })
+function pointer(type: string, target: Element, clientX: number, clientY = 0): void {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY })
   Object.assign(event, { pointerId: 1 })
   target.dispatchEvent(event)
 }
@@ -43,5 +43,17 @@ describe('Splitter', () => {
     expect(onkeep).toHaveBeenCalledOnce()
     await vi.waitFor(() => expect(document.body.dataset.resizing).toBeUndefined())
     vi.restoreAllMocks()
+  })
+
+  it('lies across when horizontal, following the pointer up and down', () => {
+    const handlers = { onresize: vi.fn(), ondrag: vi.fn(), onkeep: vi.fn() }
+    render(Splitter, { label: 'Resize the charts', value: 260, min: 120, max: 600, horizontal: true, ...handlers })
+    const edge = screen.getByRole('slider', { name: 'Resize the charts' })
+    expect(edge).toHaveAttribute('aria-orientation', 'horizontal')
+    edge.setPointerCapture = () => {}
+    pointer('pointerdown', edge, 10, 300)
+    pointer('pointermove', edge, 10, 240)
+    expect(handlers.ondrag).toHaveBeenCalledWith(240)
+    pointer('pointerup', edge, 10, 240)
   })
 })

@@ -89,14 +89,14 @@ describe('keeping cards', () => {
     expect(offline.isMarked('c1')).toBe(true)
     await setKept('c1', 'Post', false)
     expect(offline.isMarked('c1')).toBe(false)
-    expect(messages()).toEqual(['"Post" is kept on this device.', '"Post" is no longer kept on this device.'])
+    expect(messages()).toEqual(['“Post” is available offline', '“Post” is no longer kept offline'])
   })
 
   it('says why a card could not be kept', async () => {
     const { server } = offlineVault()
     server.down = true
     await setKept('c1', 'Post', true)
-    expect(messages()).toEqual(["Couldn't keep the card on this device: Can't reach the server."])
+    expect(messages()).toEqual(["Couldn't make the card available offline: Can't reach the server."])
   })
 
   it('keeps a batch, counting what it kept and what it could not', async () => {
@@ -104,9 +104,9 @@ describe('keeping cards', () => {
     server.add(card({ id: 'c2', title: 'Second' }))
     await keepAll(['c1', 'c2', 'gone'])
     expect(offline.cards.map((kept) => kept.cardId)).toEqual(['c1', 'c2'])
-    expect(messages()).toEqual(['Cards now kept on this device: 2', "Couldn't keep 1 of the cards on this device."])
+    expect(messages()).toEqual(['2 cards are now available offline', "1 cards couldn't be made available offline"])
     toasts.items = []
     await keepAll(['c1', 'c2'])
-    expect(messages()).toEqual(['Every card here is already kept on this device.'])
+    expect(messages()).toEqual(['Every card in this category is already available offline'])
   })
 })

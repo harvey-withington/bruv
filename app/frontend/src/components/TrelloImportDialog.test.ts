@@ -36,20 +36,20 @@ beforeEach(() => {
 })
 
 describe('TrelloImportDialog', () => {
-  it('says where the project will go, and waits for a file', async () => {
+  it('waits for a file, archiving closed content by default', async () => {
     await setup()
-    expect(screen.getByRole('dialog', { name: 'Import from Trello' })).toHaveTextContent('Makes a new project in Good Egg › Apps of a Trello board')
+    expect(screen.getByRole('dialog', { name: 'Import from Trello' })).toHaveTextContent('Or drop a Trello export (.json) here')
     expect(submit()).toBeDisabled()
-    expect(submit()).toHaveAttribute('title', "Choose the board's export first")
-    expect(screen.getByRole('radio', { name: /Keep them apart/ })).toBeChecked()
+    expect(submit()).toHaveAttribute('title', 'Pick a Trello JSON export file first')
+    expect(screen.getByRole('radio', { name: /Import to Archive category/ })).toBeChecked()
     expect(screen.getByRole('link', { name: 'trello.com/app-key' })).toBeInTheDocument()
   })
 
   it('imports the file chosen, toasts what was made and hands it back', async () => {
     const { createProjectFromTrello, updatePreferences, onimported } = await setup()
-    await userEvent.click(screen.getByRole('button', { name: /Choose a Trello JSON file…/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose Trello JSON…' }))
     expect(await screen.findByText('roadmap.json')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: /Leave them out/ }))
+    await userEvent.click(screen.getByRole('radio', { name: /Skip closed content/ }))
     await userEvent.click(submit())
     await waitFor(() => expect(onimported).toHaveBeenCalledExactlyOnceWith(result))
     expect(createProjectFromTrello).toHaveBeenCalledExactlyOnceWith('s1', { json: BOARD, archive_mode: 'skip' })
@@ -59,7 +59,7 @@ describe('TrelloImportDialog', () => {
 
   it('takes a file dropped on it', async () => {
     const { createProjectFromTrello } = await setup()
-    const zone = screen.getByRole('button', { name: /Choose a Trello JSON file…/ })
+    const zone = screen.getByRole('button', { name: 'Choose Trello JSON…' })
     await fireEvent.drop(zone, { dataTransfer: { files: [new File([BOARD], 'dropped.json')] } })
     expect(await screen.findByText('dropped.json')).toBeInTheDocument()
     await userEvent.click(submit())
@@ -68,12 +68,12 @@ describe('TrelloImportDialog', () => {
 
   it('starts on the saved key and token, sends and saves only the one changed', async () => {
     const { createProjectFromTrello, updatePreferences, onimported } = await setup({}, { trello_api_key: 'key-1', trello_api_token: 'token-1' })
-    const key = screen.getByLabelText('API key')
+    const key = screen.getByLabelText('API Key')
     await waitFor(() => expect(key).toHaveValue('key-1'))
-    expect(screen.getByLabelText('API token')).toHaveValue('token-1')
+    expect(screen.getByLabelText('API Token')).toHaveValue('token-1')
     await userEvent.clear(key)
     await userEvent.type(key, 'key-2')
-    await userEvent.click(screen.getByRole('button', { name: /Choose a Trello JSON file…/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose Trello JSON…' }))
     await screen.findByText('roadmap.json')
     await userEvent.click(submit())
     await waitFor(() => expect(onimported).toHaveBeenCalled())
@@ -84,13 +84,13 @@ describe('TrelloImportDialog', () => {
   it('is plainly busy while the import runs, and cannot be closed', async () => {
     let finish = (): void => undefined
     const { onclose, onimported } = await setup({ createProjectFromTrello: () => new Promise((resolve) => (finish = () => resolve(result))) })
-    await userEvent.click(screen.getByRole('button', { name: /Choose a Trello JSON file…/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose Trello JSON…' }))
     await screen.findByText('roadmap.json')
     await userEvent.click(submit())
     expect(await screen.findByRole('status')).toHaveTextContent('Importing the board. This can take a while when it has files to download.')
     expect(screen.getByRole('button', { name: 'Importing…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
-    expect(screen.getByLabelText('API key')).toBeDisabled()
+    expect(screen.getByLabelText('API Key')).toBeDisabled()
     await userEvent.keyboard('{Escape}')
     expect(onclose).not.toHaveBeenCalled()
     finish()
@@ -101,8 +101,8 @@ describe('TrelloImportDialog', () => {
   it("shows the server's refusal, saves nothing and stays open", async () => {
     const refusal = "that's a single Trello card, not a board: import it with the Import card button on a category"
     const { updatePreferences, onimported } = await setup({ createProjectFromTrello: async () => Promise.reject(new Error(refusal)) }, { trello_api_key: 'key-1' })
-    await userEvent.type(screen.getByLabelText('API token'), 'token-2')
-    await userEvent.click(screen.getByRole('button', { name: /Choose a Trello JSON file…/ }))
+    await userEvent.type(screen.getByLabelText('API Token'), 'token-2')
+    await userEvent.click(screen.getByRole('button', { name: 'Choose Trello JSON…' }))
     await screen.findByText('roadmap.json')
     await userEvent.click(submit())
     await waitFor(() => expect(messages()).toEqual([`Couldn't import that board: ${refusal}`]))
@@ -113,7 +113,7 @@ describe('TrelloImportDialog', () => {
 
   it('keeps the file it has when the picker is backed out of, and closes on Cancel', async () => {
     const { onclose } = await setup({}, {}, null)
-    await userEvent.click(screen.getByRole('button', { name: /Choose a Trello JSON file…/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose Trello JSON…' }))
     expect(submit()).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onclose).toHaveBeenCalledTimes(1)

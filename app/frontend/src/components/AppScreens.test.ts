@@ -27,15 +27,28 @@ describe('AppScreens', () => {
 
   it('opens the card types of the open vault, offering the other vaults to import from', async () => {
     appScreens.cardTypes = true
-    expect(await screen.findByRole('dialog', { name: 'Card types' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Import' }))
-    expect(screen.getByRole('option', { name: 'The vault Work' })).toBeTruthy()
-    expect(screen.queryByRole('option', { name: 'The vault Home' })).toBeNull()
+    expect(await screen.findByRole('dialog', { name: 'Card Types' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Import card types from another vault or file' }))
+    expect(screen.getByRole('radio', { name: /From the vault Work/ })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: /From the vault Home/ })).toBeNull()
   })
 
   it('shows which BRUV answered', async () => {
     appScreens.about = true
-    expect(await screen.findByRole('dialog', { name: 'About BRUV' })).toHaveTextContent('Version 2.0.0')
+    expect(await screen.findByRole('dialog', { name: 'About BRUV' })).toHaveTextContent(/Version\s*2\.0\.0/)
+  })
+
+  it('shows the keyboard shortcuts on ?, but not while typing or with a dialog open', async () => {
+    await userEvent.keyboard('?')
+    expect(await screen.findByRole('dialog', { name: 'Keyboard Shortcuts' })).toBeInTheDocument()
+    await userEvent.keyboard('?')
+    expect(screen.getByRole('textbox', { name: 'Search shortcuts...' })).toHaveValue('?')
+    await userEvent.keyboard('{Escape}')
+    expect(appScreens.shortcuts).toBe(false)
+    appScreens.about = true
+    await screen.findByRole('dialog', { name: 'About BRUV' })
+    await userEvent.keyboard('?')
+    expect(screen.queryByRole('dialog', { name: 'Keyboard Shortcuts' })).toBeNull()
   })
 
   it('opens the settings on the tab asked for, and closes them', async () => {

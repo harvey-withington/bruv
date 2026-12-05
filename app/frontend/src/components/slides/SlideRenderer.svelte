@@ -1,7 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { Card, TemplatePrefs } from '../../lib/api/contract.gen'
-  import { t } from '../../lib/i18n'
   import type { DeckSlide, DeckTheme } from '../../lib/slides/deck'
   import { STAGE_HEIGHT, STAGE_WIDTH, fitContent, scaleToFrame } from '../../lib/slides/fit'
   import { platformGlyph, postParts, slideItems, slideTemplate } from '../../lib/slides/resolve'
@@ -62,7 +61,7 @@
       <div class="content enter-{shown.entrance}">
         <div class="fit">
           {#if items.length === 0}
-            <p class="nothing">{t('slide.nothing')}</p>
+            <p class="nothing">—</p>
           {:else if shown.layout === 'post-card'}
             <SlidePostCard parts={postParts(items)} glyph={platformGlyph(slide.values.platform)} {mediaUrl} {picture} onadvance={() => picture++} />
           {:else}
@@ -82,6 +81,9 @@
                 <SlideMedia {item} {mediaUrl} {picture} onadvance={() => picture++} />
               {:else if item.role === 'caption'}
                 <p class="caption">{item.value}</p>
+              {:else if item.role === 'avatar'}
+                {@const avatar = mediaUrl(item.value)}
+                {#if avatar}<img class="avatar" src={avatar} alt="" />{/if}
               {:else if item.role === 'meta'}
                 <p class="meta" data-fit-text>{item.value}</p>
               {/if}
@@ -188,8 +190,15 @@
     font-size: 18px;
     opacity: 0.55;
   }
+  .avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    box-shadow: 0 8px 24px var(--slide-shadow);
+    object-fit: cover;
+  }
   .nothing {
-    font-size: 22px;
+    font-size: 32px;
     opacity: 0.4;
   }
 

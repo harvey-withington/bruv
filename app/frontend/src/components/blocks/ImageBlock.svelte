@@ -3,16 +3,31 @@
   import { asUrlValue, urlValue } from '../../lib/blocks/values'
   import { t } from '../../lib/i18n'
   import { layer } from '../../lib/layers'
+  import { mentionable } from '../../lib/mentions.svelte'
+  import { parseAttachmentRef } from '../../lib/transfer/attachmentRefs'
   import Markdown from '../Markdown.svelte'
-  import type { BlockEditorProps } from './types'
+  import type { BlockEditorProps, BlockHost } from './types'
 
-  // One image by its address, with a caption. With no image the form is
-  // what shows; with one, pressing the image brings the form back. Enter
-  // saves, Escape puts things back, and leaving the form of an image that
-  // is being changed saves it.
-  let { block, onchange }: BlockEditorProps = $props()
+  // 1.0's image block: one image by its address, with a caption. With no
+  // image the form is what shows; with one, pressing the image brings the
+  // form back. Enter saves, Escape puts things back, and leaving the form
+  // of an image that is being changed saves it. An address that names one
+  // of a card's attachments (`attachment:<card>/<id>`, or a bare `att-` id
+  // of this card's) is fetched for showing, as 1.0 did.
+  interface Props extends BlockEditorProps {
+    /** The card the block is on. Left out in a template. */
+    host?: BlockHost
+  }
+  let { block, onchange, host }: Props = $props()
 
   const image = $derived(asUrlValue(block.value))
+  const src = $derived(shownAt(image.url))
+
+  function shownAt(url: string): string | undefined {
+    if (!host) return url
+    const ref = url.startsWith('att-') ? `attachment:${host.cardId}/${url}` : url
+    return parseAttachmentRef(ref) ? host.vault.stage.mediaUrl(ref) : url
+  }
   let editing = $state(false)
   let focused = $state(false)
   let url = $state('')
@@ -70,45 +85,62 @@
 
 {#if image.url && !editing}
   <div class="shown" role="button" tabindex="0" title={t('common.click_to_edit')} onclick={() => void edit()} onkeydown={onShownKeydown}>
-    <img src={image.url} alt={image.caption || t('block.type.image')} loading="lazy" />
-    {#if image.caption}<span class="caption"><Markdown text={image.caption} inline /></span>{/if}
+    <img {src} alt={image.caption || t('block.type.image')} loading="lazy" />
+    {#if image.caption}<p class="caption"><Markdown text={image.caption} inline /></p>{/if}
   </div>
 {:else}
   <div class="form" role="group" aria-label={t('block.image.form')} bind:this={form} onfocusin={() => (focused = true)} onfocusout={onFocusOut} use:layer={{ enabled: focused || editing, onEscape, onEnter }}>
-    <input class="field" type="url" aria-label={t('block.image.address')} placeholder={t('block.image.placeholder')} bind:value={url} bind:this={urlField} />
-    <input class="field" type="text" aria-label={t('block.image.caption')} placeholder={t('block.image.caption_placeholder')} bind:value={caption} />
-    <button class="btn" disabled={!url.trim()} onclick={save}>{t('common.save')}</button>
+    <input type="url" aria-label={t('block.image.address')} placeholder={t('block.image.placeholder')} bind:value={url} bind:this={urlField} />
+    <input type="text" aria-label={t('block.image.caption')} placeholder={t('block.image.caption_placeholder')} bind:value={caption} use:mentionable />
+    <button class="save" onclick={save}>{t('common.save')}</button>
   </div>
 {/if}
 
 <style>
   .shown {
-    display: inline-flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    max-width: 100%;
-    border-radius: var(--radius-sm);
     cursor: pointer;
   }
   .shown:focus-visible {
     outline: 1px solid var(--accent);
   }
   img {
+    display: block;
     max-width: 100%;
-    border-radius: var(--radius-sm);
+    max-height: 300px;
+    border-radius: 6px;
+    object-fit: contain;
   }
   .caption {
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 0.8em;
+    font-style: italic;
   }
   .form {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--space-2);
+    flex-direction: column;
+    gap: 6px;
   }
-  .field {
-    flex: 1 1 200px;
-    min-width: 0;
+  input {
+    padding: 6px 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.9em;
+  }
+  input:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+  .save {
+    align-self: flex-end;
+    padding: 4px 12px;
+    background: var(--accent);
+    border: none;
+    border-radius: 4px;
+    color: var(--on-color);
+    font-size: 0.85em;
+    cursor: pointer;
   }
 </style>

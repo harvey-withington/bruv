@@ -1,39 +1,44 @@
 <script lang="ts">
-  import { BookmarkCheck, ChevronDown, ChevronUp, Trash2, X } from 'lucide-svelte'
   import { tick, untrack } from 'svelte'
-  import type { ChatMessage, ChatRef, ModelRef } from '../../lib/api/contract.gen'
+  import type { AIMode, ChatMessage, ChatRef, ModelRef } from '../../lib/api/contract.gen'
   import type { SendOptions } from '../../lib/chat/session.svelte'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { t } from '../../lib/i18n'
   import { ai } from '../../lib/llm/ai.svelte'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
-  import ModelChoiceSelect from '../ai/ModelChoiceSelect.svelte'
   import LoadError from '../LoadError.svelte'
   import ChatComposer from './ChatComposer.svelte'
+  import ChatHeader from './ChatHeader.svelte'
   import ChatMessageRow from './ChatMessageRow.svelte'
+  import ChatNav from './ChatNav.svelte'
   import ChatTurnStatus from './ChatTurnStatus.svelte'
 
-  // A chat with the AI about a card or a project: the messages, the
-  // answer as it is written, and the field to write in. The same panel
-  // serves both; what it is about is in `chat`.
+  // A chat with the AI about a card or a project, as 1.0's chat panel: the
+  // header, the messages, the answer as it is written, and the field to
+  // write in. The same panel serves both; what it is about is in `chat`.
   interface Props {
     vault: VaultStore
     chat: ChatRef
-    /** What the chat is about, by name. */
-    subject: string
     /** Left out where something else closes it. */
     onclose?: () => void
     /** What the close button says it does: closing the chat, or (an open card's chat) the card itself. */
     closeLabel?: string
   }
-  let { vault, chat, subject, onclose, closeLabel }: Props = $props()
+  let { vault, chat, onclose, closeLabel }: Props = $props()
+
+  const id = $props.id()
+  const NEXT_MODE: Record<AIMode, AIMode> = { edit: 'suggest', suggest: 'chat', chat: 'edit' }
+  // Within this of the bottom the reader is still at it, and the list follows what is new.
+  const FOLLOW_SLACK = 120
 
   const session = $derived(vault.chats.session(chat))
+  const project = $derived(chat.kind === 'project')
   let busy = $state(false)
   let list = $state<HTMLElement | null>(null)
-  const bookmarks = $derived(session.messages.filter((message) => message.bookmarked))
-  let bookmarkAt = -1
+  /** When the turn Stop was pressed for started: it says Stopping… until that turn ends. */
+  let stoppedTurn = $state('')
+  const stopping = $derived(session.turn !== null && stoppedTurn === session.turn.started_at)
 
   const blocked = $derived.by(() => {
     if (ai.error) return t('chat.blocked.error', { error: ai.error })
@@ -49,11 +54,13 @@
     })
   })
 
-  // What is new is what the user came for: the list follows it down.
+  // What is new is what the user came for: the list follows it down,
+  // unless the reader has scrolled up to read something again.
   $effect(() => {
     void [session.messages.length, session.turn?.text, session.loadState]
+    const follow = !list || list.scrollHeight - list.scrollTop - list.clientHeight < FOLLOW_SLACK
     void tick().then(() => {
-      if (list) list.scrollTop = list.scrollHeight
+      if (follow && list) list.scrollTop = list.scrollHeight
     })
   })
 
@@ -80,122 +87,108 @@
     if (refused > 0) showToast(t('chat.edits.some_failed', { count: refused }), 'error')
   }
 
-  async function clear(): Promise<void> {
-    const sure = await askConfirm({ title: t('chat.clear.title', { subject }), message: t('chat.clear.message'), confirmLabel: t('chat.clear.confirm') })
-    if (sure) await attempt('chat.error.clear', () => session.clear())
+  async function stop(): Promise<void> {
+    const turn = session.turn
+    if (!turn) return
+    stoppedTurn = turn.started_at
+    if (!(await attempt('chat.error.stop', () => session.stop()))) stoppedTurn = ''
   }
 
-  function jump(step: number): void {
-    if (bookmarks.length === 0) return
-    bookmarkAt = (bookmarkAt + step + bookmarks.length) % bookmarks.length
-    document.getElementById(`chat-message-${bookmarks[bookmarkAt]?.id}`)?.scrollIntoView({ block: 'center' })
+  async function clear(): Promise<void> {
+    const sure = await askConfirm({ title: t('chat.clear.title'), confirmLabel: t('chat.clear.confirm') })
+    if (sure && (await attempt('chat.error.clear', () => session.clear()))) showToast(t('chat.cleared'), 'success')
   }
+
+  /** Moves the AI to its next mode (Edit, Suggest, Chat), for every chat, as 1.0's button did. */
+  const cycleMode = () => void attempt('chat.error.mode', () => ai.setMode(NEXT_MODE[ai.mode]))
 </script>
 
-<section class="chat" aria-label={t('chat.title')}>
-  <header>
-    <h2>{t('chat.title')}</h2>
-    <span class="subject">{subject}</span>
-    {#if ai.mode !== 'edit'}
-      <span class="mode" title={t(`chat.mode.${ai.mode}_hint`)}>{t(`chat.mode.${ai.mode}`)}</span>
-    {/if}
-    <span class="jump" role="group" aria-label={t('chat.bookmark.title')}>
-      <BookmarkCheck size={14} />
-      <button class="icon-btn small" title={t('chat.bookmark.previous')} aria-label={t('chat.bookmark.previous')} disabled={bookmarks.length === 0} onclick={() => jump(-1)}><ChevronUp size={14} /></button>
-      <button class="icon-btn small" title={t('chat.bookmark.next')} aria-label={t('chat.bookmark.next')} disabled={bookmarks.length === 0} onclick={() => jump(1)}><ChevronDown size={14} /></button>
-    </span>
-    <button class="icon-btn" title={t('chat.clear.open')} aria-label={t('chat.clear.open')} disabled={busy || session.running || session.messages.length === 0} onclick={() => void clear()}><Trash2 size={16} /></button>
-    {#if onclose}
-      <button class="icon-btn" title={closeLabel ?? t('chat.close')} aria-label={closeLabel ?? t('chat.close')} onclick={onclose}><X size={16} /></button>
-    {/if}
-  </header>
-  <div class="model">
-    <ModelChoiceSelect
-      value={session.model}
-      routing={ai.routing}
-      providers={ai.providers}
-      label={t('chat.model.label')}
-      inheritLabel={t('chat.model.default')}
-      tiers
-      disabled={busy || session.running || ai.configured !== true}
-      onchange={(model: ModelRef) => void attempt('chat.error.model', () => session.setModel(model))}
-    />
-  </div>
+<section class="chat-panel" class:hosted={project} aria-label={t(project ? 'chat.project_title' : 'chat.title')}>
+  <ChatHeader
+    {project}
+    count={session.messages.length}
+    model={session.model}
+    locked={busy || session.running || ai.configured !== true}
+    onmodel={(model: ModelRef) => void attempt('chat.error.model', () => session.setModel(model))}
+    {onclose}
+    {closeLabel}
+  />
 
-  <div class="messages" bind:this={list}>
+  {#if blocked}
+    <div class="chat-banner" id="{id}-why">{blocked}</div>
+  {/if}
+
+  <div class="chat-messages" bind:this={list}>
     {#if session.loadState === 'error'}
       <LoadError message={t('chat.error.load', { error: session.error })} onretry={() => void session.retry()} />
     {:else if session.loadState === 'loading'}
-      <p class="empty-note">{t('common.loading')}</p>
+      <div class="chat-empty">{t('common.loading')}</div>
     {:else}
       {#if session.messages.length === 0 && !session.turn}
-        <p class="empty-note">{t(chat.kind === 'project' ? 'chat.empty_project' : 'chat.empty_card')}</p>
+        <div class="chat-empty">{t('chat.empty')}</div>
       {/if}
       {#each session.messages as message (message.id)}
-        <ChatMessageRow {message} {busy} onbookmark={(marked) => void attempt('chat.error.bookmark', () => session.bookmark(marked))} onsettle={(of, accept, reject) => void settle(of, accept, reject)} />
+        <ChatMessageRow {message} {project} {busy} onsettle={(of, accept, reject) => void settle(of, accept, reject)} />
       {/each}
       {#if session.turn}
-        <ChatTurnStatus turn={session.turn} onstop={() => void attempt('chat.error.stop', () => session.stop())} />
+        <ChatTurnStatus turn={session.turn} {stopping} onstop={() => void stop()} />
       {/if}
     {/if}
   </div>
 
-  <ChatComposer {session} {blocked} onsend={send} />
+  <ChatComposer {session} mode={ai.mode} blocked={blocked !== ''} describedby="{id}-why" onsend={send} onmode={cycleMode}>
+    {#snippet nav()}
+      <ChatNav
+        {list}
+        messages={session.messages}
+        clearable={session.messages.length > 0 && !busy && !session.running}
+        onbookmark={(message) => void attempt('chat.error.bookmark', () => session.bookmark(message))}
+        onclear={() => void clear()}
+      />
+    {/snippet}
+  </ChatComposer>
 </section>
 
 <style>
-  .chat {
+  .chat-panel {
     display: flex;
     flex-direction: column;
     height: 100%;
     min-height: 0;
+    background: var(--bg-surface);
   }
-  header {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--border);
+  /* A project's chat sits in the side panel beside the board, as 1.0's
+     hosted chat did: the base colour and a slightly tighter header. */
+  .hosted {
+    background: var(--bg-base);
   }
-  h2 {
-    margin: 0;
-    font-size: var(--text-md);
+  .hosted :global(.chat-header) {
+    padding: 0.55rem 0.75rem;
   }
-  .subject {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
+  .chat-banner {
+    flex-shrink: 0;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border-muted);
+    background: var(--bg-elevated);
     color: var(--text-muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.75rem;
+    line-height: 1.4;
   }
-  .mode {
-    flex: none;
-    padding: 0 var(--space-2);
-    background: var(--bg-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-  .jump {
-    display: flex;
-    flex: none;
-    align-items: center;
-    color: var(--text-muted);
-  }
-  .model {
-    flex: none;
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--border);
-  }
-  .messages {
+  .chat-messages {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: 6px;
     min-height: 0;
-    padding: var(--space-3);
-    overflow: auto;
+    padding: 0.75rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    background: var(--bg-surface);
+  }
+  .chat-empty {
+    padding: 2rem 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-align: center;
   }
 </style>

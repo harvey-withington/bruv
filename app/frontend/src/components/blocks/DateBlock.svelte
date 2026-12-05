@@ -19,16 +19,27 @@
 
 <div class="date">
   <input class="field" type={withTime ? 'datetime-local' : 'date'} aria-label={blockName(block)} value={shown} onchange={(event) => save(event.currentTarget.value)} />
-  {#if !shown}<span class="empty-note">{t('block.date.empty')}</span>{/if}
+  {#if !shown}<span class="hint">{t('block.date.empty')}</span>{/if}
 </div>
 
 <style>
+  /* 1.0's date block. */
   .date {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 8px;
   }
   .field {
     width: auto;
+    min-height: 0;
+    padding: 0.4rem 0.6rem;
+    background: var(--bg-elevated);
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  .hint {
+    color: var(--text-muted);
+    font-size: 0.85em;
+    font-style: italic;
   }
 </style>

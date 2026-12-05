@@ -28,7 +28,7 @@ describe('ItemsBlock as a checklist', () => {
 
   it('unticks them all at once', async () => {
     const { onchange } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Untick all items' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Uncheck all items' }))
     expect(onchange.mock.lastCall![0].value.map((item: { done: boolean }) => item.done)).toEqual([false, false])
   })
 
@@ -52,7 +52,7 @@ describe('ItemsBlock as a checklist', () => {
   it('makes a card of an item, then ticks it', async () => {
     const onpromote = vi.fn(async () => true)
     const { onchange } = setup(checklist(), onpromote)
-    await userEvent.click(screen.getAllByRole('button', { name: 'Make a card of this item' })[1]!)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Promote to card' })[1]!)
     expect(onpromote).toHaveBeenCalledWith('Send invites')
     await waitFor(() => expect(onchange.mock.lastCall![0].value[1].done).toBe(true))
   })

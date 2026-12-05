@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { AgentTool } from '../../lib/api/contract.gen'
-  import { toolGroups, withGroup } from '../../lib/agents/tools'
+  import { toolGroups, withGroup, type ToolGroup } from '../../lib/agents/tools'
   import { toggled } from '../../lib/agents/config'
   import { t } from '../../lib/i18n'
 
-  // What the agent may do: a tick against every tool it holds. An agent
-  // uses only these, so none ticked means it can only answer in words.
+  // 1.0's permission list: a tick against every tool the agent holds, in
+  // groups whose header ticks the lot. An agent uses only these, so none
+  // ticked means it can only reply in text.
   interface Props {
     /** The tools on offer; null until they are read. */
     options: readonly AgentTool[] | null
@@ -17,6 +18,7 @@
   let { options, failure = '', allowed, onchange }: Props = $props()
 
   const groups = $derived(toolGroups(options ?? [], allowed))
+  const titleOf = (group: ToolGroup): string => group.server || t(`agent.tool_group.${group.id}`)
 </script>
 
 {#if failure}
@@ -24,79 +26,103 @@
 {:else if options === null}
   <p class="empty-note">{t('common.loading')}</p>
 {/if}
-<p class="form-hint">{t('agent.tools_hint')}</p>
-{#if allowed.length === 0}
-  <p class="form-warning" role="note">{t('agent.tools_none')}</p>
-{/if}
-{#each groups as group (group.id)}
-  {@const title = group.server ? t('agent.tool_group.server', { server: group.server }) : t(`agent.tool_group.${group.id}`)}
-  <section aria-label={title}>
-    <header>
-      <h4>{title}</h4>
-      <span class="count">{t('agent.tools_count', { granted: group.granted, total: group.rows.length })}</span>
-      {#if group.id !== 'unavailable'}
-        <button class="btn" disabled={group.granted === group.rows.length} aria-label={t('agent.tools_all_of', { group: title })} onclick={() => onchange(withGroup(allowed, group, true))}>{t('agent.tools_all')}</button>
-      {/if}
-      <button class="btn" disabled={group.granted === 0} aria-label={t('agent.tools_none_of', { group: title })} onclick={() => onchange(withGroup(allowed, group, false))}>{t('agent.tools_clear')}</button>
-    </header>
-    {#if group.id === 'unavailable'}
-      <p class="form-hint">{t('agent.tools_unavailable')}</p>
-    {/if}
-    <ul>
+<div class="tools-list">
+  {#if allowed.length === 0}
+    <p class="no-tools" role="note">{t('agent.tools_none')}</p>
+  {/if}
+  {#each groups as group (group.id)}
+    {@const title = titleOf(group)}
+    <section class="tool-group" class:apart={group.server !== '' || group.id === 'unavailable'} aria-label={title}>
+      <label class="tool-group-header">
+        <input
+          type="checkbox"
+          checked={group.granted === group.rows.length}
+          indeterminate={group.granted > 0 && group.granted < group.rows.length}
+          onchange={() => onchange(withGroup(allowed, group, group.granted !== group.rows.length))}
+        />
+        <span class="tool-group-title">{title}</span>
+      </label>
       {#each group.rows as row (row.id)}
-        <li>
-          <label>
-            <input type="checkbox" checked={row.granted} onchange={(event) => onchange(toggled(allowed, row.id, event.currentTarget.checked))} />
-            <span class="name">{row.name}</span>
-            {#if row.hint}<span class="hint" title={row.hint}>{row.hint}</span>{/if}
-          </label>
-        </li>
+        <label class="tool-item" class:unavailable={group.id === 'unavailable'}>
+          <input type="checkbox" checked={row.granted} onchange={(event) => onchange(toggled(allowed, row.id, event.currentTarget.checked))} />
+          <span class="tool-info">
+            <span class="tool-name">{row.name}</span>
+            {#if row.hint}<span class="tool-desc">{row.hint}</span>{/if}
+            {#if group.id === 'unavailable'}<span class="tool-desc warn">{t('agent.tool_unavailable')}</span>{/if}
+          </span>
+        </label>
       {/each}
-    </ul>
-  </section>
-{/each}
+    </section>
+  {/each}
+</div>
 
 <style>
-  section {
-    margin-top: var(--space-3);
+  .tools-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
   }
-  header {
+  .no-tools {
+    margin: 0 0 0.4rem;
+    font-size: 0.72rem;
+    color: var(--warning);
+  }
+  .tool-group {
+    margin-bottom: 0.4rem;
+  }
+  .tool-group-header {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.4rem;
+    padding: 0.2rem 0.4rem;
+    cursor: pointer;
   }
-  h4 {
-    margin: 0;
-    font-size: var(--text-md);
+  .tool-group-title {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-faint);
   }
-  .count {
-    flex: 1;
+  .apart {
+    border-top: 1px solid var(--border-muted);
+    padding-top: 0.5rem;
+    margin-top: 0.3rem;
+  }
+  .tool-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-left: 0.6rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background var(--duration-fast);
+    flex-shrink: 0;
+  }
+  .tool-item:hover {
+    background: var(--bg-hover);
+  }
+  .tool-item.unavailable {
+    opacity: 0.75;
+  }
+  .tool-item input {
+    margin-top: 0.15rem;
+  }
+  .tool-info {
+    display: flex;
+    flex-direction: column;
+  }
+  .tool-name {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-body);
+  }
+  .tool-desc {
+    font-size: 0.7rem;
     color: var(--text-muted);
-    font-size: var(--text-sm);
   }
-  ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    gap: 0 var(--space-3);
-    margin: var(--space-1) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  label {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: baseline;
-    gap: 0 var(--space-2);
-    padding: var(--space-1) 0;
-  }
-  .hint {
-    display: -webkit-box;
-    grid-column: 2;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
+  .tool-desc.warn {
+    color: var(--warning);
   }
 </style>

@@ -6,8 +6,8 @@
 
 <style>
   hr {
-    margin: var(--space-1) 0;
+    margin: 0.25rem 0;
     border: none;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--border-muted);
   }
 </style>

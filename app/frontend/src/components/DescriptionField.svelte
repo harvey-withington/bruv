@@ -25,18 +25,20 @@
 </script>
 
 {#if editing}
-  <InlineEdit
-    {value}
-    {label}
-    {placeholder}
-    multiline
-    selectAll={false}
-    oncommit={(next) => {
-      set(false)
-      onsave(next)
-    }}
-    oncancel={() => set(false)}
-  />
+  <span class="editor">
+    <InlineEdit
+      {value}
+      {label}
+      {placeholder}
+      multiline
+      selectAll={false}
+      oncommit={(next) => {
+        set(false)
+        onsave(next)
+      }}
+      oncancel={() => set(false)}
+    />
+  </span>
 {:else}
   <button class="description" class:empty={!value} title={value || t('description.edit', { label })} aria-label={value ? undefined : label} onclick={() => set(true)}>
     {value || placeholder}
@@ -63,6 +65,19 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
+  }
+  /* 1.0's description box: as small as the text it edits. */
+  .editor {
+    display: flex;
+    width: 100%;
+  }
+  .editor :global(.field) {
+    padding: 0.2rem 0.35rem;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+    font-family: var(--description-font, inherit);
+    font-size: var(--description-size, 0.7rem);
+    line-height: 1.3;
   }
   .description:hover {
     color: var(--text-secondary);

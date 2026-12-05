@@ -29,20 +29,29 @@ describe('AgentSchedule', () => {
     await userEvent.clear(field)
     await userEvent.type(field, 'whenever')
     expect(editor.draft.schedule).toBe('whenever')
-    expect(await screen.findByRole('alert')).toHaveTextContent("This schedule can't be read: expected exactly 5 fields")
+    const invalid = await screen.findByRole('alert')
+    expect(invalid).toHaveTextContent('Invalid schedule — check the format')
+    expect(invalid).toHaveAttribute('title', 'expected exactly 5 fields')
     await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))
     expect(preview).toHaveBeenLastCalledWith(expect.objectContaining({ schedule: 'whenever' }))
   })
 
-  it('says an agent with no schedule runs only when asked, without asking the server', async () => {
+  it('shows no preview for an agent with no schedule, without asking the server', async () => {
     const { preview } = await setup(cardAgent({ config: config({ schedule: '' }) }))
-    expect(screen.getByText('No schedule: the agent runs only when asked.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Next runs' })).toBeNull()
     expect(preview).not.toHaveBeenCalled()
+  })
+
+  it('fills the schedule from a preset chip', async () => {
+    const { editor } = await setup()
+    await userEvent.click(screen.getByRole('button', { name: '@daily' }))
+    expect(editor.draft.schedule).toBe('@daily')
+    expect(screen.getByRole('button', { name: '@daily' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('says when nothing is coming up', async () => {
     await setup(undefined, async () => [])
-    expect(await screen.findByText('No runs are coming up.')).toBeInTheDocument()
+    expect(await screen.findByText('No upcoming runs')).toBeInTheDocument()
   })
 
   it('takes the dates, the hours, the timezone and running once', async () => {
@@ -53,18 +62,18 @@ describe('AgentSchedule', () => {
     await userEvent.selectOptions(zone, '')
     expect(editor.draft.timezone).toBe('')
 
-    const from = screen.getByLabelText('Only from')
+    const from = screen.getByLabelText('From')
     await userEvent.type(from, '09:00')
     await userEvent.tab()
     await waitFor(() => expect(editor.draft.active_window_start).toBe('09:00'))
     await waitFor(() => expect(preview).toHaveBeenLastCalledWith(expect.objectContaining({ active_window_start: '09:00' })))
 
-    const start = screen.getByLabelText('Not before')
+    const start = screen.getByLabelText('Start Date')
     await userEvent.type(start, '2026-04-01T08:30')
     await userEvent.tab()
     await waitFor(() => expect(editor.draft.start_date).toBe(new Date('2026-04-01T08:30').toISOString()))
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Run once, then switch off' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run once then disable' }))
     expect(editor.draft.one_shot).toBe(true)
   })
 })

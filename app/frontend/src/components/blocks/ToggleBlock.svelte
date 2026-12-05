@@ -10,4 +10,12 @@
   const on = $derived(block.value === true)
 </script>
 
-<Toggle checked={on} label={blockName(block)} text={t(on ? 'block.checkbox.yes' : 'block.checkbox.no')} onchange={(value) => onchange({ value })} />
+<span class="toggle-block"><Toggle checked={on} label={blockName(block)} text={t(on ? 'block.checkbox.yes' : 'block.checkbox.no')} onchange={(value) => onchange({ value })} /></span>
+
+<style>
+  /* 1.0's toggle label: the primary text, a touch smaller. */
+  .toggle-block :global(.toggle) {
+    color: var(--text-primary);
+    font-size: 0.9em;
+  }
+</style>

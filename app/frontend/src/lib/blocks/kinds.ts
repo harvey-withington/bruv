@@ -1,6 +1,6 @@
 // The block types: the one list every picker, editor switch and default
 // comes from. Order is the order the picker shows them in.
-import { Bell, Calendar, ChartColumn, ChevronDown, CircleDot, ClipboardList, Film, FolderTree, Hash, Image, Link, List, ListChecks, ListTodo, Minus, Presentation, Star, ToggleLeft, Type } from 'lucide-svelte'
+import { Bell, Calendar, ChartColumn, ChevronDown, CircleDot, ClipboardList, Film, FolderTree, Hash, Image, Link, List, ListChecks, Minus, Presentation, Star, ToggleLeft, Type } from 'lucide-svelte'
 import type { Block } from '../api/contract.gen'
 import { t } from '../i18n'
 import { asChecklist, type Meta } from './values'
@@ -50,7 +50,7 @@ const options = () => ({ options: [1, 2, 3].map((n) => t('block.default_option',
 
 const KINDS: Record<BlockType, Kind> = {
   text: { icon: Type, empty: text },
-  checklist: { icon: ListTodo, empty: items },
+  checklist: { icon: ListChecks, empty: items },
   list: { icon: List, empty: items },
   media: { icon: Film, empty: items },
   url: { icon: Link, empty: text },

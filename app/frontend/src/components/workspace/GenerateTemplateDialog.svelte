@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowLeft } from 'lucide-svelte'
+  import { LayoutTemplate } from 'lucide-svelte'
   import { onDestroy, untrack } from 'svelte'
   import type { FolderTemplate } from '../../lib/api/contract.gen'
   import { submitOnEnter } from '../../lib/forms'
@@ -8,13 +8,14 @@
   import type { VaultStore } from '../../lib/vault.svelte'
   import { cleanPath } from '../../lib/workspace/paths'
   import { TemplateFill } from '../../lib/workspace/templates.svelte'
-  import Dialog from '../Dialog.svelte'
+  import CompactDialog from './CompactDialog.svelte'
   import FolderTemplateList from './FolderTemplateList.svelte'
   import TemplateForm from './TemplateForm.svelte'
 
-  // Generates a folder from a folder template inside a workspace: choose
-  // the template, answer what it asks, say which folder it goes in. Made
-  // from a card, the card's title fills in a title or a name.
+  // 1.0's From template: choose the template (a workspace's only one is
+  // chosen without asking), answer what it asks, say which folder of the
+  // workspace it goes in. Made from a card, the card's title fills in a
+  // title or a name.
   interface Props {
     vault: VaultStore
     projectId: string
@@ -28,7 +29,6 @@
   }
   let { vault, projectId, dir, card, oncreated, onclose }: Props = $props()
 
-  const id = $props.id()
   let template = $state<FolderTemplate | null>(null)
   let fill = $state<TemplateFill | null>(null)
   let target = $state(untrack(() => dir))
@@ -65,7 +65,7 @@
       showToast(t('foldertemplate.generate.done', { path: made }), 'success')
       oncreated(made)
     } catch (error) {
-      failure = errorMessage(error)
+      failure = t('foldertemplate.generate.error', { error: errorMessage(error) })
     } finally {
       busy = false
     }
@@ -74,37 +74,51 @@
   const onenter = (event: KeyboardEvent): boolean | void => (fill ? submitOnEnter(() => void generate())(event) : false)
 </script>
 
-<Dialog title={t('foldertemplate.generate.title')} {onclose} {onenter}>
+<CompactDialog title={t('foldertemplate.generate.title')} icon={LayoutTemplate} {onclose} {onenter} onback={fill ? back : undefined} backDisabled={busy}>
   {#if fill && template}
-    <button class="btn back" disabled={busy} onclick={back}><ArrowLeft size={14} />{t('foldertemplate.generate.back')}</button>
-    <form class="form" onsubmit={(event) => event.preventDefault()}>
-      <h3>{template.name}</h3>
+    <form class="params" onsubmit={(event) => event.preventDefault()}>
+      <p class="name">{template.name}</p>
       <TemplateForm {fill} disabled={busy} />
-      <label class="form-label" for="{id}-target">{t('foldertemplate.generate.target')}</label>
-      <input id="{id}-target" class="field" type="text" autocomplete="off" spellcheck="false" disabled={busy} placeholder={template.default_target_path ? t('foldertemplate.fill.target_default', { path: template.default_target_path }) : t('foldertemplate.generate.target_placeholder')} bind:value={target} />
-      <p class="form-hint">{t('foldertemplate.generate.target_hint')}</p>
+      <label>
+        <span>{t('foldertemplate.generate.target')}</span>
+        <!-- Blank is the template's own default folder, shown as the placeholder. -->
+        <input class="field" type="text" autocomplete="off" spellcheck="false" disabled={busy} placeholder={template.default_target_path ? t('foldertemplate.fill.target_default', { path: template.default_target_path }) : t('foldertemplate.generate.target_placeholder')} bind:value={target} />
+      </label>
       {#if failure}
-        <p class="form-failure" role="alert">{t('foldertemplate.generate.error', { error: failure })}</p>
+        <p class="form-failure" role="alert">{failure}</p>
       {/if}
+      <footer>
+        <button type="button" class="btn subtle" disabled={busy} onclick={onclose}>{t('common.cancel')}</button>
+        <button type="button" class="btn primary" disabled={!ready} onclick={() => void generate()}>{t(busy ? 'foldertemplate.generate.working' : 'foldertemplate.generate.submit')}</button>
+      </footer>
     </form>
   {:else}
-    <FolderTemplateList {vault} {projectId} onchoose={choose} chooseOnly={!choosing} />
+    <div class="list">
+      <FolderTemplateList {vault} {projectId} onchoose={choose} chooseOnly={!choosing} />
+    </div>
   {/if}
-
-  {#snippet footer()}
-    <button class="btn" disabled={busy} onclick={onclose}>{t('common.cancel')}</button>
-    {#if fill}
-      <button class="btn primary" disabled={!ready} onclick={() => void generate()}>{t(busy ? 'foldertemplate.generate.working' : 'foldertemplate.generate.submit')}</button>
-    {/if}
-  {/snippet}
-</Dialog>
+</CompactDialog>
 
 <style>
-  .back {
-    margin-bottom: var(--space-2);
+  .params {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0.9rem;
   }
-  h3 {
+  .name {
     margin: 0;
-    font-size: var(--text-md);
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.6rem;
+  }
+  .form-failure {
+    margin: 0;
   }
 </style>

@@ -22,7 +22,8 @@ describe('WorkspaceFilesRows', () => {
   it('folds a folder the paths imply, which has nothing of its own to remove', async () => {
     const { onopen } = await setup([entry('notes/today.md')])
     const folder = screen.getByRole('button', { name: 'notes' })
-    expect(screen.queryByRole('button', { name: 'Remove notes' })).toBeNull()
+    // Only the file under it is on the card, to remove.
+    expect(screen.getAllByRole('button', { name: 'Remove from card' })).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'today.md' }))
     expect(onopen).toHaveBeenCalledExactlyOnceWith('w1', 'notes/today.md')
     await userEvent.click(folder)
@@ -33,9 +34,10 @@ describe('WorkspaceFilesRows', () => {
   it('hands back the entry to remove or to choose again', async () => {
     const lost = entry('notes/lost.md')
     const { onremove, onrelink, onopen } = await setup([lost])
-    await userEvent.click(screen.getByRole('button', { name: 'Choose lost.md again' }))
+    expect(await screen.findByRole('button', { name: 'lost.md Missing' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Relink' }))
     expect(onrelink).toHaveBeenCalledExactlyOnceWith(lost)
-    await userEvent.click(screen.getByRole('button', { name: 'Remove lost.md' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove from card' }))
     expect(onremove).toHaveBeenCalledExactlyOnceWith(lost)
     expect(onopen).not.toHaveBeenCalled()
   })

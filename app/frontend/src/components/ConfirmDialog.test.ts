@@ -6,6 +6,15 @@ import ConfirmDialog from './ConfirmDialog.svelte'
 const question = { title: 'Delete this card?', message: "It can't be brought back.", confirmLabel: 'Delete' }
 
 describe('ConfirmDialog', () => {
+  it('asks with one message and Confirm, as 1.0 did', async () => {
+    render(ConfirmDialog)
+    const answer = askConfirm({ message: 'Delete 2 cards? This cannot be undone.' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete 2 cards? This cannot be undone.' })
+    expect(dialog).toHaveTextContent('Delete 2 cards? This cannot be undone.')
+    await fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await expect(answer).resolves.toBe(true)
+  })
+
   it('asks with a title and a verb, and resolves true when confirmed', async () => {
     render(ConfirmDialog)
     const answer = askConfirm(question)

@@ -3,9 +3,10 @@
   import { t } from '../lib/i18n'
   import Dialog from './Dialog.svelte'
 
-  // Deleting a category that has cards in it: the cards can stay in the
-  // vault (unfiled, unless filed elsewhere too), move to another category
-  // of the project, or go with it.
+  // Deleting a category that has cards in it, as 1.0 asked: the cards move
+  // (to the Inbox, which leaves them in the vault, unfiled unless filed
+  // elsewhere too; or to another category of the project), or, unticked,
+  // they are deleted with it.
   interface Props {
     category: CategoryView
     /** The project's other categories, to move the cards to. */
@@ -15,85 +16,103 @@
   }
   let { category, others, ondelete, onclose }: Props = $props()
 
-  type Choice = 'keep' | 'move' | 'delete'
-  let choice = $state<Choice>('keep')
-  let target = $state('')
-  const id = $props.id()
+  const INBOX = ''
+  let moveCards = $state(true)
+  let target = $state(INBOX)
   const count = $derived(category.cards.length)
-  const ready = $derived(choice !== 'move' || target !== '')
 
   function submit(): void {
-    if (!ready) return
-    ondelete(choice === 'move' ? { move_to_category_id: target } : choice === 'delete' ? { delete_cards: true } : {})
+    ondelete(!moveCards ? { delete_cards: true } : target === INBOX ? {} : { move_to_category_id: target })
   }
 </script>
 
-<Dialog title={t('category.delete_title')} role="alertdialog" size="small" {onclose}>
-  <p>{t('category.delete_choose', { name: category.name, count })}</p>
-  <fieldset>
-    <legend class="visually-hidden">{t('category.delete_cards')}</legend>
-    <label>
-      <input type="radio" name="{id}-fate" value="keep" bind:group={choice} />
-      <span>{t('category.delete_keep')}<small>{t('category.delete_keep_hint')}</small></span>
-    </label>
-    <label class:off={others.length === 0}>
-      <input type="radio" name="{id}-fate" value="move" disabled={others.length === 0} bind:group={choice} />
-      <span>
-        {t('category.delete_move')}
-        <small>{t(others.length === 0 ? 'category.delete_move_none' : 'category.delete_move_hint')}</small>
-        <select class="field" aria-label={t('category.delete_move_to')} disabled={choice !== 'move'} bind:value={target}>
-          <option value="">{t('category.delete_move_pick')}</option>
-          {#each others as other (other.id)}
-            <option value={other.id}>{other.name}</option>
-          {/each}
-        </select>
-      </span>
-    </label>
-    <label>
-      <input type="radio" name="{id}-fate" value="delete" bind:group={choice} />
-      <span>{t('category.delete_all')}<small>{t('category.delete_all_hint')}</small></span>
-    </label>
-  </fieldset>
-  {#snippet footer()}
-    <button class="btn" onclick={onclose}>{t('common.cancel')}</button>
-    <button class="btn danger" disabled={!ready} onclick={submit}>{t('common.delete')}</button>
-  {/snippet}
+<Dialog title={t('category.delete_confirm', { name: category.name })} role="alertdialog" size="small" {onclose}>
+  <p class="delete-msg">{t('category.delete_has_cards', { count })}</p>
+  <label class="move-check">
+    <input type="checkbox" bind:checked={moveCards} />
+    <span>{t('category.move_cards_to')}</span>
+  </label>
+  {#if moveCards}
+    <select class="move-select" aria-label={t('category.move_cards_to')} bind:value={target}>
+      <option value={INBOX}>{t('category.move_to_inbox')}</option>
+      {#each others as other (other.id)}
+        <option value={other.id}>{other.name}</option>
+      {/each}
+    </select>
+  {:else}
+    <p class="delete-warning">{t('category.delete_cards_warning', { count })}</p>
+  {/if}
+  <div class="delete-actions">
+    <button class="btn-ghost" onclick={onclose}>{t('common.cancel')}</button>
+    <button class="btn-danger" onclick={submit}>{t(moveCards ? 'category.delete_and_move' : 'category.delete_everything')}</button>
+  </div>
 </Dialog>
 
 <style>
-  p {
-    margin: 0 0 var(--space-2);
-    line-height: 1.5;
+  /* 1.0's delete-category dialog. */
+  .delete-msg {
+    margin: 0 0 1rem;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
   }
-  fieldset {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    border: none;
-  }
-  label {
+  .move-check {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
     cursor: pointer;
   }
-  label.off {
-    color: var(--text-faint);
-    cursor: default;
-  }
-  label > span {
-    display: grid;
-    flex: 1;
-    gap: 2px;
-    min-width: 0;
-  }
-  input {
-    margin-top: 4px;
+  .move-check input {
     accent-color: var(--accent);
   }
-  small {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
+  .move-select {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.4rem 0.6rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    outline: none;
+  }
+  .move-select:focus {
+    border-color: var(--accent);
+  }
+  .delete-warning {
+    margin: 0 0 1rem;
+    color: var(--danger);
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+  .delete-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .btn-ghost,
+  .btn-danger {
+    padding: 0.4rem 0.85rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  .btn-ghost:hover {
+    color: var(--text-primary);
+  }
+  .btn-danger {
+    background: var(--danger);
+    color: var(--on-color);
+    font-weight: 500;
+  }
+  .btn-danger:hover {
+    background: var(--danger-light);
   }
 </style>

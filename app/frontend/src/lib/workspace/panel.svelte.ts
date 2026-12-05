@@ -6,7 +6,8 @@ export { clampWidth, DEFAULT_WIDTH, MAX_WIDTH, MIN_WIDTH } from '../sidePanel.sv
 
 const SECTIONS_KEY = 'bruv-workspace-panel-sections'
 
-export type PanelSection = 'details' | 'settings' | 'publishing'
+/** 1.0's two folds under the files: what this device does with them, and what BRUV knows of the folder. */
+export type PanelSection = 'device' | 'details'
 
 function readSections(): Partial<Record<PanelSection, boolean>> {
   try {

@@ -168,6 +168,16 @@ export class Agents {
     this.scheduler = await this.#api.updateAgentScheduler(paused)
   }
 
+  /** Runs a card's agent now, from the overview. */
+  run(cardId: string): Promise<void> {
+    return this.#api.createAgentRun(cardId)
+  }
+
+  /** Stops a card's agent's run, from the overview. */
+  stop(cardId: string): Promise<boolean> {
+    return this.#api.deleteAgentRun(cardId)
+  }
+
   /** When a schedule would next run. Fails with why it can't be read. */
   preview(schedule: SchedulePreview): Promise<string[]> {
     return this.#api.listAgentScheduleRuns(schedule)

@@ -1,15 +1,17 @@
 <script lang="ts">
-  import { Link2, Unlink } from 'lucide-svelte'
+  import { Link2, X } from 'lucide-svelte'
   import type { Block } from '../../lib/api/contract.gen'
   import { blockName } from '../../lib/blocks/kinds'
+  import { clickOutside } from '../../lib/actions'
   import { t } from '../../lib/i18n'
+  import { layer } from '../../lib/layers'
   import { isMediaField, type SlideField } from '../../lib/slides/contentTypes'
   import type { AttachmentChoice } from '../../lib/slides/draft.svelte'
   import SlideMediaField from './SlideMediaField.svelte'
 
-  // One field of a slide: what is written on the slide itself, or, when
-  // the slide shows a card, one of that card's blocks, so the slide says
-  // what the card says now.
+  // One field of a slide, as 1.0's: what is written on the slide itself,
+  // or, when the slide shows a card, one of that card's blocks (picked
+  // from the link button), so the slide says what the card says now.
   interface Props {
     field: SlideField
     value: string
@@ -34,71 +36,95 @@
   const boundBlock = $derived(blocks.find((block) => block.id === binding))
   const media = $derived(isMediaField(field.type))
 
-  function bind(event: Event & { currentTarget: HTMLSelectElement }): void {
-    if (event.currentTarget.value) onbind(event.currentTarget.value)
-    else onunbind()
+  let picking = $state(false)
+
+  function pick(blockId: string): void {
+    picking = false
+    onbind(blockId)
   }
 </script>
 
-<div class="slide-field">
-  <div class="head">
-    <label class="form-label" for="{id}-value">{label}</label>
-    <span class="bind" title={linked ? (blocks.length === 0 ? t('slide.bind.none') : t('slide.bind.hint')) : t('slide.bind.unlinked')}>
-      {#if binding}<Link2 size={12} />{:else}<Unlink size={12} />{/if}
-      <select aria-label={t('slide.bind.label', { field: label })} disabled={!linked || blocks.length === 0} value={boundBlock ? binding : ''} onchange={bind}>
-        <option value="">{t('slide.bind.own')}</option>
-        {#each blocks as block (block.id)}
-          <option value={block.id}>{blockName(block)}</option>
-        {/each}
-      </select>
-    </span>
+<div class="slide-field" use:clickOutside={{ onOutside: () => (picking = false) }}>
+  <div class="field-head">
+    <label class="slide-label" for="{id}-value">{label}</label>
+    {#if linked}
+      {#if boundBlock}
+        <button type="button" class="link-btn active" title={t('slide.bind.unbind')} onclick={onunbind}><Link2 size={11} /> {blockName(boundBlock)} <X size={10} /></button>
+      {:else}
+        <button type="button" class="link-btn" aria-expanded={picking} title={t('slide.bind.bind')} aria-label={t('slide.bind.bind')} onclick={() => (picking = !picking)}><Link2 size={11} /></button>
+      {/if}
+    {/if}
   </div>
 
   {#if boundBlock}
-    <p id="{id}-value" class="bound">{bound || t('slide.bind.empty')}</p>
-  {:else if media}
-    <SlideMediaField {label} {value} multiple={field.type === 'image'} {choices} {nameOf} onchange={oninput} />
-  {:else if field.type === 'longtext'}
-    <textarea id="{id}-value" class="field" rows="3" {value} oninput={(event) => oninput(event.currentTarget.value)}></textarea>
+    <p id="{id}-value" class="bound-value">{bound || '—'}</p>
   {:else}
-    <input id="{id}-value" class="field" type="text" autocomplete="off" {value} oninput={(event) => oninput(event.currentTarget.value)} />
+    {#if picking}
+      <div class="slide-picker" use:layer={{ onEscape: () => (picking = false) }}>
+        {#each blocks as block (block.id)}
+          <button type="button" onclick={() => pick(block.id)}>{blockName(block)}</button>
+        {:else}
+          <span class="picker-empty">{t('slide.bind.none')}</span>
+        {/each}
+      </div>
+    {/if}
+    {#if media}
+      <SlideMediaField {label} {value} multiple={field.type === 'image'} {choices} {nameOf} onchange={oninput} />
+    {:else if field.type === 'longtext'}
+      <textarea id="{id}-value" class="slide-input" rows="3" placeholder={label} {value} oninput={(event) => oninput(event.currentTarget.value)}></textarea>
+    {:else}
+      <input id="{id}-value" class="slide-input" type="text" autocomplete="off" placeholder={label} {value} oninput={(event) => oninput(event.currentTarget.value)} />
+    {/if}
   {/if}
 </div>
 
 <style>
-  .slide-field {
-    display: grid;
-    gap: var(--space-1);
-  }
-  .head {
+  .field-head {
     display: flex;
-    align-items: end;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
   }
-  .bind {
+  .link-btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-  }
-  .bind select {
-    max-width: 12rem;
+    gap: 3px;
+    max-width: 60%;
+    padding: 2px 6px;
+    overflow: hidden;
     background: var(--bg-base);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+    color: var(--text-muted);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
   }
-  .bound {
+  .link-btn:hover {
+    border-color: var(--border-muted);
+    color: var(--text-primary);
+  }
+  .link-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .bound-value {
+    max-height: 5rem;
     margin: 0;
-    padding: var(--space-1) var(--space-2);
-    background: var(--bg-subtle);
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
+    padding: 6px 10px;
+    overflow-y: auto;
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-size: 13px;
     overflow-wrap: anywhere;
-    white-space: pre-line;
+    white-space: pre-wrap;
+  }
+  .picker-empty {
+    padding: var(--space-1) 6px;
+    color: var(--text-muted);
+    font-size: 11px;
   }
 </style>

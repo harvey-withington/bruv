@@ -33,9 +33,13 @@ describe('AboutDialog', () => {
   it('says which BRUV this is and where it runs', async () => {
     await setup()
     const dialog = screen.getByRole('dialog', { name: 'About BRUV' })
-    expect(dialog).toHaveTextContent('Version 2.0.0')
-    expect(dialog).toHaveTextContent(/Built .*2027/)
+    expect(dialog).toHaveTextContent('Your most organised best bud')
+    expect(dialog).toHaveTextContent(/Version\s*2\.0\.0/)
+    expect(dialog).toHaveTextContent(/Build date.*2027/)
     expect(dialog).toHaveTextContent('Running on this computer')
+    expect(screen.getByRole('link', { name: 'Visit bruv-ai.app' })).toHaveAttribute('href', 'https://bruv-ai.app')
+    expect(screen.getByRole('link', { name: 'View source on GitHub' })).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('Made with by Harvey & Claude')
   })
 
   it('checks for updates when asked', async () => {
@@ -43,14 +47,14 @@ describe('AboutDialog', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     await userEvent.click(check())
     expect(applyUpdateCheck).toHaveBeenCalledTimes(1)
-    expect(await screen.findByRole('status')).toHaveTextContent('You have the latest version.')
+    expect(await screen.findByRole('status')).toHaveTextContent(/You're on the latest version\s*BRUV 2\.0\.0 is up to date\./)
   })
 
   it('links to a newer release and installs it', async () => {
     const { applyUpdateInstall } = await setup(updateStatus())
     await userEvent.click(check())
-    expect(await screen.findByRole('status')).toHaveTextContent('Version 2.1.0 is out.')
-    expect(screen.getByRole('link', { name: 'See the release' })).toHaveAttribute('href', 'https://example.test/releases/2.1.0')
+    expect(await screen.findByRole('status')).toHaveTextContent(/Update available: 2\.1\.0\s*You're currently on 2\.0\.0\./)
+    expect(screen.getByRole('link', { name: 'Release notes' })).toHaveAttribute('href', 'https://example.test/releases/2.1.0')
     await userEvent.click(screen.getByRole('button', { name: 'Update now' }))
     expect(applyUpdateInstall).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: 'Update now' })).not.toBeInTheDocument()
@@ -58,7 +62,7 @@ describe('AboutDialog', () => {
 
   it('says what BRUV found by itself', async () => {
     await setup(undefined, updateStatus())
-    expect(screen.getByRole('status')).toHaveTextContent('Version 2.1.0 is out.')
+    expect(screen.getByRole('status')).toHaveTextContent('Update available: 2.1.0')
   })
 
   it('has nothing to look for in a development build', async () => {
@@ -70,7 +74,7 @@ describe('AboutDialog', () => {
   it('says why a check failed', async () => {
     await setup(new Error('could not reach GitHub'))
     await userEvent.click(check())
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't check for updates: could not reach GitHub")
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn't check for updates\s*could not reach GitHub/)
   })
 
   it('opens the data folder', async () => {

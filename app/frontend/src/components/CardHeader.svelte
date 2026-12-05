@@ -30,7 +30,7 @@
 
 <header>
   {#if !offline.working}<CardTypePicker {vault} {detail} />{/if}
-  <OfflineMark cardId={detail.card.id} />
+  <OfflineMark cardId={detail.card.id} size={14} />
   <div class="title">
     {#if renaming}
       <InlineEdit value={detail.card.title} label={t('card.title')} oncommit={onrename} oncancel={oncancelrename} />

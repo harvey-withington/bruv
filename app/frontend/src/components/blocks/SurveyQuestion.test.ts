@@ -77,7 +77,7 @@ describe('SurveyQuestion', () => {
 
   it('adds and removes options, the remove button saying what it removes', async () => {
     const { onchange, onremove } = setup(lunch())
-    await userEvent.click(screen.getByRole('button', { name: 'Add option' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Option' }))
     expect(onchange.mock.lastCall![0].options).toEqual(['Soup', 'Salad', 'Option 3'])
     await userEvent.click(screen.getAllByRole('button', { name: 'Remove option' })[0]!)
     expect(onchange.mock.lastCall![0].options).toEqual(['Salad'])

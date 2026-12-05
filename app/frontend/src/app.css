@@ -89,6 +89,8 @@
     --warning: #f59e0b;
     --danger: #ef4444;
     --danger-light: #f87171;
+    /* 1.0's wash behind a hovered delete icon (.action-reveal--danger); the same in both themes. */
+    --danger-hover-bg: rgba(248,113,113,0.1);
     --info: #3b82f6;
     /* Feedback surfaces (toasts, inline status): bg/border/text triplet
        per severity. */
@@ -436,6 +438,125 @@ textarea.field {
     font-size: var(--text-sm);
 }
 
+/* ---- the Settings dialog's fields (1.0's .settings-form) ----------------
+   .field-section-label / .field-label / .field-hint / .field-row /
+   .field-value / .toggle / .checkbox-group / .range-row / .key-row, inside
+   .settings-form. Global because the tabs are child components. Native
+   inputs are only styled inside .settings-field / .field-value, never
+   inside an editor that brings its own (the AI tab's provider and router
+   editors). 1.0 called the container .field; here it is .settings-field,
+   as .field is already the shared input. */
+.settings-form .settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+.settings-form .toggle-field {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+.settings-form .field-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+.settings-form .field-section-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-top: 0.5rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid var(--border-muted);
+}
+.settings-form .field-hint {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+.settings-form .field-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+.settings-form .field-row > .field-label {
+    min-width: 120px;
+    flex-shrink: 0;
+}
+.settings-form .field-value {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+/* A row with a single action button: size to content, push right. */
+.settings-form .field-value--action {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+}
+.settings-form :is(.settings-field, .field-value) :is(select, textarea, input[type="text"], input[type="password"], input[type="number"], input[type="email"], input[type="url"]) {
+    padding: 0.45rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    font-family: inherit;
+    outline: none;
+}
+.settings-form :is(.settings-field, .field-value) :is(select, textarea, input):focus {
+    border-color: var(--accent);
+}
+.settings-form :is(.settings-field, .field-value) :is(select, textarea, input):disabled {
+    opacity: 0.5;
+}
+.settings-form :is(.settings-field, .field-value) select { cursor: pointer; }
+.settings-form :is(.settings-field, .field-value) textarea { resize: vertical; }
+.settings-form :is(.settings-field, .field-value, .toggle) input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+.settings-form .field-input-short,
+.settings-form .number-input { max-width: 6.5rem; }
+.settings-form .range-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.settings-form .range-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+.settings-form .range-value {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    min-width: 48px;
+    text-align: right;
+}
+.settings-form .key-row {
+    display: flex;
+    gap: 4px;
+}
+.settings-form .key-row input { flex: 1; }
+.settings-form .toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+.settings-form .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
 /* ---- drag and drop (lib/dnd.svelte.ts) -------------------------------- */
 
 [data-drag-id] {
@@ -480,6 +601,23 @@ body[data-moving] * {
 @keyframes fade-in-scale {
     from { opacity: 0; transform: scale(0.97); }
     to   { opacity: 1; transform: scale(1); }
+}
+@keyframes agent-neon {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+/* 1.0's dot that shimmers while an agent runs. */
+.agent-running-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--agent-running-gradient);
+    background-size: 300% 300%;
+    animation: agent-neon 2s ease infinite;
+    box-shadow: var(--agent-running-glow-sm);
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -528,4 +666,54 @@ body[data-dragging], body[data-dragging] * {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* 1.0's Agent tab (AgentTab.svelte): each setting in a bordered card with
+   an uppercase label, two cards to a row, and its own small inputs.
+   Global because the tab's steps are child components. */
+.agent-form .config-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border-muted);
+    border-radius: 6px;
+    transition: border-color var(--duration-normal);
+}
+.agent-form .config-card:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.agent-form .config-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+}
+.agent-form .config-label {
+    margin-bottom: 0.15rem;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+.agent-form .agent-input {
+    width: 100%;
+    padding: 0.4rem 0.5rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-muted);
+    border-radius: 4px;
+    color: var(--text-body);
+    font-family: inherit;
+    font-size: 0.8rem;
+    resize: vertical;
+    transition: border-color var(--duration-normal);
+}
+.agent-form .agent-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+.agent-form .step-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
 }

@@ -19,7 +19,7 @@ describe('RoutingRuleRow', () => {
     expect(toggle).toHaveTextContent('#2')
     expect(toggle).toHaveTextContent('High complexity · with tools → Opus')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByLabelText('Rule name')).toBeNull()
+    expect(screen.queryByLabelText('Name')).toBeNull()
     await userEvent.click(toggle)
     expect(ontoggle).toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Remove rule 2' }))
@@ -28,7 +28,7 @@ describe('RoutingRuleRow', () => {
 
   it('shows the conditions it has while open', () => {
     setup(high)
-    expect(screen.getByLabelText('Rule name')).toHaveValue('Hard ones')
+    expect(screen.getByLabelText('Name')).toHaveValue('Hard ones')
     expect(screen.getByRole('checkbox', { name: 'High' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Low' })).not.toBeChecked()
     expect(screen.getByLabelText('Tools')).toHaveDisplayValue('Only when tools are offered')
@@ -51,7 +51,7 @@ describe('RoutingRuleRow', () => {
     expect(onchange).toHaveBeenLastCalledWith({ ...low, tools: 'no' })
     await userEvent.selectOptions(screen.getByLabelText('Use'), 'llama3.1')
     expect(onchange).toHaveBeenLastCalledWith({ ...low, target: 'model:m-llama' })
-    await userEvent.type(screen.getByLabelText('Rule name'), 'Small talk{Enter}')
+    await userEvent.type(screen.getByLabelText('Name'), 'Small talk{Enter}')
     expect(onchange).toHaveBeenLastCalledWith({ ...low, name: 'Small talk' })
   })
 

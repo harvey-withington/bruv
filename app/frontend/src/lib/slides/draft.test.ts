@@ -63,10 +63,10 @@ describe('what a field can show', () => {
   it('offers the attachments that suit it, the deck’s own card’s first', () => {
     const linked = cardOf('c2', 'Post', { file_attachments: [{ id: 'a9', name: 'shot.jpg', mime: 'image/jpeg', size: 1, added_at: '' }] })
     expect(attachmentChoices('image', HOST, linked)).toEqual([
-      { ref: 'attachment:c1/a1', name: 'logo.png' },
-      { ref: 'attachment:c2/a9', name: 'shot.jpg' },
+      { ref: 'attachment:c1/a1', name: 'logo.png', linked: false },
+      { ref: 'attachment:c2/a9', name: 'shot.jpg', linked: true },
     ])
-    expect(attachmentChoices('video', HOST, undefined)).toEqual([{ ref: 'attachment:c1/a2', name: 'intro.mp4' }])
+    expect(attachmentChoices('video', HOST, undefined)).toEqual([{ ref: 'attachment:c1/a2', name: 'intro.mp4', linked: false }])
     expect(attachmentChoices('text', HOST)).toEqual([])
   })
 

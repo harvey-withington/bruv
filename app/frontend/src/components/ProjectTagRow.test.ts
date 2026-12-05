@@ -14,12 +14,12 @@ describe('ProjectTagRow', () => {
   it('shows the tag and how many cards carry it', () => {
     setup()
     expect(screen.getByText('Urgent')).toBeInTheDocument()
-    expect(screen.getByText('Cards: 3')).toBeInTheDocument()
+    expect(screen.getByText('3')).toBeInTheDocument()
   })
 
   it('says a tag no card carries is unused', () => {
     setup(0)
-    expect(screen.getByText('Unused')).toBeInTheDocument()
+    expect(screen.getByText('unused')).toBeInTheDocument()
   })
 
   it('renames on Enter, and leaves the name alone on Escape or when emptied', async () => {
@@ -36,7 +36,7 @@ describe('ProjectTagRow', () => {
 
   it('keeps the colour when the one it has is picked again', async () => {
     const { onedit } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Change colour of Urgent' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Change tag color' }))
     await userEvent.click(screen.getByRole('radio', { name: '#eb5a46' }))
     expect(onedit).not.toHaveBeenCalled()
     expect(screen.queryByRole('radiogroup')).toBeNull()
@@ -44,10 +44,10 @@ describe('ProjectTagRow', () => {
 
   it('opens the icon picker, and hands the delete to its owner', async () => {
     const { ondelete } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Change icon of Urgent' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Change tag icon' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
-    await userEvent.click(screen.getByRole('button', { name: 'Delete tag Urgent' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove from project' }))
     expect(ondelete).toHaveBeenCalledOnce()
   })
 })

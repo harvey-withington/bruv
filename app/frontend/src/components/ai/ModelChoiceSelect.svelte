@@ -18,14 +18,16 @@
     routers?: boolean
     tiers?: boolean
     disabled?: boolean
+    /** field: a form's select, as 1.0's; chip: the small rounded one in a chat's header. */
+    variant?: 'field' | 'chip'
   }
-  let { value, routing, providers, label, onchange, inheritLabel, routers = true, tiers = false, disabled = false }: Props = $props()
+  let { value, routing, providers, label, onchange, inheritLabel, routers = true, tiers = false, disabled = false, variant = 'field' }: Props = $props()
 
   const groups = $derived(choiceGroups(routing, providers, value))
   const missing = $derived(isMissing(value, routing))
 </script>
 
-<select class="field" aria-label={label} {value} {disabled} onchange={(event) => onchange(event.currentTarget.value)}>
+<select class="model-choice {variant}" aria-label={label} title={variant === 'chip' ? label : undefined} {value} {disabled} onchange={(event) => onchange(event.currentTarget.value)}>
   {#if inheritLabel !== undefined}
     <option value="">{inheritLabel}</option>
   {:else if !value}
@@ -58,8 +60,49 @@
 </select>
 
 <style>
-  select {
+  .model-choice {
     min-width: 0;
     max-width: 100%;
+    color: var(--text-body);
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .model-choice:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+  .model-choice:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  /* The popup list: the theme's own colours, never the chip's see-through background or muted text. */
+  .model-choice :global(option),
+  .model-choice :global(optgroup) {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+  .model-choice :global(optgroup) {
+    color: var(--text-secondary);
+  }
+  .field {
+    padding: 0.35rem 0.5rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 0.82rem;
+  }
+  .chip {
+    max-width: 11rem;
+    padding: 0.1rem 0.35rem;
+    background: transparent;
+    border: 1px solid var(--border-muted);
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-overflow: ellipsis;
+  }
+  .chip:hover {
+    border-color: var(--border);
+    color: var(--text-primary);
   }
 </style>

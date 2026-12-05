@@ -39,13 +39,13 @@ describe('IconPicker', () => {
   it('opens on the built-in icons with the search focused, and nothing to apply or remove yet', async () => {
     setup()
     await searchFocused()
-    expect(screen.getByRole('dialog', { name: 'Choose an icon' })).toBeInTheDocument()
-    expect(tab('Built-in icon')).toHaveAttribute('aria-selected', 'true')
-    expect(tab('Custom image')).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('dialog', { name: 'Pick icon' })).toBeInTheDocument()
+    expect(tab('Built-in Icon')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('Custom Image')).toHaveAttribute('aria-selected', 'false')
     expect(button('Apply')).toBeDisabled()
     expect(button('Remove icon')).toBeDisabled()
     expect(button('Remove icon')).toHaveAttribute('title', 'There is no icon to remove')
-    expect(button('Use the default colour')).toBeDisabled()
+    expect(button('Use default colour')).toBeDisabled()
   })
 
   it('applies the icon picked, then closes', async () => {
@@ -67,7 +67,7 @@ describe('IconPicker', () => {
   it('opens on the icon and colour it was given, and keeps the colour on another icon', async () => {
     const { onapply } = setup('c:#22c55e:star')
     expect(icon('star')).toHaveAttribute('aria-pressed', 'true')
-    expect(button('Change the colour')).toBeInTheDocument()
+    expect(button('Change colour')).toBeInTheDocument()
     await userEvent.click(icon('heart'))
     await userEvent.click(button('Apply'))
     expect(onapply).toHaveBeenCalledExactlyOnceWith('c:#22c55e:heart')
@@ -75,8 +75,8 @@ describe('IconPicker', () => {
 
   it('goes back to the default colour', async () => {
     const { onapply } = setup('c:#22c55e:star')
-    await userEvent.click(button('Use the default colour'))
-    expect(button('Using the default colour. Pick one')).toBeInTheDocument()
+    await userEvent.click(button('Use default colour'))
+    expect(button('Pick a colour')).toBeInTheDocument()
     await userEvent.click(button('Apply'))
     expect(onapply).toHaveBeenCalledExactlyOnceWith('star')
   })
@@ -90,7 +90,7 @@ describe('IconPicker', () => {
 
   it('picks a colour in the colour picker, which closes on its own', async () => {
     const { onapply, onclose } = setup('star')
-    await userEvent.click(button('Using the default colour. Pick one'))
+    await userEvent.click(button('Pick a colour'))
     const picker = within(screen.getByRole('dialog', { name: 'Pick a colour' }))
     expect(picker.getByLabelText('Hex colour')).toHaveValue('#3b82f6')
     await userEvent.dblClick(picker.getByRole('button', { name: '#dc2626' }))
@@ -102,18 +102,18 @@ describe('IconPicker', () => {
 
   it('gives the keys to the colour picker while it is open: Escape and Ctrl+Enter end there', async () => {
     const { onapply, onclose } = setup('star')
-    await userEvent.click(button('Using the default colour. Pick one'))
+    await userEvent.click(button('Pick a colour'))
     await waitFor(() => expect(screen.getByLabelText('Hex colour')).toHaveFocus())
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Pick a colour' })).not.toBeInTheDocument()
     expect(onclose).not.toHaveBeenCalled()
 
-    await userEvent.click(button('Using the default colour. Pick one'))
+    await userEvent.click(button('Pick a colour'))
     await waitFor(() => expect(screen.getByLabelText('Hex colour')).toHaveFocus())
     await userEvent.keyboard('{Control>}{Enter}{/Control}')
     expect(screen.queryByRole('dialog', { name: 'Pick a colour' })).not.toBeInTheDocument()
     expect(onapply).not.toHaveBeenCalled()
-    expect(button('Change the colour')).toBeInTheDocument()
+    expect(button('Change colour')).toBeInTheDocument()
   })
 
   it('applies on Ctrl+Enter, and on Enter in the search; Enter on an icon selects it', async () => {
@@ -146,7 +146,7 @@ describe('IconPicker', () => {
 
   it('opens an image icon on the image tab with the stored image, and bakes it on Apply', async () => {
     const { onapply, onclose } = setup(`c:#dc2626:${STORED}`)
-    expect(tab('Custom image')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('Custom Image')).toHaveAttribute('aria-selected', 'true')
     expect(loadImageUrl).toHaveBeenCalledExactlyOnceWith(STORED)
     await waitFor(() => expect(button('Apply')).toBeEnabled())
     await userEvent.click(button('Apply'))
@@ -157,7 +157,7 @@ describe('IconPicker', () => {
 
   it('takes a chosen image, placed as the user left it', async () => {
     const { onapply } = setup('star')
-    await userEvent.click(tab('Custom image'))
+    await userEvent.click(tab('Custom Image'))
     expect(button('Apply')).toBeDisabled()
     await userEvent.upload(fileInput(), new File(['x'], 'logo.png', { type: 'image/png' }))
     await waitFor(() => expect(button('Apply')).toBeEnabled())
@@ -172,10 +172,10 @@ describe('IconPicker', () => {
 
   it('applies what the tab on show holds: back on the icons, the icon', async () => {
     const { onapply } = setup('star')
-    await userEvent.click(tab('Custom image'))
+    await userEvent.click(tab('Custom Image'))
     await userEvent.upload(fileInput(), new File(['x'], 'logo.png', { type: 'image/png' }))
     await waitFor(() => expect(button('Apply')).toBeEnabled())
-    await userEvent.click(tab('Built-in icon'))
+    await userEvent.click(tab('Built-in Icon'))
     await userEvent.click(button('Apply'))
     expect(onapply).toHaveBeenCalledExactlyOnceWith('star')
     expect(bakeIcon).not.toHaveBeenCalled()

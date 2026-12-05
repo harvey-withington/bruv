@@ -13,12 +13,47 @@ export function runStatusLabel(status: string): string {
 
 export const agentStatusLabel = (status: AgentStatus, running: boolean): string => t(`agent.status.${running ? 'running' : status}`)
 
-/** How long a run took, as "8s" or "1m 05s"; empty while it has no end. */
+const runSeconds = (run: Pick<AgentRun, 'started_at' | 'finished_at'>): number | null =>
+  run.finished_at ? Math.max(0, Math.round((Date.parse(run.finished_at) - Date.parse(run.started_at)) / 1000)) : null
+
+/** How long a run took, as 1.0's card Runs tab says it: "8s" or "1m 5s"; empty while it has no end. */
 export function runDuration(run: Pick<AgentRun, 'started_at' | 'finished_at'>): string {
-  if (!run.finished_at) return ''
-  const seconds = Math.max(0, Math.round((Date.parse(run.finished_at) - Date.parse(run.started_at)) / 1000))
-  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`
+  const seconds = runSeconds(run)
+  if (seconds === null) return ''
+  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`
 }
+
+/** How long a run took in seconds alone, as 1.0's Agents page lists it: "125s"; "-" while it has no end. */
+export function runSecondsText(run: Pick<AgentRun, 'started_at' | 'finished_at'>): string {
+  const seconds = runSeconds(run)
+  return seconds === null ? '-' : `${seconds}s`
+}
+
+/** A count of tokens in a few characters: "950", "12.3k", "1.2M". */
+export function shortTokens(tokens: number): string {
+  if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1)}M`
+  if (tokens >= 1000) return `${(tokens / 1000).toFixed(1)}k`
+  return String(tokens)
+}
+
+/** Dollars to a hundredth of a cent, as 1.0 listed a run's or a model's cost. */
+export const fineCost = (usd: number | undefined): string => `$${(usd ?? 0).toFixed(4)}`
+
+/** A run's error as the person should read it: the message out of a JSON error body, or the text as it is. */
+export function runError(error: string | undefined): string {
+  if (!error) return ''
+  if (!error.startsWith('{')) return error
+  try {
+    const body = JSON.parse(error) as Record<string, unknown>
+    const message = body.message ?? body.error ?? body.msg
+    return typeof message === 'string' && message ? message : error
+  } catch {
+    return error
+  }
+}
+
+/** Text cut to `length` characters, with "..." where it was cut. */
+export const truncate = (text: string | undefined, length: number): string => (!text ? '' : text.length > length ? `${text.slice(0, length)}...` : text)
 
 /** Dollars, to the cent, or to a hundredth of one when it is less than a cent. */
 export function costText(usd: number): string {
@@ -26,19 +61,35 @@ export function costText(usd: number): string {
   return usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`
 }
 
-export const tokensText = (tokens: number): string => t('agent.tokens', { count: tokens.toLocaleString() })
-
-/** Succeeded out of all that ended one way or the other, as a percentage; null with none. */
-export function successRate(succeeded: number, failed: number): number | null {
-  const ended = succeeded + failed
-  return ended === 0 ? null : Math.round((succeeded / ended) * 100)
-}
+/** Succeeded out of every run, as a whole percentage; 0 with none. */
+export const successRate = (succeeded: number, runs: number): number => (runs > 0 ? Math.round((succeeded / runs) * 100) : 0)
 
 /** The date and time a timestamp was written with, whatever zone that is: "2026-12-07 09:00". */
 export function wallClock(timestamp: string): string {
   const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(timestamp)
   return match ? `${match[1]} ${match[2]}` : timestamp
 }
+
+const MINUTE = 60_000
+/** Minutes in the unit, its keys back and ahead, and the minutes it is used below. */
+const TIME_UNITS: readonly (readonly [number, string, string, number])[] = [
+  [1, 'time.minutes_ago', 'time.in_minutes', 60],
+  [60, 'time.hours_ago', 'time.in_hours', 24 * 60],
+  [24 * 60, 'time.days_ago', 'time.in_days', Infinity],
+]
+
+/** A moment before or after now as 1.0's agent screens said it: "just now", "5m ago", "in 2h", "3d ago"; "-" with none. */
+export function agentTime(timestamp: string | null | undefined, now: number = Date.now()): string {
+  if (!timestamp) return '-'
+  const then = Date.parse(timestamp)
+  if (Number.isNaN(then)) return ''
+  const future = then > now
+  const minutes = Math.floor(Math.abs(now - then) / MINUTE)
+  if (minutes < 1) return t(future ? 'time.soon' : 'time.just_now')
+  const [size, ago, ahead] = TIME_UNITS.find(([, , , below]) => minutes < below) ?? TIME_UNITS[TIME_UNITS.length - 1]!
+  return t(future ? ahead : ago, { count: Math.floor(minutes / size) })
+}
+
 
 export interface DayCount {
   /** The day, as YYYY-MM-DD in local time. */
@@ -77,7 +128,7 @@ export interface AgentUsage {
   tokens: number
 }
 
-/** What each agent has used, the heaviest first; agents that used nothing are left out. */
+/** What each agent has used, the heaviest first. */
 export function usageByAgent(runs: readonly AgentRunEntry[]): AgentUsage[] {
   const rows = new Map<string, AgentUsage>()
   for (const run of runs) {
@@ -86,5 +137,5 @@ export function usageByAgent(runs: readonly AgentRunEntry[]): AgentUsage[] {
     row.tokens += run.tokens_used ?? 0
     rows.set(run.card_id, row)
   }
-  return [...rows.values()].filter((row) => row.tokens > 0).sort((a, b) => b.tokens - a.tokens)
+  return [...rows.values()].sort((a, b) => b.tokens - a.tokens)
 }

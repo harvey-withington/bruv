@@ -28,11 +28,12 @@ async function setup(repo: Partial<RepoApi> = {}, tags: ProjectTag[] = [urgent, 
   await vault.showProject('p1')
   const onclose = vi.fn()
   render(ProjectTagsDialog, { vault, onclose })
-  const search = screen.getByLabelText('Search or create a tag…')
+  const search = screen.getByLabelText('Search or create tag...')
   await waitFor(() => expect(search).toHaveFocus())
   return { vault, onclose, search }
 }
 
+const row = (name: string) => screen.getByText(name).closest('li') as HTMLElement
 const rows = () => within(screen.getByRole('list')).getAllByRole('listitem').map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
 
 beforeEach(() => {
@@ -43,26 +44,26 @@ beforeEach(() => {
 describe('ProjectTagsDialog', () => {
   it('lists the tags with how many cards carry each', async () => {
     await setup()
-    expect(rows()).toEqual(['Urgent Cards: 2', 'Later Unused'])
+    expect(rows()).toEqual(['Urgent 2', 'Later unused'])
   })
 
   it('says so when the project has no tags', async () => {
     await setup({}, [])
-    expect(screen.getByText('No tags yet.')).toBeInTheDocument()
+    expect(screen.getByText('No tags yet')).toBeInTheDocument()
   })
 
   it('narrows as you type, and offers to create a name that is new', async () => {
     const createProjectTag = vi.fn(async () => [urgent, later, { id: 't3', name: 'Soon', color: '#61bd4f' }])
     const { search } = await setup({ createProjectTag })
     await userEvent.keyboard('urg')
-    expect(rows()).toEqual(['Urgent Cards: 2', 'Create "urg"'])
+    expect(rows()).toEqual(['Urgent 2', 'Create "urg"'])
     await userEvent.clear(search)
     await userEvent.keyboard('LATER')
-    expect(rows()).toEqual(['Later Unused'])
+    expect(rows()).toEqual(['Later unused'])
     await userEvent.clear(search)
     await userEvent.keyboard('Soon{Enter}')
     expect(createProjectTag).toHaveBeenCalledExactlyOnceWith('p1', { name: 'Soon' })
-    await waitFor(() => expect(rows()).toEqual(['Urgent Cards: 2', 'Later Unused', 'Soon Unused']))
+    await waitFor(() => expect(rows()).toEqual(['Urgent 2', 'Later unused', 'Soon unused']))
     expect(search).toHaveValue('')
   })
 
@@ -72,13 +73,13 @@ describe('ProjectTagsDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Rename tag Urgent' }))
     await userEvent.keyboard('Now{Enter}')
     expect(updateProjectTag).toHaveBeenCalledExactlyOnceWith('p1', 't1', { name: 'Now' })
-    await waitFor(() => expect(rows()[0]).toBe('Now Unused'))
+    await waitFor(() => expect(rows()[0]).toBe('Now unused'))
   })
 
   it('changes a colour from the swatches under the tag', async () => {
     const updateProjectTag = vi.fn(async () => [{ ...urgent, color: '#61bd4f' }, later])
     await setup({ updateProjectTag })
-    await userEvent.click(screen.getByRole('button', { name: 'Change colour of Urgent' }))
+    await userEvent.click(within(row('Urgent')).getByRole('button', { name: 'Change tag color' }))
     expect(screen.getByRole('radio', { name: '#eb5a46' })).toBeChecked()
     await userEvent.click(screen.getByRole('radio', { name: '#61bd4f' }))
     expect(updateProjectTag).toHaveBeenCalledExactlyOnceWith('p1', 't1', { color: '#61bd4f' })
@@ -88,11 +89,12 @@ describe('ProjectTagsDialog', () => {
   it('asks before deleting, saying how many cards lose the tag', async () => {
     const deleteProjectTag = vi.fn(async () => [later])
     await setup({ deleteProjectTag })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete tag Urgent' }))
-    expect(confirmState.pending?.message).toBe('Cards in this project with this tag: 2. It will be taken off them.')
+    await userEvent.click(within(row('Urgent')).getByRole('button', { name: 'Remove from project' }))
+    expect(confirmState.pending?.title).toBe('Delete tag "Urgent"?')
+    expect(confirmState.pending?.message).toBe('This tag is used on 2 card(s). It will be removed from all of them.')
     confirmState.answer(false)
-    await userEvent.click(screen.getByRole('button', { name: 'Delete tag Later' }))
-    expect(confirmState.pending?.message).toBe('No card in this project has this tag.')
+    await userEvent.click(within(row('Later')).getByRole('button', { name: 'Remove from project' }))
+    expect(confirmState.pending?.title).toBe('Delete the unused tag "Later"?')
     expect(deleteProjectTag).not.toHaveBeenCalled()
     confirmState.answer(true)
     await waitFor(() => expect(deleteProjectTag).toHaveBeenCalledExactlyOnceWith('p1', 't2'))

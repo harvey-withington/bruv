@@ -29,16 +29,19 @@ describe('MCPServersPanel', () => {
     expect(screen.getByText('Open a vault to set up its MCP servers.')).toBeInTheDocument()
   })
 
-  it('lists the vault’s servers', async () => {
+  it('lists the vault’s servers under 1.0’s intro', async () => {
     setup([server('files'), server('search', 'disabled')])
     expect(await screen.findByText('files')).toBeInTheDocument()
     expect(screen.getByText('search')).toBeInTheDocument()
+    expect(screen.getByText(/MCP \(Model Context Protocol\) servers expose external tools to agents in this vault/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Restart all' })).toBeEnabled()
   })
 
-  it('says there are none yet, with nothing to restart', async () => {
+  it('says there are none yet, with nothing to restart, and offers to add the first', async () => {
     setup()
-    expect(await screen.findByText(/No MCP servers yet/)).toBeInTheDocument()
+    expect(await screen.findByText('No MCP servers configured')).toBeInTheDocument()
+    expect(screen.getByText('Add an external server to give agents in this vault access to new tools.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add your first server' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Restart all' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Restart all' })).toHaveAttribute('title', 'There are no servers to restart')
   })
@@ -55,19 +58,20 @@ describe('MCPServersPanel', () => {
   it('says servers are starting, and that values cannot be kept', async () => {
     setup([server('files', 'starting')], {}, { starting: true, secrets_available: false })
     expect(await screen.findByText('Starting servers…')).toBeInTheDocument()
-    expect(screen.getByRole('note')).toHaveTextContent(/has no keychain BRUV can use/)
+    expect(screen.getByText(/has no keychain BRUV can use/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Restart all' })).toBeDisabled()
   })
 
   it('adds a server in the editor', async () => {
     const { createMCPServer } = setup()
-    await userEvent.click(await screen.findByRole('button', { name: 'Add server' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add MCP server' }))
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'files')
     await userEvent.type(screen.getByRole('textbox', { name: 'Command' }), 'npx')
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add server' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(createMCPServer).toHaveBeenCalledOnce())
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(screen.getByLabelText('Command')).toHaveTextContent('npx')
+    expect(screen.getByText('files')).toBeInTheDocument()
+    expect(toasts.items.map((toast) => toast.message)).toEqual(['MCP server saved'])
   })
 
   it('opens a server in the editor', async () => {
@@ -77,13 +81,12 @@ describe('MCPServersPanel', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('files')
   })
 
-  it('switches a server off at once, and on only once its command was shown', async () => {
+  it('disables a server at once, and enables it only once its command was shown', async () => {
     const { updateMCPServer } = setup([server('files')])
-    await userEvent.click(await screen.findByRole('switch', { name: 'files switched on' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Disable files' }))
     await waitFor(() => expect(updateMCPServer).toHaveBeenCalledExactlyOnceWith(spec('files', { enabled: false })))
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'files switched on' })).toBeEnabled())
-    await userEvent.click(screen.getByRole('switch', { name: 'files switched on' }))
-    expect(confirmState.pending?.message).toBe('This approves the command to run on the computer BRUV runs on: npx -y server-files')
+    await userEvent.click(await screen.findByRole('button', { name: 'Enable files' }))
+    expect(confirmState.pending?.message).toBe('Enabling “files” runs this command on your machine: npx -y server-files — it runs as you, with access to your files and network. Only enable servers from a vault you trust.')
     expect(updateMCPServer).toHaveBeenCalledOnce()
     confirmState.answer(true)
     await waitFor(() => expect(updateMCPServer).toHaveBeenLastCalledWith(spec('files', { enabled: true })))
@@ -92,7 +95,7 @@ describe('MCPServersPanel', () => {
   it('approves a server only once its command and what it is given were shown', async () => {
     const { applyMCPServerApproval } = setup([server('files', 'unapproved', { spec: spec('files', { env_names: ['TOKEN'] }) })])
     await userEvent.click(await screen.findByRole('button', { name: 'Approve files' }))
-    expect(confirmState.pending?.message).toBe('It runs this command on the computer BRUV runs on: npx -y server-files and is given the values kept there for: TOKEN')
+    expect(confirmState.pending?.message).toBe("Approve “files” on this device? It will run this command as you, with access to your files and network: npx -y server-files (environment variables: TOKEN) — only approve servers from a vault you trust. If the command changes later, you'll be asked again.")
     confirmState.answer(false)
     expect(applyMCPServerApproval).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Approve files' }))
@@ -103,7 +106,7 @@ describe('MCPServersPanel', () => {
   it('deletes a server once asked', async () => {
     const { deleteMCPServer } = setup([server('files')])
     await userEvent.click(await screen.findByRole('button', { name: 'Delete files' }))
-    expect(confirmState.pending?.title).toBe('Delete files?')
+    expect(confirmState.pending?.message).toBe('Delete MCP server "files"? This will also remove any stored API keys for it.')
     confirmState.answer(true)
     await waitFor(() => expect(screen.queryByText('files')).not.toBeInTheDocument())
     expect(deleteMCPServer).toHaveBeenCalledExactlyOnceWith('files')
@@ -113,8 +116,15 @@ describe('MCPServersPanel', () => {
     const { applyMCPServerRestart } = setup([server('files')], { deleteMCPServer: async () => Promise.reject(new Error('busy')) })
     await userEvent.click(await screen.findByRole('button', { name: 'Restart all' }))
     await waitFor(() => expect(applyMCPServerRestart).toHaveBeenCalledOnce())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete files' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'Delete files' }))
     confirmState.answer(true)
-    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(['Couldn\'t delete the server: busy']))
+    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(['MCP servers restarted', 'Couldn\'t delete the MCP server: busy']))
+  })
+
+  it('shows nothing when the search matches none of it', () => {
+    session.vault = mcpVault([server('files')]).vault
+    render(MCPServersPanel, { visible: () => false })
+    expect(screen.queryByText(/Model Context Protocol/)).not.toBeInTheDocument()
   })
 })

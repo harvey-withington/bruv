@@ -13,7 +13,7 @@ async function setup(value = '#3b82f6') {
   return { onapply, onclose, hex }
 }
 
-const palette = () => within(screen.getByRole('group', { name: 'Palette' }))
+const palette = () => within(screen.getByRole('group', { name: 'Colour palette' }))
 const pressed = () => palette().getAllByRole('button', { pressed: true })
 
 describe('ColorPicker', () => {

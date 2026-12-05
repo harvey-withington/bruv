@@ -13,9 +13,9 @@ function setup(model: LLMModel = opus, test?: ModelTestResult) {
 }
 
 describe('LLMModelRow', () => {
-  it('shows the model: on, its label, its name, its tier, whether it takes tools', () => {
+  it('shows the model as 1.0 did: on, its label, its name, its tier, whether it takes tools', () => {
     setup()
-    expect(screen.getByRole('switch', { name: 'Use Opus' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Use Opus' })).toBeChecked()
     expect(screen.getByLabelText('Label for claude-opus-5')).toHaveValue('Opus')
     expect(screen.getByLabelText('Model name of Opus')).toHaveValue('claude-opus-5')
     expect(screen.getByLabelText('Tier of Opus')).toHaveDisplayValue('Powerful tier')
@@ -24,7 +24,7 @@ describe('LLMModelRow', () => {
 
   it('reports each change as a patch', async () => {
     const { onchange } = setup(haiku)
-    await userEvent.click(screen.getByRole('switch', { name: 'Use claude-haiku-5' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Use claude-haiku-5' }))
     expect(onchange).toHaveBeenLastCalledWith({ enabled: true })
     await userEvent.type(screen.getByLabelText('Label for claude-haiku-5'), 'Haiku{Enter}')
     expect(onchange).toHaveBeenLastCalledWith({ label: 'Haiku' })

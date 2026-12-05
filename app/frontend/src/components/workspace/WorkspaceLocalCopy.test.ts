@@ -55,17 +55,17 @@ describe('WorkspaceLocalCopy', () => {
 
   it('cannot clone without git, and says so', async () => {
     await remote(checkout({ git_available: false }))
-    expect(await screen.findByText(/^git isn't installed on this computer/)).toBeInTheDocument()
+    expect(await screen.findByText(/^git isn't installed on this device/)).toBeInTheDocument()
     expect(clone()).toBeDisabled()
   })
 
   it('clones a published workspace into the usual folder, named after the project', async () => {
     const createWorkspaceCheckout = vi.fn(async () => checkout({ status: 'cloning', progress: 'Receiving objects:  45% (9/20)' }))
     await remote(checkout(), { createWorkspaceCheckout })
-    expect(screen.getByText(/^The files are on Home\. Clone a copy/)).toBeInTheDocument()
+    expect(screen.getByText(/^Home is publishing this workspace\. Clone it to work on the files here/)).toBeInTheDocument()
     await userEvent.click(clone())
     expect(createWorkspaceCheckout).toHaveBeenCalledExactlyOnceWith({ repo_id: 'r1', workspace_id: 'w1', name: 'Song Alpha', parent: '' })
-    expect(await screen.findByRole('status')).toHaveTextContent('Copying the workspace to this computer…')
+    expect(await screen.findByRole('status')).toHaveTextContent('Copying the workspace to this device…')
     expect(screen.getByText('Receiving objects: 45% (9/20)')).toBeInTheDocument()
   })
 
@@ -142,8 +142,7 @@ describe('WorkspaceLocalCopy', () => {
     const deleteWorkspaceCheckout = vi.fn(async () => {})
     await remote(mine(), { deleteWorkspaceCheckout })
     await userEvent.click(await screen.findByRole('button', { name: 'Forget' }))
-    await waitFor(() => expect(confirmState.pending).toMatchObject({ title: 'Forget this copy?', confirmLabel: 'Forget' }))
-    expect(confirmState.pending?.message).toBe('BRUV stops tracking the copy at D:/copies/song-alpha. The folder and everything in it stay where they are.')
+    await waitFor(() => expect(confirmState.pending).toMatchObject({ title: "Forget this device's copy at D:/copies/song-alpha? The folder and everything in it stays on disk — BRUV just stops tracking it.", confirmLabel: 'Forget' }))
     confirmState.answer(false)
     expect(deleteWorkspaceCheckout).not.toHaveBeenCalled()
 

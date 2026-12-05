@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/svelte'
+import { fireEvent, render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkspaceEntry } from '../../lib/api/contract.gen'
@@ -27,7 +27,7 @@ function setup(props: { selected?: ReadonlySet<string>; picker?: boolean; disk?:
   return { tree, load, onopen, onnew, ontoggle }
 }
 
-const rows = () => screen.getAllByRole('button', { expanded: undefined }).filter((button) => button.classList.contains('label')).map((button) => button.textContent?.trim())
+const rows = () => screen.getAllByRole('button', { expanded: undefined }).filter((button) => button.classList.contains('node')).map((button) => button.textContent?.trim())
 
 describe('WorkspaceFileTree', () => {
   it('lists the folder, and reads a folder inside it only when that is opened', async () => {
@@ -58,7 +58,7 @@ describe('WorkspaceFileTree', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'notes' }))
     const failed = await screen.findByRole('alert')
-    expect(failed).toHaveTextContent("Couldn't read this folder.")
+    expect(failed).toHaveTextContent("Couldn't read this folder")
     disk.notes = DISK.notes!
     await userEvent.click(within(failed).getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('button', { name: 'today.md' })).toBeInTheDocument()
@@ -72,16 +72,17 @@ describe('WorkspaceFileTree', () => {
 
   it('makes a file, a folder or a folder from a template inside a folder', async () => {
     const { onnew } = setup()
-    await userEvent.click(await screen.findByRole('button', { name: 'New file in notes' }))
-    await userEvent.click(screen.getByRole('button', { name: 'New folder in notes' }))
-    await userEvent.click(screen.getByRole('button', { name: 'New from template in notes' }))
+    const notes = within((await screen.findByRole('button', { name: 'notes' })).parentElement!)
+    await userEvent.click(notes.getByRole('button', { name: 'New file' }))
+    await userEvent.click(notes.getByRole('button', { name: 'New folder' }))
+    await userEvent.click(notes.getByRole('button', { name: 'From template' }))
     expect(onnew.mock.calls).toEqual([
       ['file', 'notes'],
       ['folder', 'notes'],
       ['template', 'notes'],
     ])
     // A file has no such buttons.
-    expect(screen.queryByRole('button', { name: /in README\.md/ })).toBeNull()
+    expect(within(screen.getByRole('button', { name: 'README.md' }).parentElement!).queryByRole('button', { name: 'New file' })).toBeNull()
   })
 
   it('is a picker when given what is ticked: a file is ticked, never opened', async () => {
@@ -92,6 +93,16 @@ describe('WorkspaceFileTree', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Select notes' }))
     expect(ontoggle.mock.calls.map(([node]) => node.path)).toEqual(['README.md', 'notes'])
     expect(onopen).not.toHaveBeenCalled()
-    expect(screen.queryByRole('button', { name: /^New file in/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'New file' })).toBeNull()
+  })
+
+  it('drags a row out as an entry of its workspace, when given the workspace', async () => {
+    const tree = new WorkspaceTree(async () => DISK['']!)
+    render(WorkspaceFileTree, { tree, onopen: vi.fn(), workspaceId: 'ws1' })
+    const row = (await screen.findByRole('button', { name: 'notes' })).parentElement!
+    expect(row).toHaveAttribute('draggable', 'true')
+    const setData = vi.fn()
+    await fireEvent.dragStart(row, { dataTransfer: { setData, effectAllowed: 'all' } })
+    expect(setData).toHaveBeenCalledExactlyOnceWith('application/x-bruv-workspace-entry', JSON.stringify({ workspaceId: 'ws1', path: 'notes', isDir: true }))
   })
 })

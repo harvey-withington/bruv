@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { Pencil, Trash2 } from 'lucide-svelte'
+  import { Check, CircleAlert, Pencil, Power, PowerOff, Trash2 } from 'lucide-svelte'
   import type { MCPServerView } from '../../lib/api/contract.gen'
   import { t } from '../../lib/i18n'
-  import { commandLine } from '../../lib/mcp/spec'
-  import Toggle from '../Toggle.svelte'
+  import MCPUnapprovedNotice from './MCPUnapprovedNotice.svelte'
 
-  // One MCP server: what it is, the exact command it runs, how it is
-  // doing on this machine and the tools it offers. A server this machine
-  // has not approved does not run: its command is shown, with the names
-  // of the secrets it would be given, beside the button that approves it.
+  // One MCP server, as 1.0's row: its name, health and tool count, what it
+  // is for, why it isn't running, and the tools it offers; switch it on or
+  // off, edit or delete it. A switched-on server with an environment
+  // variable that has no value kept says so (1.0 didn't).
   interface Props {
     server: MCPServerView
     /** True while a change to the servers is being made. */
@@ -22,135 +21,197 @@
 
   const spec = $derived(server.spec)
   const status = $derived(server.health.status)
-  const variables = $derived(spec.env_names ?? [])
-  const missing = $derived(variables.filter((name) => !server.secrets[name]))
+  const missing = $derived((spec.env_names ?? []).filter((name) => !server.secrets[name]))
 </script>
 
-<li>
-  <header>
-    <span class="name">{spec.name}</span>
-    <span class="status {status}" role="status">{t(`mcp.status.${status}`)}</span>
-    <span class="actions">
-      <Toggle checked={spec.enabled} label={t('mcp.enabled_named', { name: spec.name })} disabled={busy} onchange={ontoggle} />
-      <button class="icon-btn" disabled={busy} title={t('mcp.edit')} aria-label={t('mcp.edit_named', { name: spec.name })} onclick={onedit}><Pencil size={16} /></button>
-      <button class="icon-btn danger" disabled={busy} title={t('common.delete')} aria-label={t('mcp.delete_named', { name: spec.name })} onclick={ondelete}><Trash2 size={16} /></button>
-    </span>
-  </header>
-  {#if spec.description}<p class="form-hint">{spec.description}</p>{/if}
-  <code class="command" aria-label={t('mcp.command')}>{commandLine(spec)}</code>
-  {#if status === 'unapproved'}
-    <div class="form-warning" role="note">
-      <p>{t('mcp.unapproved')}</p>
-      {#if variables.length > 0}<p>{t('mcp.unapproved_secrets', { names: variables.join(', ') })}</p>{/if}
-      <button class="btn" disabled={busy} aria-label={t('mcp.approve_named', { name: spec.name })} onclick={onapprove}>{t('mcp.approve')}</button>
+<li class="server-row" class:disabled={!spec.enabled}>
+  <div class="server-main">
+    <div class="server-name-row">
+      <span class="server-name">{spec.name}</span>
+      <span class="health-badge health-{status}" role="status">
+        {#if status === 'ready'}
+          <Check size={10} />
+        {:else if status === 'failed'}
+          <CircleAlert size={10} />
+        {/if}
+        {t(`mcp.health.${status}`)}
+      </span>
+      {#if server.health.tool_count > 0}
+        <span class="tool-count">{t('mcp.tool_count', { count: server.health.tool_count })}</span>
+      {/if}
     </div>
-  {:else if status === 'failed'}
-    <p class="form-failure" role="alert">{server.health.last_error ? t('mcp.failed_because', { error: server.health.last_error }) : t('mcp.failed')}</p>
-  {/if}
-  {#if spec.enabled && missing.length > 0}
-    <p class="form-hint">{t('mcp.secrets_missing', { names: missing.join(', ') })}</p>
-  {/if}
-  {#if server.tools.length > 0}
-    <details>
-      <summary>{t('mcp.tools_count', { count: server.tools.length })}</summary>
-      <ul>
-        {#each server.tools as tool (tool.id)}
-          <li class="tool"><span class="tool-name">{tool.name}</span>{#if tool.description}<span class="form-hint">{tool.description}</span>{/if}</li>
-        {/each}
-      </ul>
-    </details>
-  {:else if status === 'ready'}
-    <p class="form-hint">{t('mcp.tools_none')}</p>
-  {/if}
+    {#if spec.description}
+      <p class="server-description">{spec.description}</p>
+    {/if}
+    {#if status === 'unapproved'}
+      <MCPUnapprovedNotice name={spec.name} {busy} {onapprove} />
+    {/if}
+    {#if server.health.last_error}
+      <p class="server-error">{server.health.last_error}</p>
+    {/if}
+    {#if spec.enabled && missing.length > 0}
+      <p class="server-description">{t('mcp.secrets_missing', { names: missing.join(', ') })}</p>
+    {/if}
+    {#if server.tools.length > 0}
+      <details class="tools-disclosure">
+        <summary>{t('mcp.show_tools')}</summary>
+        <ul class="tool-list">
+          {#each server.tools as tool (tool.id)}
+            <li>
+              <code>{tool.name}</code>
+              {#if tool.description}
+                <span class="tool-description">— {tool.description}</span>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      </details>
+    {/if}
+  </div>
+  <div class="server-actions">
+    <button class="row-btn" disabled={busy} title={t(spec.enabled ? 'mcp.disable' : 'mcp.enable')} aria-label={t(spec.enabled ? 'mcp.disable_named' : 'mcp.enable_named', { name: spec.name })} onclick={() => ontoggle(!spec.enabled)}>
+      {#if spec.enabled}<Power size={13} />{:else}<PowerOff size={13} />{/if}
+    </button>
+    <button class="row-btn" disabled={busy} title={t('mcp.edit')} aria-label={t('mcp.edit_named', { name: spec.name })} onclick={onedit}><Pencil size={13} /></button>
+    <button class="row-btn danger" disabled={busy} title={t('common.delete')} aria-label={t('mcp.delete_named', { name: spec.name })} onclick={ondelete}><Trash2 size={13} /></button>
+  </div>
 </li>
 
 <style>
-  li {
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-  }
-  header {
+  .server-row {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .name {
-    overflow: hidden;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .status {
-    flex: none;
-    padding: 0 var(--space-2);
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
   }
-  .status.ready {
-    border-color: var(--success-border);
-    color: var(--success);
+  .server-row.disabled {
+    opacity: 0.6;
   }
-  .status.failed {
-    border-color: var(--danger-border);
-    color: var(--danger);
+  .server-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
-  .status.unapproved {
-    border-color: var(--warning-border);
-    color: var(--warning);
-  }
-  .actions {
+  .server-name-row {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-    margin-left: auto;
+    gap: 8px;
+    flex-wrap: wrap;
   }
-  .command {
-    padding: var(--space-2);
-    overflow-wrap: anywhere;
-    background: var(--bg-base);
-    border-radius: var(--radius-sm);
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
+  .server-name {
+    font-size: 13px;
+    font-weight: 600;
   }
-  .form-warning {
-    display: grid;
-    gap: var(--space-2);
-    justify-items: start;
-  }
-  .form-warning p {
-    margin: 0;
-  }
-  .form-failure {
-    margin-top: 0;
-    overflow-wrap: anywhere;
-  }
-  summary {
+  .server-description {
+    font-size: 11px;
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    margin: 0;
+    line-height: 1.4;
+  }
+  .server-error {
+    font-size: 11px;
+    color: var(--danger);
+    margin: 2px 0 0;
+    font-family: var(--font-mono);
+    word-break: break-word;
+  }
+  .tool-count {
+    font-size: 10px;
+    color: var(--text-muted);
+    padding: 1px 6px;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+  }
+  .health-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .health-ready {
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .health-starting,
+  .health-restarting,
+  .health-disabled {
+    color: var(--text-muted);
+    background: var(--bg-elevated);
+  }
+  .health-failed {
+    color: var(--on-color);
+    background: var(--danger);
+  }
+  .health-unapproved {
+    color: var(--on-color);
+    background: var(--warning);
+  }
+  .tools-disclosure {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .tools-disclosure summary {
     cursor: pointer;
+    user-select: none;
+    padding: 2px 0;
   }
-  ul {
-    display: grid;
-    gap: var(--space-1);
-    margin: var(--space-2) 0 0;
-    padding: 0;
+  .tool-list {
     list-style: none;
-  }
-  .tool {
-    display: grid;
+    margin: 4px 0 0 8px;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .tool-list li {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .tool-list code {
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+  }
+  .tool-description {
+    color: var(--text-muted);
+  }
+  .server-actions {
+    display: flex;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .row-btn {
     background: none;
     border: none;
-    gap: 0;
+    cursor: pointer;
+    color: var(--text-muted);
+    padding: 4px;
+    border-radius: 4px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .tool-name {
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
+  .row-btn:hover:not(:disabled) {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+  }
+  .row-btn.danger:hover:not(:disabled) {
+    color: var(--danger);
+  }
+  .row-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
 </style>

@@ -17,14 +17,15 @@ async function setup(repo: Partial<RepoApi> = {}) {
 describe('WorkspaceFilePickerDialog', () => {
   it('hands back the files and folders ticked', async () => {
     const { onpick } = await setup()
+    expect(screen.getByRole('dialog', { name: 'Workspace files' })).toBeInTheDocument()
     const add = screen.getByRole('button', { name: 'Add' })
     expect(add).toBeDisabled()
-    expect(screen.getByText('Tick the files and folders this card is about.')).toBeInTheDocument()
+    expect(screen.getByText('Tick the files and folders this card is about')).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'Select README.md' }))
     await userEvent.click(screen.getByRole('button', { name: 'Select notes' }))
     // Pressing a file's name ticks it too; pressing a folder's opens it.
     await userEvent.click(screen.getByRole('button', { name: 'README.md' }))
-    expect(screen.getByText('1 chosen')).toBeInTheDocument()
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
     await userEvent.click(add)
     expect(onpick).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ path: 'notes', isDir: true })])
   })
@@ -32,9 +33,10 @@ describe('WorkspaceFilePickerDialog', () => {
   it('makes a file the folder lacks, and ticks it', async () => {
     const createWorkspaceFile = vi.fn<RepoApi['createWorkspaceFile']>(async (_projectId, path) => path)
     const { onpick } = await setup({ createWorkspaceFile })
-    await userEvent.click(screen.getByRole('button', { name: 'New file' }))
-    await userEvent.type(screen.getByLabelText("Name, in the workspace's folder"), 'chorus.md{Enter}')
-    await waitFor(() => expect(screen.getByText('1 chosen')).toBeInTheDocument())
+    // The first is the toolbar's, for the workspace's own folder; each folder has its own.
+    await userEvent.click(screen.getAllByRole('button', { name: 'New file' })[0]!)
+    await userEvent.type(screen.getByLabelText('At the workspace root'), 'chorus.md{Enter}')
+    await waitFor(() => expect(screen.getByText('1 selected')).toBeInTheDocument())
     expect(createWorkspaceFile).toHaveBeenCalledExactlyOnceWith('p1', 'chorus.md')
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(onpick).toHaveBeenCalledExactlyOnceWith([{ path: 'chorus.md', name: 'chorus.md', isDir: false, symlink: false }])

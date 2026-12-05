@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { X } from 'lucide-svelte'
   import { untrack } from 'svelte'
   import { gridKeys } from '../lib/actions'
   import { normalizeHex } from '../lib/color'
@@ -7,9 +8,9 @@
   import { DEFAULT_PICK, PALETTE } from '../lib/palette'
   import Dialog from './Dialog.svelte'
 
-  // Choosing a colour for something that takes any colour (an icon): type
-  // a hex value, or pick from the palette or from the colours applied
-  // lately. A click previews, a double click applies.
+  // Choosing a colour for something that takes any colour (an icon), as
+  // 1.0's picker: type a hex value, or pick from the colours applied lately
+  // or the palette. A click previews, a double click applies.
   interface Props {
     /** The colour to start on, "#rrggbb". */
     value: string
@@ -53,114 +54,208 @@
 </script>
 
 {#snippet swatch(color: string, stop: string | undefined)}
-  <button class="swatch" class:selected={color === current} style:background={color} title={color} aria-label={color} aria-pressed={color === current} tabindex={color === stop ? 0 : -1} data-cell onclick={() => preview(color)} ondblclick={() => apply(color)}></button>
+  <button class="cp-swatch" class:selected={color === current} style:background={color} title={color} aria-label={color} aria-pressed={color === current} tabindex={color === stop ? 0 : -1} data-cell onclick={() => preview(color)} ondblclick={() => apply(color)}></button>
 {/snippet}
 
-<Dialog title={t('color.title')} size="small" {onclose} {onenter}>
-  <div class="picker">
-    <div class="preview-row">
-      <span class="preview" style:background={current}></span>
-      <input class="field hex" type="text" aria-label={t('color.hex')} maxlength="7" spellcheck="false" autocomplete="off" value={typed} oninput={(event) => onType(event.currentTarget.value)} data-autofocus />
+<Dialog title={t('color.title')} size="picker" bare {onclose} {onenter}>
+  <div class="color-picker">
+    <header class="cp-header">
+      <span class="cp-title">{t('color.title')}</span>
+      <button class="cp-close" title={t('common.close')} aria-label={t('common.close')} onclick={onclose}><X size={16} /></button>
+    </header>
+
+    <div class="cp-body">
+      <div class="cp-preview-row">
+        <span class="cp-preview" style:background={current} role="img" aria-label={t('color.current')}></span>
+        <input class="cp-hex" type="text" aria-label={t('color.hex')} maxlength="7" spellcheck="false" autocomplete="off" value={typed} oninput={(event) => onType(event.currentTarget.value)} data-autofocus />
+      </div>
+
+      {#if recents.length > 0}
+        <div class="cp-recents">
+          <div class="cp-section-label">{t('color.recent')}</div>
+          <div class="cp-recents-row" role="group" aria-label={t('color.recent')} use:gridKeys>
+            {#each recents as color (color)}
+              {@render swatch(color, recentStop)}
+            {/each}
+          </div>
+        </div>
+      {/if}
+
+      <div class="cp-palette" role="group" aria-label={t('color.palette')} use:gridKeys>
+        {#each PALETTE as row (row.id)}
+          <div class="cp-row">
+            {#each row.shades as color (color)}
+              {@render swatch(color, paletteStop)}
+            {/each}
+          </div>
+        {/each}
+      </div>
     </div>
 
-    {#if recents.length > 0}
-      <section>
-        <h3>{t('color.recent')}</h3>
-        <div class="recents" role="group" aria-label={t('color.recent')} use:gridKeys>
-          {#each recents as color (color)}
-            {@render swatch(color, recentStop)}
-          {/each}
-        </div>
-      </section>
-    {/if}
-
-    <div class="palette" role="group" aria-label={t('color.palette')} use:gridKeys>
-      {#each PALETTE as row (row.id)}
-        {#each row.shades as color (color)}
-          {@render swatch(color, paletteStop)}
-        {/each}
-      {/each}
+    <div class="cp-footer">
+      <button class="btn-secondary" onclick={onclose}>{t('common.close')}</button>
+      <button class="btn-primary" onclick={() => apply()}>{t('common.apply')}</button>
     </div>
   </div>
-  {#snippet footer()}
-    <button class="btn" onclick={onclose}>{t('common.close')}</button>
-    <button class="btn primary" onclick={() => apply()}>{t('common.apply')}</button>
-  {/snippet}
 </Dialog>
 
 <style>
-  .picker {
+  /* 1.0's ColorPicker, as it rendered: --bg-main was never defined there,
+     so the hex field and Close had no fill. */
+  .color-picker {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    width: 340px;
+    max-width: 100%;
   }
-  .preview-row {
+  button,
+  input {
+    font-family: var(--font-control);
+  }
+  .cp-header {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
   }
-  .preview {
-    flex: none;
+  .cp-title {
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .cp-close {
+    display: inline-flex;
+    padding: 4px;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .cp-close:hover {
+    color: var(--text-primary);
+  }
+  .cp-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+  }
+  .cp-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .cp-preview {
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: 6px;
   }
-  .hex {
-    font-family: ui-monospace, monospace;
+  .cp-hex {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
     text-transform: lowercase;
+    outline: none;
   }
-  section {
+  .cp-hex:focus {
+    border-color: var(--accent);
+  }
+  .cp-recents {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 4px;
   }
-  h3 {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: 500;
+  .cp-section-label {
     color: var(--text-muted);
+    font-size: 0.65rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
-  .recents {
+  .cp-recents-row {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
+    gap: 4px;
   }
-  .palette {
-    display: grid;
-    grid-template-columns: repeat(8, 22px);
-    gap: var(--space-1);
-    justify-content: space-between;
-  }
-  .swatch {
+  .cp-recents-row .cp-swatch {
+    flex: 0 0 auto;
     width: 22px;
     height: 22px;
+    aspect-ratio: auto;
+  }
+  .cp-palette {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cp-row {
+    display: flex;
+    gap: 4px;
+  }
+  .cp-swatch {
+    flex: 1;
+    min-width: 0;
+    aspect-ratio: 1;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: 4px;
     cursor: pointer;
+    transition: transform 0.08s, box-shadow 0.08s;
   }
-  .swatch:hover {
-    transform: scale(1.1);
+  .cp-swatch:hover {
+    z-index: 1;
+    transform: scale(1.08);
   }
-  .swatch.selected {
+  .cp-swatch.selected {
+    z-index: 2;
     box-shadow:
       0 0 0 2px var(--bg-surface),
       0 0 0 4px var(--accent);
   }
-  /* On touch a swatch is a full hit target, and the palette fills the width. */
+  /* On touch a recent colour is a full hit target; the palette already fills the width. */
   @media (pointer: coarse) {
-    .palette {
-      grid-template-columns: repeat(8, 1fr);
-    }
-    .palette .swatch {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 1;
-    }
-    .recents .swatch {
+    .cp-recents-row .cp-swatch {
       width: var(--hit);
       height: var(--hit);
     }
+  }
+  .cp-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-secondary,
+  .btn-primary {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    background: none;
+    color: var(--text-primary);
+  }
+  .btn-secondary:hover {
+    background: var(--bg-hover);
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-color);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
   }
 </style>

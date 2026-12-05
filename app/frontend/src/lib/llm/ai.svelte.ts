@@ -56,6 +56,21 @@ class AIState {
     }
   }
 
+  /** Changes how the AI may act, for every chat. Shown at once; put back, and the failure thrown, if the server refuses. */
+  async setMode(mode: AIMode): Promise<void> {
+    const server = this.#server
+    if (!server) return
+    const was = this.mode
+    this.mode = mode
+    try {
+      const saved = await server.updateLLMConfig({ ai_mode: mode })
+      if (server === this.#server) this.mode = saved.ai_mode
+    } catch (error) {
+      if (server === this.#server) this.mode = was
+      throw error
+    }
+  }
+
   /** Some of the server's settings changed: the AI's are read again if a chat has asked for them. */
   settingsChanged(kind: SettingsKind): void {
     if (this.#asked && KINDS.includes(kind)) void this.load()

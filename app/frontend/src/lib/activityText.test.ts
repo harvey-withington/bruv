@@ -8,10 +8,10 @@ const entry = (patch: Partial<Activity> = {}): Activity => ({ id: 'e1', timestam
 describe('activityText', () => {
   it('says what was done', () => {
     expect(actionPhrase({ action: 'created' })).toBe('created')
-    expect(actionPhrase({ action: 'updated_title', field: 'title' })).toBe('renamed')
+    expect(actionPhrase({ action: 'updated_title', field: 'title' })).toBe('updated title of')
     expect(actionPhrase({ action: 'commented' })).toBe('commented on')
-    expect(actionPhrase({ action: 'updated_field', field: 'description' })).toBe('edited the description of')
-    expect(actionPhrase({ action: 'updated_field', field: 'content' })).toBe('edited')
+    expect(actionPhrase({ action: 'updated_field', field: 'description' })).toBe('updated description on')
+    expect(actionPhrase({ action: 'updated_field', field: '' })).toBe('updated content on')
   })
 
   it('shows an action it does not know as it is named', () => {
@@ -19,8 +19,8 @@ describe('activityText', () => {
   })
 
   it('says where, leaving out what is not named', () => {
-    expect(placeLabel(place)).toBe('Good Egg › Apps › BRUV › To do')
-    expect(placeLabel({ ...place, category_name: '' })).toBe('Good Egg › Apps › BRUV')
+    expect(placeLabel(place)).toBe('Good Egg / Apps / BRUV / To do')
+    expect(placeLabel({ ...place, category_name: '' })).toBe('Good Egg / Apps / BRUV')
     expect(placeLabel(null)).toBe('')
   })
 

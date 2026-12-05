@@ -16,12 +16,12 @@ const entries = [
   entry('e3', { action: 'commented', card_id: 'c3', card_title: 'Old plan', card_exists: false, actor: 'Claude', actor_type: 'llm' }),
 ]
 
-async function setup(repo: Stubs['repo'] = {}) {
+async function setup(repo: Stubs['repo'] = {}, shown?: Activity[]) {
   const vault = new VaultStore('r1', mockBackend({ repo: { getTree: async () => tree, listActivity: async () => entries, ...repo } }).repo('r1'))
   await Promise.all([vault.loadTree(), vault.activity.refresh()])
   const onopencard = vi.fn()
   const onshowproject = vi.fn()
-  render(InboxActivity, { vault, onopencard, onshowproject })
+  render(InboxActivity, { vault, entries: shown ?? vault.activity.items, onopencard, onshowproject })
   return { vault, onopencard, onshowproject }
 }
 
@@ -31,12 +31,12 @@ describe('InboxActivity', () => {
   it('says who did what to which card, where and when', async () => {
     await setup()
     const rows = screen.getAllByRole('listitem')
-    expect(rows[0]).toHaveTextContent(/Harvey\s+created\s+Buy eggs/)
-    expect(rows[0]).toHaveTextContent('Good Egg › Apps › BRUV › To do')
+    expect(rows[0]).toHaveTextContent(/Harvey\s*created\s*Good Egg/)
+    expect(rows[0]).toHaveTextContent('Buy eggs')
+    expect(rows[0]).toHaveTextContent('Good Egg / Apps / BRUV / To do')
     expect(rows[0]).toHaveTextContent('5m ago')
-    expect(rows[1]).toHaveTextContent(/Harvey\s+renamed\s+Call the bank/)
-    expect(rows[2]).toHaveTextContent(/Claude\s+commented on\s+Old plan/)
-    expect(screen.getByLabelText('AI')).toBeInTheDocument()
+    expect(rows[1]).toHaveTextContent(/Harvey\s*updated title of\s*Call the bank/)
+    expect(rows[2]).toHaveTextContent(/Claude\s*commented on/)
   })
 
   it('opens the card while it exists, and goes to its project', async () => {
@@ -45,22 +45,20 @@ describe('InboxActivity', () => {
     expect(onopencard).toHaveBeenCalledWith('c1')
     expect(screen.queryByRole('button', { name: 'Old plan' })).toBeNull()
     expect(screen.getByText('(deleted)')).toBeInTheDocument()
-    await userEvent.click(screen.getAllByRole('button', { name: 'Good Egg › Apps › BRUV › To do' })[0]!)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Good Egg / Apps / BRUV / To do' })[0]!)
     expect(onshowproject).toHaveBeenCalledWith('p1')
   })
 
-  it('narrows to what the search matches, and says when nothing does', async () => {
-    await setup()
-    boardFilter.query = 'claude'
-    expect(await screen.findByText('1 of 3')).toBeInTheDocument()
+  it('says when a search matches nothing', async () => {
     boardFilter.query = 'zebra'
-    expect(await screen.findByText('No activity matches.')).toBeInTheDocument()
+    await setup({}, [])
+    expect(screen.getByText('No activities match "zebra"')).toBeInTheDocument()
   })
 
   it('says when there is none, and shows a failed load as a failure', async () => {
     const listActivity = vi.fn<() => Promise<Activity[]>>().mockResolvedValueOnce([]).mockRejectedValue(new Error('disk on fire'))
     const { vault } = await setup({ listActivity })
-    expect(screen.getByText(/No activity yet/)).toBeInTheDocument()
+    expect(screen.getByText('No recent activity')).toBeInTheDocument()
     await vault.activity.refresh()
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the activity: disk on fire")
   })

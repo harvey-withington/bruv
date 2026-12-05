@@ -41,11 +41,12 @@
 
   async function remove(tag: ProjectTag): Promise<void> {
     const count = usage(tag)
-    const sure = await askConfirm({
-      title: t('project_tags.delete_title', { name: tag.name }),
-      message: count > 0 ? t('project_tags.delete_used', { count }) : t('project_tags.delete_unused'),
-      confirmLabel: t('common.delete'),
-    })
+    // 1.0's wording: the count when cards carry it, else that it is unused.
+    const sure = await askConfirm(
+      count > 0
+        ? { title: t('project_tags.delete_title', { name: tag.name }), message: t('project_tags.delete_used', { count }), confirmLabel: t('common.delete') }
+        : { title: t('project_tags.delete_unused', { name: tag.name }), confirmLabel: t('common.delete') },
+    )
     if (sure) await vault.changeProjectTags('error.tag_delete', (api, projectId) => api.deleteProjectTag(projectId, tag.id))
   }
 
@@ -58,28 +59,73 @@
 
 <Dialog title={t('project_tags.title')} size="small" {onclose}>
   <span use:layer={{ onEscape, onEnter: () => void create() }}>
-    <input class="field" type="search" aria-label={t('project_tags.search')} placeholder={t('project_tags.search')} bind:value={query} data-autofocus />
+    <input class="search-input" type="text" aria-label={t('project_tags.search')} placeholder={t('project_tags.search')} bind:value={query} data-autofocus />
   </span>
-  <ul aria-label={t('project_tags.title')}>
+  <ul class="tag-list" aria-label={t('project_tags.title')}>
     {#each shown as tag (tag.id)}
       <ProjectTagRow {tag} count={usage(tag)} onedit={(edit) => void vault.changeProjectTags('error.tag_update', (api, projectId) => api.updateProjectTag(projectId, tag.id, edit))} ondelete={() => void remove(tag)} />
     {/each}
+    {#if shown.length === 0 && !creatable}
+      <li class="empty-msg">{t('project_tags.none')}</li>
+    {/if}
     {#if creatable}
-      <li><button class="menu-item" onclick={() => void create()}><Plus size={14} />{t('project_tags.create', { name: wanted })}</button></li>
-    {:else if tags.length === 0}
-      <li class="empty-note">{t('project_tags.none')}</li>
+      <li><button class="create-row" onclick={() => void create()}><Plus size={14} />{t('project_tags.create', { name: wanted })}</button></li>
     {/if}
   </ul>
 </Dialog>
 
 <style>
-  ul {
-    min-height: 8rem;
-    margin: var(--space-2) 0 0;
+  /* 1.0's tag editor. */
+  .search-input {
+    width: 100%;
+    margin-bottom: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-strong);
+    font-size: 0.85rem;
+    outline: none;
+  }
+  .search-input:focus {
+    border-color: var(--accent);
+  }
+  .tag-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-height: 60px;
+    max-height: 400px;
+    margin: 0;
     padding: 0;
+    overflow-y: auto;
     list-style: none;
   }
-  .empty-note {
-    padding: var(--space-2);
+  .create-row {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    width: 100%;
+    margin-top: 0.2rem;
+    padding: 0.35rem 0.4rem;
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--duration-normal), border-color var(--duration-normal);
+  }
+  .create-row:hover {
+    background: var(--bg-elevated);
+    border-color: var(--accent);
+  }
+  .empty-msg {
+    margin: 0;
+    padding: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-align: center;
   }
 </style>

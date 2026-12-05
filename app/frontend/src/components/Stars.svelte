@@ -19,34 +19,38 @@
 <span class="stars" role="group" aria-label={t('rating.value', { value, max })} onmouseleave={() => (hovered = 0)}>
   {#each stars as star (star)}
     <button class="star" class:lit={star <= shown} aria-label={t('rating.rate', { value: star, max })} aria-pressed={star === value} onmouseenter={() => (hovered = star)} onclick={() => onrate(star === value ? 0 : star)}>
-      <Star size={18} fill={star <= shown ? 'currentColor' : 'none'} />
+      <Star size={20} fill={star <= shown ? 'currentColor' : 'none'} />
     </button>
   {/each}
   <span class="count">{value}/{max}</span>
 </span>
 
 <style>
+  /* 1.0's RatingBlock. */
   .stars {
     display: inline-flex;
     align-items: center;
+    gap: 2px;
   }
   .star {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: var(--hit);
-    padding: 0;
+    padding: 2px;
     background: none;
     border: none;
-    color: var(--text-faint);
+    color: var(--text-muted);
     cursor: pointer;
+    transition: color var(--duration-normal), transform var(--duration-normal);
   }
   .star.lit {
-    color: var(--warning);
+    color: var(--accent);
+  }
+  .star:hover {
+    transform: scale(1.2);
   }
   .count {
-    margin-left: var(--space-2);
+    margin-left: 8px;
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: 0.85em;
   }
 </style>

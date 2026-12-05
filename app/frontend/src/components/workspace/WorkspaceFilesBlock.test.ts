@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/svelte'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoApi, WorkspaceState } from '../../lib/api/contract.gen'
@@ -37,31 +37,32 @@ describe('WorkspaceFilesBlock', () => {
     const { onchange } = await setup([entry('notes/today.md'), entry('README.md')], { meta: { display: 'flat' } })
     expect(screen.queryByRole('button', { name: 'notes' })).toBeNull()
     expect(screen.getByText('notes/')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Show as a list' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: 'Show as a tree' }))
+    expect(screen.getByRole('button', { name: 'Show as list' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Show as tree' }))
     expect(onchange).toHaveBeenCalledExactlyOnceWith({ meta: { display: undefined } })
   })
 
   it('adds the files ticked in the workspace of the project the card is in', async () => {
     const { onchange } = await setup([entry('README.md')])
     await userEvent.click(screen.getByRole('button', { name: 'Add files' }))
-    const picker = await screen.findByRole('dialog', { name: 'Add files' })
+    const picker = await screen.findByRole('dialog', { name: 'Workspace files' })
     await userEvent.click(await within(picker).findByRole('button', { name: 'Select notes' }))
     await userEvent.click(within(picker).getByRole('button', { name: 'Select README.md' }))
-    expect(within(picker).getByText('2 chosen')).toBeInTheDocument()
+    expect(within(picker).getByText('2 selected')).toBeInTheDocument()
     await userEvent.click(within(picker).getByRole('button', { name: 'Add' }))
     // One already on the card is not added twice.
     expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: [entry('README.md'), expect.objectContaining({ workspace_id: 'w1', path: 'notes', is_dir: true })] })
-    expect(screen.queryByRole('dialog', { name: 'Add files' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Workspace files' })).toBeNull()
   })
 
   it('marks a file that is no longer in the workspace, and swaps it for the one chosen instead', async () => {
     const { onchange } = await setup([entry('notes/lost.md'), entry('README.md')])
     expect(await screen.findByText('Missing')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'lost.md' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Choose README.md again' })).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Choose lost.md again' }))
-    const picker = await screen.findByRole('dialog', { name: 'Add files' })
+    expect(screen.getByRole('button', { name: 'lost.md Missing' })).toBeDisabled()
+    // Only the missing one can be chosen again.
+    expect(screen.getAllByRole('button', { name: 'Relink' })).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Relink' }))
+    const picker = await screen.findByRole('dialog', { name: 'Workspace files' })
     await userEvent.click(within(picker).getByRole('button', { name: 'notes' }))
     await userEvent.click(await within(picker).findByRole('button', { name: 'Select today.md' }))
     await userEvent.click(within(picker).getByRole('button', { name: 'Add' }))
@@ -70,7 +71,7 @@ describe('WorkspaceFilesBlock', () => {
 
   it('removes a file from the card without asking: the file itself stays', async () => {
     const { onchange } = await setup([entry('README.md'), entry('notes/today.md')])
-    await userEvent.click(screen.getByRole('button', { name: 'Remove README.md' }))
+    await userEvent.click(within(screen.getByRole('button', { name: 'README.md' }).parentElement!).getByRole('button', { name: 'Remove from card' }))
     expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: [entry('notes/today.md')] })
   })
 
@@ -85,17 +86,17 @@ describe('WorkspaceFilesBlock', () => {
 
   it('says so when none of the projects the card is in has a workspace', async () => {
     await setup([], { current: { attached: false } })
-    expect(screen.getByText('No files yet. Add the files and folders this card is about.')).toBeInTheDocument()
+    expect(screen.getByText('No files yet — add the files this card is about, or drag them in from the Workspace panel.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Add files' }))
-    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(["None of this card's projects has a workspace. Connect a folder from the Workspace panel first."]))
+    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(["None of this card's projects has a workspace attached. Attach one from the Workspace panel first."]))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('says when a workspace the files are in is no longer connected', async () => {
+  it('says when a workspace the files are in is no longer attached', async () => {
     await setup([entry('README.md')], { repo: { getWorkspaceLocation: async () => Promise.reject(new Error('not found')) } })
-    expect(await screen.findByRole('status')).toHaveTextContent('A workspace these files are in is no longer connected.')
+    expect(await screen.findByRole('status')).toHaveTextContent("This workspace is no longer attached — the files can't be opened from here.")
     await userEvent.click(screen.getByRole('button', { name: 'README.md' }))
-    expect(toasts.items.map((toast) => toast.message)).toEqual(['A workspace these files are in is no longer connected.'])
+    expect(toasts.items.map((toast) => toast.message)).toEqual(["This workspace is no longer attached — the files can't be opened from here."])
   })
 
   it('reads the folders again when the workspace changes', async () => {
@@ -104,5 +105,16 @@ describe('WorkspaceFilesBlock', () => {
     const before = listWorkspaceDir.mock.calls.length
     backend.feed.emit('workspace.changed', { project_id: 'p1' })
     await waitFor(() => expect(listWorkspaceDir.mock.calls.length).toBeGreaterThan(before))
+  })
+
+  it('takes a file dragged in from the Workspace panel', async () => {
+    const { onchange } = await setup([entry('README.md')])
+    const data = new Map([['application/x-bruv-workspace-entry', JSON.stringify({ workspaceId: 'w1', path: 'notes/today.md', isDir: false })]])
+    const dataTransfer = { types: [...data.keys()], getData: (type: string) => data.get(type) ?? '', dropEffect: 'none' }
+    const block = screen.getByRole('button', { name: 'Add files' }).closest('.wsfiles')!
+    await fireEvent.dragOver(block, { dataTransfer })
+    expect(block).toHaveClass('drag-over')
+    await fireEvent.drop(block, { dataTransfer })
+    expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: [entry('README.md'), expect.objectContaining({ workspace_id: 'w1', path: 'notes/today.md' })] })
   })
 })

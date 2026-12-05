@@ -68,13 +68,13 @@ describe('Workspace', () => {
   it('ignores a remembered project that no longer exists', async () => {
     rememberProject('r1', 'gone')
     await start()
-    expect(await screen.findByRole('region', { name: 'Unpinned cards' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Uncategorized Cards' })).toBeInTheDocument()
   })
 
   it("shows the Inbox when the address names a project this vault doesn't have (the last vault's, on another server)", async () => {
     route.replace({ project: 'elsewhere', card: null })
     await start()
-    expect(await screen.findByRole('region', { name: 'Unpinned cards' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Uncategorized Cards' })).toBeInTheDocument()
     expect(location.hash).not.toContain('elsewhere')
   })
 
@@ -129,7 +129,7 @@ describe('Workspace', () => {
   it('goes from a recent card in the Inbox to the project it is filed in', async () => {
     const place = { brand_id: 'b1', brand_name: 'Good Egg', stream_id: 's1', stream_name: 'Apps', project_id: 'p1', project_name: 'BRUV', category_id: 'todo', category_name: 'To do' }
     await start(undefined, { listUnfiledCards: async () => [], listRecentCards: async () => [{ ...summary, places: [place] }], listActivity: async () => [] })
-    await userEvent.click(await screen.findByRole('button', { name: 'Good Egg › Apps › BRUV › To do' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Good Egg / Apps / BRUV / To do' }))
     expect(await screen.findByRole('region', { name: 'To do' })).toBeInTheDocument()
     expect(location.hash).toBe('#/p/p1')
   })
@@ -155,7 +155,7 @@ describe('Workspace', () => {
     await userEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     const panel = screen.getByRole('complementary', { name: 'Chat' })
-    expect(await within(panel).findByText('Nothing said yet. Ask about this project, or have the AI organise it.')).toBeInTheDocument()
+    expect(await within(panel).findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
     await userEvent.click(within(panel).getByRole('button', { name: 'Close the chat' }))
     expect(screen.queryByRole('complementary', { name: 'Chat' })).toBeNull()
     expect(localStorage.getItem('bruv-chat-panel-open')).toBe('false')
@@ -199,9 +199,9 @@ describe('Workspace', () => {
     expect(await screen.findByRole('dialog', { name: 'README.md' })).toBeInTheDocument()
     expect(await screen.findByRole('textbox', { name: 'Text of README.md' })).toHaveValue('# BRUV')
 
-    await userEvent.click(screen.getByTitle('Close'))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'README.md' })).getByTitle('Close'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await userEvent.click(screen.getByRole('button', { name: 'Close the workspace panel' }))
+    await userEvent.click(within(screen.getByRole('complementary', { name: 'Workspace' })).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('complementary', { name: 'Workspace' })).toBeNull()
     expect(localStorage.getItem('bruv-workspace-panel-open')).toBe('false')
   })

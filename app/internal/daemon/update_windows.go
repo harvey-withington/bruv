@@ -47,6 +47,33 @@ func updateInstalled(args []string) (account string, existed bool, err error) {
 	return account, true, s.UpdateConfig(cfg)
 }
 
+// installedArgs is the arguments the installed service is started with
+// (its program left out), or nil when none is installed.
+func installedArgs() ([]string, error) {
+	m, err := mgr.Connect()
+	if err != nil {
+		return nil, err
+	}
+	defer m.Disconnect()
+	s, err := m.OpenService(Name)
+	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer s.Close()
+	cfg, err := s.Config()
+	if err != nil {
+		return nil, err
+	}
+	line, err := windows.DecomposeCommandLine(cfg.BinaryPathName)
+	if err != nil || len(line) == 0 {
+		return nil, err
+	}
+	return line[1:], nil
+}
+
 // commandLine quotes the program and its arguments as a fresh install
 // does.
 func commandLine(exe string, args []string) string {

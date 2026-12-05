@@ -7,3 +7,9 @@ package daemon
 func updateInstalled([]string) (account string, existed bool, err error) {
 	return "", false, nil
 }
+
+// installedArgs has nothing to read outside Windows: every install there
+// is a fresh one, given what it is to use.
+func installedArgs() ([]string, error) {
+	return nil, nil
+}

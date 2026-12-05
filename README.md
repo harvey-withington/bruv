@@ -68,7 +68,9 @@ bruv.exe repo list | add <folder> | enable | disable | rename | remove
 - An installed service keeps its data in `%PROGRAMDATA%\bruv-2` on Windows
   (`-data` changes it) and its log in `logs\` there, a file a day, kept a
   week. `service install` again after replacing the program or to change
-  its settings: the account it logs on as is kept.
+  its settings: the account it logs on as is kept, and so are its
+  `-addr` and `-data` unless given again (an update keeps a server put
+  on another port there).
 - `repo` works on the data folder directly (`repo -data <folder> list`
   for a service's); a running server has to be restarted to see a change.
 - `bruv.exe` is a windowed program, so a terminal does not wait for its

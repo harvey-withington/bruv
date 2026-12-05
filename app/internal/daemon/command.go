@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strings"
 
 	"github.com/kardianos/service"
 
@@ -69,6 +71,9 @@ type Commander struct {
 	// and these arguments, keeping the account it logs on as. existed is
 	// false when there is none.
 	update func(args []string) (account string, existed bool, err error)
+	// installed is the arguments the installed service is started with,
+	// nil when there is none.
+	installed func() ([]string, error)
 }
 
 // NewCommander is the commander for the system this process runs on.
@@ -81,7 +86,8 @@ func NewCommander(stdout, stderr io.Writer) *Commander {
 		manager: func(args []string) (manager, error) {
 			return service.New(&program{}, config(args))
 		},
-		update: updateInstalled,
+		update:    updateInstalled,
+		installed: installedArgs,
 	}
 }
 
@@ -154,6 +160,9 @@ func (c *Commander) plan(args []string) (plan, error) {
 	if flags.NArg() > 0 {
 		return plan{}, usageError{fmt.Errorf("unexpected argument %q", flags.Arg(0))}
 	}
+	if err := c.keepInstalled(flags, &p); err != nil {
+		return plan{}, err
+	}
 	if _, _, err := net.SplitHostPort(p.addr); err != nil {
 		return plan{}, usageError{fmt.Errorf("-addr %q isn't host:port", p.addr)}
 	}
@@ -177,6 +186,48 @@ func (c *Commander) plan(args []string) (plan, error) {
 		*path = abs
 	}
 	return p, nil
+}
+
+// keepInstalled takes the address and data folder an installed service
+// already has, where this install doesn't give them. Installing again is
+// how every update runs (the installer gives no arguments), and it must
+// not move a service an operator put on another port (beside BRUV 1.0,
+// say) back to the default one.
+func (c *Commander) keepInstalled(flags *flag.FlagSet, p *plan) error {
+	given := map[string]bool{}
+	flags.Visit(func(f *flag.Flag) { given[f.Name] = true })
+	if given["addr"] && (given["data"] || given["config"]) {
+		return nil
+	}
+	current, err := c.installed()
+	if err != nil {
+		return fmt.Errorf("reading the installed service: %w", err)
+	}
+	if addr := flagIn(current, "addr"); addr != "" && !given["addr"] {
+		p.addr = addr
+	}
+	if data := flagIn(current, "data", "config"); data != "" && !given["data"] && !given["config"] {
+		p.data = data
+	}
+	return nil
+}
+
+// flagIn is the value of the first of these flags in a command line
+// (-name value, --name value, -name=value), or "".
+func flagIn(args []string, names ...string) string {
+	for i, arg := range args {
+		name, value, hasValue := strings.Cut(strings.TrimLeft(arg, "-"), "=")
+		if !strings.HasPrefix(arg, "-") || !slices.Contains(names, name) {
+			continue
+		}
+		if hasValue {
+			return value
+		}
+		if i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return ""
 }
 
 func (c *Commander) install(args []string) error {

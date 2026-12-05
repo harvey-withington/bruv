@@ -44,6 +44,7 @@ type rig struct {
 	out, errs   bytes.Buffer
 	installedAs []string // the arguments the service was last given
 	existing    bool     // a service is already installed
+	current     []string // the arguments the installed one runs with
 	updated     [][]string
 }
 
@@ -66,6 +67,7 @@ func newRig(t *testing.T, goos string, env map[string]string) *rig {
 			r.updated = append(r.updated, args)
 			return `.\bruv`, true, nil
 		},
+		installed: func() ([]string, error) { return r.current, nil },
 	}
 	return r
 }
@@ -139,6 +141,29 @@ func TestInstallingAgainUpdatesInPlaceAndKeepsTheAccount(t *testing.T) {
 	}
 	if !strings.Contains(r.out.String(), `logs on as .\bruv`) {
 		t.Errorf("the report = %q", r.out.String())
+	}
+}
+
+// Every update installs again with no arguments: a service put on another
+// port, or given another data folder, keeps them unless they are given.
+func TestInstallingAgainKeepsTheAddressAndDataItWasGiven(t *testing.T) {
+	r := newRig(t, "windows", map[string]string{"PROGRAMDATA": t.TempDir()})
+	r.existing = true
+	data := t.TempDir()
+	r.current = []string{"--server", "-addr", "0.0.0.0:9871", "-data", data}
+	if code := r.Run([]string{"install"}); code != 0 {
+		t.Fatalf("install = %d: %s", code, r.errs.String())
+	}
+	if len(r.updated) != 1 || !reflect.DeepEqual(r.updated[0], r.current) {
+		t.Errorf("updated with %v, want %v", r.updated, r.current)
+	}
+
+	r.current = []string{"--server", "--addr=127.0.0.1:9000", "--config", data}
+	if code := r.Run([]string{"install", "-addr", "0.0.0.0:9872"}); code != 0 {
+		t.Fatalf("install = %d: %s", code, r.errs.String())
+	}
+	if want := []string{"--server", "-addr", "0.0.0.0:9872", "-data", data}; !reflect.DeepEqual(r.updated[1], want) {
+		t.Errorf("updated with %v, want %v", r.updated[1], want)
 	}
 }
 

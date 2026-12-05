@@ -287,9 +287,11 @@ export interface CardDraft {
   title: string
   type?: string
   category_id?: string
+  id?: string
 }
 
 export interface CardEdit {
+  expected_rev?: number | null
   title?: string | null
   description?: string | null
   due_date?: string | null
@@ -1867,7 +1869,7 @@ export interface RepoApi {
   updateCaptureFromSource(cardID: string): Promise<CaptureResult>
   /** UpdateCapturePrefs replaces the vault's capture preferences. A mode left empty goes back to its default. */
   updateCapturePrefs(prefs: CapturePrefs): Promise<CapturePrefs>
-  /** UpdateCard changes a card's content. Nil fields of the edit are left alone; an empty due date clears it. */
+  /** UpdateCard changes a card's content. Nil fields of the edit are left alone; an empty due date clears it. An edit that names the revision it was made against is a conflict, and writes nothing, once the card has moved on from it. */
   updateCard(id: string, edit: CardEdit): Promise<Card>
   /** UpdateCardAgent saves a card's agent as the editor holds it, making the agent if the card had none. When it last ran, what it has cost and whether it is running are the server's to say and are kept as they are; sending a cost of 0 resets what it has cost. The next run is worked out from the schedule. */
   updateCardAgent(cardID: string, config: AgentConfig): Promise<CardAgent>

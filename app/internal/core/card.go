@@ -59,11 +59,15 @@ type Card struct {
 	FileAttachments []FileAttachment `json:"file_attachments,omitempty"`
 }
 
-// CardEdit is a content edit applied only if the card is still at an
-// expected revision (CommitCardEdit). Nil fields are left alone; DueDate
-// "" clears the date. The type, attachments and placement are never part
-// of it — offline editing covers content only.
+// CardEdit is an edit of a card's content. Nil fields are left alone;
+// DueDate "" clears the date. The type, attachments and placement are
+// never part of it.
 type CardEdit struct {
+	// ExpectedRev, when set, is the revision the edit was made against:
+	// if the card has moved on, nothing is written and the answer is a
+	// conflict. A device taking home edits it made offline sets it, so it
+	// can merge with what changed meanwhile instead of writing over it.
+	ExpectedRev *int64    `json:"expected_rev,omitempty"`
 	Title       *string   `json:"title,omitempty"`
 	Description *string   `json:"description,omitempty"`
 	DueDate     *string   `json:"due_date,omitempty"`
@@ -71,12 +75,4 @@ type CardEdit struct {
 	// ProjectTagIDs are ids of tags the card's projects define.
 	ProjectTagIDs *[]string `json:"project_tag_ids,omitempty"`
 	Blocks        *[]Block  `json:"blocks,omitempty"`
-}
-
-// CardCommitResult reports a CommitCardEdit. Conflict means the card had
-// moved past the expected revision and nothing was written; Card is then
-// the current card so the caller can merge against it and retry.
-type CardCommitResult struct {
-	Conflict bool  `json:"conflict"`
-	Card     *Card `json:"card"`
 }

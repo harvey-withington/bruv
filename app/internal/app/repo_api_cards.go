@@ -54,6 +54,10 @@ type CardDraft struct {
 	// CategoryID files the card at the end of a category; empty leaves it
 	// unfiled.
 	CategoryID string `json:"category_id,omitempty"`
+	// ID is the id the card is to have, for a card a device made while it
+	// was offline and already knows by that id. It must be a UUID no card
+	// has; empty lets the vault choose.
+	ID string `json:"id,omitempty"`
 }
 
 func summarize(card *core.Card) CardSummary {
@@ -170,7 +174,13 @@ func (a *RepoAPI) CreateCard(draft CardDraft) (*core.Card, error) {
 			return nil, core.Errorf(core.ErrInvalid, "%s doesn't take %s cards", category.Name, cardType)
 		}
 	}
-	card, err := a.v.repo.CreateCard(cardType, strings.TrimSpace(draft.Title))
+	var card *core.Card
+	var err error
+	if draft.ID != "" {
+		card, err = a.v.repo.CreateCardWithID(draft.ID, cardType, strings.TrimSpace(draft.Title))
+	} else {
+		card, err = a.v.repo.CreateCard(cardType, strings.TrimSpace(draft.Title))
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -194,10 +204,15 @@ func (a *RepoAPI) CreateCard(draft CardDraft) (*core.Card, error) {
 }
 
 // UpdateCard changes a card's content. Nil fields of the edit are left
-// alone; an empty due date clears it.
+// alone; an empty due date clears it. An edit that names the revision it
+// was made against is a conflict, and writes nothing, once the card has
+// moved on from it.
 func (a *RepoAPI) UpdateCard(id string, edit core.CardEdit) (*core.Card, error) {
 	var before core.Card
 	card, err := a.v.repo.MutateCard(id, func(card *core.Card) error {
+		if edit.ExpectedRev != nil && *edit.ExpectedRev != card.Rev {
+			return core.Errorf(core.ErrConflict, "the card has changed since it was read")
+		}
 		before = *card // applyEdit replaces fields, never changes them in place
 		return applyEdit(card, edit)
 	})

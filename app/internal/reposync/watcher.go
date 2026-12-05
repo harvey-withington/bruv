@@ -84,10 +84,13 @@ func start(root string, handle func(Change), debounce time.Duration) (*Watcher, 
 		dispatched: make(chan struct{}),
 		quitRead:   make(chan struct{}),
 	}
-	w.adopt(w.root, false)
+	// Read before the first folder is added: fsnotify can block adding a
+	// watch while nobody drains its events, and a big vault has events to
+	// tell before the walk is done.
 	w.done.Add(2)
 	go w.read()
 	go w.dispatch()
+	w.adopt(w.root, false)
 	return w, nil
 }
 
@@ -183,8 +186,15 @@ func (w *Watcher) adopt(dir string, announce bool) {
 	})
 }
 
+// beforeWatch, when set (by a test), runs before each folder is added:
+// it stands in for whatever changes the vault while the walk is under way.
+var beforeWatch func(dir string)
+
 // watch adds one folder to the watch; false once stopped or on failure.
 func (w *Watcher) watch(dir string) bool {
+	if beforeWatch != nil {
+		beforeWatch(dir)
+	}
 	w.mu.Lock()
 	stopped := w.stopped
 	w.mu.Unlock()

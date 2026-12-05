@@ -1,6 +1,7 @@
 package reposync
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -422,4 +423,38 @@ func TestStartNeedsAFolderItCanWatchButNotEveryFolder(t *testing.T) {
 	_, rec := watching(t, root)
 	write(t, root, "cards/c1.json", `{}`)
 	rec.waitFor(t, Change{Kind: Card, CardID: "c1"})
+}
+
+// fsnotify on Windows holds fifty events unread at most; past that it
+// waits, and adding a watch waits with it. An existing vault tells of
+// changes while its folders are being added (on Windows the walk itself
+// stamps folders' access times). Before anything read those events,
+// adding the next folder waited for good and the vault never opened.
+func TestStartingWhileTheVaultIsChangingReturns(t *testing.T) {
+	root := layout(t)
+	n := 0
+	beforeWatch = func(string) {
+		for range 30 {
+			n++
+			_ = os.WriteFile(filepath.Join(root, fmt.Sprintf("n%04d.txt", n)), nil, 0o644)
+		}
+		time.Sleep(time.Millisecond) // for the change to be told before the next folder is added
+	}
+	t.Cleanup(func() { beforeWatch = nil })
+	started := make(chan *Watcher, 1)
+	go func() {
+		w, err := start(root, func(Change) {}, quick)
+		if err != nil {
+			t.Error(err)
+		}
+		started <- w
+	}()
+	select {
+	case w := <-started:
+		if w != nil {
+			w.Stop()
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("starting the watch never returned")
+	}
 }

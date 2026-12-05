@@ -11,7 +11,7 @@ export function formatSize(bytes: number): string {
 
 export type FileKind = 'image' | 'video' | 'audio' | 'pdf' | 'html' | 'text' | 'other'
 
-const TEXT_EXTENSIONS = ['md', 'markdown', 'txt', 'fountain', 'json', 'yaml', 'yml', 'csv', 'xml', 'log']
+const TEXT_EXTENSIONS = ['md', 'markdown', 'mdown', 'mkd', 'txt', 'fountain', 'spmd', 'json', 'yaml', 'yml', 'csv', 'xml', 'log']
 const TEXT_MIMES = ['application/json', 'application/xml', 'application/yaml', 'application/x-yaml']
 
 function extension(name: string): string {

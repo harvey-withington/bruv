@@ -18,6 +18,8 @@ describe('fileKind', () => {
     ['song.mp3', 'audio/mpeg', 'audio'],
     ['paper.pdf', 'application/pdf', 'pdf'],
     ['notes.md', 'application/octet-stream', 'text'],
+    ['Pilot.fountain', 'application/octet-stream', 'text'],
+    ['Pilot.spmd', 'application/octet-stream', 'text'],
     ['data', 'application/json', 'text'],
     ['plain', 'text/plain; charset=utf-8', 'text'],
     ['page.html', 'text/html', 'html'],

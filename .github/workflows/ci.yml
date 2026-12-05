@@ -1,13 +1,13 @@
 # Runs the root npm scripts (check, test, build) on every push and pull
-# request to main. Scripts that don't exist yet are skipped, so this passes
-# on a fresh repo and tightens as the scripts are wired up. Go is set up
-# only when a go.mod exists.
+# request to main: the same commands a contributor runs before a commit.
 #
-# Wails: the Vite bundle main.go embeds (frontend/dist) and the generated
-# bindings (frontend/wailsjs) are gitignored. Keep a frontend/dist/.gitkeep
-# so go:embed compiles, and run `wails generate module` before checks that
-# import the bindings (install the CLI with
-# `go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.1`).
+# What they need that is not in git:
+#   - the frontend's and the clipper's own node_modules (each is its own
+#     package with its own lockfile; the root package has no dependencies);
+#   - the Wails CLI, for `npm run build`.
+# app/frontend/dist holds a .gitkeep so main.go's go:embed compiles before
+# the frontend has been built. The frontend reaches the desktop shell
+# through the generated contract, so Wails' own bindings are never made.
 name: CI
 
 on:
@@ -27,24 +27,37 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
-        if: hashFiles('**/go.mod') != ''
         with:
-          go-version: stable
-          cache-dependency-path: '**/go.sum'
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
 
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            app/frontend/package-lock.json
+            clipper/package-lock.json
 
-      - name: npm ci
-        if: hashFiles('package-lock.json') != ''
-        run: npm ci
+      - name: Install the frontend's dependencies
+        run: npm ci --prefix app/frontend
+
+      - name: Install the clipper's dependencies
+        run: npm ci --prefix clipper
 
       - name: Check
-        run: npm run check --if-present
+        run: npm run check
 
+      # The tests that would fetch a package with npx are opt-in and stay
+      # off here; the rest use the runner's own git.
       - name: Test
-        run: npm run test --if-present
+        run: npm test
+
+      - name: Install the Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.1
 
       - name: Build
-        run: npm run build --if-present
+        run: npm run build
+
+      - name: Build the clipper
+        run: npm run build:clipper

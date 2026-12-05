@@ -1,55 +1,87 @@
-# Pushing a v* tag builds with `npm run release` and publishes everything it
-# leaves in dist/ as a GitHub release. The tag's version, without the v, is
-# passed as RELEASE_VERSION. Add build tools the release script needs below
-# (e.g. the Wails CLI, or NSIS for a Windows installer).
+# Pushing a v* tag builds with `npm run release` and publishes what it
+# leaves in dist/ (bruv.exe and its Windows installer) as a draft GitHub
+# release: write its notes, then publish it. The tag's version, without
+# the v, is passed as RELEASE_VERSION. Builds ship unsigned.
 name: Release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The version tag to build (e.g. v2.0.0-alpha.1). It must exist.
+        required: true
 
+# The built-in token can only read by default; publishing a release and
+# its files needs to write.
 permissions:
   contents: write
 
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      # Reaches the shell as a variable, never written into a script.
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
+      # A manual run builds the tag it names, not the branch it was
+      # started from: otherwise the program would carry the tag's version
+      # and be built from whatever main was.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
       - uses: actions/setup-go@v5
-        if: hashFiles('**/go.mod') != ''
         with:
-          go-version: stable
-          cache-dependency-path: '**/go.sum'
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
 
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
 
-      # - name: Tools
-      #   shell: pwsh
-      #   run: |
-      #     go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.1
-      #     choco install nsis -y --no-progress
-      #     echo "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Install the Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.1
 
-      - name: npm ci
-        if: hashFiles('package-lock.json') != ''
-        run: npm ci
+      # Wails runs makensis as a program of its own, so NSIS's folder has
+      # to be on the Windows PATH in Windows form. When it cannot find it,
+      # Wails skips the installer without failing; scripts/release.mjs
+      # fails instead.
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $mk = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $mk)) {
+            $found = Get-ChildItem "C:\Program Files*" -Recurse -Filter makensis.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $found) { Write-Error "makensis.exe not found after installing NSIS"; exit 1 }
+            $mk = $found.FullName
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value (Split-Path $mk)
+          & $mk /VERSION
+
+      - name: Install the frontend's dependencies
+        run: npm ci --prefix app/frontend
 
       - name: Build
         shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ github.ref_name }}
         run: |
-          $env:RELEASE_VERSION = $env:RELEASE_VERSION.TrimStart('v')
+          $env:RELEASE_VERSION = $env:TAG.TrimStart('v')
           npm run release
 
-      - name: Publish release
+      - name: Publish the release as a draft
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          name: BRUV ${{ env.TAG }}
+          draft: true
+          # Not worked out from the version's suffix: while every release
+          # is an alpha, marking them pre-releases would leave
+          # /releases/latest (the README's and the website's download
+          # link, and the app's update check) with nothing to point at.
+          prerelease: false
           files: dist/*
           generate_release_notes: true
-          # v1.0.0a, v1.0.0b1, v1.0.0-rc1 ... publish as pre-releases
-          prerelease: ${{ contains(github.ref_name, 'a') || contains(github.ref_name, 'b') || contains(github.ref_name, 'rc') || contains(github.ref_name, '-') }}

@@ -10,7 +10,17 @@ Your most organised best bud.
 Download the latest release from
 [GitHub Releases](https://github.com/harvey-withington/bruv-2.0/releases/latest).
 
-<!-- Installer vs portable, first-run warnings (e.g. SmartScreen on unsigned builds), where settings live. -->
+- `bruv-amd64-installer.exe` installs the desktop app and, if you tick
+  it, BRUV Server as a service started with the computer (it asks for
+  the folder of the server's first vault, and says where the connection
+  token for the first device is). Running a newer installer updates what
+  is there. Uninstalling leaves your data and your vaults alone.
+- `bruv.exe` is the same program on its own: run it from anywhere.
+- Builds are not signed yet, so Windows SmartScreen warns the first time:
+  More info, then Run anyway.
+- BRUV 2.0 installs beside BRUV 1.0 rather than over it: its own folder
+  (`BRUV 2`), shortcuts, service (`BRUV-Server-2`) and data folder
+  (`bruv-2`). Both servers default to port 9870, so run one at a time.
 
 ## Use
 
@@ -63,7 +73,14 @@ npm run build      # build it
 npm run check      # type checks and linters
 npm test           # tests
 npm run website    # landing page on http://localhost:5180
+npm run release    # bruv.exe and its installer, into dist/ (needs NSIS)
 ```
+
+A release is a `v*` tag: the Release workflow runs `npm run release` with
+the tag's version and publishes `dist/` as a draft release.
+`scripts/deploy-server.ps1 -RemoteHost <host>` builds and updates the
+BRUV Server service on another Windows machine over SSH, keeping the
+previous program to go back to.
 
 The npm scripts are the only entry points; VS Code tasks and CI call the
 same ones. See the `//` note in `package.json` for wiring them to a stack.

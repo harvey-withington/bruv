@@ -16,6 +16,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/checkout"
@@ -88,6 +89,14 @@ func Run(frontend fs.FS, trayIcon []byte) error {
 	if err != nil {
 		return err
 	}
+	// The window's browser keeps its profile in this data folder, not in
+	// %APPDATA%\bruv.exe, which is where BRUV 1.0's is (the same program
+	// name): the two must not share one, nor one data folder's window
+	// another's.
+	profile, err := data.Client("webview")
+	if err != nil {
+		return err
+	}
 	life := &lifecycle{keeper: newKeeper(store)}
 	width, height, hidden := life.keeper.opening()
 	// Stops what runs beside the window (the tray, the keeper's watch).
@@ -101,6 +110,7 @@ func Run(frontend fs.FS, trayIcon []byte) error {
 		StartHidden: hidden,
 		AssetServer: &assetserver.Options{Assets: frontend},
 		Bind:        []any{shell},
+		Windows:     &windows.Options{WebviewUserDataPath: profile},
 		// One desktop app for each data folder: started again, it brings
 		// this window forward instead of opening the same vaults twice.
 		SingleInstanceLock: &options.SingleInstanceLock{

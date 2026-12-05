@@ -27,14 +27,15 @@ describe('CardHeader', () => {
     expect(onrename).toHaveBeenCalledWith('Milk')
   })
 
-  it('toggles the chat and closes the card', async () => {
+  it('toggles the chat, leaving the close button to the chat while it is open, and closes the card', async () => {
+    chatPanel.card = false
     const { onclose } = await setup()
     const chat = screen.getByRole('button', { name: 'Toggle chat' })
-    const before = chatPanel.card
     await userEvent.click(chat)
-    expect(chatPanel.card).toBe(!before)
-    expect(chat).toHaveAttribute('aria-pressed', String(!before))
-    chatPanel.toggleCard()
+    expect(chatPanel.card).toBe(true)
+    expect(chat).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: 'Close card detail' })).toBeNull()
+    await userEvent.click(chat)
     await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
     expect(onclose).toHaveBeenCalledOnce()
   })

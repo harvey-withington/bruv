@@ -24,8 +24,10 @@
     subject: string
     /** Left out where something else closes it. */
     onclose?: () => void
+    /** What the close button says it does: closing the chat, or (an open card's chat) the card itself. */
+    closeLabel?: string
   }
-  let { vault, chat, subject, onclose }: Props = $props()
+  let { vault, chat, subject, onclose, closeLabel }: Props = $props()
 
   const session = $derived(vault.chats.session(chat))
   let busy = $state(false)
@@ -104,7 +106,7 @@
     </span>
     <button class="icon-btn" title={t('chat.clear.open')} aria-label={t('chat.clear.open')} disabled={busy || session.running || session.messages.length === 0} onclick={() => void clear()}><Trash2 size={16} /></button>
     {#if onclose}
-      <button class="icon-btn" title={t('chat.close')} aria-label={t('chat.close')} onclick={onclose}><X size={16} /></button>
+      <button class="icon-btn" title={closeLabel ?? t('chat.close')} aria-label={closeLabel ?? t('chat.close')} onclick={onclose}><X size={16} /></button>
     {/if}
   </header>
   <div class="model">

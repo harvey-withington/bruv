@@ -39,3 +39,12 @@ if (typeof window !== 'undefined' && !('ResizeObserver' in window)) {
   }
   Object.defineProperty(window, 'ResizeObserver', { value: ResizeObserverStub, writable: true })
 }
+
+// jsdom has no Web Animations; a transition (the card chat sliding away) ends at once.
+if (typeof Element !== 'undefined' && !Element.prototype.animate) {
+  Element.prototype.animate = function (): Animation {
+    const animation = { onfinish: null as ((event: AnimationPlaybackEvent) => void) | null, cancel(): void {}, finished: Promise.resolve(), currentTime: 0, playState: 'finished' } as unknown as Animation
+    queueMicrotask(() => animation.onfinish?.call(animation, new Event('finish') as AnimationPlaybackEvent))
+    return animation
+  }
+}

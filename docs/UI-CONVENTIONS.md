@@ -79,7 +79,7 @@ adds only layout.
 |---|---|---|
 | `Toasts` | none; driven by `showToast(message, kind)` from `lib/toast.svelte` | Kinds `info`, `success`, `error`. Errors stay until dismissed; the rest go after 4 s |
 | `LoadError` | `message`, `onretry`, `ways?` (`{label, run}`) | A view that couldn't load, with Try again, and a button for each other way out. Never show a failed load as an empty view |
-| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `bare?`, `role` | Modal: focus trap, scrim, Escape closes. Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name). `bare` leaves the whole layout, close button included, to the content. Sizes `card` (1.0's card: 880px wide, 85vh tall, near the top) and `card-wide` (room for the chat beside it) |
+| `Dialog` | `title`, `onclose`, `children`, `heading?`, `footer?`, `onenter?`, `size`, `bare?`, `role` | Modal: focus trap, scrim, Escape closes. Full-screen on a phone. `heading` replaces the visible title (which stays the accessible name). `bare` leaves the whole layout, close button included, to the content. Size `card` (1.0's card: 85vh tall, near the top, as wide as its content) |
 | `ConfirmDialog` | none; driven by `askConfirm({title, message?, confirmLabel, danger?})` from `lib/confirm.svelte` | Mounted once in `App`. Resolves true or false |
 | `Icon` | `value`, `size` | An entity's icon: a Lucide name, an image, either tinted. An unknown name shows a "?" |
 | `InlineEdit` | `value`, `label`, `oncommit`, `oncancel(escaped)`, `multiline?`, `placeholder?`, `selectAll?` | The one edit-in-place field; owns the keyboard contract below. `oncancel` says whether it was Escape or only nothing changed: a new card is thrown away on the first, never on the second |
@@ -94,6 +94,7 @@ adds only layout.
 | `PickerVaultRow` | `repo`, `onopened` | One vault: on/off dot, open, disable/enable, rename in place, remove from the list (confirmed; the folder stays) |
 | `SidebarFooter` | `collapsed?` | Profile; offline cards, theme, About, Settings |
 | `AppScreens` | none; driven by `lib/appScreens.svelte` | Settings (on a tab), Card types and About, opened from the top bar and the sidebar alike. Mounted once in `Workspace` |
+| `SlideOutPanel` | `width` (px, or null to fill), `children` | 1.0's card chat slide: grows out of the edge beside it on open, shrinks back on close (width and opacity, 240ms); its content keeps its final width. No slide when filling, or with reduced motion |
 | `VaultWelcome` | none; reads `session` | What a first run shows with no vault open. It never makes a vault: it offers Add a vault… and Connect to a server… (off in a browser, saying why), each opening `VaultPicker` straight onto adding (`start`) |
 | `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
@@ -278,7 +279,11 @@ phone, or when the view is under 860 px wide, one at a time behind `Tabs`.
 `CardDialog` is 1.0's card detail, top to bottom: `CardHeader` (type
 badge, title, chat toggle, close), `PinPanel`, the Details / Agent / Runs
 tabs (`CardTabBar`), the tab's body (it alone scrolls), `CardMetaPanel`
-and `CardFooter`. The chat opens to the right of it all (`card-wide`).
+and `CardFooter`. The chat slides out to the right of it all, as in 1.0
+(`SlideOutPanel`), and the dialog grows to hold it. There is only one close
+button: the card header's, or with the chat open the chat's, at the far
+right; either closes the card. On a phone the chat takes the card's place
+and its close goes back to the card.
 
 - The card is seen from a category, as in 1.0: the column it was opened
   from (`vault.openedFrom`, set by `ProjectBoard`), else its pin on the

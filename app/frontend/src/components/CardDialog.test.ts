@@ -136,16 +136,20 @@ describe('CardDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('no such card')
   })
 
-  it('shows the chat about the card beside it, and remembers that it does', async () => {
-    await setup({ getChat: async () => ({ chat: { kind: 'card', id: 'c1' }, messages: [], turn: null, model: '', engine: 'builtin' }) })
+  it('shows the chat about the card beside it, remembers that it does, and keeps one close button, which closes the card', async () => {
+    const { onclose } = await setup({ getChat: async () => ({ chat: { kind: 'card', id: 'c1' }, messages: [], turn: null, model: '', engine: 'builtin' }) })
     const toggle = screen.getByRole('button', { name: 'Toggle chat' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull()
     await userEvent.click(toggle)
     expect(await screen.findByText('Nothing said yet. Ask about this card, or have the AI fill it in.')).toBeInTheDocument()
     expect(localStorage.getItem('bruv-card-chat-open')).toBe('true')
-    await userEvent.click(screen.getByRole('button', { name: 'Close the chat' }))
-    expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Close card detail' })).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
+    expect(onclose).toHaveBeenCalledOnce()
+    await userEvent.click(toggle)
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull())
+    expect(localStorage.getItem('bruv-card-chat-open')).toBe('false')
   })
 
   it('makes a project of the card from the footer, and says which', async () => {

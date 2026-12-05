@@ -19,8 +19,8 @@
     footer?: Snippet
     /** Enter while nothing in the dialog handles it. Return false to decline. */
     onenter?: (event: KeyboardEvent) => void | boolean
-    /** card: 1.0's card dialog, 880px wide and most of the window tall, near the top; card-wide has room for the chat beside it. */
-    size?: 'small' | 'medium' | 'large' | 'wide' | 'card' | 'card-wide'
+    /** card: 1.0's card dialog, most of the window tall, near the top, as wide as its content (the card, and the chat when it slides out beside it). */
+    size?: 'small' | 'medium' | 'large' | 'wide' | 'card'
     /** The content lays out the whole dialog, header and close button included (the open card does). */
     bare?: boolean
     /** alertdialog for a question that must be answered. */
@@ -114,19 +114,13 @@
   .wide {
     max-width: 1320px;
   }
-  .card,
-  .card-wide {
+  .card {
     align-self: start;
+    width: auto;
     max-width: 95vw;
     height: 85vh;
     margin-top: calc(3rem - var(--space-4));
     overflow: hidden;
-  }
-  .card {
-    width: 880px;
-  }
-  .card-wide {
-    width: 1440px;
   }
   header {
     display: flex;
@@ -190,8 +184,7 @@
       border: none;
       border-radius: 0;
     }
-    .card,
-    .card-wide {
+    .card {
       width: 100%;
       margin-top: 0;
     }

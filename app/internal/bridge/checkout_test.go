@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"testing"
 	"time"
@@ -156,11 +157,30 @@ func TestShellClonesAWorkspaceFromAnotherServerAndSendsWorkBack(t *testing.T) {
 		t.Errorf("merge with nothing to merge: %+v, %v", got, err)
 	}
 
-	if err := e.ApplyWorkspaceCheckoutOpen(e.repo, e.workspace); err != nil {
+	// The copy's folder and its files open on this computer, from where the copy is.
+	if err := e.ApplyWorkspaceCheckoutOpen(e.repo, e.workspace, ""); err != nil {
 		t.Fatal(err)
 	}
-	if len(e.started) != 1 || e.started[0].Name != device.Open(runtime.GOOS, info.LocalPath).Name {
-		t.Errorf("started %+v", e.started)
+	if err := e.ApplyWorkspaceCheckoutOpen(e.repo, e.workspace, "b.md"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.ApplyWorkspaceCheckoutReveal(e.repo, e.workspace, "a.md"); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(info.LocalPath, "a.md")
+	want := []device.Command{device.Open(runtime.GOOS, info.LocalPath), device.Open(runtime.GOOS, filepath.Join(info.LocalPath, "b.md")), device.Reveal(runtime.GOOS, file, info.LocalPath)}
+	if !reflect.DeepEqual(e.started, want) {
+		t.Errorf("started %+v, want %+v", e.started, want)
+	}
+	// What the copy doesn't have, and what is outside it, starts nothing.
+	if err := e.ApplyWorkspaceCheckoutOpen(e.repo, e.workspace, "only-on-the-server.md"); core.CodeOf(err) != core.ErrNotFound {
+		t.Errorf("a file the copy lacks: %v", err)
+	}
+	if err := e.ApplyWorkspaceCheckoutReveal(e.repo, e.workspace, "../elsewhere.md"); core.CodeOf(err) != core.ErrInvalid {
+		t.Errorf("a path outside the copy: %v", err)
+	}
+	if len(e.started) != len(want) {
+		t.Errorf("a refused path started something: %+v", e.started)
 	}
 
 	if err := e.DeleteWorkspaceCheckout(e.repo, e.workspace); err != nil {

@@ -12,7 +12,14 @@ export const FOLLOW_MS = 700
 
 type CopyShell = Pick<
   ShellApi,
-  'getWorkspaceCheckout' | 'createWorkspaceCheckout' | 'applyWorkspaceCheckoutPull' | 'applyWorkspaceCheckoutPush' | 'applyWorkspaceCheckoutMerge' | 'applyWorkspaceCheckoutOpen' | 'deleteWorkspaceCheckout'
+  | 'getWorkspaceCheckout'
+  | 'createWorkspaceCheckout'
+  | 'applyWorkspaceCheckoutPull'
+  | 'applyWorkspaceCheckoutPush'
+  | 'applyWorkspaceCheckoutMerge'
+  | 'applyWorkspaceCheckoutOpen'
+  | 'applyWorkspaceCheckoutReveal'
+  | 'deleteWorkspaceCheckout'
 >
 
 /** What is said when work moved; every other ending has one line of its own. */
@@ -73,12 +80,21 @@ export class LocalCopy {
   push = (): Promise<void> => this.#sync('push', () => this.#shell.applyWorkspaceCheckoutPush(this.#repoId, this.#workspaceId))
   merge = (): Promise<void> => this.#sync('merge', () => this.#shell.applyWorkspaceCheckoutMerge(this.#repoId, this.#workspaceId))
 
-  /** Opens the copy's folder. */
-  async open(): Promise<void> {
+  /** Opens a file or folder of the copy in the program this computer uses for it; '' is the copy's own folder. */
+  async open(path = ''): Promise<void> {
     try {
-      await this.#shell.applyWorkspaceCheckoutOpen(this.#repoId, this.#workspaceId)
+      await this.#shell.applyWorkspaceCheckoutOpen(this.#repoId, this.#workspaceId, path)
     } catch (error) {
       showToast(t('workspace.copy.error.open', { error: errorMessage(error) }), 'error')
+    }
+  }
+
+  /** Shows a file of the copy in this computer's file manager. */
+  async reveal(path: string): Promise<void> {
+    try {
+      await this.#shell.applyWorkspaceCheckoutReveal(this.#repoId, this.#workspaceId, path)
+    } catch (error) {
+      showToast(t('workspace.copy.error.reveal', { error: errorMessage(error) }), 'error')
     }
   }
 
@@ -128,4 +144,16 @@ export class LocalCopy {
         showToast(t(MOVED[kind], { server }), 'success')
     }
   }
+}
+
+const copies = new WeakMap<CopyShell, Map<string, LocalCopy>>()
+
+/** The one LocalCopy of a workspace through a shell, so everything that shows the copy sees it change together. */
+export function localCopyOf(shell: CopyShell, repoId: string, workspaceId: string, server: string): LocalCopy {
+  let known = copies.get(shell)
+  if (!known) copies.set(shell, (known = new Map()))
+  const key = `${repoId}|${workspaceId}`
+  let copy = known.get(key)
+  if (!copy) known.set(key, (copy = new LocalCopy(shell, repoId, workspaceId, server)))
+  return copy
 }

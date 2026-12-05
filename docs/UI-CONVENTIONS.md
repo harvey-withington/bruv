@@ -521,13 +521,20 @@ the screens.
 - A block that needs more than its own value takes a `host` (`BlockHost`:
   the vault and the card). `CardBlocks` gives one; a template has none,
   and the block says what is done on a card instead.
-- What happens on the computer the files are on (open a file in its own
-  program, show it in its folder, open the workspace's folder, run its
-  launch command) goes through `lib/thisComputer.svelte`; see This
-  computer below.
+- Opening a workspace's file in its own program, showing it in its
+  folder and opening the workspace's folder go through a `DeviceFiles`
+  (`lib/workspace/deviceFiles.svelte`): `reachable`, `why`, `open(path)`,
+  `reveal(path)`. It uses the workspace's own folder in the desktop app
+  on its own server, and this computer's copy of the workspace on another
+  server; without either the buttons stay, disabled, and `why` is the
+  line that says what is missing. Launch runs in the workspace's own
+  folder, so it is only for the app's own server. See This computer
+  below.
 - The desktop app using another server keeps its own copy of a published
   workspace: `WorkspaceLocalCopy` (props `repoId`, `workspace`, `name`),
-  under Publishing, over a `LocalCopy` (`lib/workspace/localCopy.svelte`).
+  under Publishing, over a `LocalCopy` (`lib/workspace/localCopy.svelte`;
+  `localCopyOf` gives the one store of a workspace, so everything that
+  shows the copy changes together).
   Clone to this device (into the usual folder, or one chosen), then Get
   changes, Send changes, Merge when both have changed, Open copy and
   Forget. How each ended is one sentence naming the server, never git's
@@ -547,10 +554,12 @@ itself.
   whatever needs it stays on show, disabled, with a tooltip or a line
   saying it is only in the desktop app.
 - `thisComputer.local` is true only while the desktop app uses its own
-  server. What acts on a vault's files or folders (open, reveal, launch,
-  Browse) asks for `local`, not `available`: on another server those
-  are on that server's computer. What is the app's own (the data folder,
-  the update check, the saved servers) asks for `available`.
+  server. What acts on a vault's files or folders (launch, Browse) asks
+  for `local`, not `available`: on another server those are on that
+  server's computer. A workspace's files are the exception, since this
+  computer can have its own copy of them: ask a `DeviceFiles`. What is
+  the app's own (the data folder, the update check, the saved servers)
+  asks for `available`.
 - A folder's path is always a `FolderField`: typed or pasted, with Browse
   beside it opening the system's own folder dialog.
 - `AboutDialog` opens from the version at the foot of the sidebar: the

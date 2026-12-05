@@ -2,17 +2,21 @@
   import { FolderOpen, Play } from 'lucide-svelte'
   import type { Workspace } from '../../lib/api/contract.gen'
   import { t } from '../../lib/i18n'
+  import { session } from '../../lib/session.svelte'
   import { thisComputer } from '../../lib/thisComputer.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
+  import { DeviceFiles } from '../../lib/workspace/deviceFiles.svelte'
   import { publishState } from '../../lib/workspace/publish'
   import DraftField from '../DraftField.svelte'
   import Toggle from '../Toggle.svelte'
 
   // A workspace's settings: the command that opens it in the program the
   // work is really done in, and whether what BRUV writes is committed.
-  // Opening the folder and running the command happen on the computer the
-  // files are on, which only the desktop app can ask: in a browser they
-  // stay, disabled, and say so.
+  // Opening the folder happens on this computer, where it has the files:
+  // the workspace's folder, or its own copy of a workspace on another
+  // server. The command runs in the workspace's own folder, so only the
+  // desktop app using its own server can launch. What can't be done
+  // stays, disabled, and says so.
   interface Props {
     vault: VaultStore
     workspace: Workspace
@@ -29,9 +33,11 @@
     return workspace.adapter === 'obsidian-vault' ? [obsidian, ...rest] : [...rest, obsidian]
   })
 
-  const here = $derived({ repoId: vault.repoId, projectId: workspace.project_id, path: '' })
+  const here = $derived(new DeviceFiles(vault.repoId, workspace.project_id, workspace.id))
   const launchHint = $derived.by(() => {
-    if (!thisComputer.local) return t('workspace.device.desktop_only')
+    // In a browser, why the folder can't be opened says it for both.
+    if (!thisComputer.available) return ''
+    if (!thisComputer.local) return t('workspace.device.launch_own_server', { server: session.serverName })
     return workspace.launch_command ? t('workspace.device.launch_runs', { command: workspace.launch_command }) : t('workspace.device.launch_needs_command')
   })
 
@@ -51,10 +57,11 @@
   {/if}
 
   <div class="device">
-    <button class="btn" disabled={!thisComputer.local} onclick={() => void thisComputer.open(here)}><FolderOpen size={14} />{t('workspace.device.open_folder')}</button>
-    <button class="btn" disabled={!thisComputer.local || !workspace.launch_command} onclick={() => void thisComputer.launch(here.repoId, here.projectId)}><Play size={14} />{t('workspace.device.launch')}</button>
+    <button class="btn" disabled={!here.reachable} onclick={() => void here.open()}><FolderOpen size={14} />{t('workspace.device.open_folder')}</button>
+    <button class="btn" disabled={!thisComputer.local || !workspace.launch_command} onclick={() => void thisComputer.launch(vault.repoId, workspace.project_id)}><Play size={14} />{t('workspace.device.launch')}</button>
   </div>
-  <p class="form-hint">{launchHint}</p>
+  {#if here.why}<p class="form-hint">{here.why}</p>{/if}
+  {#if launchHint}<p class="form-hint">{launchHint}</p>{/if}
 
   <span class="form-label">{t('workspace.settings.commit')}</span>
   <Toggle checked={workspace.commit_on_save === true} label={t('workspace.settings.commit')} text={t('workspace.settings.commit_text')} disabled={!published} onchange={(on) => void vault.workspaces.update({ commit_on_save: on })} />

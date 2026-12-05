@@ -3,7 +3,7 @@ import type { ShellApi, WorkspaceCheckout, WorkspaceSync } from '../api/contract
 import { mockBackend } from '../api/mock'
 import { toasts } from '../toast.svelte'
 import { checkout } from './fixtures'
-import { LocalCopy } from './localCopy.svelte'
+import { LocalCopy, localCopyOf } from './localCopy.svelte'
 
 const messages = () => toasts.items.map((toast) => toast.message)
 const sync = (status: string, detail = ''): WorkspaceSync => ({ status, detail })
@@ -99,10 +99,30 @@ describe('LocalCopy', () => {
     const applyWorkspaceCheckoutOpen = vi.fn<ShellApi['applyWorkspaceCheckoutOpen']>(async () => {})
     const { copy } = setup({ applyWorkspaceCheckoutOpen })
     await copy.open()
-    expect(applyWorkspaceCheckoutOpen).toHaveBeenCalledExactlyOnceWith('r1', 'w1')
+    expect(applyWorkspaceCheckoutOpen).toHaveBeenCalledExactlyOnceWith('r1', 'w1', '')
     applyWorkspaceCheckoutOpen.mockRejectedValueOnce(new Error('this computer has no copy of that workspace'))
     await copy.open()
     expect(messages()).toEqual(["Couldn't open the copy: this computer has no copy of that workspace"])
+  })
+
+  it('opens and shows a file of the copy, and says why it could not', async () => {
+    const applyWorkspaceCheckoutOpen = vi.fn<ShellApi['applyWorkspaceCheckoutOpen']>(async () => {})
+    const applyWorkspaceCheckoutReveal = vi.fn<ShellApi['applyWorkspaceCheckoutReveal']>(async () => {})
+    const { copy } = setup({ applyWorkspaceCheckoutOpen, applyWorkspaceCheckoutReveal })
+    await copy.open('notes/a.md')
+    await copy.reveal('notes/a.md')
+    expect(applyWorkspaceCheckoutOpen).toHaveBeenCalledExactlyOnceWith('r1', 'w1', 'notes/a.md')
+    expect(applyWorkspaceCheckoutReveal).toHaveBeenCalledExactlyOnceWith('r1', 'w1', 'notes/a.md')
+    applyWorkspaceCheckoutReveal.mockRejectedValueOnce(new Error("notes/a.md isn't in this computer's copy: get the server's changes first"))
+    await copy.reveal('notes/a.md')
+    expect(messages()).toEqual(["Couldn't show that in the copy's folder: notes/a.md isn't in this computer's copy: get the server's changes first"])
+  })
+
+  it('is one store for a workspace through a shell, however many ask for it', () => {
+    const shell = mockBackend({ shell: {} }).shell
+    if (!shell) throw new Error('the mock has no shell')
+    expect(localCopyOf(shell, 'r1', 'w1', 'Home')).toBe(localCopyOf(shell, 'r1', 'w1', 'Home'))
+    expect(localCopyOf(shell, 'r1', 'w2', 'Home')).not.toBe(localCopyOf(shell, 'r1', 'w1', 'Home'))
   })
 
   it('forgets the copy, then looks again', async () => {

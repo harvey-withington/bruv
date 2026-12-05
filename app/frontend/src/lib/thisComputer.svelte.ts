@@ -3,8 +3,9 @@
 // command, ask for a folder in the system's own dialog. Only the desktop
 // app can (`available`), and what is about a vault's files only while it
 // is using its own server (`local`): connected to another server, the
-// files are on that server's computer. What can't be done stays on show,
-// disabled, saying so.
+// files are on that server's computer, and this one has at most its own
+// copy of a workspace (lib/workspace/deviceFiles chooses between the
+// two). What can't be done stays on show, disabled, saying so.
 import type { UpdateCheck } from './api/contract.gen'
 import { t } from './i18n'
 import { session } from './session.svelte'

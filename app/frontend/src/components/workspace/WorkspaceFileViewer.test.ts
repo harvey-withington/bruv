@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoApi } from '../../lib/api/contract.gen'
 import { confirmState } from '../../lib/confirm.svelte'
 import { session } from '../../lib/session.svelte'
-import { desktopSession } from '../../lib/thisComputer.fixtures'
+import { desktopSession, elsewhere } from '../../lib/thisComputer.fixtures'
 import { toasts } from '../../lib/toast.svelte'
-import { attached, workspaceVault } from '../../lib/workspace/fixtures'
+import { attached, checkout, workspaceVault } from '../../lib/workspace/fixtures'
 import WorkspaceFileViewer from './WorkspaceFileViewer.svelte'
 
 async function setup(path = 'notes/today.md', repo: Partial<RepoApi> = {}) {
@@ -15,7 +15,7 @@ async function setup(path = 'notes/today.md', repo: Partial<RepoApi> = {}) {
   const { vault } = await workspaceVault(attached(), { getWorkspaceFile: async () => ({ content: '# Today', stamp: { hash: 'h1', size: 7 } }), getWorkspaceFileStamp, updateWorkspaceFile, ...repo })
   const onclose = vi.fn()
   render(WorkspaceFileViewer, { vault, file: { projectId: 'p1', path }, onclose })
-  return { updateWorkspaceFile, getWorkspaceFileStamp, onclose }
+  return { updateWorkspaceFile, getWorkspaceFileStamp, onclose, workspaceId: vault.workspaces.workspace?.id ?? '' }
 }
 
 const editor = () => screen.findByRole('textbox', { name: /^Text of / })
@@ -112,7 +112,7 @@ describe('WorkspaceFileViewer', () => {
     await setup()
     for (const name of ['Open in its own program', 'Show in its folder']) {
       expect(screen.getByRole('button', { name })).toBeDisabled()
-      expect(screen.getByRole('button', { name })).toHaveAttribute('title', 'Only in the desktop app using its own vaults: the files have to be on this computer.')
+      expect(screen.getByRole('button', { name })).toHaveAttribute('title', 'Only in the desktop app: the files have to be on this computer.')
     }
   })
 
@@ -125,5 +125,26 @@ describe('WorkspaceFileViewer', () => {
     expect(applyWorkspaceOpen).toHaveBeenCalledExactlyOnceWith('r1', 'p1', 'notes/today.md')
     await userEvent.click(screen.getByRole('button', { name: 'Show in its folder' }))
     expect(applyWorkspaceReveal).toHaveBeenCalledExactlyOnceWith('r1', 'p1', 'notes/today.md')
+  })
+
+  it('in the desktop app using another server says a copy is needed, until this computer has one', async () => {
+    await desktopSession({ getWorkspaceCheckout: async () => checkout() }, elsewhere)
+    await setup()
+    for (const name of ['Open in its own program', 'Show in its folder']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled()
+      expect(screen.getByRole('button', { name })).toHaveAttribute('title', 'The files are on Home. Clone this workspace to this device, under Publish the workspace, to open them here.')
+    }
+  })
+
+  it("opens and shows the file in this computer's copy of a workspace on another server", async () => {
+    const applyWorkspaceCheckoutOpen = vi.fn(async () => {})
+    const applyWorkspaceCheckoutReveal = vi.fn(async () => {})
+    await desktopSession({ getWorkspaceCheckout: async () => checkout({ has_copy: true, local_path: 'D:/copies/song' }), applyWorkspaceCheckoutOpen, applyWorkspaceCheckoutReveal }, elsewhere)
+    const { workspaceId } = await setup()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open in its own program' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Open in its own program' }))
+    expect(applyWorkspaceCheckoutOpen).toHaveBeenCalledExactlyOnceWith('r1', workspaceId, 'notes/today.md')
+    await userEvent.click(screen.getByRole('button', { name: 'Show in its folder' }))
+    expect(applyWorkspaceCheckoutReveal).toHaveBeenCalledExactlyOnceWith('r1', workspaceId, 'notes/today.md')
   })
 })

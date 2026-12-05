@@ -3,9 +3,9 @@
   import { onDestroy, onMount, untrack } from 'svelte'
   import { askConfirm } from '../../lib/confirm.svelte'
   import { t } from '../../lib/i18n'
-  import { thisComputer } from '../../lib/thisComputer.svelte'
   import { showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
+  import { DeviceFiles } from '../../lib/workspace/deviceFiles.svelte'
   import { DocumentSession, type ConflictChoice } from '../../lib/workspace/document.svelte'
   import { baseName, isMarkdown } from '../../lib/workspace/paths'
   import type { OpenFile } from '../../lib/workspace/workspaces.svelte'
@@ -34,9 +34,10 @@
 
   const name = $derived(baseName(file.path))
   const markdown = $derived(isMarkdown(file.path))
-  const place = $derived({ repoId: vault.repoId, projectId: file.projectId, path: file.path })
+  /** The file on this computer, where it has the workspace's files. */
+  const here = $derived(new DeviceFiles(vault.repoId, file.projectId, vault.workspaces.projectId === file.projectId ? (vault.workspaces.workspace?.id ?? null) : null))
   /** What a button for this computer says when hovered: what it does, or why it can't. */
-  const onComputer = (key: string): string => t(thisComputer.local ? key : 'workspace.device.desktop_only')
+  const onComputer = (key: string): string => here.why || t(key)
   let chosen = $state<Layout>(LAYOUTS.find((option) => option.id === localStorage.getItem(LAYOUT_KEY))?.id ?? 'split')
   const layout = $derived(markdown ? chosen : 'edit')
 
@@ -104,8 +105,8 @@
         {/each}
       </span>
     {/if}
-    <button class="icon-btn" disabled={!thisComputer.local} title={onComputer('workspace.device.open_file')} aria-label={t('workspace.device.open_file')} onclick={() => void thisComputer.open(place)}><ExternalLink size={16} /></button>
-    <button class="icon-btn" disabled={!thisComputer.local} title={onComputer('workspace.device.reveal')} aria-label={t('workspace.device.reveal')} onclick={() => void thisComputer.reveal(place)}><FolderSearch size={16} /></button>
+    <button class="icon-btn" disabled={!here.reachable} title={onComputer('workspace.device.open_file')} aria-label={t('workspace.device.open_file')} onclick={() => void here.open(file.path)}><ExternalLink size={16} /></button>
+    <button class="icon-btn" disabled={!here.reachable} title={onComputer('workspace.device.reveal')} aria-label={t('workspace.device.reveal')} onclick={() => void here.reveal(file.path)}><FolderSearch size={16} /></button>
   {/snippet}
 
   {#if session.status === 'loading'}

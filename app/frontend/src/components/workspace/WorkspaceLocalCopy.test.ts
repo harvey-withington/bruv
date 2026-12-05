@@ -126,7 +126,7 @@ describe('WorkspaceLocalCopy', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send changes' }))
     await waitFor(() => expect(messages()).toEqual(['Got the latest from Home', 'Already up to date']))
     await userEvent.click(screen.getByRole('button', { name: 'Open copy' }))
-    expect(applyWorkspaceCheckoutOpen).toHaveBeenCalledExactlyOnceWith('r1', 'w1')
+    expect(applyWorkspaceCheckoutOpen).toHaveBeenCalledExactlyOnceWith('r1', 'w1', '')
   })
 
   it('when both sides have changed, says so and offers to merge', async () => {

@@ -5,7 +5,7 @@
   import { t } from '../../lib/i18n'
   import { session } from '../../lib/session.svelte'
   import { thisComputer } from '../../lib/thisComputer.svelte'
-  import { FOLLOW_MS, LocalCopy } from '../../lib/workspace/localCopy.svelte'
+  import { FOLLOW_MS, localCopyOf } from '../../lib/workspace/localCopy.svelte'
   import { publishState } from '../../lib/workspace/publish'
   import Spinner from '../Spinner.svelte'
 
@@ -21,7 +21,7 @@
   let { repoId, workspace, name }: Props = $props()
 
   const shell = $derived(thisComputer.available && !thisComputer.local ? session.shell : null)
-  const copy = $derived(shell ? new LocalCopy(shell, repoId, workspace.id, session.serverName) : null)
+  const copy = $derived(shell ? localCopyOf(shell, repoId, workspace.id, session.serverName) : null)
   const info = $derived(copy?.info ?? null)
   const published = $derived(publishState(workspace.git_serve) === 'ready')
   const inSync = $derived(info != null && !info.dirty && info.ahead === 0 && info.behind === 0)

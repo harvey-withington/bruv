@@ -1,17 +1,17 @@
-import { render, screen } from '@testing-library/svelte'
+import { render, screen, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Workspace } from '../../lib/api/contract.gen'
 import { session } from '../../lib/session.svelte'
 import { desktopSession, elsewhere } from '../../lib/thisComputer.fixtures'
-import { attached, workspace, workspaceVault } from '../../lib/workspace/fixtures'
+import { attached, checkout, workspace, workspaceVault } from '../../lib/workspace/fixtures'
 import WorkspaceSettings from './WorkspaceSettings.svelte'
 
 async function setup(patch: Partial<Workspace> = {}) {
   const updateWorkspace = vi.fn(async () => workspace(patch))
   const { vault } = await workspaceVault(attached(patch), { updateWorkspace })
   render(WorkspaceSettings, { vault, workspace: workspace(patch) })
-  return { updateWorkspace }
+  return { updateWorkspace, workspace: workspace(patch) }
 }
 
 beforeEach(() => session.close())
@@ -43,15 +43,27 @@ describe('WorkspaceSettings', () => {
     await setup({ launch_command: 'code .' })
     expect(screen.getByRole('button', { name: 'Open folder' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled()
-    expect(screen.getByText('Only in the desktop app using its own vaults: the files have to be on this computer.')).toBeInTheDocument()
+    expect(screen.getByText('Only in the desktop app: the files have to be on this computer.')).toBeInTheDocument()
   })
 
-  it('keeps them off in the desktop app using another server: the files are on that server', async () => {
-    await desktopSession({}, elsewhere)
+  it('keeps them off in the desktop app using another server until this computer has a copy, and says how to get one', async () => {
+    await desktopSession({ getWorkspaceCheckout: async () => checkout() }, elsewhere)
     await setup({ launch_command: 'code .' })
     expect(screen.getByRole('button', { name: 'Open folder' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled()
-    expect(screen.getByText('Only in the desktop app using its own vaults: the files have to be on this computer.')).toBeInTheDocument()
+    expect(screen.getByText('The files are on Home. Clone this workspace to this device, under Publish the workspace, to open them here.')).toBeInTheDocument()
+    expect(screen.getByText("Launch runs the command in the workspace's own folder, which is on Home: it is for the desktop app using its own vaults.")).toBeInTheDocument()
+  })
+
+  it("opens the folder of this computer's copy of a workspace on another server, and still cannot launch", async () => {
+    const applyWorkspaceCheckoutOpen = vi.fn(async () => {})
+    await desktopSession({ getWorkspaceCheckout: async () => checkout({ has_copy: true, local_path: 'D:/copies/song' }), applyWorkspaceCheckoutOpen }, elsewhere)
+    const { workspace } = await setup({ launch_command: 'code .' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open folder' })).toBeEnabled())
+    expect(screen.queryByText(/^The files are on Home/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Open folder' }))
+    expect(applyWorkspaceCheckoutOpen).toHaveBeenCalledExactlyOnceWith('r1', workspace.id, '')
+    expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled()
   })
 
   it('in the desktop app opens the folder and runs the launch command', async () => {

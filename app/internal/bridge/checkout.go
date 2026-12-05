@@ -2,11 +2,15 @@ package bridge
 
 import (
 	"context"
+	"errors"
+	"os"
+	"path/filepath"
 	"runtime"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/checkout"
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 	"github.com/harvey-withington/bruv-2.0/app/internal/device"
+	"github.com/harvey-withington/bruv-2.0/app/internal/workspace"
 )
 
 // This computer's own copies of workspaces on another server. With the
@@ -100,17 +104,51 @@ func (s *Shell) ApplyWorkspaceCheckoutMerge(repoID, workspaceID string) (checkou
 	return s.copies.Merge(context.Background(), src)
 }
 
-// ApplyWorkspaceCheckoutOpen opens the folder of this computer's copy of a workspace.
-func (s *Shell) ApplyWorkspaceCheckoutOpen(repoID, workspaceID string) error {
+// copyPath is where a file or folder of this computer's copy of a
+// workspace is; rel "" is the copy's own folder. It fails for a path that
+// leaves the copy, and for one the copy doesn't have: a file made on the
+// server since the copy last got its changes.
+func (s *Shell) copyPath(repoID, workspaceID, rel string) (string, error) {
 	src, err := s.remoteSource(repoID, workspaceID)
 	if err != nil {
-		return err
+		return "", err
 	}
 	dir, err := s.copies.Path(src)
 	if err != nil {
+		return "", err
+	}
+	abs, err := workspace.Resolve(dir, rel)
+	if errors.Is(err, workspace.ErrPathEscapes) {
+		return "", core.Errorf(core.ErrInvalid, "that path is outside the workspace")
+	}
+	if err == nil {
+		_, err = os.Stat(abs)
+	}
+	if err != nil {
+		if rel == "" {
+			return "", core.Errorf(core.ErrNotFound, "the folder of this computer's copy isn't there any more")
+		}
+		return "", core.Errorf(core.ErrNotFound, "%s isn't in this computer's copy: get the server's changes first", rel)
+	}
+	return abs, nil
+}
+
+// ApplyWorkspaceCheckoutOpen opens a file or folder of this computer's copy of a workspace in the program this computer uses for it. An empty path opens the copy's own folder.
+func (s *Shell) ApplyWorkspaceCheckoutOpen(repoID, workspaceID, path string) error {
+	abs, err := s.copyPath(repoID, workspaceID, path)
+	if err != nil {
 		return err
 	}
-	return s.start(device.Open(runtime.GOOS, dir))
+	return s.start(device.Open(runtime.GOOS, abs))
+}
+
+// ApplyWorkspaceCheckoutReveal shows a file of this computer's copy of a workspace in this computer's file manager.
+func (s *Shell) ApplyWorkspaceCheckoutReveal(repoID, workspaceID, path string) error {
+	abs, err := s.copyPath(repoID, workspaceID, path)
+	if err != nil {
+		return err
+	}
+	return s.start(device.Reveal(runtime.GOOS, abs, filepath.Dir(abs)))
 }
 
 // DeleteWorkspaceCheckout forgets this computer's copy of a workspace. The folder and everything in it stay where they are.

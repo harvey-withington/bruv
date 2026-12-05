@@ -57,6 +57,27 @@ describe('session', () => {
     expect(session.vault?.repoId).toBe('r9')
   })
 
+  it('turns a vault off and on, moving off it when it is the one open', async () => {
+    const updateRepo = vi.fn(async (id: string, edit: { disabled?: boolean | null }) => ({ ...repos.find((repo) => repo.id === id)!, disabled: edit.disabled ?? false }))
+    await session.start(mockBackend({ server: { getBuildInfo: async () => build, listRepos: async () => repos, updateRepo }, repo: { getTree: async () => tree } }))
+    await session.setRepoDisabled('r1', true)
+    expect(updateRepo).toHaveBeenCalledWith('r1', { disabled: true })
+    expect(session.vault?.repoId).toBe('r2')
+    await session.setRepoDisabled('r1', false)
+    expect(session.repos.find((repo) => repo.id === 'r1')?.disabled).toBe(false)
+    expect(session.vault?.repoId).toBe('r2')
+  })
+
+  it('removes a vault from the list, and has none open once the last that is on goes', async () => {
+    const deleteRepo = vi.fn(async () => {})
+    await session.start(mockBackend({ server: { getBuildInfo: async () => build, listRepos: async () => repos.slice(0, 1), deleteRepo }, repo: { getTree: async () => tree } }))
+    await session.removeRepo('r1')
+    expect(deleteRepo).toHaveBeenCalledWith('r1')
+    expect(session.repos).toEqual([])
+    expect(session.vault).toBeNull()
+    expect(localStorage.getItem(LAST_REPO_KEY)).toBeNull()
+  })
+
   it('closes the open vault when another opens', async () => {
     const b = backend()
     await session.start(b)

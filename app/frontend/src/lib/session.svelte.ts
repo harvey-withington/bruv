@@ -152,6 +152,34 @@ class Session {
     this.repos = this.repos.map((repo) => (repo.id === id ? updated : repo))
   }
 
+  /**
+   * Turns a vault off or on. Off, the server lets go of it (no agents, no
+   * notifications) and it can't be opened; turning off the open one moves
+   * to another.
+   */
+  async setRepoDisabled(id: string, disabled: boolean): Promise<void> {
+    await this.updateRepo(id, { disabled })
+    if (disabled) this.#leave(id)
+  }
+
+  /** Forgets a vault. Its folder and everything in it stay where they are. */
+  async removeRepo(id: string): Promise<void> {
+    if (!this.#backend) throw new Error('no backend')
+    await this.#backend.server.deleteRepo(id)
+    this.repos = this.repos.filter((repo) => repo.id !== id)
+    this.#leave(id)
+  }
+
+  // A vault that can no longer be open: if it is, the next one that is on takes its place.
+  #leave(id: string): void {
+    if (this.vault?.repoId !== id) return
+    this.vault.close()
+    this.vault = null
+    const next = this.repos.find((repo) => !repo.disabled && repo.id !== id)
+    if (next) this.open(next.id)
+    else localStorage.removeItem(LAST_REPO_KEY)
+  }
+
   get repo(): RepoInfo | null {
     return this.repos.find((repo) => repo.id === this.vault?.repoId) ?? null
   }

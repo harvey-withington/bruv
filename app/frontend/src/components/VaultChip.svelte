@@ -1,45 +1,26 @@
 <script lang="ts">
-  import { Check, ChevronLeft, Monitor, Plus, Server } from 'lucide-svelte'
-  import { appScreens } from '../lib/appScreens.svelte'
+  import { ChevronLeft, Monitor, Server } from 'lucide-svelte'
   import { t } from '../lib/i18n'
+  import { serverLabel } from '../lib/serverLabel'
   import { session } from '../lib/session.svelte'
-  import { showToast } from '../lib/toast.svelte'
-  import AddVaultDialog from './AddVaultDialog.svelte'
-  import Popover from './Popover.svelte'
+  import VaultPicker from './VaultPicker.svelte'
 
   // Where you are, at the top of the sidebar, as in 1.0: the server in use
-  // and the open vault on a chip (which opens the servers), and beside it
-  // the way back to the vaults: the ones to switch to, and adding one.
+  // and the open vault on a chip, and beside it the way back to the
+  // connection & vault picker. Both open the picker.
   interface Props {
     /** On the folded sidebar: the two buttons alone, one above the other. */
     compact?: boolean
   }
   let { compact = false }: Props = $props()
 
-  let choosing = $state(false)
-  let adding = $state(false)
-  let back = $state<HTMLButtonElement | null>(null)
-
-  const usable = $derived(session.repos.filter((repo) => !repo.disabled))
-  const server = $derived(session.serverName || (session.local ? t('servers.local') : hostOf(session.serverUrl)))
-
-  function hostOf(url: string): string {
-    try {
-      return new URL(url).hostname
-    } catch {
-      return url
-    }
-  }
-
-  function pick(repoId: string): void {
-    choosing = false
-    session.open(repoId)
-  }
+  let picking = $state(false)
+  const server = $derived(serverLabel())
 </script>
 
 <div class="row" class:compact>
-  <button bind:this={back} class="back" title={t('vault.switch')} aria-label={t('vault.switch')} aria-haspopup="menu" aria-expanded={choosing} onclick={() => (choosing = !choosing)}><ChevronLeft size={16} /></button>
-  <button class="chip" class:remote={!session.local} title={t('servers.chip_hint', { name: server })} aria-label={t('servers.chip_hint', { name: server })} onclick={() => appScreens.openSettings('servers')}>
+  <button class="back" title={t('picker.open')} aria-label={t('picker.open')} onclick={() => (picking = true)}><ChevronLeft size={16} /></button>
+  <button class="chip" class:remote={!session.local} title={t('servers.chip_hint', { name: server })} aria-label={t('servers.chip_hint', { name: server })} onclick={() => (picking = true)}>
     {#if session.local}<Monitor size={compact ? 16 : 14} />{:else}<Server size={compact ? 16 : 14} />{/if}
     {#if !compact}
       <span class="label">{server}{#if session.repo}<span class="sep">/</span><span class="vault">{session.repo.name}</span>{/if}</span>
@@ -47,37 +28,8 @@
   </button>
 </div>
 
-{#if choosing}
-  <Popover anchor={back} label={t('vault.switch')} role="menu" onclose={() => (choosing = false)}>
-    {#each usable as repo (repo.id)}
-      {@const current = repo.id === session.vault?.repoId}
-      <button class="menu-item" role="menuitemradio" aria-checked={current} onclick={() => pick(repo.id)}>
-        <span class="tick">{#if current}<Check size={14} />{/if}</span>{repo.name}
-      </button>
-    {:else}
-      <p class="none">{t('vault.none')}</p>
-    {/each}
-    <button
-      class="menu-item"
-      role="menuitem"
-      onclick={() => {
-        choosing = false
-        adding = true
-      }}><span class="tick"><Plus size={14} /></span>{t('vault.add_hint')}</button
-    >
-  </Popover>
-{/if}
-
-{#if adding}
-  <AddVaultDialog
-    local={session.local}
-    oncreate={async (draft) => {
-      const repo = await session.createRepo(draft)
-      showToast(t('vault.added', { name: repo.name }), 'success')
-      return repo
-    }}
-    onclose={() => (adding = false)}
-  />
+{#if picking}
+  <VaultPicker onclose={() => (picking = false)} />
 {/if}
 
 <style>
@@ -168,16 +120,5 @@
   .compact .chip:hover {
     background: none;
     color: var(--text-primary);
-  }
-  .tick {
-    display: inline-flex;
-    flex: none;
-    width: 14px;
-  }
-  .none {
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
   }
 </style>

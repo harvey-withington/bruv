@@ -44,8 +44,8 @@ describe('Workspace', () => {
   it('welcomes a first run, with the way to add a vault in reach', async () => {
     await start([])
     expect(screen.getByText('Your most organised best bud.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Switch vault' }))
-    expect(screen.getByRole('menuitem', { name: 'Add a vault' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the connection & vault picker' }))
+    expect(screen.getByRole('button', { name: 'Add a vault' })).toBeInTheDocument()
   })
 
   it('shows a project picked in the tree, names it in the breadcrumb and remembers it', async () => {

@@ -1,11 +1,8 @@
 package bridge
 
 import (
-	"context"
 	"path/filepath"
 	"runtime"
-
-	wails "github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
@@ -17,19 +14,10 @@ import (
 // desktop app that is also the machine the vaults are on, so a
 // workspace's files are right here.
 
-// picker asks the user for a path in the system's own dialog. A dialog
-// the user closed answers "".
+// picker asks the user for a path in the system's own dialog: the
+// window's, once it is up. A dialog the user closed answers "".
 type picker interface {
 	folder(title string) (string, error)
-}
-
-// wailsPicker is the dialogs of the window, once it is up.
-type wailsPicker struct {
-	ctx context.Context
-}
-
-func (p wailsPicker) folder(title string) (string, error) {
-	return wails.OpenDirectoryDialog(p.ctx, wails.OpenDialogOptions{Title: title, CanCreateDirectories: true})
 }
 
 // start runs a command; a seam for tests, which must not open anything.

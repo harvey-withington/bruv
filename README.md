@@ -16,6 +16,15 @@ Download the latest release from
 
 <!-- The two or three things people do first. -->
 
+## The desktop app
+
+Closing the window on Windows hides BRUV to the system tray, so agents
+and the clipper's connection keep running: click the icon to bring it
+back, and use Quit in its menu to stop it. Starting BRUV again brings the
+same window forward. Its log (a file a day, kept a week) and a report of
+anything that crashed it are in `logs\` and `crashes\` in its data
+folder, which About (the version at the foot of the sidebar) opens.
+
 ## Running a server
 
 The program that is the desktop app is also BRUV Server: the same vaults,

@@ -22,7 +22,6 @@ import (
 	"slices"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
@@ -158,11 +157,7 @@ func Run(c Config, stop <-chan struct{}, ready func(url string)) error {
 	if err != nil {
 		return err
 	}
-	stopLog, err := logging.Start(data, os.Stderr, time.Now())
-	if err != nil {
-		slog.Warn("the log is not being kept in a file", "error", err)
-	}
-	defer stopLog()
+	defer logging.Begin(data, app.Version)()
 	svc, err := app.New(app.Options{Data: data})
 	if err != nil {
 		return err

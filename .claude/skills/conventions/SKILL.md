@@ -42,8 +42,14 @@ The rules a change must not break. Tests hold the first five
   the only package that imports the service library), and the `repo`
   commands that keep a server's list of vaults (`internal/repocli`).
   `cmd/bruv-server` is the same server without the frontend built in, for
-  development. Whatever runs logs through `internal/logging`, to a file a
-  day in the data folder's `logs/`.
+  development. Whatever runs starts `logging.Begin`: the log goes to a
+  file a day in the data folder's `logs/`, and whatever kills the process
+  leaves every goroutine's stack in `crashes/`. A goroutine is not given
+  a `recover` to keep a broken app looking alive.
+- The desktop window's own behaviour is in `internal/bridge`: its size
+  and place are remembered (`window.go`), a second start brings the first
+  window forward, and on Windows closing it hides it to the tray
+  (`tray.go`), whose menu has the only Quit.
 - Everything in a vault is addressed by id (decision 0004); slugs and
   paths stay inside `internal/app` and `internal/repo`. A change to
   several fields is one `UpdateX(id, XEdit)` whose nil fields are left

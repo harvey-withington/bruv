@@ -6,10 +6,12 @@ package bridge
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"io/fs"
 	"log/slog"
-	"os"
-	"time"
+	"path/filepath"
+	"strings"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -25,17 +27,14 @@ import (
 // windowDevice is the name the desktop window is paired under.
 const windowDevice = "Desktop app"
 
-// Run starts BRUV's desktop app and returns when its window closes.
-func Run(frontend fs.FS) error {
+// Run starts BRUV's desktop app and returns when it is quit. trayIcon is
+// the icon it shows in the system tray, where there is one.
+func Run(frontend fs.FS, trayIcon []byte) error {
 	data, err := datadir.Default()
 	if err != nil {
 		return err
 	}
-	stopLog, err := logging.Start(data, os.Stderr, time.Now())
-	if err != nil {
-		slog.Warn("the log is not being kept in a file", "error", err)
-	}
-	defer stopLog()
+	defer logging.Begin(data, app.Version)()
 	svc, err := app.New(app.Options{Desktop: true, Data: data})
 	if err != nil {
 		return err
@@ -75,16 +74,57 @@ func Run(frontend fs.FS) error {
 
 	slog.Info("BRUV is running", "version", app.Version, "url", server.URL(), "data", data.Root())
 	shell := &Shell{local: LocalServer{URL: server.URL(), Token: token}, ui: ui, svc: svc, data: data}
+	store, err := openBounds(data)
+	if err != nil {
+		return err
+	}
+	life := &lifecycle{keeper: newKeeper(store)}
+	width, height, hidden := life.keeper.opening()
+	// Stops what runs beside the window (the tray, the keeper's watch).
+	var stop context.CancelFunc
 	return wails.Run(&options.App{
 		Title:       "BRUV",
-		Width:       1280,
-		Height:      800,
+		Width:       width,
+		Height:      height,
 		MinWidth:    360,
 		MinHeight:   480,
+		StartHidden: hidden,
 		AssetServer: &assetserver.Options{Assets: frontend},
 		Bind:        []any{shell},
+		// One desktop app for each data folder: started again, it brings
+		// this window forward instead of opening the same vaults twice.
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId:               instanceID(data.Root()),
+			OnSecondInstanceLaunch: func(options.SecondInstanceData) { go life.raise() },
+		},
 		OnStartup: func(ctx context.Context) {
-			shell.pick = wailsPicker{ctx: ctx}
+			var running context.Context
+			running, stop = context.WithCancel(ctx)
+			win := wailsFrame{ctx: ctx}
+			shell.pick = win
+			life.start(win, startTray(running, trayIcon, trayActions{
+				show:        win.raise,
+				quit:        life.quit,
+				dataFolder:  shell.ApplyDataFolderOpen,
+				pauseAgents: func(paused bool) { pauseAgents(svc, paused) },
+				unread:      func() int { return unreadNotifications(svc) },
+			}))
+			go life.keeper.watch(running, rememberEvery)
+		},
+		OnDomReady:    func(ctx context.Context) { life.keeper.restore(wailsFrame{ctx: ctx}) },
+		OnBeforeClose: func(context.Context) bool { return life.closing() },
+		OnShutdown: func(context.Context) {
+			if stop != nil {
+				stop()
+			}
 		},
 	})
+}
+
+// instanceID names the running desktop app to a second one started on
+// the same data folder. Another data folder is another BRUV, and may run
+// beside it.
+func instanceID(dataRoot string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(dataRoot))))
+	return "bruv-2-desktop-" + hex.EncodeToString(sum[:8])
 }

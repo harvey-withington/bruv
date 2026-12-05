@@ -54,10 +54,17 @@ func choose(args []string, getenv func(string) string, managed bool) (mode, []st
 	return desktop, args
 }
 
-// Main runs the program and returns its exit code. frontend is the built
-// frontend the program carries.
-func Main(args []string, frontend fs.FS) int {
-	binary := serve.Binary{Name: name, Frontend: frontend}
+// Assets are what the program carries inside it.
+type Assets struct {
+	// Frontend is the built frontend.
+	Frontend fs.FS
+	// TrayIcon is the icon the desktop app shows in the system tray.
+	TrayIcon []byte
+}
+
+// Main runs the program and returns its exit code.
+func Main(args []string, assets Assets) int {
+	binary := serve.Binary{Name: name, Frontend: assets.Frontend}
 	chosen, rest := choose(args, os.Getenv, daemon.Managed())
 	if chosen != desktop && chosen != managedServer {
 		// The desktop program is built without a console of its own.
@@ -77,7 +84,7 @@ func Main(args []string, frontend fs.FS) int {
 	case server:
 		return serve.Main(binary, rest)
 	}
-	if err := bridge.Run(frontend); err != nil {
+	if err := bridge.Run(assets.Frontend, assets.TrayIcon); err != nil {
 		fmt.Fprintf(os.Stderr, "%s: %v\n", name, err)
 		return 1
 	}

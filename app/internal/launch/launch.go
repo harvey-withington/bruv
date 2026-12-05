@@ -10,10 +10,12 @@ import (
 	"os"
 	"slices"
 
+	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/bridge"
 	"github.com/harvey-withington/bruv-2.0/app/internal/daemon"
 	"github.com/harvey-withington/bruv-2.0/app/internal/repocli"
 	"github.com/harvey-withington/bruv-2.0/app/internal/serve"
+	"github.com/harvey-withington/bruv-2.0/app/internal/update"
 )
 
 // name is what the program calls itself in usage and errors.
@@ -31,6 +33,7 @@ const (
 	managedServer              // the server, started by the system's service manager
 	serviceCommand             // service install | uninstall | start | ...
 	repoCommand                // repo list | add | ...
+	updateCommand              // update register | apply | ...
 )
 
 // serverFlags are the spellings of the argument that asks for the server.
@@ -48,6 +51,8 @@ func choose(args []string, getenv func(string) string, managed bool) (mode, []st
 		return serviceCommand, args[1:]
 	case len(args) > 0 && args[0] == "repo":
 		return repoCommand, args[1:]
+	case len(args) > 0 && args[0] == "update":
+		return updateCommand, args[1:]
 	case len(withoutFlag) != len(args) || getenv(envMode) == "server":
 		return server, withoutFlag
 	}
@@ -81,10 +86,12 @@ func Main(args []string, assets Assets) int {
 		return daemon.NewCommander(os.Stdout, os.Stderr).Run(rest)
 	case repoCommand:
 		return repocli.Run(rest, os.Stdout, os.Stderr)
+	case updateCommand:
+		return update.Command(rest, app.Version, os.Stdout, os.Stderr)
 	case server:
 		return serve.Main(binary, rest)
 	}
-	if err := bridge.Run(assets.Frontend, assets.TrayIcon); err != nil {
+	if err := bridge.Run(assets.Frontend, assets.TrayIcon, slices.Contains(rest, update.TrayFlag)); err != nil {
 		fmt.Fprintf(os.Stderr, "%s: %v\n", name, err)
 		return 1
 	}

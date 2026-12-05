@@ -189,6 +189,27 @@ describe('access', () => {
     await vi.waitFor(() => expect(access.skew).toBe('newer'))
   })
 
+  it('notices the server came back on another build than the page was loaded from, in a browser only', async () => {
+    // The page's build is the first one heard (the mock backend's own, 'test').
+    const builds = ['test', 'test', '2.1.0']
+    const version = vi.fn(async () => ({ version: builds.shift() ?? '2.1.0', desktop: false, protocol: PROTOCOL, capabilities: [] }))
+    const mock = backend({}, { version })
+    access.attach(mock)
+    await vi.waitFor(() => expect(access.serverBuild).toBe('test|'))
+    mock.serverFeed.state('retrying')
+    mock.serverFeed.state('live') // the same build: nothing to reload
+    await vi.waitFor(() => expect(version).toHaveBeenCalledTimes(2))
+    expect(access.upgraded).toBe(false)
+    mock.serverFeed.state('retrying')
+    mock.serverFeed.state('live')
+    await vi.waitFor(() => expect(access.upgraded).toBe(true))
+
+    // The desktop app's page is updated with the app.
+    access.attach(backend({}, { version, shell: {} }))
+    await vi.waitFor(() => expect(access.serverBuild).toBe('2.1.0|'))
+    expect(access.upgraded).toBe(false)
+  })
+
   it('forgets everything when detached', async () => {
     const mock = backend({ listPairingRequests: async () => [waiting] })
     access.attach(mock)

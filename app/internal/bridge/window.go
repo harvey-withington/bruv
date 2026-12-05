@@ -96,6 +96,9 @@ type keeper struct {
 	mu       sync.Mutex
 	saved    *bounds // what is on disk
 	restored bool
+	// tray starts the app with no window, in the tray: how the updater
+	// brings it back (update.TrayFlag).
+	tray bool
 }
 
 func newKeeper(store boundsStore) *keeper {
@@ -107,7 +110,7 @@ func newKeeper(store boundsStore) *keeper {
 // so it never jumps.
 func (k *keeper) opening() (width, height int, hidden bool) {
 	if k.saved == nil {
-		return defaultWidth, defaultHeight, false
+		return defaultWidth, defaultHeight, k.tray
 	}
 	return k.saved.Width, k.saved.Height, true
 }
@@ -131,7 +134,9 @@ func (k *keeper) restore(win frame) {
 			win.maximise()
 		}
 	}
-	win.show()
+	if !k.tray {
+		win.show()
+	}
 }
 
 // onDesktop reports whether enough of the window would be on some screen

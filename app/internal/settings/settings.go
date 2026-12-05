@@ -28,7 +28,18 @@ type Preferences struct {
 	// DueDateChannels lists how, separated by commas: "in-app", "system",
 	// "email", "webhook". In-app is always used.
 	DueDateChannels string `json:"due_date_channels"`
+	// Updates says what BRUV does about a newer release: UpdatesAuto
+	// installs it once BRUV is idle, UpdatesNotify only says it's there,
+	// UpdatesOff doesn't look.
+	Updates string `json:"updates"`
 }
+
+// What Preferences.Updates may be.
+const (
+	UpdatesAuto   = "auto"
+	UpdatesNotify = "notify"
+	UpdatesOff    = "off"
+)
 
 // PreferencesEdit changes the server's preferences. Nil fields are left
 // alone.
@@ -39,6 +50,7 @@ type PreferencesEdit struct {
 	DueDateNotify       *bool     `json:"due_date_notify,omitempty"`
 	DueDateThresholds   *[]string `json:"due_date_thresholds,omitempty"`
 	DueDateChannels     *string   `json:"due_date_channels,omitempty"`
+	Updates             *string   `json:"updates,omitempty"`
 }
 
 // DefaultPreferences is what a new install starts with.
@@ -48,6 +60,7 @@ func DefaultPreferences() Preferences {
 		DueDateNotify:       true,
 		DueDateThresholds:   []string{"24h", "1h", "0"},
 		DueDateChannels:     "in-app,system",
+		Updates:             UpdatesAuto,
 	}
 }
 
@@ -144,6 +157,9 @@ func Open(data datadir.Dir) (*Store, error) {
 	return &Store{
 		prefs: &file[Preferences]{path: prefs, defaults: DefaultPreferences, tidy: func(p *Preferences) {
 			p.DueDateThresholds = orEmpty(p.DueDateThresholds)
+			if p.Updates != UpdatesNotify && p.Updates != UpdatesOff {
+				p.Updates = UpdatesAuto
+			}
 		}},
 		notify: &file[NotifyConfig]{path: notify, defaults: DefaultNotifyConfig},
 		profile: &file[Profile]{
@@ -169,6 +185,7 @@ func (s *Store) UpdatePreferences(edit PreferencesEdit) (Preferences, error) {
 		set(&p.DueDateNotify, edit.DueDateNotify)
 		set(&p.DueDateThresholds, edit.DueDateThresholds)
 		set(&p.DueDateChannels, edit.DueDateChannels)
+		set(&p.Updates, edit.Updates)
 		return nil
 	})
 }

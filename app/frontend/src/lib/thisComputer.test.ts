@@ -78,10 +78,4 @@ describe('thisComputer', () => {
     expect(await thisComputer.chooseFolder('Folder')).toBeNull()
     expect(messages()).toEqual(["Couldn't ask for a folder: no dialog"])
   })
-
-  it('checks for updates, and has nothing to ask in a browser', async () => {
-    expect(await thisComputer.checkForUpdates()).toBeNull()
-    await desktopSession({ getUpdateCheck: async () => ({ status: 'up_to_date', current_version: '2.0.0' }) })
-    expect(await thisComputer.checkForUpdates()).toEqual({ status: 'up_to_date', current_version: '2.0.0' })
-  })
 })

@@ -6,7 +6,6 @@
 // files are on that server's computer, and this one has at most its own
 // copy of a workspace (lib/workspace/deviceFiles chooses between the
 // two). What can't be done stays on show, disabled, saying so.
-import type { UpdateCheck } from './api/contract.gen'
 import { t } from './i18n'
 import { session } from './session.svelte'
 import { errorMessage, showToast } from './toast.svelte'
@@ -67,11 +66,6 @@ class ThisComputer {
       chosen = (await session.shell?.getFolderChoice(title)) ?? ''
     })
     return chosen || null
-  }
-
-  /** Asks whether a newer BRUV is out; null where there is no desktop app to ask. */
-  async checkForUpdates(): Promise<UpdateCheck | null> {
-    return (await session.shell?.getUpdateCheck()) ?? null
   }
 }
 

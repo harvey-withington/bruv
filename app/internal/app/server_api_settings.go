@@ -26,6 +26,10 @@ func (a *ServerAPI) UpdatePreferences(edit settings.PreferencesEdit) (settings.P
 		return settings.Preferences{}, err
 	}
 	prefs, err := a.svc.settings.UpdatePreferences(edit)
+	if err == nil && edit.Updates != nil {
+		// Whether BRUV installs updates by itself is part of the status.
+		a.svc.setUpdate(func(*UpdateStatus) {})
+	}
 	return prefs, a.settingsChanged(SettingsPreferences, err)
 }
 
@@ -37,6 +41,9 @@ func cleanPreferences(edit *settings.PreferencesEdit) error {
 			return core.Errorf(core.ErrInvalid, "the default category needs a name")
 		}
 		edit.DefaultCategoryName = &name
+	}
+	if edit.Updates != nil && !slices.Contains([]string{settings.UpdatesAuto, settings.UpdatesNotify, settings.UpdatesOff}, *edit.Updates) {
+		return core.Errorf(core.ErrInvalid, "%q is not what to do about updates: use auto, notify or off", *edit.Updates)
 	}
 	trim(edit.TrelloAPIKey)
 	trim(edit.TrelloAPIToken)

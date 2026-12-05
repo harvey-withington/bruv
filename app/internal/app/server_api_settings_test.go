@@ -40,6 +40,7 @@ func TestPreferencesDefaultAndChange(t *testing.T) {
 	want := settings.Preferences{
 		DefaultCategoryName: "Backlog", TrelloAPIKey: "key", DueDateNotify: true,
 		DueDateThresholds: []string{"2h", "overdue", "0"}, DueDateChannels: "in-app,email,system",
+		Updates: settings.UpdatesAuto,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("saved = %+v\nwant    %+v", got, want)

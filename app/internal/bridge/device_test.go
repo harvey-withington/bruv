@@ -13,7 +13,6 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/device"
-	"github.com/harvey-withington/bruv-2.0/app/internal/update"
 )
 
 // deviceShell is a shell over a real service with one project, whose
@@ -181,17 +180,5 @@ func TestShellAsksForAFolderOnceTheWindowIsUp(t *testing.T) {
 	pick.err = errors.New("no dialog")
 	if _, err := shell.GetFolderChoice("x"); err == nil {
 		t.Error("a dialog that failed was answered")
-	}
-}
-
-func TestShellChecksForUpdatesAgainstTheRunningVersion(t *testing.T) {
-	var asked string
-	shell := &Shell{check: func(version string) update.UpdateCheck {
-		asked = version
-		return update.UpdateCheck{Status: "update_available", CurrentVersion: version, LatestVersion: "9.9.9"}
-	}}
-	got := shell.GetUpdateCheck()
-	if asked != app.Version || got.Status != "update_available" || got.LatestVersion != "9.9.9" {
-		t.Errorf("asked %q, got %+v", asked, got)
 	}
 }

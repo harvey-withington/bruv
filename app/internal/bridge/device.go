@@ -4,10 +4,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/harvey-withington/bruv-2.0/app/internal/app"
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
 	"github.com/harvey-withington/bruv-2.0/app/internal/device"
-	"github.com/harvey-withington/bruv-2.0/app/internal/update"
 )
 
 // What the shell does on the machine its user is sitting at. In the
@@ -73,12 +71,4 @@ func (s *Shell) GetFolderChoice(title string) (string, error) {
 		return "", core.Errorf(core.ErrUnavailable, "the window isn't ready to ask for a folder yet")
 	}
 	return s.pick.folder(title)
-}
-
-// GetUpdateCheck asks the releases page whether a newer BRUV is out. It is asked only when the user asks: BRUV never checks on its own. Nothing is downloaded.
-func (s *Shell) GetUpdateCheck() update.UpdateCheck {
-	if s.check != nil {
-		return s.check(app.Version)
-	}
-	return update.Check(app.Version)
 }

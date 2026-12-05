@@ -35,6 +35,14 @@ same window forward. Its log (a file a day, kept a week) and a report of
 anything that crashed it are in `logs\` and `crashes\` in its data
 folder, which About (the version at the foot of the sidebar) opens.
 
+BRUV updates itself. Every few hours it looks for a new release, and by
+default installs it once nobody has used it for 10 minutes and no agent
+or chat is busy; BRUV then restarts on it, in the tray. Settings, General,
+Updates turns that into a notice only, or off; About checks now, and a
+paired phone can start the update too. The installer sets this up (a
+scheduled task, "BRUV 2 update", that installs as SYSTEM without asking);
+its log is `update\update.log` in BRUV's install folder.
+
 ## Running a server
 
 The program that is the desktop app is also BRUV Server: the same vaults,

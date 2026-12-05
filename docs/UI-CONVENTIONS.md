@@ -120,8 +120,9 @@ adds only layout.
 | `PairingCode` | `pairing`, `oncancel`, `onexpire` | An open pairing code: the code, and the link and QR code when the server has an address other devices can reach |
 | `PairingRequestInfo` | `request`, `onexpire?` | A device waiting to be allowed: its name, where it calls from, the time left |
 | `PairingPrompt` | none; reads `lib/access.svelte` | Mounted once in `App`. Asks, on a paired device, whether a waiting device may come in |
-| `ConnectionNotice` | none; reads `lib/access.svelte` | Mounted once in `App`. Says the connection is lost (with Try again) and that the server speaks another protocol |
+| `ConnectionNotice` | none; reads `lib/access.svelte` | Mounted once in `App`. Says the connection is lost (with Try again), that the server speaks another protocol, and that it was updated since the page loaded (with Reload) |
 | `Countdown` | `until`, `onexpire?` | The time left until a moment, as `m:ss`, ticking |
+| `UpdateNotice` | `collapsed?` | A newer BRUV: Update now and What's new, then how the install is going, or why it can't. See Updates |
 | `Spinner` | `size` | The turning circle a button shows in place of its icon while its work runs. Decoration: the button's tooltip says what is under way |
 | `IconPicker` | `value`, `onapply`, `onclose` | Choosing an entity's icon; see below |
 | `ColorPicker` | `value`, `onapply`, `onclose` | Choosing any colour; see below |
@@ -593,7 +594,7 @@ the screens.
 
 `thisComputer` (`lib/thisComputer.svelte`) is what the app can do on the
 computer its user sits at, through the desktop shell: `open`, `reveal`,
-`launch`, `openDataFolder`, `chooseFolder`, `checkForUpdates`. A failure
+`launch`, `openDataFolder`, `chooseFolder`. A failure
 is a toast in the usual voice; no component calls the shell for these
 itself.
 
@@ -605,13 +606,32 @@ itself.
   for `local`, not `available`: on another server those are on that
   server's computer. A workspace's files are the exception, since this
   computer can have its own copy of them: ask a `DeviceFiles`. What is
-  the app's own (the data folder, the update check, the saved servers)
+  the app's own (the data folder, the saved servers)
   asks for `available`.
 - A folder's path is always a `FolderField`: typed or pasted, with Browse
   beside it opening the system's own folder dialog.
 - `AboutDialog` opens from the version at the foot of the sidebar: the
-  version and when it was built, Check for updates (asked only when
-  pressed; nothing is downloaded) and Open data folder.
+  version and when it was built, Check for updates (the server's, so in a
+  browser too; with Update now when one is found) and Open data folder.
+
+## Updates
+
+`updates` (`lib/updates.svelte`) is the server's update status (decision
+0007), kept current by `update.status` on its feed; `check()` and
+`install()` ask the server, and a failed install is a toast.
+
+- `UpdateNotice` says a newer BRUV is out: above `SidebarFooter` on the
+  desktop (the icon alone on the folded sidebar), under the top bar in
+  `MobileShell` on a phone. Update now and What's new; then downloading
+  and installing; why it failed, with Try again; or, where the server's
+  computer can't install it (`blocked`), why, with Download.
+- Settings, General: Updates (install automatically when idle, only say,
+  or don't look), the server's preference.
+- `ConnectionNotice` offers Reload in a browser once the server comes
+  back on another build than the page was loaded from
+  (`access.upgraded`).
+- Tests build a status with `updateStatus(patch)` in
+  `lib/updates.fixtures`.
 - Tests get a desktop session from `desktopSession(shell, rest?)` in
   `lib/thisComputer.fixtures`; pass its `elsewhere` as `rest` for the
   desktop app using another server.

@@ -1,7 +1,7 @@
 // Builds what a release ships and leaves it in dist/: the program
 // (bruv.exe: the desktop app, BRUV Server and its command line in one)
-// and its Windows installer. Run by `npm run release`; the release
-// workflow publishes whatever is in dist/.
+// and its Windows installer, with SHA256SUMS.txt beside them. Run by
+// `npm run release`; the release workflow publishes whatever is in dist/.
 //
 //   RELEASE_VERSION   what the build calls itself, e.g. 2.0.0-alpha.1.
 //                     Without it the build is dev-<commit>.
@@ -10,6 +10,7 @@
 // The names in dist/ do not carry the version, so a link to the latest
 // release's installer stays the same from one release to the next.
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -79,7 +80,14 @@ for (const name of ships) {
 
 rmSync(dist, { recursive: true, force: true })
 mkdirSync(dist)
+const sums = []
 for (const name of ships) {
   copyFileSync(join(bin, name), join(dist, name))
+  sums.push(`${createHash('sha256').update(readFileSync(join(dist, name))).digest('hex')}  ${name}\n`)
   console.log(`release: dist/${name}`)
 }
+
+// The updater installs only an installer that matches its line here
+// (internal/update), and finds a release by this file being in it.
+writeFileSync(join(dist, 'SHA256SUMS.txt'), sums.join(''))
+console.log('release: dist/SHA256SUMS.txt')

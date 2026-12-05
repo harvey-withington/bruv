@@ -66,6 +66,9 @@ type Service struct {
 	// time by: time.Now, unless a test has set another (see setClock).
 	clock atomic.Pointer[func() time.Time]
 
+	// updates is what BRUV knows about newer releases (updates.go).
+	updates updates
+
 	mu     sync.Mutex // guards vaults, and serialises opening one
 	vaults map[string]*vault
 }
@@ -81,6 +84,9 @@ type Options struct {
 	// service runs on. Nil when the host has no way to; the "system"
 	// channel then delivers nowhere.
 	SystemNotify func(title, body string) error
+	// Updater installs a newer release on this computer; nil where there
+	// is none, and updates are then only reported.
+	Updater Updater
 }
 
 // New starts the service.
@@ -133,6 +139,7 @@ func New(opts Options) (*Service, error) {
 		notifications: notify.OpenStore(history),
 		vaults:        map[string]*vault{},
 	}
+	s.initUpdates(opts.Updater)
 	s.notifier = notify.NewDispatcher(notify.Options{
 		Store:  s.notifications,
 		Config: s.settings.NotifyConfig,
@@ -159,6 +166,7 @@ func (s *Service) setClock(clock func() time.Time) { s.clock.Store(&clock) }
 
 // Close releases every open vault.
 func (s *Service) Close() {
+	s.closeUpdates()
 	s.access.hub.Close()
 	s.mu.Lock()
 	for id, v := range s.vaults {

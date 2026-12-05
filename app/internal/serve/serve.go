@@ -158,12 +158,13 @@ func Run(c Config, stop <-chan struct{}, ready func(url string)) error {
 		return err
 	}
 	defer logging.Begin(data, app.Version)()
-	svc, err := app.New(app.Options{Data: data})
+	svc, err := app.New(app.Options{Data: data, Updater: app.ProgramUpdater()})
 	if err != nil {
 		return err
 	}
 	defer svc.Close()
 	svc.OpenVaults()
+	svc.WatchUpdates()
 
 	if c.repo != "" {
 		// Already listed is what was wanted.

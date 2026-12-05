@@ -9,6 +9,7 @@ import { devicePreferences } from './devicePreferences.svelte'
 import { ai } from './llm/ai.svelte'
 import { notifications } from './notifications.svelte'
 import { offline, offlineView, withOffline, workingOffline } from './offline.svelte'
+import { updates } from './updates.svelte'
 import { VaultStore } from './vault.svelte'
 
 export const LAST_REPO_KEY = 'bruv-last-repo'
@@ -81,6 +82,7 @@ class Session {
   #onMachineEvent(event: MachineEvent): void {
     if (event.topic === 'notification.created') notifications.created(event.payload)
     else if (event.topic === 'notifications.changed') notifications.changed()
+    else if (event.topic === 'update.status') updates.received(event.payload)
     else this.#settingsChanged(event.payload.kind)
   }
 
@@ -92,6 +94,7 @@ class Session {
   // The feed was down too long to catch up: anything may have changed.
   #onMachineMissed(): void {
     notifications.changed()
+    void updates.load()
     for (const kind of SETTINGS_KINDS) this.#settingsChanged(kind)
   }
 
@@ -100,6 +103,7 @@ class Session {
     this.close()
     this.#backend = backend
     notifications.connect(backend.server)
+    updates.connect(backend.server)
     ai.connect(backend.server)
     void devicePreferences.load(backend.shell)
     const [build, repos] = await Promise.all([backend.server.getBuildInfo(), backend.server.listRepos()])
@@ -195,6 +199,7 @@ class Session {
     offlineView.close()
     access.detach()
     notifications.disconnect()
+    updates.disconnect()
     ai.disconnect()
   }
 

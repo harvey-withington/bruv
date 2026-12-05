@@ -1,11 +1,6 @@
 package update
 
-import (
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
-	"testing"
-)
+import "testing"
 
 func TestCompare(t *testing.T) {
 	for _, c := range []struct {
@@ -53,47 +48,6 @@ func TestValid(t *testing.T) {
 	} {
 		if Valid(v) != ok {
 			t.Errorf("Valid(%q) = %v", v, !ok)
-		}
-	}
-}
-
-// fakeLatest serves a GitHub "latest release" response with the given tag
-// and points ReleasesURL at it for the duration of the test.
-func fakeLatest(t *testing.T, tag string) {
-	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode(githubRelease{TagName: tag, HTMLURL: "https://example.invalid/" + tag})
-	}))
-	t.Cleanup(srv.Close)
-	prev := ReleasesURL
-	ReleasesURL = srv.URL
-	t.Cleanup(func() { ReleasesURL = prev })
-}
-
-func TestCheckOffersNewerRelease(t *testing.T) {
-	fakeLatest(t, "v0.3.0-alpha")
-	if got := Check("v0.2.0-alpha").Status; got != "update_available" {
-		t.Errorf("v0.2.0-alpha vs v0.3.0-alpha: status %q, want update_available", got)
-	}
-	if got := Check("v0.3.0-alpha").Status; got != "up_to_date" {
-		t.Errorf("v0.3.0-alpha vs v0.3.0-alpha: status %q, want up_to_date", got)
-	}
-}
-
-// A dev-stamped build can't be ordered against a release, so it must never
-// be offered one — whatever the latest release is.
-func TestCheckNeverOffersUpdateToDevBuild(t *testing.T) {
-	fakeLatest(t, "v99.0.0")
-	for _, v := range []string{"dev-a4d7860", "v1.0a-dev", "dev", ""} {
-		res := Check(v)
-		if res.Status == "update_available" {
-			t.Errorf("Check(%q) offered an update", v)
-		}
-		if res.Status != "dev_build" {
-			t.Errorf("Check(%q) = status %q, want dev_build", v, res.Status)
-		}
-		if res.CurrentVersion != v {
-			t.Errorf("Check(%q).CurrentVersion = %q", v, res.CurrentVersion)
 		}
 	}
 }

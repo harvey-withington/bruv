@@ -7,7 +7,6 @@ import (
 	"github.com/harvey-withington/bruv-2.0/app/internal/datadir"
 	"github.com/harvey-withington/bruv-2.0/app/internal/device"
 	"github.com/harvey-withington/bruv-2.0/app/internal/settings"
-	"github.com/harvey-withington/bruv-2.0/app/internal/update"
 )
 
 // Shell is what only the desktop app can do for its window: things that
@@ -27,10 +26,8 @@ type Shell struct {
 	data datadir.Dir
 	// pick is the window's dialogs; nil until the window is up.
 	pick picker
-	// run and check stand in for starting a program and asking the
-	// releases page, in tests.
-	run   func(device.Command) error
-	check func(version string) update.UpdateCheck
+	// run stands in for starting a program, in tests.
+	run func(device.Command) error
 }
 
 // localServer is how the desktop window reaches the app's own server.

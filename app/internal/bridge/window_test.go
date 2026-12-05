@@ -64,6 +64,22 @@ func TestTheFirstRunOpensAtTheDefaultSizeAndShown(t *testing.T) {
 	}
 }
 
+// Brought back by the updater, the app starts in the tray: its window is
+// put in place but not shown.
+func TestStartedInTheTrayTheWindowStaysHidden(t *testing.T) {
+	store, _ := storeIn(t)
+	k := newKeeper(store)
+	k.tray = true
+	if _, _, hidden := k.opening(); !hidden {
+		t.Error("opened shown")
+	}
+	win := &fakeWindow{screenSet: oneScreen}
+	k.restore(win)
+	if len(win.calls) != 0 {
+		t.Errorf("calls = %v", win.calls)
+	}
+}
+
 func TestTheWindowComesBackWhereItWas(t *testing.T) {
 	store, data := storeIn(t)
 	k := newKeeper(store)

@@ -36,6 +36,16 @@ describe('SettingsGeneralTab', () => {
     expect(updatePreferences).not.toHaveBeenCalled()
   })
 
+  it('chooses what the server does about a newer BRUV', async () => {
+    const { form, updatePreferences } = await loadedForm()
+    render(SettingsGeneralTab, { form })
+    const choice = screen.getByLabelText('Updates')
+    expect(choice).toHaveValue('auto')
+    await userEvent.selectOptions(choice, "Say when there's one, and I'll install it")
+    expect(form.preferences.draft?.updates).toBe('notify')
+    expect(updatePreferences).not.toHaveBeenCalled()
+  })
+
   it('keeps the Inbox limits visible but off in a browser, saying where they work', async () => {
     const { form } = await loadedForm()
     render(SettingsGeneralTab, { form })

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { TriangleAlert, WifiOff, X } from 'lucide-svelte'
+  import { CircleArrowUp, TriangleAlert, WifiOff, X } from 'lucide-svelte'
   import { access } from '../lib/access.svelte'
   import { PROTOCOL } from '../lib/api/pairing'
   import { t } from '../lib/i18n'
@@ -9,7 +9,9 @@
   // dropped (it reconnects by itself; Try again does so now, and with
   // cards kept on this device they can be worked on meanwhile), and that
   // the server and this page were built for different versions of the
-  // API. Neither stops the app being used.
+  // API. Neither stops the app being used. In a browser, that the server
+  // came back on a newer BRUV (it was updated) and this page is older:
+  // Reload brings it in line.
   const SKEW_DISMISSED_KEY = 'bruv-skew-dismissed'
 
   // Dismissing is remembered for this pair of versions only: the notice
@@ -34,7 +36,13 @@
       {/if}
     </div>
   {/if}
-  {#if access.skew && dismissed !== pair}
+  {#if access.upgraded}
+    <div class="notice upgraded" role="status">
+      <CircleArrowUp size={16} />
+      <span>{t('connection.updated')}</span>
+      <button class="btn primary" onclick={() => location.reload()}>{t('connection.reload')}</button>
+    </div>
+  {:else if access.skew && dismissed !== pair}
     <div class="notice skew" role="status">
       <TriangleAlert size={16} />
       <span>{t(access.skew === 'older' ? 'connection.skew_older' : 'connection.skew_newer')}</span>
@@ -73,6 +81,11 @@
     background: var(--danger-bg);
     border-color: var(--danger-border);
     color: var(--danger-text);
+  }
+  .upgraded {
+    background: var(--bg-elevated);
+    border-color: var(--accent);
+    color: var(--text-body);
   }
   .skew {
     background: var(--warning-bg);

@@ -77,7 +77,8 @@ func sameJSON(t *testing.T, got any, want string) {
 	}
 }
 
-// Every key BRUV 1.0 had, under its name, with its default.
+// Every key BRUV 1.0 had, under its name, with its default (and updates,
+// which is 2.0's own).
 func TestDefaultsAreBRUV1s(t *testing.T) {
 	store, data := open(t)
 	sameJSON(t, must(store.Preferences())(t), `{
@@ -86,7 +87,8 @@ func TestDefaultsAreBRUV1s(t *testing.T) {
 		"trello_api_token": "",
 		"due_date_notify": true,
 		"due_date_thresholds": ["24h", "1h", "0"],
-		"due_date_channels": "in-app,system"
+		"due_date_channels": "in-app,system",
+		"updates": "auto"
 	}`)
 	// The omitted keys are the empty ones (host, addresses, webhook).
 	sameJSON(t, must(store.NotifyConfig())(t), `{"system_enabled": true, "smtp_port": 587, "smtp_tls": true}`)

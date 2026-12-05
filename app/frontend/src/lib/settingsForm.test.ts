@@ -75,7 +75,7 @@ describe('SettingsForm', () => {
   })
 
   it('takes settings changed on another device, unless that section is being edited', async () => {
-    const getPreferences = vi.fn(async () => ({ default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: [], due_date_channels: 'in-app' }))
+    const getPreferences = vi.fn(async () => ({ default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: [], due_date_channels: 'in-app', updates: 'auto' }))
     const { form } = await loadedForm({ server: { getPreferences } })
     form.changedElsewhere('preferences')
     await vi.waitFor(() => expect(getPreferences).toHaveBeenCalledTimes(2))

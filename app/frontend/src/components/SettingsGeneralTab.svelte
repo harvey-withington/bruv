@@ -6,13 +6,15 @@
   import { theme, type ThemeChoice } from '../lib/theme.svelte'
 
   // Settings, General: how the app looks on this device, and what the
-  // server gives a new project. The theme applies at once; the rest on Save.
+  // server gives a new project, and what it does about a newer BRUV. The
+  // theme applies at once; the rest on Save.
   interface Props {
     form: SettingsForm
   }
   let { form }: Props = $props()
 
   const THEMES: readonly ThemeChoice[] = ['system', 'dark', 'light']
+  const UPDATES = ['auto', 'notify', 'off'] as const
   const WIDTH_STEP = 10
   const MAX_PORT = 65535
 
@@ -42,6 +44,14 @@
     <label class="form-label" for="{id}-category">{t('settings.default_category')}</label>
     <input id="{id}-category" class="field" type="text" autocomplete="off" placeholder={t('settings.default_category_placeholder')} bind:value={preferences.default_category_name} />
     <p class="form-hint">{t('settings.default_category_hint')}</p>
+
+    <label class="form-label" for="{id}-updates">{t('settings.updates')}</label>
+    <select id="{id}-updates" class="field" bind:value={preferences.updates}>
+      {#each UPDATES as choice (choice)}
+        <option value={choice}>{t(`settings.updates.${choice}`)}</option>
+      {/each}
+    </select>
+    <p class="form-hint">{t('settings.updates_hint')}</p>
   {/if}
 
   <label class="form-label" for="{id}-recent">{t('settings.recent_limit')}</label>

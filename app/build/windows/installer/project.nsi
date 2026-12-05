@@ -104,6 +104,12 @@ Function .onInit
       StrCpy $ServiceExisted "1"
    ${EndIf}
 
+   # An update the updater runs (silently, as SYSTEM) installs what was
+   # installed before: Silent.Components, below the sections.
+   ${If} ${Silent}
+      Call SilentComponents
+   ${EndIf}
+
    # NSIS has no $PROGRAMDATA; the service's data is there because it
    # runs as LocalSystem, whose own folders nobody would find.
    ReadEnvStr $0 "PROGRAMDATA"
@@ -162,6 +168,7 @@ Section "Desktop app" SecDesktop
 
     !insertmacro wails.writeUninstaller
     !insertmacro RecordInstall
+    WriteRegStr HKLM "${UNINST_KEY}" "Desktop" "1"
 SectionEnd
 
 Section /o "Server (in the background, started with the computer)" SecServer
@@ -219,6 +226,15 @@ Section "-Restart Server"
         ${EndIf}
     ${EndIf}
 
+    # The updater: a task that runs as SYSTEM and any user may start, so
+    # BRUV installs its own updates with no prompt (internal/update).
+    DetailPrint "Setting up updates..."
+    nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" update register'
+    Pop $0
+    ${If} $0 != "0"
+        DetailPrint "Updates could not be set up (the program answered $0): BRUV will say when there is one, for you to install."
+    ${EndIf}
+
     # bruv.exe is replaced in place, and Explorer would go on showing the
     # icon it remembers on the shortcuts: tell it icons have changed.
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
@@ -228,6 +244,23 @@ SectionEnd
     !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} $(DESC_SecDesktop)
     !insertmacro MUI_DESCRIPTION_TEXT ${SecServer} $(DESC_SecServer)
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+# SilentComponents chooses the sections for a silent update: the desktop
+# app if it was installed, the server alone if only the server was (an
+# install from before this was recorded, with the service, counts as that).
+Function SilentComponents
+   SetRegView 64
+   ReadRegStr $0 HKLM "${UNINST_KEY}" "InstallLocation"
+   ${If} $0 == ""
+      Return
+   ${EndIf}
+   ReadRegStr $1 HKLM "${UNINST_KEY}" "Desktop"
+   ${If} $1 != "1"
+   ${AndIf} $ServiceExisted == "1"
+      !insertmacro UnselectSection ${SecDesktop}
+      !insertmacro SelectSection ${SecServer}
+   ${EndIf}
+FunctionEnd
 
 # --- The vault page ---
 #
@@ -289,6 +322,10 @@ FunctionEnd
 
 Section "uninstall"
     !insertmacro wails.setShellContext
+
+    # No more updates: the updater's task goes.
+    nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" update unregister'
+    Pop $0
 
     # Stops and removes the service if there is one; with none it says so
     # and nothing is lost. Its data folder and the vaults are left alone.

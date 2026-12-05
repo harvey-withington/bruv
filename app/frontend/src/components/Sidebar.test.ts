@@ -109,7 +109,7 @@ describe('Sidebar', () => {
     const project = { ...node('p9', 'Roadmap'), stream_id: 's1', brand_id: 'b1' }
     const tree = { brands: [{ ...node('b1', 'Good Egg'), streams: [{ ...node('s1', 'Apps'), brand_id: 'b1', projects: [] }] }] }
     const createProjectFromTrello = vi.fn(async () => ({ project, categories: 1, cards: 2, tags: 0, comments: 0, attachments: 0, linked_attachments: 0, archived: 0, skipped_closed: 0 }))
-    const getPreferences = async () => ({ default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: [], due_date_channels: 'in-app' })
+    const getPreferences = async () => ({ default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: [], due_date_channels: 'in-app', updates: 'auto' })
     vi.spyOn(download, 'pickFile').mockResolvedValue({ name: 'roadmap.json', text: '{}' })
     await session.start(
       mockBackend({

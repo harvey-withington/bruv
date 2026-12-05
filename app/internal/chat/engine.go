@@ -82,6 +82,13 @@ func NewEngine(store *Store, hooks Hooks) *Engine {
 // Store is where the engine keeps its chats.
 func (e *Engine) Store() *Store { return e.store }
 
+// Busy is how many turns are in progress.
+func (e *Engine) Busy() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return len(e.turns)
+}
+
 // Close stops every turn in progress and waits for each to save what it
 // had. Nothing can be started afterwards.
 func (e *Engine) Close() {

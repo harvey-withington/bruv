@@ -5,10 +5,12 @@
   import { t } from '../lib/i18n'
   import { layer } from '../lib/layers'
   import type { SidebarSlot } from '../lib/shell'
+  import UpdateNotice from '../components/UpdateNotice.svelte'
 
   // The phone layout: the content fills the screen; the sidebar is a
   // drawer opened from the top bar. Every action has a fixed place in the
-  // top bar: nothing floats over the content.
+  // top bar: nothing floats over the content. A newer BRUV is said under
+  // the top bar, where it is seen without opening the drawer.
   interface Props {
     sidebar: Snippet<[SidebarSlot]>
     /** What the top bar says about the content. */
@@ -26,6 +28,7 @@
     <button class="icon-btn" aria-expanded={open} title={t('nav.open')} aria-label={t('nav.open')} onclick={() => (open = true)}><Menu size={20} /></button>
     {@render header()}
   </header>
+  <div><UpdateNotice /></div>
   <main>{@render children()}</main>
 </div>
 
@@ -41,7 +44,7 @@
 <style>
   .shell {
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     height: 100%;
   }
   header {

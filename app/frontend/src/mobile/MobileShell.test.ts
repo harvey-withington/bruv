@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { createRawSnippet } from 'svelte'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { SidebarSlot } from '../lib/shell'
+import { updates } from '../lib/updates.svelte'
+import { updateStatus } from '../lib/updates.fixtures'
 import MobileShell from './MobileShell.svelte'
 
 const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }))
@@ -17,7 +19,16 @@ function setup() {
   return { navigate: () => navigated() }
 }
 
+beforeEach(() => updates.disconnect())
+
 describe('MobileShell', () => {
+  it('says a newer BRUV is out under the top bar, without opening the drawer', () => {
+    updates.received(updateStatus())
+    setup()
+    expect(screen.getByRole('status')).toHaveTextContent('BRUV 2.1.0 is available.')
+    expect(screen.queryByText('the tree')).toBeNull()
+  })
+
   it('shows the content under the top bar, with the sidebar put away', () => {
     setup()
     expect(screen.getByRole('main')).toHaveTextContent('the project')

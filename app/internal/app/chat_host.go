@@ -3,6 +3,7 @@ package app
 import (
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"github.com/harvey-withington/bruv-2.0/app/internal/chat"
 	"github.com/harvey-withington/bruv-2.0/app/internal/core"
@@ -67,6 +68,8 @@ type chatHost struct {
 
 	once   sync.Once
 	engine *chat.Engine
+	// live is engine once started, for busy to read without starting it.
+	live   atomic.Pointer[chat.Engine]
 	err    error
 	closed bool // set under once: a vault closed before it ever chatted
 
@@ -106,8 +109,18 @@ func (h *chatHost) open() (*chat.Engine, error) {
 				h.v.hub.Publish(TopicChatChanged, ChatChanged{Chat: ref, Running: running})
 			},
 		})
+		h.live.Store(h.engine)
 	})
 	return h.engine, h.err
+}
+
+// busy is whether a turn is under way in any of the vault's chats.
+func (h *chatHost) busy() bool {
+	if h == nil {
+		return false
+	}
+	engine := h.live.Load()
+	return engine != nil && engine.Busy() > 0
 }
 
 // close stops every turn and waits for each to save what it had. It runs

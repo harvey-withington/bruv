@@ -1,40 +1,26 @@
 <script lang="ts">
   import { ExternalLink, FolderOpen, RefreshCw } from 'lucide-svelte'
-  import type { BuildInfo, UpdateCheck } from '../lib/api/contract.gen'
+  import type { BuildInfo } from '../lib/api/contract.gen'
   import { formatWhen } from '../lib/countdown'
   import { t } from '../lib/i18n'
   import { thisComputer } from '../lib/thisComputer.svelte'
-  import { errorMessage } from '../lib/toast.svelte'
+  import { updates } from '../lib/updates.svelte'
   import Dialog from './Dialog.svelte'
 
-  // Which BRUV this is, and what the desktop app can do about itself: ask
-  // whether a newer one is out (only when asked: BRUV never checks on its
-  // own) and open the folder it keeps its own files in. In a browser both
-  // stay, disabled, and say where they are done instead.
+  // Which BRUV this is; whether a newer one is out, asked now (BRUV also
+  // looks by itself, as Settings says), with Update now when it is; and,
+  // in the desktop app, the folder it keeps its own files in (in a
+  // browser that stays, disabled, and says where it is done instead).
   interface Props {
     build: BuildInfo | null
     onclose: () => void
   }
   let { build, onclose }: Props = $props()
 
-  let checking = $state(false)
-  let check = $state<UpdateCheck | null>(null)
-  let failure = $state('')
   const built = $derived(formatWhen(build?.build_date ?? ''))
-
-  async function checkForUpdates(): Promise<void> {
-    checking = true
-    check = null
-    failure = ''
-    try {
-      check = await thisComputer.checkForUpdates()
-      if (check?.status === 'error') failure = check.error ?? ''
-    } catch (error) {
-      failure = errorMessage(error)
-    } finally {
-      checking = false
-    }
-  }
+  const status = $derived(updates.status)
+  // What was found is said once a check has been made, here or by itself.
+  const checked = $derived(!!status?.checked_at && status.state !== 'checking')
 </script>
 
 <Dialog title={t('about.title')} size="small" {onclose}>
@@ -47,19 +33,22 @@
     </p>
 
     <div class="action">
-      <button class="btn" disabled={!thisComputer.available || checking} onclick={() => void checkForUpdates()}><RefreshCw size={14} />{t(checking ? 'about.update.checking' : 'about.update.check')}</button>
-      <p class="form-hint">{t(thisComputer.available ? 'about.update.hint' : 'about.update.desktop_only')}</p>
-      {#if failure}
-        <p class="form-failure" role="alert">{t('about.update.error', { error: failure })}</p>
-      {:else if check?.status === 'update_available'}
+      <button class="btn" disabled={!status || status.dev || updates.checking} onclick={() => void updates.check()}><RefreshCw size={14} />{t(updates.checking ? 'about.update.checking' : 'about.update.check')}</button>
+      <p class="form-hint">{t(status?.dev ? 'about.update.dev_build' : 'about.update.hint')}</p>
+      {#if updates.checkError}
+        <p class="form-failure" role="alert">{t('about.update.error', { error: updates.checkError })}</p>
+      {:else if status && updates.pending}
         <p role="status">
-          {t('about.update.available', { version: check.latest_version ?? '' })}
-          {#if check.release_url}
-            <a href={check.release_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />{t('about.update.release')}</a>
+          {t('about.update.available', { version: updates.version })}
+          {#if status.latest?.url}
+            <a href={status.latest.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />{t('about.update.release')}</a>
           {/if}
         </p>
-      {:else if check}
-        <p role="status">{t(check.status === 'dev_build' ? 'about.update.dev_build' : 'about.update.up_to_date')}</p>
+        {#if !status.blocked && status.state !== 'downloading' && status.state !== 'installing'}
+          <button class="btn primary" onclick={() => void updates.install()}>{t('update.now')}</button>
+        {/if}
+      {:else if checked}
+        <p role="status">{t('about.update.up_to_date')}</p>
       {/if}
     </div>
 

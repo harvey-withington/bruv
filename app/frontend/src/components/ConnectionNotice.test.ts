@@ -58,6 +58,18 @@ describe('ConnectionNotice', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
   })
 
+  it('offers to reload a page the server was updated past while it was away', async () => {
+    const builds = ['2.0.0', '2.1.0']
+    const backend = mockBackend({ server: { listPairingRequests: async () => [] }, version: async () => ({ version: builds.shift() ?? '2.1.0', desktop: false, protocol: PROTOCOL, capabilities: [] }) })
+    access.attach(backend)
+    render(ConnectionNotice)
+    await vi.waitFor(() => expect(access.serverBuild).toBe('2.0.0|'))
+    backend.serverFeed.state('retrying')
+    backend.serverFeed.state('live')
+    expect(await screen.findByRole('status')).toHaveTextContent('BRUV has been updated since this page was loaded. Reload to use the new version.')
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+  })
+
   it('offers to work offline while the line is down, on a device that keeps cards', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { server } = await keptVault()

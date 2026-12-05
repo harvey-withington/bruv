@@ -5,7 +5,7 @@ import type { LLMConfig, NotifyConfig, Preferences, Profile, UIPreferences } fro
 import { mockBackend, type Stubs } from '../lib/api/mock'
 import { SettingsForm } from '../lib/settingsForm.svelte'
 
-export const preferences: Preferences = { default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: ['24h', '1h', '0'], due_date_channels: 'in-app,system' }
+export const preferences: Preferences = { default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: ['24h', '1h', '0'], due_date_channels: 'in-app,system', updates: 'auto' }
 export const notifyConfig: NotifyConfig = { system_enabled: true, smtp_port: 587, smtp_tls: true }
 export const profile: Profile = { display_name: 'Harvey', role: '', bio: '', expertise: ['Go'], avatar_url: '' }
 export const llmConfig: LLMConfig = { context: '', ai_mode: 'edit', min_confidence: '', chat_budget_mode: 'warn', chat_budget_tokens: 16000, prompt_cache: '5m' }

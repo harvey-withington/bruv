@@ -32,8 +32,9 @@ import (
 const windowDevice = "Desktop app"
 
 // Run starts BRUV's desktop app and returns when it is quit. trayIcon is
-// the icon it shows in the system tray, where there is one.
-func Run(frontend fs.FS, trayIcon []byte) error {
+// the icon it shows in the system tray, where there is one; inTray starts
+// it there, with no window.
+func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	data, err := datadir.Default()
 	if err != nil {
 		return err
@@ -42,12 +43,13 @@ func Run(frontend fs.FS, trayIcon []byte) error {
 	// The desktop app is on the computer its user sits at, so the "system"
 	// channel is that computer's own notifications. A headless server has
 	// nobody at its screen: it reaches phones by web push instead.
-	svc, err := app.New(app.Options{Desktop: true, Data: data, SystemNotify: device.Notify})
+	svc, err := app.New(app.Options{Desktop: true, Data: data, SystemNotify: device.Notify, Updater: app.ProgramUpdater()})
 	if err != nil {
 		return err
 	}
 	defer svc.Close()
 	svc.OpenVaults()
+	svc.WatchUpdates()
 	// The window is a paired device like any other, enrolled here in
 	// process: its token is kept in this device's own zone, so the same
 	// device comes back at each start.
@@ -102,6 +104,7 @@ func Run(frontend fs.FS, trayIcon []byte) error {
 		return err
 	}
 	life := &lifecycle{keeper: newKeeper(store)}
+	life.keeper.tray = inTray
 	width, height, hidden := life.keeper.opening()
 	// Stops what runs beside the window (the tray, the keeper's watch).
 	var stop context.CancelFunc

@@ -68,14 +68,21 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	mux := http.NewServeMux()
 	open := func(h http.Handler) http.Handler { return cors(opts.Origins, h) }
 	guard := func(h http.Handler) http.Handler { return open(authenticated(opts.Auth, h)) }
+	// A call is someone using BRUV: an update waits for a quiet spell.
+	used := func(h http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			svc.NoteActivity()
+			h.ServeHTTP(w, r)
+		})
+	}
 
 	mux.Handle("GET /healthz", public(healthHandler()))
 	mux.Handle("GET /version", public(versionHandler(svc)))
 	newPairRoutes(svc, opts).mount(mux, open)
 
-	mux.Handle("POST /server/rpc", guard(rpcHandler(func(*http.Request) (any, error) { return svc.Server(), nil })))
+	mux.Handle("POST /server/rpc", guard(used(rpcHandler(func(*http.Request) (any, error) { return svc.Server(), nil }))))
 	mux.Handle("GET /server/events", guard(eventsHandler(opts.Auth, func(*http.Request) (*events.Hub, error) { return svc.ServerEvents(), nil })))
-	mux.Handle("POST /repos/{repo}/rpc", guard(rpcHandler(func(r *http.Request) (any, error) { return svc.Repo(r.PathValue("repo")) })))
+	mux.Handle("POST /repos/{repo}/rpc", guard(used(rpcHandler(func(r *http.Request) (any, error) { return svc.Repo(r.PathValue("repo")) }))))
 	mux.Handle("GET /repos/{repo}/events", guard(eventsHandler(opts.Auth, func(r *http.Request) (*events.Hub, error) { return svc.Events(r.PathValue("repo")) })))
 	// No token here: the URL's signature is the authority (an <img> can't
 	// send a header), and the service checks it.
@@ -85,7 +92,7 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	})))
 	// The vault as tools for an outside assistant (MCP). Each method is
 	// routed by name so a GET gets the handler's refusal, not the page.
-	assistant := guard(mcp.Handler(func(r *http.Request) (*app.Tools, error) { return svc.Tools(r.PathValue("repo")) }, svc.Server().GetBuildInfo().Version))
+	assistant := guard(used(mcp.Handler(func(r *http.Request) (*app.Tools, error) { return svc.Tools(r.PathValue("repo")) }, svc.Server().GetBuildInfo().Version)))
 	for _, method := range []string{http.MethodPost, http.MethodDelete, http.MethodGet} {
 		mux.Handle(method+" /repos/{repo}/mcp", assistant)
 	}

@@ -8,7 +8,7 @@ import type { Backend } from './api/client'
 import { isLoopback } from './api/connection'
 import type { Device, Pairing, PairingRequest, ServerApi, ServerEvents } from './api/contract.gen'
 import type { FeedState } from './api/events'
-import { PROTOCOL } from './api/pairing'
+import { PROTOCOL, type ServerVersion } from './api/pairing'
 import { t } from './i18n'
 import { errorMessage, showToast } from './toast.svelte'
 
@@ -20,13 +20,22 @@ export type ListState = 'idle' | 'loading' | 'ready' | 'failed'
 export type Skew = 'older' | 'newer'
 
 /** The topics of the server's feed that are not about who may use it. */
-export type MachineTopic = 'notification.created' | 'notifications.changed' | 'settings.changed'
+export type MachineTopic = 'notification.created' | 'notifications.changed' | 'settings.changed' | 'update.status'
 export type MachineEvent = { [K in MachineTopic]: { topic: K; payload: ServerEvents[K] } }[MachineTopic]
 /** Who is told what the server's feed says beyond devices and pairing, and when some of it was missed. */
 export interface MachineListener {
   onEvent(event: MachineEvent): void
   onMissed(): void
 }
+
+/** Which build of the server a version names: a release's version, or when a dev build was made. */
+const buildOf = (version: ServerVersion): string => `${version.version}|${version.build_date ?? ''}`
+
+// The build of the server this page was first loaded from. Kept across
+// reconnects (and the session starting again) for as long as the page
+// lives: a page served by an older build is out of date once the server
+// comes back on a newer one.
+let pageBuild: string | null = null
 
 class Access {
   #backend: Backend | null = null
@@ -44,6 +53,17 @@ class Access {
   /** The pairing code this device opened, while it can still be used. */
   pairing = $state<Pairing | null>(null)
   serverProtocol = $state<number | null>(null)
+  /** The build of the server now, as last heard. */
+  serverBuild = $state<string | null>(null)
+
+  /**
+   * The server came back on another build than the one this page was
+   * loaded from (it was updated): reloading brings the page in line. Not in
+   * the desktop app, whose page is its own and is updated with it.
+   */
+  get upgraded(): boolean {
+    return this.#backend?.shell == null && pageBuild !== null && this.serverBuild !== null && this.serverBuild !== pageBuild
+  }
 
   get skew(): Skew | null {
     if (this.serverProtocol === null || this.serverProtocol === PROTOCOL) return null
@@ -73,10 +93,17 @@ class Access {
       onState: (state) => this.#heard(state),
     })
     void this.loadRequests()
-    // A server that cannot say what it is gets no notice; nothing depends on it.
+    this.#askVersion(backend)
+  }
+
+  // A server that cannot say what it is gets no notice; nothing depends on it.
+  #askVersion(backend: Backend): void {
     backend.version().then(
       (version) => {
-        if (this.#backend === backend) this.serverProtocol = version.protocol
+        if (this.#backend !== backend) return
+        this.serverProtocol = version.protocol
+        this.serverBuild = buildOf(version)
+        if (backend.shell == null) pageBuild ??= this.serverBuild
       },
       () => {},
     )
@@ -96,10 +123,14 @@ class Access {
     this.devicesError = ''
     this.pairing = null
     this.serverProtocol = null
+    this.serverBuild = null
   }
 
   #heard(state: FeedState): void {
+    const back = state === 'live' && this.feed === 'retrying'
     this.feed = state
+    // Back after a drop: the server may have been updated meanwhile.
+    if (back && this.#backend) this.#askVersion(this.#backend)
     if (state === 'live') {
       clearTimeout(this.#lostTimer)
       this.#lostTimer = undefined

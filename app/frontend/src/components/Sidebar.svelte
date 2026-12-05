@@ -4,16 +4,19 @@
   import { t } from '../lib/i18n'
   import { session } from '../lib/session.svelte'
   import { errorMessage, showToast } from '../lib/toast.svelte'
+  import { viewport } from '../lib/viewport.svelte'
   import DescriptionField from './DescriptionField.svelte'
   import SidebarFooter from './SidebarFooter.svelte'
   import TrelloImportDialog from './TrelloImportDialog.svelte'
+  import UpdateNotice from './UpdateNotice.svelte'
   import VaultChip from './VaultChip.svelte'
   import VaultTree from './VaultTree.svelte'
 
   // What sits beside the project on a wide window and in the drawer on a
   // phone, laid out as 1.0's: the logo, where you are (server and vault),
   // the vault's description, the Inbox and the agents, the tree, and the
-  // app's own controls along the bottom. Folded, it is a rail of icons.
+  // app's own controls along the bottom, with a newer BRUV above them (on
+  // a phone that is atop the screen instead). Folded, it is a rail of icons.
   interface Props {
     /** The project on show. */
     selected: string | null
@@ -89,6 +92,7 @@
     </div>
   {/if}
 
+  {#if viewport.layout !== 'phone'}<UpdateNotice {collapsed} />{/if}
   <SidebarFooter {collapsed} />
 </div>
 

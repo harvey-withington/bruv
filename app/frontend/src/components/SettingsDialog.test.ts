@@ -24,8 +24,8 @@ beforeEach(() => {
 describe('SettingsDialog', () => {
   it('has a tab for each registered one and opens on the first', async () => {
     await setup()
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'Notifications', 'Profile', 'AI models', 'AI behaviour', 'Capture', 'Slide templates', 'Devices'])
-    expect(settingsTabs.map((tab) => tab.id)).toEqual(['general', 'notifications', 'profile', 'ai', 'ai-behaviour', 'capture', 'slide-templates', 'devices'])
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'Notifications', 'Profile', 'AI models', 'AI behaviour', 'Capture', 'Slide templates', 'MCP servers', 'Devices'])
+    expect(settingsTabs.map((tab) => tab.id)).toEqual(['general', 'notifications', 'profile', 'ai', 'ai-behaviour', 'capture', 'slide-templates', 'mcp-servers', 'devices'])
     expect(screen.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByLabelText('Default category name')).toHaveValue('Ideas')
   })

@@ -1,11 +1,18 @@
 // The tools an agent may be given, grouped for the permission list. The
 // rows come from the server's own list, and every tool the agent holds
 // shows ticked, whatever is stored: one the server no longer offers still
-// appears, in a group of its own, so it can be seen and taken away.
+// appears, in a group of its own, so it can be seen and taken away. Each
+// MCP server's tools are a group of their own, after BRUV's.
 import type { AgentTool } from '../api/contract.gen'
 import { toolName } from '../chat/labels'
+import { TOOL_SEPARATOR } from '../mcp/spec'
 
-export type ToolGroupId = 'web' | 'self' | 'read' | 'write' | 'unavailable'
+type OwnGroupId = 'web' | 'self' | 'read' | 'write'
+/** One of BRUV's own groups, an MCP server's (`mcp:<server>`), or the tools no longer on offer. */
+export type ToolGroupId = OwnGroupId | `${typeof SERVER_GROUP}${string}` | 'unavailable'
+
+/** What the group of an MCP server's tools starts with; the server's name follows. */
+const SERVER_GROUP = 'mcp:'
 
 export interface ToolRow {
   id: string
@@ -17,13 +24,18 @@ export interface ToolRow {
 
 export interface ToolGroup {
   id: ToolGroupId
+  /** The MCP server whose tools these are; '' for a group of BRUV's own. */
+  server: string
   rows: ToolRow[]
   granted: number
 }
 
-const ORDER: readonly ToolGroupId[] = ['web', 'self', 'read', 'write', 'unavailable']
+const OWN: readonly ToolGroupId[] = ['web', 'self', 'read', 'write']
+
+const serverOf = (group: string): string => (group.startsWith(SERVER_GROUP) ? group.slice(SERVER_GROUP.length) : '')
 
 function groupOf(tool: AgentTool): ToolGroupId {
+  if (serverOf(tool.group)) return `${SERVER_GROUP}${serverOf(tool.group)}`
   if (tool.group === 'web') return 'web'
   if (tool.group === 'agent') return 'self'
   return tool.writes ? 'write' : 'read'
@@ -43,14 +55,19 @@ export function toolGroups(options: readonly AgentTool[], allowed: readonly stri
   const offered = new Set<string>()
   for (const tool of options) {
     offered.add(tool.id)
-    add(groupOf(tool), { id: tool.id, name: toolName(tool.id), hint: firstSentence(tool.description), granted: granted.has(tool.id) })
+    const server = serverOf(tool.group)
+    // A server's tool goes by its own name: the group already says whose it is.
+    const own = server && tool.id.startsWith(server + TOOL_SEPARATOR) ? tool.id.slice(server.length + TOOL_SEPARATOR.length) : tool.id
+    add(groupOf(tool), { id: tool.id, name: toolName(own), hint: firstSentence(tool.description), granted: granted.has(tool.id) })
   }
   for (const id of allowed) {
     if (!offered.has(id)) add('unavailable', { id, name: toolName(id), hint: '', granted: true })
   }
-  return ORDER.filter((id) => rows.has(id)).map((id) => {
+  const servers = [...rows.keys()].filter((id) => serverOf(id) !== '').sort((a, b) => a.localeCompare(b))
+  const order: ToolGroupId[] = [...OWN, ...servers, 'unavailable']
+  return order.filter((id) => rows.has(id)).map((id) => {
     const list = rows.get(id) ?? []
-    return { id, rows: list, granted: list.filter((row) => row.granted).length }
+    return { id, server: serverOf(id), rows: list, granted: list.filter((row) => row.granted).length }
   })
 }
 

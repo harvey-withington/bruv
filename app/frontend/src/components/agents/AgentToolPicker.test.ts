@@ -37,6 +37,13 @@ describe('AgentToolPicker', () => {
     expect(screen.getByRole('button', { name: 'Give none of Read the vault' })).toBeDisabled()
   })
 
+  it('shows an MCP server’s tools under the server’s name', async () => {
+    const { onchange } = setup([], [...options().tools, { id: 'notes__read_file', description: 'Read a file.', group: 'mcp:notes', writes: true }])
+    const notes = screen.getByRole('region', { name: 'MCP server: notes' })
+    await userEvent.click(within(notes).getByRole('checkbox', { name: /Read file/ }))
+    expect(onchange).toHaveBeenCalledWith(['notes__read_file'])
+  })
+
   it('says an agent with no tools can only answer in words', () => {
     setup([])
     expect(screen.getByRole('note')).toHaveTextContent('No tools are ticked: the agent can only answer in words.')

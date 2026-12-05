@@ -29,7 +29,7 @@
   <p class="form-warning" role="note">{t('agent.tools_none')}</p>
 {/if}
 {#each groups as group (group.id)}
-  {@const title = t(`agent.tool_group.${group.id}`)}
+  {@const title = group.server ? t('agent.tool_group.server', { server: group.server }) : t(`agent.tool_group.${group.id}`)}
   <section aria-label={title}>
     <header>
       <h4>{title}</h4>

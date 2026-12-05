@@ -126,6 +126,9 @@ adds only layout.
 | `agents/AgentDialog` | `vault`, `cardId`, `cardTitle`, `onclose` | A card's agent: settings in tabs, run now and stop, run history; see Agents below |
 | `agents/AgentsDialog` | `vault`, `onclose`, `onopen(cardId)` | Every agent in the vault: overview, run history, analytics |
 | `agents/AgentToolPicker` | `options`, `allowed`, `onchange(allowed)`, `failure?` | The tools an agent may use, ticked in groups |
+| `mcp/MCPServersPanel` | none (reads `session.vault.mcp`) | Settings, MCP servers: the vault's servers, with Add and Restart all |
+| `mcp/MCPServerRow` | `server`, `busy?`, `onedit`, `ontoggle(enabled)`, `onapprove`, `ondelete` | One server: its command, how it is doing, its tools; Approve when it isn't approved |
+| `mcp/MCPServerDialog` | `list`, `server?`, `onclose` | Adds a server or changes one; values of its environment variables are write-only |
 | `agents/AgentRunRow` | `run`, `cardTitle?`, `onopencard?` | One run, a line until opened |
 
 ### IconPicker
@@ -597,6 +600,34 @@ which of the two screens is open.
   to show the summary, the error, the tools used and the cost. The
   charts in Analytics say their numbers in each bar's tooltip and
   accessible name; colour only repeats them.
+
+## MCP servers
+
+An MCP server is a program a vault runs for the tools it offers; agents
+are given them as `server__tool`. `lib/mcp` holds the state (`vault.mcp`,
+read when the Settings tab is opened and again on `mcpservers.changed`)
+and `lib/mcp/spec.ts` what a server's settings amount to; the screens
+are in `components/mcp`.
+
+- The servers are a Settings tab (`MCPServersPanel`), not a button in
+  the header: they belong to the open vault, and are set up rarely.
+- A server's exact command is always on show (`commandLine`). Nothing
+  that makes a command run goes ahead without showing it: Approve and
+  switching a server on both ask with the command in the question, and
+  the editor says, above Save, the command that saving approves.
+- A server that isn't approved says so in its row, with the names of the
+  environment variables it would be given, beside Approve. The approval
+  is of the command as it was shown (its fingerprint): if the command
+  changed since, the server refuses it.
+- Values of environment variables are write-only, like an API key: the
+  editor says whether one is kept, sends one only when it was typed, and
+  Forget removes it. Where the computer BRUV runs on has no keychain,
+  the panel and the editor say values can't be kept.
+- A server's name can't change once it is made (agents hold its tools by
+  it) and can't contain `__`.
+- In an agent's Permissions, each server's tools are a group of their
+  own, titled "MCP server: name", after BRUV's own groups
+  (`lib/agents/tools.ts`).
 
 ## Layouts
 

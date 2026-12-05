@@ -12,6 +12,7 @@ import type { SectionId, SettingsForm } from '../lib/settingsForm.svelte'
 import AIModelsPanel from './ai/AIModelsPanel.svelte'
 import CaptureSettingsPanel from './capture/CaptureSettingsPanel.svelte'
 import DevicesPanel from './DevicesPanel.svelte'
+import MCPServersPanel from './mcp/MCPServersPanel.svelte'
 import SettingsAITab from './SettingsAITab.svelte'
 import SettingsGeneralTab from './SettingsGeneralTab.svelte'
 import SettingsNotificationsTab from './SettingsNotificationsTab.svelte'
@@ -39,8 +40,9 @@ export const settingsTabs: readonly SettingsTab[] = [
   // AI is two tabs because it is saved two ways: providers, models and routers at once, behaviour with the dialog.
   { id: 'ai', labelKey: 'settings.tab.ai', panel: AIModelsPanel },
   { id: 'ai-behaviour', labelKey: 'settings.tab.ai_behaviour', component: SettingsAITab, needs: ['llm'] },
-  // Capture's and slide templates' preferences are the open vault's, not the server's: each panel reads and saves them there.
+  // Capture's and slide templates' preferences and the MCP servers are the open vault's, not the server's: each panel reads and saves them there.
   { id: 'capture', labelKey: 'settings.tab.capture', panel: CaptureSettingsPanel },
   { id: 'slide-templates', labelKey: 'settings.tab.slide_templates', panel: SlideTemplateSettingsPanel },
+  { id: 'mcp-servers', labelKey: 'settings.tab.mcp_servers', panel: MCPServersPanel },
   { id: 'devices', labelKey: 'devices.title', panel: DevicesPanel },
 ]

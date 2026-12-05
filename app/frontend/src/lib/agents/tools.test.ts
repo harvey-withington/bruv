@@ -17,7 +17,14 @@ describe('toolGroups', () => {
 
   it('shows a tool the agent holds that is no longer offered, so it can be taken away', () => {
     const groups = toolGroups(options().tools, ['get_card', 'old_server_tool'])
-    expect(groups.at(-1)).toEqual({ id: 'unavailable', rows: [{ id: 'old_server_tool', name: 'Old server tool', hint: '', granted: true }], granted: 1 })
+    expect(groups.at(-1)).toEqual({ id: 'unavailable', server: '', rows: [{ id: 'old_server_tool', name: 'Old server tool', hint: '', granted: true }], granted: 1 })
+  })
+
+  it('gives each MCP server a group of its own, after BRUV’s, its tools by their own names', () => {
+    const offered = [...options().tools, { id: 'notes__read_file', description: 'Read a file. Anywhere.', group: 'mcp:notes', writes: true }, { id: 'files__list', description: 'List files.', group: 'mcp:files', writes: true }]
+    const groups = toolGroups(offered, ['notes__read_file', 'gone__tool'])
+    expect(groups.map((group) => [group.id, group.server])).toEqual([['web', ''], ['self', ''], ['read', ''], ['write', ''], ['mcp:files', 'files'], ['mcp:notes', 'notes'], ['unavailable', '']])
+    expect(groups[5]!.rows).toEqual([{ id: 'notes__read_file', name: 'Read file', hint: 'Read a file.', granted: true }])
   })
 
   it('gives or takes a whole group', () => {

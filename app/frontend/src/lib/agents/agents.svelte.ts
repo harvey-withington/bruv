@@ -131,6 +131,15 @@ export class Agents {
 
   async loadOptions(): Promise<void> {
     if (this.options) return
+    await this.#readOptions()
+  }
+
+  /** The tools on offer changed (an MCP server started or stopped): they are read again if anybody has asked for them. */
+  toolsChanged(): void {
+    if (this.options) void this.#readOptions()
+  }
+
+  async #readOptions(): Promise<void> {
     try {
       this.options = await this.#api.getAgentOptions()
       this.optionsError = ''

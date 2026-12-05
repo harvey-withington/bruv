@@ -5,6 +5,7 @@ import { Chats } from './chat/session.svelte'
 import { Agents } from './agents/agents.svelte'
 import { Captures } from './capture/captures.svelte'
 import { t } from './i18n'
+import { MCPServerList } from './mcp/servers.svelte'
 import { Stage } from './slides/stage.svelte'
 import type { RepoBackend } from './api/client'
 import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectExport, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree, TrelloBoardImport, TrelloCardImportResult, TrelloImportResult } from './api/contract.gen'
@@ -89,6 +90,8 @@ export class VaultStore {
   readonly chats: Chats
   readonly captures: Captures
   readonly agents: Agents
+  /** The vault's MCP servers: programs whose tools its agents may be given. */
+  readonly mcp: MCPServerList
   readonly stage: Stage
 
   /** The comments on the open card, oldest first. */
@@ -118,6 +121,7 @@ export class VaultStore {
     this.chats = new Chats(backend.api)
     this.captures = new Captures(backend.api)
     this.agents = new Agents(backend.api)
+    this.mcp = new MCPServerList(backend.api)
     this.stage = new Stage(backend.api, backend.resolve)
     this.workspaces = new Workspaces(repoId, backend.api, backend.resolve, (failKey, change) => this.attempt(failKey, change))
     this.#stop = backend.subscribe({
@@ -142,6 +146,7 @@ export class VaultStore {
     this.workspaces.reload()
     this.captures.cardsChanged()
     this.agents.reload()
+    this.mcp.changed()
     this.stage.reset()
   }
 
@@ -625,6 +630,10 @@ export class VaultStore {
         break
       case 'agentscheduler.changed':
         this.agents.schedulerChanged(payload as RepoEvents['agentscheduler.changed'])
+        break
+      case 'mcpservers.changed':
+        this.mcp.changed()
+        this.agents.toolsChanged()
         break
       case 'deck.live':
         this.stage.liveChanged(payload as RepoEvents['deck.live'])

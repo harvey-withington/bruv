@@ -256,8 +256,14 @@ phone, or when the view is under 860 px wide, one at a time behind `Tabs`.
 
 One history for the whole server (`lib/notifications.svelte`), read when
 the session starts and each time the bell is opened, and kept current from
-`notification.created` and `notifications.changed` on the open vault's
-feed. A new one is also a toast.
+`notification.created` and `notifications.changed` on the server's own
+feed, so with no vault open too. A new one is also a toast.
+
+That feed (`ServerEvents`) carries what is about the server rather than a
+vault: devices, pairing, notifications and `settings.changed`. `access`
+holds its one subscription and hands the session what is not about
+devices; a component that shows settings hears of a change through
+`session.onSettingsChanged`. In a test, `backend.serverFeed.emit(…)`.
 
 - A row marks itself read when pressed, and opens its card when the card
   is in the open vault; one from another vault says which.

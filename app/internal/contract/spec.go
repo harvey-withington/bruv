@@ -23,12 +23,18 @@ type TypeRef struct {
 	Type    string
 }
 
-// Feed is one event feed: every `Topic…` string constant of the package
-// is a topic, and the type named after it (TopicCardUpdated, CardUpdated)
-// is what it carries.
+// Feed is one event feed: the topics of its sources together.
 type Feed struct {
 	Name    string // "repo": names the interface (RepoEvents)
+	Sources []TopicSource
+}
+
+// TopicSource is the topics one package gives a feed: every string
+// constant whose name starts with Prefix is a topic, and the type named
+// by the rest (TopicCardUpdated, CardUpdated) is what it carries.
+type TopicSource struct {
 	Package string
+	Prefix  string // "Topic" when empty
 }
 
 // Spec is what to generate.
@@ -47,8 +53,11 @@ var BRUV = Spec{
 		{Name: "shell", Package: module + "/internal/bridge", Type: "Shell"},
 	},
 	Events: []Feed{
-		{Name: "repo", Package: module + "/internal/app"},
-		{Name: "server", Package: module + "/internal/devices"},
+		{Name: "repo", Sources: []TopicSource{{Package: module + "/internal/app"}}},
+		{Name: "server", Sources: []TopicSource{
+			{Package: module + "/internal/devices"},
+			{Package: module + "/internal/app", Prefix: "ServerTopic"},
+		}},
 	},
 	Extra: []TypeRef{
 		{Package: module + "/internal/core", Type: "ErrorCode"},

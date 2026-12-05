@@ -183,14 +183,4 @@ describe('VaultStore', () => {
     await vi.waitFor(() => expect(listActivity).toHaveBeenCalledTimes(2))
     await vi.waitFor(() => expect(listRecentCards).toHaveBeenCalledTimes(2))
   })
-
-  it('hands on what its feed says about the server rather than the vault', () => {
-    const backend = mockBackend({})
-    const machine = vi.fn()
-    new VaultStore('r1', backend.repo('r1'), machine)
-    backend.feed.emit('notifications.changed', { unread: 3 })
-    backend.feed.emit('settings.changed', { kind: 'profile' })
-    backend.feed.emit('tags.changed', { project_id: 'p1' })
-    expect(machine.mock.calls).toEqual([[{ topic: 'notifications.changed', payload: { unread: 3 } }], [{ topic: 'settings.changed', payload: { kind: 'profile' } }]])
-  })
 })

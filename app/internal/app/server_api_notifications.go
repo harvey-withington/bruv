@@ -70,6 +70,6 @@ func (a *ServerAPI) notificationsChanged(unread int, err error) error {
 	if err != nil {
 		return err
 	}
-	a.svc.broadcast(TopicNotificationsChanged, NotificationsChanged{Unread: unread})
+	a.svc.broadcast(ServerTopicNotificationsChanged, NotificationsChanged{Unread: unread})
 	return nil
 }

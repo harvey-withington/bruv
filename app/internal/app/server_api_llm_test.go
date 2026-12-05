@@ -49,9 +49,9 @@ func (f *fixture) withModelProvider(t *testing.T, answers map[string]modelAnswer
 func (f *fixture) wantSettingsEvents(t *testing.T, kinds ...SettingsKind) {
 	t.Helper()
 	got := []SettingsKind{}
-	for _, ev := range f.events() {
+	for _, ev := range f.serverEvents() {
 		changed, ok := ev.Payload.(SettingsChanged)
-		if ev.Topic != TopicSettingsChanged || !ok {
+		if ev.Topic != ServerTopicSettingsChanged || !ok {
 			t.Fatalf("an event that isn't settings.changed: %+v", ev)
 		}
 		got = append(got, changed.Kind)
@@ -140,7 +140,7 @@ func TestLLMRoutingThroughTheAPI(t *testing.T) {
 	f := newFixture(t)
 	api := f.svc.Server()
 	account := must(api.CreateLLMAccount(llm.LLMAccountDraft{Provider: llm.Anthropic, APIKey: testAPIKey}))(t)
-	f.events()
+	f.serverEvents()
 
 	// A router to start from has an id and rules, and isn't saved yet.
 	router := api.GetLLMRouterDraft("By size")

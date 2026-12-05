@@ -90,8 +90,8 @@ func TestACardComingDueRaisesANotification(t *testing.T) {
 		t.Errorf("created_at = %v, want the scanner's clock", n.CreatedAt)
 	}
 	// Every client is told as it arrives.
-	got := d.events()
-	if len(got) != 1 || got[0].Topic != TopicNotificationCreated || got[0].Payload.(NotificationCreated).Notification.ID != n.ID || got[0].Payload.(NotificationCreated).Unread != 1 {
+	got := d.serverEvents()
+	if len(got) != 1 || got[0].Topic != ServerTopicNotificationCreated || got[0].Payload.(NotificationCreated).Notification.ID != n.ID || got[0].Payload.(NotificationCreated).Unread != 1 {
 		t.Fatalf("events = %+v", got)
 	}
 
@@ -210,6 +210,7 @@ func TestAnAlarmGoesOffOnceAndIsStampedOnTheCard(t *testing.T) {
 	}
 	must(d.api.UpdateCard(id, core.CardEdit{Blocks: &blocks}))(t)
 	d.events()
+	d.serverEvents()
 
 	if raised := d.scanAt(t, d.noon); len(raised) != 0 {
 		t.Fatalf("raised %+v an hour early", raised)
@@ -231,10 +232,10 @@ func TestAnAlarmGoesOffOnceAndIsStampedOnTheCard(t *testing.T) {
 	}
 	// Clients hear of the notification and of the card's change.
 	var topics []string
-	for _, ev := range d.events() {
+	for _, ev := range append(d.serverEvents(), d.events()...) {
 		topics = append(topics, ev.Topic)
 	}
-	same(t, topics, TopicNotificationCreated, TopicCardUpdated)
+	same(t, topics, ServerTopicNotificationCreated, TopicCardUpdated)
 
 	if raised := d.scanAt(t, at.Add(time.Hour)); len(raised) != 0 {
 		t.Errorf("the alarm went off again: %+v", raised)

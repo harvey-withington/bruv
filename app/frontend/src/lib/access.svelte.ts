@@ -2,10 +2,11 @@
 // devices, the devices waiting to be allowed, the pairing code this
 // device has open, and the state of the server's own event feed. Kept
 // current by that feed (`devices.changed`, `pairing.changed`); the session
-// attaches it to the backend it connects to.
+// attaches it to the backend it connects to, and is handed what else the
+// feed says (notifications, settings).
 import type { Backend } from './api/client'
 import { isLoopback } from './api/connection'
-import type { Device, Pairing, PairingRequest, ServerApi } from './api/contract.gen'
+import type { Device, Pairing, PairingRequest, ServerApi, ServerEvents } from './api/contract.gen'
 import type { FeedState } from './api/events'
 import { PROTOCOL } from './api/pairing'
 import { t } from './i18n'
@@ -17,6 +18,15 @@ export const LOST_AFTER_MS = 2000
 export type ListState = 'idle' | 'loading' | 'ready' | 'failed'
 /** The server speaks an older or a newer protocol than this page was built for. */
 export type Skew = 'older' | 'newer'
+
+/** The topics of the server's feed that are not about who may use it. */
+export type MachineTopic = 'notification.created' | 'notifications.changed' | 'settings.changed'
+export type MachineEvent = { [K in MachineTopic]: { topic: K; payload: ServerEvents[K] } }[MachineTopic]
+/** Who is told what the server's feed says beyond devices and pairing, and when some of it was missed. */
+export interface MachineListener {
+  onEvent(event: MachineEvent): void
+  onMissed(): void
+}
 
 class Access {
   #backend: Backend | null = null
@@ -46,17 +56,19 @@ class Access {
     return /^https?:/.test(url) && !isLoopback(url) ? url : ''
   }
 
-  attach(backend: Backend): void {
+  attach(backend: Backend, machine?: MachineListener): void {
     this.detach()
     this.#backend = backend
     this.#stop = backend.subscribe({
-      onEvent: (topic) => {
+      onEvent: (topic, payload) => {
         if (topic === 'pairing.changed') void this.loadRequests()
+        else if (topic !== 'devices.changed') machine?.onEvent({ topic, payload } as MachineEvent)
         else if (this.devicesState !== 'idle') void this.loadDevices()
       },
       onReset: () => {
         void this.loadRequests()
         if (this.devicesState !== 'idle') void this.loadDevices()
+        machine?.onMissed()
       },
       onState: (state) => this.#heard(state),
     })

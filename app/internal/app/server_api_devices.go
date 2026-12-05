@@ -44,7 +44,7 @@ func (s *Service) Devices() *devices.Registry { return s.access.devices }
 func (s *Service) Pairer() *devices.Pairer { return s.access.pairer }
 
 // ServerEvents is the feed of what changes on the machine rather than in
-// a vault: paired devices and pairing requests.
+// a vault: paired devices, pairing requests, notifications and settings.
 func (s *Service) ServerEvents() *events.Hub { return s.access.hub }
 
 // DeviceEdit changes a paired device. Nil fields are left alone.

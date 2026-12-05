@@ -131,7 +131,7 @@ func (a *ServerAPI) settingsChanged(kind SettingsKind, err error) error {
 	if err != nil {
 		return err
 	}
-	a.svc.broadcast(TopicSettingsChanged, SettingsChanged{Kind: kind})
+	a.svc.broadcast(ServerTopicSettingsChanged, SettingsChanged{Kind: kind})
 	return nil
 }
 

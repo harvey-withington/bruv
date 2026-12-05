@@ -1980,12 +1980,9 @@ export interface RepoEvents {
   'deck.live': DeckLive
   'foldertemplates.changed': FolderTemplatesChanged
   'mcpservers.changed': MCPServersChanged
-  'notification.created': NotificationCreated
-  'notifications.changed': NotificationsChanged
   'presenting.changed': PresentingChanged
   'project.changed': ProjectChanged
   'repoprefs.changed': RepoPrefsChanged
-  'settings.changed': SettingsChanged
   'tags.changed': TagsChanged
   'tree.changed': TreeChanged
   'workspace.changed': WorkspaceChanged
@@ -1994,5 +1991,8 @@ export interface RepoEvents {
 /** What each topic of the server event feed carries. */
 export interface ServerEvents {
   'devices.changed': DevicesChanged
+  'notification.created': NotificationCreated
+  'notifications.changed': NotificationsChanged
   'pairing.changed': PairingChanged
+  'settings.changed': SettingsChanged
 }

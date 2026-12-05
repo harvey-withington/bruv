@@ -18,8 +18,8 @@ func newData(t *testing.T) datadir.Dir {
 
 func (f *fixture) wantSettingsChanged(t *testing.T, kind SettingsKind) {
 	t.Helper()
-	got := f.events()
-	if len(got) != 1 || got[0].Topic != TopicSettingsChanged || got[0].Payload != (SettingsChanged{Kind: kind}) {
+	got := f.serverEvents()
+	if len(got) != 1 || got[0].Topic != ServerTopicSettingsChanged || got[0].Payload != (SettingsChanged{Kind: kind}) {
 		t.Fatalf("events = %+v, want one settings.changed for %s", got, kind)
 	}
 }
@@ -67,7 +67,7 @@ func TestPreferencesRefuseWhatTheyCannotUse(t *testing.T) {
 	} {
 		_, err := api.UpdatePreferences(edit)
 		wantCode(t, err, core.ErrInvalid)
-		if got := f.events(); len(got) != 0 {
+		if got := f.serverEvents(); len(got) != 0 {
 			t.Errorf("%s: a refused edit announced %+v", name, got)
 		}
 	}

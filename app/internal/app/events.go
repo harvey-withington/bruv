@@ -64,27 +64,28 @@ type CommentsChanged struct {
 	CardID string `json:"card_id"`
 }
 
-// The topics below concern the machine, not one vault. There is no feed
-// for the machine alone, so they are published on every open vault's.
+// The topics below concern the machine, not one vault: they are published
+// on the server's feed (Service.ServerEvents), beside the devices' own.
 const (
-	// TopicNotificationCreated: a notification arrived.
-	TopicNotificationCreated = "notification.created"
-	// TopicNotificationsChanged: notifications were read, deleted or
-	// cleared. Reload the list.
-	TopicNotificationsChanged = "notifications.changed"
-	// TopicSettingsChanged: the server's preferences, how it notifies, or
-	// the profile changed. Reload the one named.
-	TopicSettingsChanged = "settings.changed"
+	// ServerTopicNotificationCreated: a notification arrived.
+	ServerTopicNotificationCreated = "notification.created"
+	// ServerTopicNotificationsChanged: notifications were read, deleted
+	// or cleared. Reload the list.
+	ServerTopicNotificationsChanged = "notifications.changed"
+	// ServerTopicSettingsChanged: the server's preferences, how it
+	// notifies, the profile or the AI's settings changed. Reload the one
+	// named.
+	ServerTopicSettingsChanged = "settings.changed"
 )
 
-// NotificationCreated is TopicNotificationCreated's payload: the
+// NotificationCreated is ServerTopicNotificationCreated's payload: the
 // notification, and how many are now unread.
 type NotificationCreated struct {
 	Notification notify.Notification `json:"notification"`
 	Unread       int                 `json:"unread"`
 }
 
-// NotificationsChanged is TopicNotificationsChanged's payload: how many
+// NotificationsChanged is ServerTopicNotificationsChanged's payload: how many
 // are now unread.
 type NotificationsChanged struct {
 	Unread int `json:"unread"`
@@ -99,7 +100,7 @@ const (
 	SettingsProfile      SettingsKind = "profile"
 )
 
-// SettingsChanged is TopicSettingsChanged's payload: which group changed.
+// SettingsChanged is ServerTopicSettingsChanged's payload: which group changed.
 type SettingsChanged struct {
 	Kind SettingsKind `json:"kind"`
 }

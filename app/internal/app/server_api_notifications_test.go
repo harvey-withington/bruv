@@ -8,11 +8,17 @@ import (
 )
 
 // events drains what the feed has delivered so far, whole.
-func (f *fixture) events() []events.Event {
+// events is what the vault's feed has said since it was last asked.
+func (f *fixture) events() []events.Event { return drain(f.feed) }
+
+// serverEvents is what the server's feed has said since it was last asked.
+func (f *fixture) serverEvents() []events.Event { return drain(f.serverFeed) }
+
+func drain(feed *events.Subscription) []events.Event {
 	var out []events.Event
 	for {
 		select {
-		case ev := <-f.feed.Events:
+		case ev := <-feed.Events:
 			out = append(out, ev)
 		default:
 			return out
@@ -29,19 +35,19 @@ func TestNotificationsStartEmpty(t *testing.T) {
 	if summary := must(api.GetNotificationSummary())(t); summary != (NotificationSummary{}) {
 		t.Errorf("summary = %+v", summary)
 	}
-	// With nothing there, these are not errors (and no vault is open to tell).
+	// With nothing there, these are not errors.
 	ok(t, api.UpdateNotifications(NotificationEdit{Read: ptr(true)}))
 	ok(t, api.UpdateNotification("gone", NotificationEdit{Read: ptr(true)}))
 	ok(t, api.DeleteNotification("gone"))
 	ok(t, api.DeleteNotifications())
 }
 
-func TestANotificationIsAnnouncedOnEveryOpenVaultsFeed(t *testing.T) {
+func TestANotificationIsAnnouncedOnTheServersFeed(t *testing.T) {
 	f := newFixture(t)
 	sent := f.svc.notifier.Send(notify.Request{Title: "Due now: Ship", Body: "This card is due now.", Source: sourceDueDate, RepoID: f.repoID, CardID: "c1", CardTitle: "Ship"})
 
-	got := f.events()
-	if len(got) != 1 || got[0].Topic != TopicNotificationCreated {
+	got := f.serverEvents()
+	if len(got) != 1 || got[0].Topic != ServerTopicNotificationCreated {
 		t.Fatalf("events = %+v", got)
 	}
 	payload, isIt := got[0].Payload.(NotificationCreated)
@@ -62,11 +68,11 @@ func TestReadingDeletingAndClearingNotifications(t *testing.T) {
 	for _, title := range []string{"one", "two", "three"} {
 		sent = append(sent, f.svc.notifier.Send(notify.Request{Title: title}))
 	}
-	f.events()
+	f.serverEvents()
 	unreadOf := func(what string) int {
 		t.Helper()
-		got := f.events()
-		if len(got) != 1 || got[0].Topic != TopicNotificationsChanged {
+		got := f.serverEvents()
+		if len(got) != 1 || got[0].Topic != ServerTopicNotificationsChanged {
 			t.Fatalf("%s: events = %+v, want one notifications.changed", what, got)
 		}
 		return got[0].Payload.(NotificationsChanged).Unread
@@ -91,7 +97,7 @@ func TestReadingDeletingAndClearingNotifications(t *testing.T) {
 	// An edit that names nothing changes nothing, and says nothing.
 	ok(t, api.UpdateNotification(sent[1].ID, NotificationEdit{}))
 	ok(t, api.UpdateNotifications(NotificationEdit{}))
-	if got := f.events(); len(got) != 0 {
+	if got := f.serverEvents(); len(got) != 0 {
 		t.Errorf("an empty edit announced %+v", got)
 	}
 

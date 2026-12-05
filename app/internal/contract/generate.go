@@ -2,6 +2,7 @@ package contract
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/constant"
@@ -27,7 +28,9 @@ func Generate(dir string, spec Spec) ([]byte, error) {
 		paths = append(paths, e.Package)
 	}
 	for _, e := range spec.Events {
-		paths = append(paths, e.Package)
+		for _, source := range e.Sources {
+			paths = append(paths, source.Package)
+		}
 	}
 	slices.Sort(paths)
 	paths = slices.Compact(paths)
@@ -72,7 +75,7 @@ func Generate(dir string, spec Spec) ([]byte, error) {
 	}
 	var feeds []feedOut
 	for _, e := range spec.Events {
-		out, err := g.feed(e, byPath[e.Package])
+		out, err := g.feed(e, byPath)
 		if err != nil {
 			return nil, err
 		}
@@ -81,8 +84,9 @@ func Generate(dir string, spec Spec) ([]byte, error) {
 	return g.render(scopes, feeds), nil
 }
 
-// topicPrefix starts the name of every topic constant: TopicCardUpdated
-// is the topic whose payload is the type CardUpdated.
+// topicPrefix starts the name of a topic constant unless its source says
+// otherwise: TopicCardUpdated is the topic whose payload is the type
+// CardUpdated.
 const topicPrefix = "Topic"
 
 type feedOut struct {
@@ -95,29 +99,33 @@ type topicOut struct {
 	payload string
 }
 
-// feed pairs each Topic constant of the package with the type named
-// after it.
-func (g *generator) feed(e Feed, p *packages.Package) (feedOut, error) {
+// feed pairs each topic constant of the feed's sources with the type
+// named after it.
+func (g *generator) feed(e Feed, pkgs map[string]*packages.Package) (feedOut, error) {
 	out := feedOut{name: e.Name}
-	if p == nil {
-		return out, fmt.Errorf("package %s not loaded", e.Package)
-	}
-	scope := p.Types.Scope()
-	for _, n := range scope.Names() {
-		c, ok := scope.Lookup(n).(*types.Const)
-		if !ok || !strings.HasPrefix(n, topicPrefix) || c.Val().Kind() != constant.String {
-			continue
+	for _, source := range e.Sources {
+		p := pkgs[source.Package]
+		if p == nil {
+			return out, fmt.Errorf("package %s not loaded", source.Package)
 		}
-		typeName := strings.TrimPrefix(n, topicPrefix)
-		named, err := lookup(map[string]*packages.Package{e.Package: p}, e.Package, typeName)
-		if err != nil {
-			return out, fmt.Errorf("%s needs a payload type named %s: %w", n, typeName, err)
+		prefix := cmp.Or(source.Prefix, topicPrefix)
+		scope := p.Types.Scope()
+		for _, n := range scope.Names() {
+			c, ok := scope.Lookup(n).(*types.Const)
+			if !ok || !strings.HasPrefix(n, prefix) || c.Val().Kind() != constant.String {
+				continue
+			}
+			typeName := strings.TrimPrefix(n, prefix)
+			named, err := lookup(pkgs, source.Package, typeName)
+			if err != nil {
+				return out, fmt.Errorf("%s needs a payload type named %s: %w", n, typeName, err)
+			}
+			payload, err := g.tsType(named)
+			if err != nil {
+				return out, err
+			}
+			out.topics = append(out.topics, topicOut{topic: constant.StringVal(c.Val()), payload: payload})
 		}
-		payload, err := g.tsType(named)
-		if err != nil {
-			return out, err
-		}
-		out.topics = append(out.topics, topicOut{topic: constant.StringVal(c.Val()), payload: payload})
 	}
 	sort.Slice(out.topics, func(i, j int) bool { return out.topics[i].topic < out.topics[j].topic })
 	return out, nil

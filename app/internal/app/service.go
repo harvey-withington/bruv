@@ -68,12 +68,6 @@ type Service struct {
 
 	mu     sync.Mutex // guards vaults, and serialises opening one
 	vaults map[string]*vault
-
-	// feeds is the event feed of every open vault, for what concerns the
-	// whole machine (see broadcast). It has its own lock so a vault that
-	// is closing, with mu held, can still be told to.
-	feedsMu sync.Mutex
-	feeds   map[string]*events.Hub
 }
 
 // Options are what a host (the desktop bridge, the headless server) knows
@@ -138,13 +132,12 @@ func New(opts Options) (*Service, error) {
 		pushSend:      pushes.Send,
 		notifications: notify.OpenStore(history),
 		vaults:        map[string]*vault{},
-		feeds:         map[string]*events.Hub{},
 	}
 	s.notifier = notify.NewDispatcher(notify.Options{
 		Store:  s.notifications,
 		Config: s.settings.NotifyConfig,
 		Arrived: func(n notify.Notification, unread int) {
-			s.broadcast(TopicNotificationCreated, NotificationCreated{Notification: n, Unread: unread})
+			s.broadcast(ServerTopicNotificationCreated, NotificationCreated{Notification: n, Unread: unread})
 			s.pushNotification(n)
 		},
 		System: opts.SystemNotify,
@@ -179,22 +172,14 @@ func (s *Service) Close() {
 
 // closeVault shuts an open vault. The caller holds mu.
 func (s *Service) closeVault(id string, v *vault) {
-	s.feedsMu.Lock()
-	delete(s.feeds, id)
-	s.feedsMu.Unlock()
 	v.close()
 	delete(s.vaults, id)
 }
 
-// broadcast publishes on every open vault's feed: what concerns the
-// machine rather than one vault (notifications, settings) reaches a
-// client through whichever vault it is watching.
+// broadcast publishes on the server's feed: what concerns the machine
+// rather than one vault (notifications, settings).
 func (s *Service) broadcast(topic string, payload any) {
-	s.feedsMu.Lock()
-	defer s.feedsMu.Unlock()
-	for _, hub := range s.feeds {
-		hub.Publish(topic, payload)
-	}
+	s.access.hub.Publish(topic, payload)
 }
 
 // user is who is using this BRUV. A profile that can't be read leaves
@@ -264,9 +249,6 @@ func (s *Service) vault(id string) (*vault, error) {
 	v.chat = newChatHost(s, v)
 	v.capture.notify = s.notifier.Send
 	s.vaults[id] = v
-	s.feedsMu.Lock()
-	s.feeds[id] = v.hub
-	s.feedsMu.Unlock()
 	s.watchDueDates(v)
 	s.watchMCP(v)
 	s.watchAgents(v)

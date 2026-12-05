@@ -34,11 +34,6 @@ export interface CategoryPath extends ProjectPath {
   category: Category
 }
 
-/** The topics a vault's feed carries that are about the whole server, not the vault. */
-export type MachineTopic = 'notification.created' | 'notifications.changed' | 'settings.changed'
-export type MachineEvent = { [K in MachineTopic]: { topic: K; payload: RepoEvents[K] } }[MachineTopic]
-export type MachineListener = (event: MachineEvent) => void
-
 /** The card as it will be once an edit is saved. */
 export function withEdit(card: Card, edit: CardEdit): Card {
   const next = { ...card }
@@ -56,7 +51,6 @@ export class VaultStore {
   readonly #api: RepoApi
   readonly #resolve: (path: string) => string
   readonly #stop: () => void
-  readonly #machine: MachineListener | undefined
 
   tree = $state<Tree | null>(null)
   treeState = $state<LoadState>('idle')
@@ -106,11 +100,10 @@ export class VaultStore {
 
   feed = $state<FeedState>('connecting')
 
-  constructor(repoId: string, backend: RepoBackend, machine?: MachineListener) {
+  constructor(repoId: string, backend: RepoBackend) {
     this.repoId = repoId
     this.#api = backend.api
     this.#resolve = backend.resolve
-    this.#machine = machine
     this.unfiled = new UnfiledCards(() => this.#api.listUnfiledCards())
     this.recent = new LiveList(() => this.#api.listRecentCards(devicePreferences.recentLimit))
     this.activity = new LiveList(() => this.#api.listActivity(devicePreferences.activityLimit))
@@ -641,11 +634,6 @@ export class VaultStore {
         break
       case 'presenting.changed':
         this.stage.presentingChanged(payload as RepoEvents['presenting.changed'])
-        break
-      case 'notification.created':
-      case 'notifications.changed':
-      case 'settings.changed':
-        this.#machine?.({ topic, payload } as MachineEvent)
         break
     }
   }

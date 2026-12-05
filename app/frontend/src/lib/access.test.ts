@@ -35,6 +35,23 @@ describe('access', () => {
     await vi.waitFor(() => expect(access.requests).toEqual([]))
   })
 
+  it('hands on what the feed says that is not about devices, and says when some of it was missed', async () => {
+    const listDevices = vi.fn(async () => [phone])
+    const mock = backend({ listDevices })
+    const machine = { onEvent: vi.fn(), onMissed: vi.fn() }
+    access.attach(mock, machine)
+    await access.loadDevices()
+    mock.serverFeed.emit('notifications.changed', { unread: 3 })
+    mock.serverFeed.emit('settings.changed', { kind: 'profile' })
+    mock.serverFeed.emit('pairing.changed', {})
+    expect(machine.onEvent.mock.calls).toEqual([[{ topic: 'notifications.changed', payload: { unread: 3 } }], [{ topic: 'settings.changed', payload: { kind: 'profile' } }]])
+    await settle()
+    expect(listDevices).toHaveBeenCalledTimes(1)
+
+    mock.serverFeed.reset()
+    expect(machine.onMissed).toHaveBeenCalledTimes(1)
+  })
+
   it('reloads the devices on devices.changed only once they have been asked for', async () => {
     const listDevices = vi.fn(async () => [phone])
     const mock = backend({ listDevices })

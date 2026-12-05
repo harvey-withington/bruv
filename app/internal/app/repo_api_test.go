@@ -15,7 +15,8 @@ type fixture struct {
 	svc                    *Service
 	repoID                 string
 	api                    *RepoAPI
-	feed                   *events.Subscription
+	feed                   *events.Subscription // the vault's
+	serverFeed             *events.Subscription
 	brand, stream, project string
 	todo, done             string
 }
@@ -56,6 +57,8 @@ func newFixture(t *testing.T) *fixture {
 	}
 	f.feed = hub.Subscribe(events.Cursor{})
 	t.Cleanup(f.feed.Close)
+	f.serverFeed = svc.ServerEvents().Subscribe(events.Cursor{})
+	t.Cleanup(f.serverFeed.Close)
 	return f
 }
 

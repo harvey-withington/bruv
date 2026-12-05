@@ -94,8 +94,8 @@ func (a *ServerAPI) DeleteLLMAccount(id string) error {
 	if err := a.svc.llm.DeleteAccount(id); err != nil {
 		return err
 	}
-	a.svc.broadcast(TopicSettingsChanged, SettingsChanged{Kind: SettingsLLMAccounts})
-	a.svc.broadcast(TopicSettingsChanged, SettingsChanged{Kind: SettingsLLMRouting})
+	a.svc.broadcast(ServerTopicSettingsChanged, SettingsChanged{Kind: SettingsLLMAccounts})
+	a.svc.broadcast(ServerTopicSettingsChanged, SettingsChanged{Kind: SettingsLLMRouting})
 	return nil
 }
 

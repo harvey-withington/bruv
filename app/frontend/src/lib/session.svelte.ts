@@ -1,7 +1,7 @@
 // The window's session: the backend it is connected to, the vaults that
 // backend knows, and the one that is open. Which vault was open last is
 // remembered per device.
-import { access } from './access.svelte'
+import { access, type MachineEvent } from './access.svelte'
 import type { Backend } from './api/client'
 import { forgetDevice } from './api/connection'
 import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo, ServerApi, SettingsKind, ShellApi } from './api/contract.gen'
@@ -9,9 +9,19 @@ import { devicePreferences } from './devicePreferences.svelte'
 import { ai } from './llm/ai.svelte'
 import { notifications } from './notifications.svelte'
 import { offline, offlineView, withOffline, workingOffline } from './offline.svelte'
-import { VaultStore, type MachineEvent } from './vault.svelte'
+import { VaultStore } from './vault.svelte'
 
 export const LAST_REPO_KEY = 'bruv-last-repo'
+
+/** Every group of the server's settings: all of them are read again when some of the feed was missed. */
+const SETTINGS_KINDS = Object.keys({
+  llm_accounts: true,
+  llm_config: true,
+  llm_routing: true,
+  notify_config: true,
+  preferences: true,
+  profile: true,
+} satisfies Record<SettingsKind, true>) as SettingsKind[]
 
 class Session {
   #backend: Backend | null = null
@@ -67,14 +77,22 @@ class Session {
     return () => this.#settingsListeners.delete(listener)
   }
 
-  // What the open vault's feed says about the server rather than the vault.
+  // What the server's feed says about notifications and settings.
   #onMachineEvent(event: MachineEvent): void {
     if (event.topic === 'notification.created') notifications.created(event.payload)
     else if (event.topic === 'notifications.changed') notifications.changed()
-    else {
-      ai.settingsChanged(event.payload.kind)
-      for (const listener of this.#settingsListeners) listener(event.payload.kind)
-    }
+    else this.#settingsChanged(event.payload.kind)
+  }
+
+  #settingsChanged(kind: SettingsKind): void {
+    ai.settingsChanged(kind)
+    for (const listener of this.#settingsListeners) listener(kind)
+  }
+
+  // The feed was down too long to catch up: anything may have changed.
+  #onMachineMissed(): void {
+    notifications.changed()
+    for (const kind of SETTINGS_KINDS) this.#settingsChanged(kind)
   }
 
   /** Connects the session to a backend and opens the vault used last. */
@@ -87,7 +105,7 @@ class Session {
     const [build, repos] = await Promise.all([backend.server.getBuildInfo(), backend.server.listRepos()])
     this.build = build
     this.repos = repos
-    access.attach(backend)
+    access.attach(backend, { onEvent: (event) => this.#onMachineEvent(event), onMissed: () => this.#onMachineMissed() })
     const usable = repos.filter((repo) => !repo.disabled)
     const last = localStorage.getItem(LAST_REPO_KEY)
     const first = usable.find((repo) => repo.id === last) ?? usable[0]
@@ -102,7 +120,7 @@ class Session {
   async startOffline(backend: Backend, repoId: string): Promise<void> {
     this.close()
     this.#backend = backend
-    this.vault = new VaultStore(repoId, await workingOffline(backend, repoId), (event) => this.#onMachineEvent(event))
+    this.vault = new VaultStore(repoId, await workingOffline(backend, repoId))
     void this.vault.loadTree()
     void this.vault.loadCatalog()
   }
@@ -111,7 +129,7 @@ class Session {
   open(repoId: string): void {
     if (!this.#backend || this.vault?.repoId === repoId) return
     this.vault?.close()
-    this.vault = new VaultStore(repoId, withOffline(this.#backend, repoId), (event) => this.#onMachineEvent(event))
+    this.vault = new VaultStore(repoId, withOffline(this.#backend, repoId))
     localStorage.setItem(LAST_REPO_KEY, repoId)
     void this.vault.loadTree()
     void this.vault.loadCatalog()

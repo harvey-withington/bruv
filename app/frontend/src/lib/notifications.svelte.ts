@@ -1,7 +1,7 @@
 // The server's notifications: one history for the whole machine,
 // whichever vault raised each, newest first. A change is shown at once and
 // then sent; one that fails says so and the list is read again.
-import type { Notification, RepoEvents, ServerApi } from './api/contract.gen'
+import type { Notification, ServerApi, ServerEvents } from './api/contract.gen'
 import { t } from './i18n'
 import { LiveList, type ListState } from './liveList.svelte'
 import { errorMessage, showToast } from './toast.svelte'
@@ -75,7 +75,7 @@ class Notifications {
   }
 
   /** A notification has just been raised: it goes on top, and is announced. */
-  created({ notification }: RepoEvents['notification.created']): void {
+  created({ notification }: ServerEvents['notification.created']): void {
     if (this.items.some((item) => item.id === notification.id)) return
     this.#list.items = [notification, ...this.items]
     showToast(notification.title, 'info')

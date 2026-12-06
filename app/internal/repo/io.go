@@ -21,7 +21,7 @@ func SanitizeText(s string) string {
 
 // readJSON reads a JSON file from disk and unmarshals it into dest.
 func readJSON(path string, dest any) error {
-	data, err := os.ReadFile(path)
+	data, err := fsutil.ReadFile(path)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", path, err)
 	}

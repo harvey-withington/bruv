@@ -105,7 +105,7 @@ func (r *Repository) readAttachmentText(cardID string, att *core.FileAttachment)
 	if info.Size() > MaxTextAttachmentBytes {
 		return nil, nil, core.Errorf(core.ErrInvalid, "%s is too large to open in BRUV", att.Name)
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := fsutil.ReadFile(path)
 	if err != nil {
 		return nil, nil, err
 	}

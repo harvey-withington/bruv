@@ -45,7 +45,7 @@ func (r *Repository) templatePrefsPath() string {
 // GetTemplatePrefs reads the repo's template prefs. A missing file is the
 // normal fresh-repo state and returns empty prefs, not an error.
 func (r *Repository) GetTemplatePrefs() (TemplatePrefs, error) {
-	data, err := os.ReadFile(r.templatePrefsPath())
+	data, err := fsutil.ReadFile(r.templatePrefsPath())
 	if err != nil {
 		if os.IsNotExist(err) {
 			return TemplatePrefs{}, nil

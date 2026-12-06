@@ -2,7 +2,6 @@ package repo
 
 import (
 	"crypto/sha256"
-	"os"
 	"sync"
 
 	"github.com/harvey-withington/bruv/app/internal/fsutil"
@@ -93,7 +92,7 @@ func writeKnown(path string, data []byte) error {
 // once. A file that is missing or unreadable is forgotten and is always
 // news.
 func Seen(path string) bool {
-	data, err := os.ReadFile(path)
+	data, err := fsutil.ReadFile(path)
 	if err != nil {
 		known.forget(path)
 		return false

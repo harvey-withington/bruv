@@ -127,7 +127,7 @@ func (r *Repository) capturePrefsPath() string {
 // GetCapturePrefs reads the repo's capture prefs. A missing file is the
 // normal fresh-repo state and returns the defaults, not an error.
 func (r *Repository) GetCapturePrefs() (CapturePrefs, error) {
-	data, err := os.ReadFile(r.capturePrefsPath())
+	data, err := fsutil.ReadFile(r.capturePrefsPath())
 	if err != nil {
 		if os.IsNotExist(err) {
 			return DefaultCapturePrefs(), nil

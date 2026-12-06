@@ -80,6 +80,22 @@ func Rename(oldpath, newpath string) error {
 	}
 }
 
+// ReadFile is os.ReadFile with the same bounded retry: on Windows a reader
+// that opens a file while WriteFileAtomic swaps the new one into place is
+// refused for that moment.
+func ReadFile(path string) ([]byte, error) {
+	deadline := time.Now().Add(renameTimeout)
+	backoff := renameBackoffStart
+	for {
+		data, err := os.ReadFile(path)
+		if err == nil || !isTransientRenameError(err) || time.Now().After(deadline) {
+			return data, err
+		}
+		time.Sleep(backoff)
+		backoff = min(backoff*2, renameBackoffCeiling)
+	}
+}
+
 // KeyedMutex hands out one mutex per key (typically an absolute file path),
 // so read-modify-write sequences on the same file serialize while writes to
 // different files proceed in parallel. Entries are reference-counted and

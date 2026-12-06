@@ -13,6 +13,7 @@ import (
 	"os"
 
 	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // GetUserTypeStore reads the repo-scoped card types store. Returns an
@@ -22,7 +23,7 @@ import (
 // reseed) over a store they failed to read.
 func (r *Repository) GetUserTypeStore() (core.UserTypeStore, error) {
 	var store core.UserTypeStore
-	data, err := os.ReadFile(r.cardTypesPath())
+	data, err := fsutil.ReadFile(r.cardTypesPath())
 	if err != nil {
 		if os.IsNotExist(err) {
 			return store, nil

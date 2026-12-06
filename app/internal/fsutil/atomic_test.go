@@ -133,3 +133,16 @@ func TestKeyedMutexSerializesPerKey(t *testing.T) {
 		t.Errorf("%d lock entries retained, want 0", n)
 	}
 }
+
+func TestReadFileReadsAndSaysWhatIsMissing(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.json")
+	if _, err := ReadFile(path); !os.IsNotExist(err) {
+		t.Fatalf("a missing file: %v", err)
+	}
+	if err := WriteFileAtomic(path, []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := ReadFile(path); err != nil || string(data) != "hi" {
+		t.Fatalf("ReadFile = %q, %v", data, err)
+	}
+}

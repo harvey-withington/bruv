@@ -51,7 +51,7 @@ func (r *Repository) GetMCPServerStore() (MCPServerStore, error) {
 // have not opened.
 func GetMCPServerStoreAt(root string) (MCPServerStore, error) {
 	var store MCPServerStore
-	data, err := os.ReadFile(mcpServersPath(root))
+	data, err := fsutil.ReadFile(mcpServersPath(root))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return store, nil

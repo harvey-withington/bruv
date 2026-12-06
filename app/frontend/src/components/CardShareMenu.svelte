@@ -91,8 +91,8 @@
   }
 </script>
 
-<button class="share" bind:this={button} disabled={busy} aria-haspopup="menu" aria-expanded={open} title={t(busy ? 'transfer.busy' : 'transfer.share_hint')} onclick={() => (open = !open)}>
-  {#if busy}<Spinner />{:else}<Share2 size={14} />{/if}{t('transfer.share')}
+<button class="share" bind:this={button} disabled={busy} aria-haspopup="menu" aria-expanded={open} title={t(busy ? 'transfer.busy' : 'transfer.share_hint')} aria-label={t('transfer.share')} onclick={() => (open = !open)}>
+  {#if busy}<Spinner />{:else}<Share2 size={14} />{/if}<span class="label">{t('transfer.share')}</span>
 </button>
 
 {#if open}

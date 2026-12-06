@@ -18,6 +18,7 @@
   const kept = $derived(offline.isMarked(cardId))
   let busy = $state(false)
   const hint = $derived(t(offline.working ? 'offline.toggle.working' : kept ? 'offline.toggle.on' : 'offline.toggle.off'))
+  const label = $derived(busy ? t('offline.busy') : t(kept ? 'offline.toggle.kept' : 'offline.toggle.label'))
 
   async function toggle(): Promise<void> {
     if (busy) return
@@ -34,9 +35,9 @@
 </script>
 
 {#if offline.scope}
-  <button class="btn offline-toggle" class:on={kept} aria-pressed={kept} disabled={busy || offline.working} title={hint} onclick={() => void toggle()}>
+  <button class="btn offline-toggle" class:on={kept} aria-pressed={kept} disabled={busy || offline.working} title={hint} aria-label={label} onclick={() => void toggle()}>
     {#if kept}<CloudOff size={14} />{:else}<Cloud size={14} />{/if}
-    {busy ? t('offline.busy') : t(kept ? 'offline.toggle.kept' : 'offline.toggle.label')}
+    <span class="label">{label}</span>
   </button>
 {/if}
 

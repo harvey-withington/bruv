@@ -44,6 +44,7 @@
     color: var(--on-color);
     font-size: 0.75rem;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
     transition: background var(--duration-normal);
   }

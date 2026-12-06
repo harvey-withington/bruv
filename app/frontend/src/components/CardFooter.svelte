@@ -25,9 +25,9 @@
   <SaveIndicator saving={vault.cardSaving} />
   <OfflineToggle cardId={detail.card.id} title={detail.card.title} />
   {#if !offline.working}
-    <button class="action promote" title={t('promote.hint')} onclick={onpromote}><ArrowUpRight size={14} />{t('promote.action')}</button>
+    <button class="action promote" title={t('promote.hint')} aria-label={t('promote.action')} onclick={onpromote}><ArrowUpRight size={14} /><span class="label">{t('promote.action')}</span></button>
     <CardShareMenu {vault} />
-    <button class="action delete" title={t('card.delete_hint')} onclick={ondelete}><Trash2 size={14} />{t('common.delete')}</button>
+    <button class="action delete" title={t('card.delete_hint')} aria-label={t('common.delete')} onclick={ondelete}><Trash2 size={14} /><span class="label">{t('common.delete')}</span></button>
   {/if}
 </footer>
 
@@ -68,12 +68,15 @@
     color: var(--danger-light);
   }
   @media (max-width: 640px) {
-    /* No room for the date beside the buttons. */
+    /* A phone has no room for the date, or for the buttons' words: they
+       keep their icons, and their names as tooltips and for screen readers. */
     footer {
-      flex-wrap: wrap;
       justify-content: flex-end;
     }
     .created {
+      display: none;
+    }
+    footer :global(.label) {
       display: none;
     }
   }

@@ -72,18 +72,26 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	if err != nil {
 		return err
 	}
-	// On a port the clipper extension can find: the one the user pinned,
-	// else the first free of the few it looks on.
-	server, err := remote.ListenLocal(prefs.LocalServerPort, remote.NewHandler(svc, remote.Options{
+	handler := remote.NewHandler(svc, remote.Options{
 		Origins:   remote.DesktopOrigins,
 		Frontend:  frontend,
 		LocalPair: true, // the clipper extension pairs itself
-	}))
+	})
+	sharing, err := newSharer(data, svc, handler)
+	if err != nil {
+		return err
+	}
+	// On a port the clipper extension can find: the one the user pinned,
+	// else the first free of the few it looks on.
+	server, err := remote.ListenLocal(prefs.LocalServerPort, sharing.gate(handler))
 	if err != nil {
 		return err
 	}
 	defer server.Close()
 	svc.SetListenAddress(server.Addr())
+	sharing.local = server.Addr()
+	sharing.start()
+	defer sharing.close()
 
 	slog.Info("BRUV is running", "version", app.Version, "url", server.URL(), "data", data.Root())
 	servers, err := connections.Open(data)
@@ -95,7 +103,7 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	if err != nil {
 		return err
 	}
-	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data}
+	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data, sharing: sharing}
 	store, err := openBounds(data)
 	if err != nil {
 		return err

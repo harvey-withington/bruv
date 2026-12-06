@@ -182,6 +182,16 @@ Section "Desktop app" SecDesktop
     !insertmacro wails.associateFiles
     !insertmacro wails.associateCustomProtocols
 
+    # Let other devices connect, in its Settings, opens the app's own port
+    # to the network. This lets it in on networks Windows calls private,
+    # whatever port it has, so turning it on asks nothing of Windows; on a
+    # public network it stays shut. Replaced, not added, so an update
+    # leaves one rule.
+    nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="BRUV 2"'
+    Pop $0
+    nsExec::ExecToLog 'netsh advfirewall firewall add rule name="BRUV 2" dir=in action=allow protocol=TCP program="$INSTDIR\${PRODUCT_EXECUTABLE}" profile=private'
+    Pop $0
+
     !insertmacro wails.writeUninstaller
     !insertmacro RecordInstall
     WriteRegStr HKLM "${UNINST_KEY}" "Desktop" "1"
@@ -449,9 +459,9 @@ Section "uninstall"
     nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" update unregister'
     Pop $0
 
-    # BRUV Server's icon no longer starts at sign-in (for the user
-    # signed in; it does nothing where there was none). StopRunningBruv,
-    # below, ends one that is running.
+    # Neither BRUV Server's icon nor the app starts at sign-in any more
+    # (for the user signed in; it does nothing where neither did).
+    # StopRunningBruv, below, ends one that is running.
     nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" tray unregister'
     Pop $0
 
@@ -474,6 +484,8 @@ Section "uninstall"
     Delete "$SMPROGRAMS\${BRUV_TRAY_NAME}.lnk"
 
     nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="BRUV Server 2"'
+    Pop $0
+    nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="BRUV 2"'
     Pop $0
 
     !insertmacro wails.unassociateFiles

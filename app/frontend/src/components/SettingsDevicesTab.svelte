@@ -6,10 +6,12 @@
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import DeviceAddressPicker from './DeviceAddressPicker.svelte'
   import DevicesPanel from './DevicesPanel.svelte'
+  import SharingSettings from './SharingSettings.svelte'
 
-  // Settings, Devices: the address a new device opens (the server's
-  // "Address devices use", saved with the dialog's Save), then the paired
-  // devices, which act at once.
+  // Settings, Devices: in the desktop app, whether this computer lets
+  // other devices connect; the address a new device opens (the server's
+  // "Address devices use"), both saved with the dialog's Save; then the
+  // paired devices, which act at once.
   interface Props {
     form: SettingsForm
     /** Which fields the dialog's search leaves on show. */
@@ -23,6 +25,10 @@
 
   onMount(() => void access.loadAddresses())
 </script>
+
+{#if visible('sharing')}
+  <SharingSettings {form} />
+{/if}
 
 {#if visible('device_address') && preferences}
   <div class="settings-field">

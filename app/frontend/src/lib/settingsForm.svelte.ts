@@ -2,13 +2,13 @@
 // Save. The settings come in sections, each read and saved by itself: the
 // server's preferences, how it sends notifications, how the AI behaves,
 // the AI's providers, models and routers, (in the desktop app) this
-// device's own, and the open vault's capture and slide template
-// preferences.
+// device's own and how it shares its server, and the open vault's
+// capture and slide template preferences.
 //
 // A section that could not be read is never saved, so defaults can never
 // overwrite real settings; and a save sends only what was changed, so two
 // devices editing different settings do not undo each other.
-import type { CapturePrefs, LLMConfig, NotifyConfig, Preferences, ServerApi, SettingsKind, ShellApi, TemplatePrefs, UIPreferences } from './api/contract.gen'
+import type { CapturePrefs, LLMConfig, NotifyConfig, Preferences, ServerApi, SettingsKind, Sharing, ShellApi, TemplatePrefs, UIPreferences } from './api/contract.gen'
 import { devicePreferences } from './devicePreferences.svelte'
 import { tidyConfigEdit } from './llm/account'
 import { LLMSettings } from './llm/settings.svelte'
@@ -17,7 +17,7 @@ import { theme } from './theme.svelte'
 import { errorMessage } from './toast.svelte'
 import type { VaultStore } from './vault.svelte'
 
-export type SectionId = 'preferences' | 'ui' | 'notify' | 'llm' | 'ai' | 'capture' | 'slideTemplates'
+export type SectionId = 'preferences' | 'ui' | 'sharing' | 'notify' | 'llm' | 'ai' | 'capture' | 'slideTemplates'
 /** `absent` is a section there is nothing to keep it in here (no desktop shell, no open vault). */
 export type SectionState = 'loading' | 'ready' | 'error' | 'absent'
 
@@ -114,6 +114,8 @@ async function readFrom<T>(load: () => Promise<void>, current: () => { value: T 
 export class SettingsForm {
   readonly preferences: SettingsSection<Preferences>
   readonly ui: SettingsSection<UIPreferences>
+  /** How the desktop app shares its server with this user's other devices: the computer's, so absent in a browser. */
+  readonly sharing: SettingsSection<Sharing>
   readonly notify: SettingsSection<NotifyConfig>
   /** How the AI behaves. */
   readonly llm: SettingsSection<LLMConfig>
@@ -133,6 +135,7 @@ export class SettingsForm {
     this.llm = new SettingsSection('settings.section.llm', { read: () => server.getLLMConfig(), write: (edit) => server.updateLLMConfig(tidyConfigEdit(edit)) })
     this.ai = new LLMSettings(server)
     this.ui = new SettingsSection('settings.section.ui', shell && { read: () => shell.getUIPreferences(), write: (edit) => shell.updateUIPreferences(edit) })
+    this.sharing = new SettingsSection('settings.section.sharing', shell && { read: () => shell.getSharing(), write: (edit) => shell.updateSharing(edit) })
     const captures = vault?.captures
     this.capture = new SettingsSection(
       'settings.section.capture',
@@ -167,7 +170,7 @@ export class SettingsForm {
   }
 
   get sections(): Section[] {
-    return [this.preferences, this.ui, this.notify, this.llm, this.ai, this.capture, this.slideTemplates]
+    return [this.preferences, this.ui, this.sharing, this.notify, this.llm, this.ai, this.capture, this.slideTemplates]
   }
 
   get loading(): boolean {

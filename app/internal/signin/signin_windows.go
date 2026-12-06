@@ -1,9 +1,10 @@
 //go:build windows
 
-package servertray
+package signin
 
 import (
 	"errors"
+	"strings"
 	"syscall"
 
 	"golang.org/x/sys/windows/registry"
@@ -11,35 +12,33 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/signedin"
 )
 
-// The tray starts when its user signs in: a value in their own Run key.
-const (
-	runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
-	// runValue names BRUV 2's tray, beside anything of BRUV 1.0's.
-	runValue = "BRUV Server 2 tray"
-)
+const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
 
-// startAtSignIn has the tray start when the user signed in at this
-// screen next signs in: the one the installer is for, even when it runs
-// elevated as another administrator (whose own Run key would be the
-// wrong one). The program is started as `program tray`.
-func startAtSignIn(program string) error {
+// Register has program start, with args, when the user signed in at this
+// screen next signs in, under name in their Run key: the one an installer
+// is for, even when it runs elevated as another administrator (whose own
+// Run key would be the wrong one). Registering again replaces it.
+func Register(name, program string, args ...string) error {
 	key, err := userRunKey()
 	if err != nil {
 		return err
 	}
 	defer key.Close()
-	return key.SetStringValue(runValue, syscall.EscapeArg(program)+" tray")
+	words := []string{syscall.EscapeArg(program)}
+	for _, arg := range args {
+		words = append(words, syscall.EscapeArg(arg))
+	}
+	return key.SetStringValue(name, strings.Join(words, " "))
 }
 
-// stopStartingAtSignIn undoes startAtSignIn; with nothing there it does
-// nothing.
-func stopStartingAtSignIn() error {
+// Unregister undoes Register; with nothing there it does nothing.
+func Unregister(name string) error {
 	key, err := userRunKey()
 	if err != nil {
 		return err
 	}
 	defer key.Close()
-	if err := key.DeleteValue(runValue); err != nil && !errors.Is(err, registry.ErrNotExist) {
+	if err := key.DeleteValue(name); err != nil && !errors.Is(err, registry.ErrNotExist) {
 		return err
 	}
 	return nil

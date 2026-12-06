@@ -2,6 +2,7 @@ package servertray
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/console"
 	"github.com/harvey-withington/bruv/app/internal/daemon"
 	"github.com/harvey-withington/bruv/app/internal/device"
+	"github.com/harvey-withington/bruv/app/internal/signin"
 )
 
 const usage = `Usage: tray [pair | register | unregister]
@@ -19,7 +21,8 @@ const usage = `Usage: tray [pair | register | unregister]
   pair        open BRUV Server's page in the browser, ready to pair a device
   register    show the icon each time the user signed in at this screen
               signs in (what the installer does)
-  unregister  stop doing that
+  unregister  stop doing that, and stop starting BRUV itself at sign-in
+              (what uninstalling does)
 `
 
 // pairWait is how long `tray pair` waits for a server that has just been
@@ -51,7 +54,7 @@ func NewCommand(icon []byte, stdout, stderr io.Writer) *Command {
 		running:    console.Running,
 		open:       func(target string) error { return device.Start(device.Open(runtime.GOOS, target)) },
 		register:   startAtSignIn,
-		unregister: stopStartingAtSignIn,
+		unregister: unregisterAll,
 		program:    os.Executable,
 		wait:       pairWait,
 	}
@@ -111,4 +114,10 @@ func (c *Command) pair() error {
 		}
 	}
 	return c.open(PairURL(url))
+}
+
+// unregisterAll takes BRUV Server's icon and the desktop app out of the
+// signed-in user's Run key, as the program is uninstalled.
+func unregisterAll() error {
+	return errors.Join(signin.Unregister(runValue), signin.Unregister(signin.App))
 }

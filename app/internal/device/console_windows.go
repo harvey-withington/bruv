@@ -10,9 +10,9 @@ import (
 // createNoWindow keeps a console program from opening a window.
 const createNoWindow = 0x08000000
 
-// hideConsole stops a console window flashing over the app when a
+// HideConsole stops a console window flashing over the app when a
 // command runs.
-func hideConsole(cmd *exec.Cmd) {
+func HideConsole(cmd *exec.Cmd) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}

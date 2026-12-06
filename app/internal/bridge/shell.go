@@ -28,6 +28,8 @@ type Shell struct {
 	pick picker
 	// run stands in for starting a program, in tests.
 	run func(device.Command) error
+	// sharing is the app's server shared with this user's other devices.
+	sharing *sharer
 }
 
 // localServer is how the desktop window reaches the app's own server.

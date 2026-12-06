@@ -2,7 +2,7 @@
 // shell) holding settings, the AI's providers and models among them, and
 // a form that has read them (with the open vault's, when one is given).
 import { vi } from 'vitest'
-import type { LLMConfig, NotifyConfig, Preferences, Profile, UIPreferences } from '../lib/api/contract.gen'
+import type { LLMConfig, NotifyConfig, Preferences, Profile, Sharing, SharingStatus, UIPreferences } from '../lib/api/contract.gen'
 import { mockBackend, type Stubs } from '../lib/api/mock'
 import { claude, configured, kinds, llmBackend, local, routing } from '../lib/llm/fixtures'
 import { SettingsForm } from '../lib/settingsForm.svelte'
@@ -28,6 +28,9 @@ export const uiPreferences: UIPreferences = {
   document_outline: false,
 }
 
+export const sharing: Sharing = { enabled: false, keep_awake: 'plugged_in', start_at_sign_in: false }
+export const sharingStatus: SharingStatus = { listening: false, port: 9870, error: '', tailscale: { installed: false, running: false, url: '' }, tailscale_error: '' }
+
 /** A backend holding the settings above; each update answers what it was sent, merged in. */
 export function settingsBackend(stubs: Stubs = {}, desktop = false) {
   const updatePreferences = vi.fn(async (edit: object) => ({ ...preferences, ...edit }) as Preferences)
@@ -35,15 +38,16 @@ export function settingsBackend(stubs: Stubs = {}, desktop = false) {
   const updateProfile = vi.fn(async (edit: object) => ({ ...profile, ...edit }) as Profile)
   const updateLLMConfig = vi.fn(async (edit: object) => ({ ...llmConfig, ...edit }) as LLMConfig)
   const updateUIPreferences = vi.fn(async (edit: object) => ({ ...uiPreferences, ...edit }) as UIPreferences)
+  const updateSharing = vi.fn(async (edit: object) => ({ ...sharing, ...edit }) as Sharing)
   const ai = llmBackend()
   const { updateLLMRouting, createLLMAccount, updateLLMAccount, deleteLLMAccount, reorderLLMAccounts } = ai
   const llm = { listLLMAccounts: async () => [claude, local], listLLMProviderKinds: async () => kinds, getLLMStatus: async () => configured, getLLMRouting: async () => routing(), updateLLMRouting, createLLMAccount, updateLLMAccount, deleteLLMAccount, reorderLLMAccounts }
   const backend = mockBackend({
     ...stubs,
     server: { getPreferences: async () => preferences, getNotifyConfig: async () => notifyConfig, getProfile: async () => profile, getLLMConfig: async () => llmConfig, updatePreferences, updateNotifyConfig, updateProfile, updateLLMConfig, ...llm, ...stubs.server },
-    shell: desktop || stubs.shell ? { getUIPreferences: async () => uiPreferences, updateUIPreferences, ...stubs.shell } : undefined,
+    shell: desktop || stubs.shell ? { getUIPreferences: async () => uiPreferences, updateUIPreferences, getSharing: async () => sharing, updateSharing, getSharingStatus: async () => sharingStatus, ...stubs.shell } : undefined,
   })
-  return { backend, updatePreferences, updateNotifyConfig, updateProfile, updateLLMConfig, updateUIPreferences, updateLLMRouting, createLLMAccount, updateLLMAccount, deleteLLMAccount, reorderLLMAccounts }
+  return { backend, updatePreferences, updateNotifyConfig, updateProfile, updateLLMConfig, updateUIPreferences, updateSharing, updateLLMRouting, createLLMAccount, updateLLMAccount, deleteLLMAccount, reorderLLMAccounts }
 }
 
 /** A form that has read its settings, and the vault's when one is given. */

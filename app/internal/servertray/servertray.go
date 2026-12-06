@@ -20,6 +20,7 @@ import (
 
 	"github.com/harvey-withington/bruv/app/internal/daemon"
 	"github.com/harvey-withington/bruv/app/internal/devices"
+	"github.com/harvey-withington/bruv/app/internal/signin"
 )
 
 // The tray's own words, as the desktop app's tray keeps its own: they are
@@ -73,6 +74,22 @@ const (
 	whatLogs    = "BRUV Server's logs folder"
 	whatData    = "BRUV Server's data folder"
 )
+
+// runValue names BRUV 2's tray in the user's Run key, beside anything of
+// BRUV 1.0's.
+const runValue = "BRUV Server 2 tray"
+
+// startAtSignIn has the tray start, as `program tray`, when the user
+// signed in at this screen next signs in.
+func startAtSignIn(program string) error {
+	if err := signin.Register(runValue, program, "tray"); err != nil {
+		if errors.Is(err, signin.ErrUnsupported) {
+			return ErrWindowsOnly
+		}
+		return err
+	}
+	return nil
+}
 
 // ErrWindowsOnly is `bruv tray` anywhere else: there is no tray to show
 // BRUV Server in there yet; `bruv service start|stop|status` and `bruv

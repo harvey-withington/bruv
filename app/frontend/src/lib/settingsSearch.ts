@@ -40,6 +40,7 @@ const FIELDS: readonly SettingsField[] = [
   { tab: 'capture', key: 'capture_images', words: 'capture images gallery all first only link skip' },
   { tab: 'capture', key: 'capture_ask', words: 'capture ask before dialog always never triggers when it matters' },
   { tab: 'capture', key: 'capture_triggers', words: 'capture triggers consequential video size gallery count unsupported platform blocked' },
+  { tab: 'devices', key: 'sharing', words: 'let other devices connect share sharing network wifi phone tablet https tailscale awake sleep sign in start login tray' },
   { tab: 'devices', key: 'device_address', words: 'address devices use pairing link qr code network host name url vpn proxy' },
   { tab: 'devices', key: 'devices', words: 'devices pairing pair code phone browser revoke' },
   { tab: 'servers', key: 'servers', words: 'servers server connect remote address token add' },

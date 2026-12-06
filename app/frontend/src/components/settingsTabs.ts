@@ -43,8 +43,8 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: 'slide-templates', labelKey: 'settings.tab.slide_templates', component: SlideTemplateSettingsPanel, needs: ['slideTemplates'] },
   { id: 'capture', labelKey: 'settings.tab.capture', component: CaptureSettingsPanel, needs: ['capture'] },
   // 1.0 had no devices or servers. The profile and the MCP servers are dialogs of their own, as in 1.0 (ProfileDialog, mcp/MCPServersDialog).
-  // The address devices use is a server preference, saved with Save; pairing and unpairing act at once.
-  { id: 'devices', labelKey: 'devices.title', component: SettingsDevicesTab, needs: ['preferences'] },
+  // The address devices use is a server preference, and sharing this computer's BRUV the desktop app's own: both saved with Save. Pairing and unpairing act at once.
+  { id: 'devices', labelKey: 'devices.title', component: SettingsDevicesTab, needs: ['preferences', 'sharing'] },
   // Which BRUV the desktop app is using is this device's own business: the panel keeps it through the shell.
   { id: 'servers', labelKey: 'servers.title', panel: ServersPanel },
 ]

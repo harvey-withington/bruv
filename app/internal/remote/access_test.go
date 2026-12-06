@@ -647,3 +647,20 @@ func TestShutdownEndsOpenStreamsAndWaitingClaims(t *testing.T) {
 		t.Error("the server still answers after Close")
 	}
 }
+
+func TestProxiedRequestsSayWhereTheyCameFrom(t *testing.T) {
+	direct := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:9870/healthz", nil)
+	named := httptest.NewRequest(http.MethodGet, "http://localhost:9870/healthz", nil)
+	viaHeader := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:9870/healthz", nil)
+	viaHeader.Header.Set("X-Forwarded-For", "100.64.0.7")
+	viaHost := httptest.NewRequest(http.MethodGet, "http://laptop.tail1.ts.net/healthz", nil)
+	for _, c := range []struct {
+		name string
+		r    *http.Request
+		want bool
+	}{{"direct", direct, false}, {"by name", named, false}, {"forwarded", viaHeader, true}, {"another host", viaHost, true}} {
+		if got := Proxied(c.r); got != c.want {
+			t.Errorf("%s: Proxied = %v", c.name, got)
+		}
+	}
+}

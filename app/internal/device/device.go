@@ -97,7 +97,7 @@ func Start(c Command) error {
 	cmd := exec.Command(c.Name, c.Args...)
 	cmd.Dir = c.Dir
 	if c.Hidden {
-		hideConsole(cmd)
+		HideConsole(cmd)
 	}
 	return cmd.Start()
 }

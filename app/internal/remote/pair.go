@@ -260,6 +260,15 @@ func isLoopbackHost(hostport string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// Proxied says whether a request reached a server on loopback through
+// something else on this computer: a reverse proxy, or Tailscale Serve.
+// Such a request says so in its headers, or names a host other than this
+// computer; a browser or program here talking to the server directly
+// does neither.
+func Proxied(r *http.Request) bool {
+	return hasForwardingHeaders(r) || !isLoopbackHost(r.Host)
+}
+
 func hasForwardingHeaders(r *http.Request) bool {
 	for _, name := range []string{"X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-Ip", "Forwarded", "Via"} {
 		if r.Header.Get(name) != "" {

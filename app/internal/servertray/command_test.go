@@ -2,20 +2,15 @@ package servertray
 
 import (
 	"bytes"
-	"context"
 	"strings"
 	"testing"
-	"time"
-
-	"github.com/harvey-withington/bruv/app/internal/console"
 )
 
 type commandRig struct {
 	*Command
 	out, errs  bytes.Buffer
-	opened     []string
+	paired     int
 	registered []string
-	answersIn  int // calls before the server answers
 	ran        bool
 }
 
@@ -23,20 +18,11 @@ func newCommandRig() *commandRig {
 	r := &commandRig{}
 	r.Command = &Command{
 		Stdout: &r.out, Stderr: &r.errs,
-		run:    func([]byte) error { r.ran = true; return nil },
-		locate: func() (string, error) { return "http://127.0.0.1:9871", nil },
-		running: func(context.Context, string) error {
-			if r.answersIn > 0 {
-				r.answersIn--
-				return console.ErrNotRunning
-			}
-			return nil
-		},
-		open:       func(target string) error { r.opened = append(r.opened, target); return nil },
+		run:        func([]byte) error { r.ran = true; return nil },
+		pair:       func() error { r.paired++; return nil },
 		register:   func(program string) error { r.registered = append(r.registered, program); return nil },
 		unregister: func() error { r.registered = append(r.registered, "-"); return nil },
 		program:    func() (string, error) { return `C:\Program Files\BRUV 2\bruv.exe`, nil },
-		wait:       5 * time.Second,
 	}
 	return r
 }
@@ -48,23 +34,10 @@ func TestTrayWithNothingMoreShowsTheIcon(t *testing.T) {
 	}
 }
 
-func TestTrayPairWaitsForTheServerThenOpensThePairingView(t *testing.T) {
+func TestTrayPairOpensThePairingWindow(t *testing.T) {
 	r := newCommandRig()
-	r.answersIn = 1 // just started by the installer
-	if code := r.Run([]string{"pair"}); code != 0 {
-		t.Fatalf("pair = %d: %s", code, r.errs.String())
-	}
-	if len(r.opened) != 1 || r.opened[0] != "http://127.0.0.1:9871/#/settings/devices/pair" {
-		t.Errorf("opened %v", r.opened)
-	}
-}
-
-func TestTrayPairGivesUpOnAServerThatNeverAnswers(t *testing.T) {
-	r := newCommandRig()
-	r.answersIn = 1 << 30
-	r.wait = 100 * time.Millisecond
-	if code := r.Run([]string{"pair"}); code != 1 || !strings.Contains(r.errs.String(), "isn't running") || len(r.opened) != 0 {
-		t.Errorf("code %d, err %q, opened %v", code, r.errs.String(), r.opened)
+	if code := r.Run([]string{"pair"}); code != 0 || r.paired != 1 {
+		t.Fatalf("pair = %d, windows %d: %s", code, r.paired, r.errs.String())
 	}
 }
 

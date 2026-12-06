@@ -46,7 +46,7 @@ const (
 	itemOpen        = "Open BRUV"
 	itemOpenHint    = "Open BRUV Server's own page in your browser"
 	itemPair        = "Pair a phone…"
-	itemPairHint    = "Show a code in your browser for a phone, a tablet or another computer to pair with"
+	itemPairHint    = "Show a code for a phone, a tablet or another computer to pair with"
 	itemAllow       = "Allow %s"
 	itemAllowHint   = "Let %s use BRUV Server"
 	itemDeny        = "Deny %s"
@@ -71,6 +71,7 @@ const (
 	failDeny    = "Couldn't deny %s: %v"
 	failOpen    = "Couldn't open %s: %v"
 	whatPage    = "BRUV Server's page"
+	whatPairing = "the pairing window"
 	whatLogs    = "BRUV Server's logs folder"
 	whatData    = "BRUV Server's data folder"
 )
@@ -102,11 +103,6 @@ var errNotInstalled = errors.New("BRUV Server isn't installed on this computer")
 // requestSlots is how many waiting devices the menu names; any more are
 // counted, to be answered in BRUV.
 const requestSlots = 5
-
-// PairPath is where on the server's own page the browser is sent to pair
-// a device: Settings, Devices, with a code open (the frontend's
-// lib/route.svelte.ts reads it).
-const PairPath = "/#/settings/devices/pair"
 
 // Snapshot is where things stand.
 type Snapshot struct {
@@ -198,12 +194,6 @@ func more(n int) string {
 // needs no saying.
 func displayAddress(address string) string {
 	return strings.TrimSuffix(strings.TrimPrefix(address, "http://"), "/")
-}
-
-// PairURL is where the browser is sent to pair a device with the server
-// at serverURL.
-func PairURL(serverURL string) string {
-	return strings.TrimRight(serverURL, "/") + PairPath
 }
 
 // arrivals are the requests in now that weren't in before: the ones to

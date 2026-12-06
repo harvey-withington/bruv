@@ -12,9 +12,8 @@
 // A link may also open Settings on a tab, once the app has loaded:
 //
 //   #/settings/<tab>         Settings, on that tab
-//   #/settings/devices/pair  Devices, with a pairing code open: where
-//                            BRUV Server's tray and installer send the
-//                            browser to pair a phone
+//   #/settings/devices/pair  Devices, with a pairing code open, for a
+//                            link or bookmark to pair a phone from
 
 export interface Place {
   project: string | null

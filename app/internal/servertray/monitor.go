@@ -17,6 +17,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/device"
 	"github.com/harvey-withington/bruv/app/internal/devices"
 	"github.com/harvey-withington/bruv/app/internal/logging"
+	"github.com/harvey-withington/bruv/app/internal/pairwin"
 )
 
 // serviceEvery is how often the service manager is asked where the
@@ -57,6 +58,8 @@ type system struct {
 	connect func(ctx context.Context) (server, error)
 	notify  func(title, body string) error
 	open    func(target string) error
+	// pair opens the pairing window, and returns once it is closed.
+	pair func() error
 }
 
 // Monitor keeps where BRUV Server stands, and does what the menu asks.
@@ -81,6 +84,7 @@ func NewMonitor() *Monitor {
 		connect: connectConsole,
 		notify:  device.Notify,
 		open:    func(target string) error { return device.Start(device.Open(runtime.GOOS, target)) },
+		pair:    pairwin.Open,
 	})
 }
 
@@ -311,9 +315,12 @@ func (m *Monitor) answer(name, failure string, call func(context.Context, server
 // loopback: there the page can pair this browser with no code.
 func (m *Monitor) OpenBRUV() { m.openPage("/") }
 
-// PairDevice opens the server's own page at Settings, Devices, with a
-// pairing code open.
-func (m *Monitor) PairDevice() { m.openPage(PairPath) }
+// PairDevice opens the pairing window, and returns once it is closed.
+func (m *Monitor) PairDevice() {
+	if err := m.sys.pair(); err != nil {
+		m.fail(fmt.Sprintf(failOpen, whatPairing, err))
+	}
+}
 
 func (m *Monitor) openPage(path string) {
 	url, err := console.Locate("", daemon.InstalledAddr)

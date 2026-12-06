@@ -93,10 +93,7 @@ func TestArrivalsAreTheNewRequestsOnly(t *testing.T) {
 	}
 }
 
-func TestThePairingLinkAndTheAddressShown(t *testing.T) {
-	if got := PairURL("http://127.0.0.1:9870/"); got != "http://127.0.0.1:9870/#/settings/devices/pair" {
-		t.Errorf("PairURL = %q", got)
-	}
+func TestTheAddressShown(t *testing.T) {
 	for in, want := range map[string]string{
 		"http://127.0.0.1:9870":      "127.0.0.1:9870",
 		"https://ripped.example/":    "https://ripped.example",

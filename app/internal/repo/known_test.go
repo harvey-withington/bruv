@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"crypto/sha256"
 	"os"
 	"path/filepath"
 	"testing"
@@ -53,6 +54,32 @@ func TestSeenKnowsThisProcesssWritesFromOthers(t *testing.T) {
 	}
 	if Seen(path) {
 		t.Fatal("a file that came back should be news")
+	}
+}
+
+// The watcher may read a file between the app noting a write and the
+// rename landing: what it finds then is the app's own earlier content.
+func TestWhatAFileHeldIsKnownWhileItIsBeingRewritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "thing.json")
+	if err := writeJSON(path, map[string]string{"a": "1"}); err != nil {
+		t.Fatal(err)
+	}
+	done := known.begin(path, sha256.Sum256([]byte(`{"a":"2"}`)))
+	if !Seen(path) {
+		t.Fatal("the content being replaced should still be known mid-write")
+	}
+	if err := os.WriteFile(path, []byte(`{"a":"2"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	done()
+	if !Seen(path) {
+		t.Fatal("what was written should be known")
+	}
+	if err := os.WriteFile(path, []byte(`{"a":"1"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if Seen(path) {
+		t.Fatal("once the write is over, the old content coming back is news")
 	}
 }
 

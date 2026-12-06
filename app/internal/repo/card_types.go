@@ -13,7 +13,6 @@ import (
 	"os"
 
 	"github.com/harvey-withington/bruv/app/internal/core"
-	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // GetUserTypeStore reads the repo-scoped card types store. Returns an
@@ -74,6 +73,5 @@ func (r *Repository) writeUserTypeStoreLocked(store core.UserTypeStore) error {
 	if err != nil {
 		return err
 	}
-	noteWrite(r.cardTypesPath(), data)
-	return fsutil.WriteFileAtomic(r.cardTypesPath(), data, 0o644)
+	return writeKnown(r.cardTypesPath(), data)
 }

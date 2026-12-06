@@ -176,6 +176,8 @@ func (e *Engine) Start(ref ChatRef, text string, prepare func(history []core.Cha
 	e.wg.Add(1)
 	e.mu.Unlock()
 
+	// Said before the turn can end, so no one hears it end and then start.
+	e.changed(ref, true)
 	go func() {
 		defer e.wg.Done()
 		defer cancelTimeout()
@@ -191,7 +193,6 @@ func (e *Engine) Start(ref ChatRef, text string, prepare func(history []core.Cha
 		}
 		e.changed(ref, false)
 	}()
-	e.changed(ref, true)
 	return file, nil
 }
 

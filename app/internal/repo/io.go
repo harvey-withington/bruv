@@ -42,8 +42,7 @@ func writeJSON(path string, v any) error {
 		return fmt.Errorf("marshal for %s: %w", path, err)
 	}
 
-	noteWrite(path, data)
-	return fsutil.WriteFileAtomic(path, data, 0o644)
+	return writeKnown(path, data)
 }
 
 // fileLocks serializes read-modify-write sequences per file. Package-level

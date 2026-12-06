@@ -14,10 +14,12 @@ Download the latest release from
   it, BRUV Server as a service started with the computer (it asks for
   the folder of the server's first vault, and its last page offers to
   pair a device there and then). With both, the desktop app uses that
-  server from its first start; with the server alone, BRUV Server's icon
-  is in the tray. Running a newer installer updates what is there.
+  server from its first start; with the server alone, only BRUV Server's
+  own program is installed (no desktop app, no WebView2) and its icon is
+  in the tray. Running a newer installer updates what is there.
   Uninstalling leaves your data and your vaults alone.
-- `bruv.exe` is the same program on its own: run it from anywhere.
+- `bruv.exe` is the desktop app on its own, and `bruv-server.exe` BRUV
+  Server on its own: run either from anywhere.
 - Builds are not signed yet, so Windows SmartScreen warns the first time:
   More info, then Run anyway.
 - BRUV 2.0 installs beside BRUV 1.0 rather than over it: its own folder
@@ -45,6 +47,17 @@ paired phone can start the update too. The installer sets this up (a
 scheduled task, "BRUV 2 update", that installs as SYSTEM without asking);
 its log is `update\update.log` in BRUV's install folder.
 
+Your other devices can use the app's own vaults while it runs, with no
+BRUV Server to install: Settings, Devices, This computer, Let other devices
+connect. The app's server then listens on the network too, on its own
+port (9870 unless that was taken), and devices are paired as with BRUV
+Server. The installer lets it in on networks Windows calls private. The
+same section keeps the computer awake meanwhile (while plugged in, by
+default), starts BRUV in the tray when you sign in, and, where Tailscale
+is installed and signed in, sets up an https address for phones with
+Tailscale Serve. While sharing is off, a request that reaches the app
+through a proxy (Tailscale Serve included) is refused.
+
 With BRUV Server installed on the same computer, the tray's menu carries
 the server too: whether it is running, Start, Stop and Restart, Pair a
 phone…, and Allow or Deny for each device waiting to pair. Installed
@@ -55,18 +68,21 @@ keeps using its own). `bruv.exe link-local-server` does the same by hand.
 
 ## Running a server
 
-The program that is the desktop app is also BRUV Server: the same vaults,
-served to the browsers, phones and desktop apps you pair with it.
+BRUV Server is `bruv-server.exe`: the same vaults, served to the
+browsers, phones and desktop apps you pair with it. The desktop app,
+`bruv.exe`, does everything below too (`bruv.exe --server` for the
+server in a terminal); the service the installer sets up runs
+`bruv-server.exe`.
 
 ```powershell
-bruv.exe --server                      # in a terminal, on 127.0.0.1:9870
-bruv.exe --server -addr 0.0.0.0:9870   # reachable from other devices
-bruv.exe service install -repo D:\Vaults\Home   # as a service, started with the computer
-bruv.exe service status | start | stop | restart | uninstall
-bruv.exe repo list | add <folder> | enable | disable | rename | remove
-bruv.exe pair                          # pair a new device, on the server's computer
-bruv.exe tray                          # the server's icon in the tray (Windows)
-bruv.exe version
+bruv-server.exe                               # in a terminal, on 127.0.0.1:9870
+bruv-server.exe -addr 0.0.0.0:9870            # reachable from other devices
+bruv-server.exe service install -repo D:\Vaults\Home   # as a service, started with the computer
+bruv-server.exe service status | start | stop | restart | uninstall
+bruv-server.exe repo list | add <folder> | enable | disable | rename | remove
+bruv-server.exe pair                          # pair a new device, from a terminal on the server's computer
+bruv-server.exe tray                          # the server's icon in the tray (Windows)
+bruv-server.exe version
 ```
 
 - It speaks plain HTTP. Put it on a network you trust (a tailnet), or
@@ -76,8 +92,10 @@ bruv.exe version
   that nowhere else. The same goes for opening BRUV with the server out
   of reach, on the cards a device keeps (a card's Keep on this device).
 - A device is let in by something already trusted: a paired device, or
-  something on the server's own computer. To pair the first one, run
-  `bruv.exe pair` on that computer (or open BRUV in a browser there). It
+  something on the server's own computer. To pair the first one, use
+  Pair a phone… on BRUV Server's icon in the tray (a window of its own,
+  described below), run `bruv-server.exe pair` on that computer, or open
+  BRUV in a browser there. `pair`
   shows a code as a link, the code itself and a QR code; the new device
   opens the link or types the code, and `pair` asks "Allow <name>?".
   After that, devices are paired from one that is already in (Settings,
@@ -92,17 +110,22 @@ bruv.exe version
 - `pair` talks to the server as this computer's console, a paired device
   that pairs itself over loopback the first time and keeps its token in
   the user's own data folder (`clientdata\console.json`).
-- On Windows, `bruv.exe tray` shows the server in the tray, as the same
-  console: its status, Start / Stop / Restart (with the rights the
-  install gave, no administrator), Open BRUV and Pair a phone… (the
-  server's own page in your browser, which pairs itself with no code;
-  `#/settings/devices/pair` opens Settings, Devices with a code), a
-  notification and Allow / Deny items for each device waiting, and the
-  server's logs and data folders. The installer starts it at sign-in
-  when it installs the server without the desktop app (`tray register`
-  and `tray unregister` add and remove that, for the user signed in),
-  and puts it in the Start menu as "BRUV Server 2". `tray pair` opens
-  the pairing page and exits.
+- On Windows, `bruv-server.exe tray` shows the server in the tray, as
+  the same console: its status, Start / Stop / Restart (with the rights
+  the install gave, no administrator), Open BRUV (the server's own page
+  in your browser), Pair a phone…, a notification and Allow / Deny items
+  for each device waiting, and the server's logs and data folders. The
+  installer starts it at sign-in when it installs the server without the
+  desktop app (`tray register` and `tray unregister` add and remove
+  that, for the user signed in), and puts it in the Start menu as "BRUV
+  Server 2".
+- Pair a phone… opens a pairing window, with no browser: the address
+  the new device opens (those BRUV can see, or one typed; Remember saves
+  it as "Address devices use"), then the code, its link and a QR code,
+  and Allow or Turn away for the device that uses it. `tray pair` opens
+  just that window (the installer's last page does), waiting a minute
+  for a server that has just been started. In a browser,
+  `#/settings/devices/pair` opens Settings, Devices with a code.
 - The connection token in `bootstrap-token.txt` in the server's data
   folder still pairs a device, for whoever can read that file.
 - An installed service keeps its data in `%PROGRAMDATA%\bruv-2` on Windows
@@ -118,8 +141,9 @@ bruv.exe version
   password).
 - `repo` works on the data folder directly (`repo -data <folder> list`
   for a service's); a running server has to be restarted to see a change.
-- `bruv.exe` is a windowed program, so a terminal does not wait for its
-  command lines: use `start /wait bruv.exe repo list`, or pipe the output.
+- Both programs are windowed, so a terminal does not wait for their
+  command lines: use `start /wait bruv-server.exe repo list`, or pipe the
+  output.
   `pair` asks questions, so it opens a console window of its own unless
   its input is redirected.
 
@@ -134,7 +158,7 @@ npm run build      # build it
 npm run check      # type checks and linters
 npm test           # tests
 npm run website    # landing page on http://localhost:5180
-npm run release    # bruv.exe and its installer, into dist/ (needs NSIS)
+npm run release    # bruv.exe, bruv-server.exe and the installer, into dist/ (needs NSIS)
 ```
 
 A release is a `v*` tag: the Release workflow runs `npm run release` with

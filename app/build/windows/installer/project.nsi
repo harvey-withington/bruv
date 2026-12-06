@@ -7,6 +7,12 @@ Unicode true
 ## "wails_tools.nsh" beside this file (generated, not in git). To work on
 ## the installer alone, build once with -nsis so that file exists, then:
 ## > makensis -DARG_WAILS_AMD64_BINARY=..\..\bin\bruv.exe project.nsi
+##
+## It carries two programs: bruv.exe, the desktop app (from Wails), and
+## bruv-server.exe, BRUV Server without the desktop app, which
+## scripts/release.mjs builds into build\server first. The service, its
+## tray, its command lines and the updater's task all run bruv-server.exe,
+## so it is installed whichever is chosen.
 ####
 
 # BRUV 2.0 installs beside BRUV 1.0, not over it: its own folder, its own
@@ -28,6 +34,9 @@ Unicode true
 # installed together: each user's app uses that server from its first
 # start (internal/locallink).
 !define BRUV_LINK_MARKER "use-local-server"
+# BRUV Server's program, and where the release build leaves it.
+!define BRUV_SERVER_PROGRAM "bruv-server.exe"
+!define BRUV_SERVER_BUILT "..\..\server\bruv-server.exe"
 
 !include "wails_tools.nsh"
 
@@ -68,9 +77,9 @@ ManifestDPIAware true
 # installed for the first time (VaultPageShow).
 Page custom VaultPageShow VaultPageLeave
 !insertmacro MUI_PAGE_INSTFILES
-# A first install of the server offers to pair a device at once: the
-# server's own page, in the browser, at Settings, Devices, with a code
-# open. The tick is hidden for anything else (FinishPageShow).
+# A first install of the server offers to pair a device at once, in BRUV
+# Server's pairing window. The tick is hidden for anything else
+# (FinishPageShow).
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Pair a device now"
 !define MUI_FINISHPAGE_RUN_FUNCTION PairDeviceNow
@@ -106,8 +115,10 @@ Function .onInit
    SetRegView 64
    ReadRegStr $1 HKLM "${UNINST_KEY}" "InstallLocation"
    ${If} $1 != ""
-   ${AndIf} ${FileExists} "$1\${PRODUCT_EXECUTABLE}"
-      StrCpy $INSTDIR $1
+      ${If} ${FileExists} "$1\${PRODUCT_EXECUTABLE}"
+      ${OrIf} ${FileExists} "$1\${BRUV_SERVER_PROGRAM}"
+         StrCpy $INSTDIR $1
+      ${EndIf}
    ${EndIf}
 
    # sc query exits 1060 when there is no such service.
@@ -135,7 +146,7 @@ LangString DESC_SecDesktop ${LANG_ENGLISH} "The BRUV desktop app, with its short
 LangString DESC_SecServer ${LANG_ENGLISH} "Run BRUV Server in the background, started with the computer, so your other devices can use the vaults on this one (over a network you trust, such as a tailnet)."
 LangString DESC_SecTray ${LANG_ENGLISH} "With the server and not the desktop app: BRUV Server's icon in the tray when you sign in, to start and stop it and to pair your devices. The desktop app's own icon does this when it is installed."
 
-# StopRunningBruv ends whatever is running the bruv.exe in $INSTDIR,
+# StopRunningBruv ends whatever is running the programs in $INSTDIR,
 # before the files are replaced: the desktop app hides to the tray when
 # its window is closed, so the program stays open, as does BRUV Server's
 # own icon in the tray; and a file that is open is silently not replaced.
@@ -148,7 +159,7 @@ LangString DESC_SecTray ${LANG_ENGLISH} "With the server and not the desktop app
     DetailPrint "Stopping BRUV..."
     nsExec::ExecToLog 'sc stop ${BRUV_SERVICE}'
     Pop $0
-    nsExec::ExecToLog `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process bruv -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq '$INSTDIR\${PRODUCT_EXECUTABLE}' } | ForEach-Object { taskkill /F /T /PID $$_.Id }"`
+    nsExec::ExecToLog `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process bruv, bruv-server -ErrorAction SilentlyContinue | Where-Object { $$_.Path -in @('$INSTDIR\${PRODUCT_EXECUTABLE}', '$INSTDIR\${BRUV_SERVER_PROGRAM}') } | ForEach-Object { taskkill /F /T /PID $$_.Id }"`
     Pop $0
     # Windows lets go of the file a moment after the process is gone.
     Sleep 500
@@ -162,11 +173,17 @@ LangString DESC_SecTray ${LANG_ENGLISH} "With the server and not the desktop app
     WriteRegStr HKLM "${UNINST_KEY}" "DisplayName" "${BRUV_DISPLAY_NAME}"
 !macroend
 
+# ServerProgram installs BRUV Server's program, which both sections need:
+# the updater's task runs it, as do the service and its tray.
+!macro ServerProgram
+    SetOutPath $INSTDIR
+    File "/oname=${BRUV_SERVER_PROGRAM}" "${BRUV_SERVER_BUILT}"
+!macroend
+
 # --- Sections ---
 #
-# The desktop app and the server are the same bruv.exe started in
-# different ways, so both sections put the same files in $INSTDIR; they
-# differ in what they do afterwards.
+# The desktop app section installs bruv.exe and BRUV Server's program; the
+# server section, BRUV Server's program alone.
 
 Section "Desktop app" SecDesktop
     !insertmacro wails.setShellContext
@@ -175,6 +192,7 @@ Section "Desktop app" SecDesktop
 
     SetOutPath $INSTDIR
     !insertmacro wails.files
+    !insertmacro ServerProgram
 
     CreateShortcut "$SMPROGRAMS\${BRUV_DISPLAY_NAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${BRUV_DISPLAY_NAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
@@ -198,12 +216,25 @@ Section "Desktop app" SecDesktop
 SectionEnd
 
 Section /o "Server (in the background, started with the computer)" SecServer
-    # Without the desktop app the program still has to be there.
     !insertmacro wails.setShellContext
     !insertmacro StopRunningBruv
-
-    SetOutPath $INSTDIR
-    !insertmacro wails.files
+    !insertmacro ServerProgram
+    # Without the desktop app, an earlier install's bruv.exe (from before
+    # BRUV Server had a program of its own) is what its tray's sign-in
+    # entry and Start menu shortcut start, and what the updater that is
+    # running this installer starts again. An update the updater runs
+    # leaves those as they are ("-Tray" does nothing silently), so there
+    # bruv.exe becomes a copy of BRUV Server's program, which does all
+    # they ask; installed by hand, "-Tray" points them at bruv-server.exe
+    # and bruv.exe goes.
+    ${IfNot} ${SectionIsSelected} ${SecDesktop}
+    ${AndIf} ${FileExists} "$INSTDIR\${PRODUCT_EXECUTABLE}"
+        ${If} ${Silent}
+            File "/oname=${PRODUCT_EXECUTABLE}" "${BRUV_SERVER_BUILT}"
+        ${Else}
+            Delete "$INSTDIR\${PRODUCT_EXECUTABLE}"
+        ${EndIf}
+    ${EndIf}
     !insertmacro wails.writeUninstaller
     !insertmacro RecordInstall
 
@@ -219,21 +250,21 @@ Section /o "Server (in the background, started with the computer)" SecServer
     # is given its first vault.
     ${If} $ServiceExisted == "1"
         DetailPrint "Updating BRUV Server..."
-        nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" service install -grant-signed-in'
+        nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" service install -grant-signed-in'
     ${Else}
         DetailPrint "Installing BRUV Server (vault: $VaultPath)..."
-        nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" service install -grant-signed-in -repo "$VaultPath"'
+        nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" service install -grant-signed-in -repo "$VaultPath"'
     ${EndIf}
     Pop $0
     ${If} $0 != "0"
-        MessageBox MB_OK|MB_ICONEXCLAMATION "BRUV Server could not be installed (the program answered $0). The files are in place: install it from a terminal with$\r$\n$\r$\n  bruv.exe service install -repo <vault folder>"
+        MessageBox MB_OK|MB_ICONEXCLAMATION "BRUV Server could not be installed (the program answered $0). The files are in place: install it from a terminal with$\r$\n$\r$\n  bruv-server.exe service install -repo <vault folder>"
     ${ElseIf} $ServiceExisted != "1"
         # The finish page offers to pair the first device; the tray and
-        # bruv.exe pair do it later.
+        # bruv-server.exe pair do it later.
         DetailPrint "BRUV Server is installed and running."
         DetailPrint "  Vault: $VaultPath"
         DetailPrint "  On this computer: http://127.0.0.1:${BRUV_PORT}"
-        DetailPrint "  Devices are paired from this computer: Pair a device, in BRUV or from its icon in the tray, or bruv.exe pair."
+        DetailPrint "  Devices are paired from this computer: Pair a device, in BRUV or from its icon in the tray, or bruv-server.exe pair."
     ${EndIf}
 SectionEnd
 
@@ -263,13 +294,13 @@ Section "-Restart Server"
     # The updater: a task that runs as SYSTEM and any user may start, so
     # BRUV installs its own updates with no prompt (internal/update).
     DetailPrint "Setting up updates..."
-    nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" update register'
+    nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" update register'
     Pop $0
     ${If} $0 != "0"
         DetailPrint "Updates could not be set up (the program answered $0): BRUV will say when there is one, for you to install."
     ${EndIf}
 
-    # bruv.exe is replaced in place, and Explorer would go on showing the
+    # The programs are replaced in place, and Explorer would go on showing the
     # icon it remembers on the shortcuts: tell it icons have changed.
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
@@ -279,7 +310,7 @@ SectionEnd
 # it, and the updater starts again whatever was running.
 #
 # The installer runs elevated, perhaps as another administrator, so
-# what is the signed-in user's is done by bruv.exe, which finds them
+# what is the signed-in user's is done by BRUV Server's program, which finds them
 # (tray register writes their own Run key), or through Explorer, which
 # runs as them (RunAsSignedIn).
 Section "-Tray"
@@ -290,7 +321,7 @@ Section "-Tray"
     ${If} ${SectionIsSelected} ${SecDesktop}
         # The desktop app's own icon carries the server's items: no
         # second icon. An earlier server-only install's is undone.
-        nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" tray unregister'
+        nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" tray unregister'
         Pop $0
         Delete "$SMPROGRAMS\${BRUV_TRAY_NAME}.lnk"
         # With the server too, the app uses it from its first start.
@@ -302,8 +333,8 @@ Section "-Tray"
     ${ElseIf} ${SectionIsSelected} ${SecServer}
         ${If} ${SectionIsSelected} ${SecTray}
             DetailPrint "Showing BRUV Server in the tray..."
-            CreateShortcut "$SMPROGRAMS\${BRUV_TRAY_NAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}" "tray"
-            nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" tray register'
+            CreateShortcut "$SMPROGRAMS\${BRUV_TRAY_NAME}.lnk" "$INSTDIR\${BRUV_SERVER_PROGRAM}" "tray"
+            nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" tray register'
             Pop $0
             ${If} $0 != "0"
                 DetailPrint "BRUV Server's icon won't start when you sign in (the program answered $0): start it from the Start menu, ${BRUV_TRAY_NAME}."
@@ -311,7 +342,7 @@ Section "-Tray"
             Push "$SMPROGRAMS\${BRUV_TRAY_NAME}.lnk"
             Call RunAsSignedIn
         ${Else}
-            nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" tray unregister'
+            nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" tray unregister'
             Pop $0
             Delete "$SMPROGRAMS\${BRUV_TRAY_NAME}.lnk"
         ${EndIf}
@@ -383,13 +414,12 @@ Function FinishPageShow
    ${EndIf}
 FunctionEnd
 
-# PairDeviceNow opens the server's own page in the browser at the
-# pairing view, through bruv.exe tray pair (it waits for a server just
-# started, and knows its port), as the signed-in user. That browser is
-# on the server's computer, so it pairs itself with no code; then a code
-# and a QR code are on show for a phone.
+# PairDeviceNow opens BRUV Server's pairing window, through
+# bruv-server.exe tray pair (it waits for a server just started, and
+# knows its port), as the signed-in user: a code and a QR code for a
+# phone, and Allow for the device that uses it.
 Function PairDeviceNow
-   CreateShortcut "$INSTDIR\Pair a device.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}" "tray pair"
+   CreateShortcut "$INSTDIR\Pair a device.lnk" "$INSTDIR\${BRUV_SERVER_PROGRAM}" "tray pair"
    Push "$INSTDIR\Pair a device.lnk"
    Call RunAsSignedIn
 FunctionEnd
@@ -428,7 +458,7 @@ Function VaultPageShow
    Pop $VaultBrowseBtn
    ${NSD_OnClick} $VaultBrowseBtn VaultBrowse
 
-   ${NSD_CreateLabel} 0 56u 100% 24u "More vaults can be added later, in the app or with: bruv.exe repo add <folder>"
+   ${NSD_CreateLabel} 0 56u 100% 24u "More vaults can be added later, in the app or with: bruv-server.exe repo add <folder>"
    Pop $0
 
    nsDialogs::Show
@@ -456,18 +486,18 @@ Section "uninstall"
     !insertmacro wails.setShellContext
 
     # No more updates: the updater's task goes.
-    nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" update unregister'
+    nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" update unregister'
     Pop $0
 
     # Neither BRUV Server's icon nor the app starts at sign-in any more
     # (for the user signed in; it does nothing where neither did).
     # StopRunningBruv, below, ends one that is running.
-    nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" tray unregister'
+    nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" tray unregister'
     Pop $0
 
     # Stops and removes the service if there is one; with none it says so
     # and nothing is lost. Its data folder and the vaults are left alone.
-    nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" service uninstall'
+    nsExec::ExecToLog '"$INSTDIR\${BRUV_SERVER_PROGRAM}" service uninstall'
     Pop $0
 
     # The desktop app may be in the tray, holding the program open.

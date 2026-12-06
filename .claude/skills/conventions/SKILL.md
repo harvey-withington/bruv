@@ -35,7 +35,7 @@ The rules a change must not break. Tests hold the first five
 - Every UI is an HTTP client of `internal/remote`, the desktop window
   included (decision 0003). `bridge.Shell` is only for what needs this
   device: native dialogs, the window, local files.
-- One program, several ways to run it: `internal/launch` chooses between
+- Two programs, several ways to run them: `internal/launch` chooses between
   the desktop app (`internal/bridge`), the server in a terminal
   (`--server`, `internal/serve`), the server as a service the system
   started and the `service` commands that install it (`internal/daemon`,
@@ -49,8 +49,11 @@ The rules a change must not break. Tests hold the first five
   installed beside it), and `link-local-server`, which has the desktop
   app use that service (`internal/locallink`, also run at the app's first
   start after an installer that installed both).
-  `cmd/bruv-server` is the same server without the frontend built in, for
-  development. Whatever runs starts `logging.Begin`: the log goes to a
+  The desktop app's program is the root `main.go`; `cmd/bruv-server` is
+  BRUV Server's, the same without the desktop app (it gives `launch` no
+  `Desktop`, so it never links Wails), which the installer's service and
+  tray run. Both embed `frontend` (the built `dist`) and `build/windows`
+  (the icon); `-frontend` serves a folder instead, for development. Whatever runs starts `logging.Begin`: the log goes to a
   file a day in the data folder's `logs/`, and whatever kills the process
   leaves every goroutine's stack in `crashes/`. A goroutine is not given
   a `recover` to keep a broken app looking alive.

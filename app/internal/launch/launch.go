@@ -1,8 +1,13 @@
-// Package launch decides what the one BRUV program is this time it is
-// started: the desktop app, the server in a terminal, the server as a
-// service the system started, or one of the command lines that manage the
-// service and its list of vaults, pair a device with it, show it in the
-// tray, link the desktop app with it, or say which version this is.
+// Package launch decides what a BRUV program is this time it is started:
+// the desktop app, the server in a terminal, the server as a service the
+// system started, or one of the command lines that manage the service and
+// its list of vaults, pair a device with it, show it in the tray, link
+// the desktop app with it, or say which version this is.
+//
+// There are two programs: bruv.exe, the desktop app, which does all of
+// that; and bruv-server.exe, BRUV Server, which does all but the desktop
+// app (it is built without it, so without Wails or WebView2) and is what
+// the service runs.
 package launch
 
 import (
@@ -12,7 +17,6 @@ import (
 	"slices"
 
 	"github.com/harvey-withington/bruv/app/internal/app"
-	"github.com/harvey-withington/bruv/app/internal/bridge"
 	"github.com/harvey-withington/bruv/app/internal/console"
 	"github.com/harvey-withington/bruv/app/internal/daemon"
 	"github.com/harvey-withington/bruv/app/internal/locallink"
@@ -22,9 +26,6 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/servertray"
 	"github.com/harvey-withington/bruv/app/internal/update"
 )
-
-// name is what the program calls itself in usage and errors.
-const name = "bruv"
 
 // envMode set to "server" does what the --server argument does, for
 // where arguments are awkward to pass.
@@ -53,8 +54,10 @@ var serverFlags = []string{daemon.ServerFlag, "-server"}
 
 // choose says which the program is, and the arguments left for it.
 // managed is whether the system's service manager started the process:
-// that comes first, since a service has no display to fall back to.
-func choose(args []string, getenv func(string) string, managed bool) (mode, []string) {
+// that comes first, since a service has no display to fall back to. A
+// program without the desktop app (BRUV Server's) is the server where
+// the desktop app would be.
+func choose(args []string, getenv func(string) string, managed, withDesktop bool) (mode, []string) {
 	withoutFlag := slices.DeleteFunc(slices.Clone(args), func(arg string) bool { return slices.Contains(serverFlags, arg) })
 	switch {
 	case managed:
@@ -73,7 +76,7 @@ func choose(args []string, getenv func(string) string, managed bool) (mode, []st
 		return linkCommand, args[1:]
 	case len(args) > 0 && slices.Contains(versionWords, args[0]):
 		return versionCommand, args[1:]
-	case len(withoutFlag) != len(args) || getenv(envMode) == "server":
+	case len(withoutFlag) != len(args) || getenv(envMode) == "server" || !withDesktop:
 		return server, withoutFlag
 	}
 	return desktop, args
@@ -81,16 +84,22 @@ func choose(args []string, getenv func(string) string, managed bool) (mode, []st
 
 // Assets are what the program carries inside it.
 type Assets struct {
+	// Name is what the program calls itself in usage and errors.
+	Name string
 	// Frontend is the built frontend.
 	Frontend fs.FS
-	// TrayIcon is the icon the desktop app shows in the system tray.
+	// TrayIcon is the icon shown in the system tray.
 	TrayIcon []byte
+	// Desktop runs the desktop app (bridge.Run); nil in BRUV Server's
+	// program, which has none.
+	Desktop func(frontend fs.FS, trayIcon []byte, inTray bool) error
 }
 
 // Main runs the program and returns its exit code.
 func Main(args []string, assets Assets) int {
+	name := assets.Name
 	binary := serve.Binary{Name: name, Frontend: assets.Frontend}
-	chosen, rest := choose(args, os.Getenv, daemon.Managed())
+	chosen, rest := choose(args, os.Getenv, daemon.Managed(), assets.Desktop != nil)
 	ownWindow := false
 	switch chosen {
 	case desktop, managedServer:
@@ -127,7 +136,7 @@ func Main(args []string, assets Assets) int {
 	case server:
 		return serve.Main(binary, rest)
 	}
-	if err := bridge.Run(assets.Frontend, assets.TrayIcon, slices.Contains(rest, update.TrayFlag)); err != nil {
+	if err := assets.Desktop(assets.Frontend, assets.TrayIcon, slices.Contains(rest, update.TrayFlag)); err != nil {
 		fmt.Fprintf(os.Stderr, "%s: %v\n", name, err)
 		return 1
 	}

@@ -1,25 +1,22 @@
 package main
 
 import (
-	"embed"
-	"io/fs"
-	"log"
 	"os"
 
+	"github.com/harvey-withington/bruv/app/build/windows"
+	"github.com/harvey-withington/bruv/app/frontend"
+	"github.com/harvey-withington/bruv/app/internal/bridge"
 	"github.com/harvey-withington/bruv/app/internal/launch"
 )
 
-//go:embed all:frontend/dist
-var assets embed.FS
-
-//go:embed build/windows/icon.ico
-var trayIcon []byte
-
-// One program, several ways to run it: see internal/launch.
+// One program, several ways to run it: see internal/launch. This is the
+// desktop app's, with its window; cmd/bruv-server is BRUV Server's,
+// without one.
 func main() {
-	dist, err := fs.Sub(assets, "frontend/dist")
-	if err != nil {
-		log.Fatal(err)
-	}
-	os.Exit(launch.Main(os.Args[1:], launch.Assets{Frontend: dist, TrayIcon: trayIcon}))
+	os.Exit(launch.Main(os.Args[1:], launch.Assets{
+		Name:     "bruv",
+		Frontend: frontend.Dist,
+		TrayIcon: windows.Icon,
+		Desktop:  bridge.Run,
+	}))
 }

@@ -17,6 +17,34 @@ import (
 // updater brings it back.
 const TrayFlag = "--tray"
 
+// The programs in an install's folder: the desktop app, and BRUV Server's
+// own, which the service, its tray and the updater's task run.
+const (
+	DesktopProgram = "bruv.exe"
+	ServerProgram  = "bruv-server.exe"
+)
+
+// trayArg is the argument that starts BRUV Server's tray (servertray)
+// rather than the desktop app.
+const trayArg = "tray"
+
+// relaunchProgram is the program in folder that is started again with
+// arg: the desktop app for TrayFlag, BRUV Server's program for its tray
+// (the desktop app's, in an install from before there were two).
+func relaunchProgram(folder, arg string, exists func(string) bool) string {
+	if arg != TrayFlag {
+		if server := filepath.Join(folder, ServerProgram); exists(server) {
+			return server
+		}
+	}
+	return filepath.Join(folder, DesktopProgram)
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
 // runFlag marks the updater's own copy, started by `update apply`.
 const runFlag = "--run"
 

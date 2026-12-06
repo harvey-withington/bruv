@@ -1,7 +1,8 @@
 # Pushing a v* tag builds with `npm run release` and publishes what it
-# leaves in dist/ (bruv.exe and its Windows installer) as a draft GitHub
-# release: write its notes, then publish it. The tag's version, without
-# the v, is passed as RELEASE_VERSION. Builds ship unsigned.
+# leaves in dist/ (bruv.exe, bruv-server.exe and the Windows installer)
+# as a draft GitHub release: write its notes, then publish it. The tag's
+# version, without the v, is passed as RELEASE_VERSION. Builds ship
+# unsigned.
 name: Release
 
 on:

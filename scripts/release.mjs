@@ -1,7 +1,9 @@
-// Builds what a release ships and leaves it in dist/: the program
-// (bruv.exe: the desktop app, BRUV Server and its command line in one)
-// and its Windows installer, with SHA256SUMS.txt beside them. Run by
-// `npm run release`; the release workflow publishes whatever is in dist/.
+// Builds what a release ships and leaves it in dist/: the programs
+// (bruv.exe, the desktop app, which can do all BRUV Server does too; and
+// bruv-server.exe, BRUV Server alone, with no Wails or WebView2) and the
+// Windows installer, which carries both, with SHA256SUMS.txt beside them.
+// Run by `npm run release`; the release workflow publishes whatever is in
+// dist/.
 //
 //   RELEASE_VERSION   what the build calls itself, e.g. 2.0.0-alpha.1.
 //                     Without it the build is dev-<commit>.
@@ -21,7 +23,12 @@ const bin = join(app, 'build', 'bin')
 const dist = join(root, 'dist')
 const stamped = 'github.com/harvey-withington/bruv/app/internal/app'
 const PROGRAM = 'bruv.exe'
+const SERVER = 'bruv-server.exe'
 const INSTALLER = 'bruv-amd64-installer.exe'
+// BRUV Server's program is built here, out of Wails' way (wails build
+// -clean empties build/bin); the installer takes it from here.
+const serverOut = join(app, 'build', 'server')
+const WINRES = 'github.com/tc-hib/go-winres@v0.3.3'
 
 const withInstaller = !process.argv.includes('--no-installer')
 
@@ -55,6 +62,28 @@ if (withInstaller) args.push('-nsis')
 // Programs come from wails.json, which is put back as it was afterwards.
 const wailsJson = join(app, 'wails.json')
 const original = readFileSync(wailsJson, 'utf8')
+const fileVersion = numeric ?? JSON.parse(original).info.productVersion
+
+// BRUV Server's program, first: it carries the frontend, so that is built
+// before it, and the installer needs it. Its icon, version and manifest
+// (the look of today's Windows controls, and sharp at any scale) are
+// resources go-winres writes beside its main package for go build.
+const syso = join(app, 'cmd', 'bruv-server', 'rsrc')
+try {
+  console.log(`release: building BRUV Server's program`)
+  execFileSync('npm', ['run', 'build'], { cwd: join(app, 'frontend'), stdio: 'inherit', shell: true })
+  execFileSync('go', ['run', WINRES, 'simply', '--arch', 'amd64', '--out', syso, '--manifest', 'gui',
+    '--icon', join(app, 'build', 'windows', 'icon.ico'), '--product-name', 'BRUV Server', '--file-description', 'BRUV Server',
+    '--original-filename', SERVER, '--product-version', fileVersion, '--file-version', fileVersion], { cwd: app, stdio: 'inherit' })
+  rmSync(serverOut, { recursive: true, force: true })
+  execFileSync('go', ['build', '-trimpath', '-ldflags', `${ldflags} -s -w -H windowsgui`, '-o', join(serverOut, SERVER), './cmd/bruv-server'],
+    { cwd: app, stdio: 'inherit', env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64' } })
+} catch (error) {
+  fail(`building ${SERVER} failed: ${error.message}`)
+} finally {
+  rmSync(`${syso}_windows_amd64.syso`, { force: true })
+}
+
 try {
   if (numeric) {
     const config = JSON.parse(original)
@@ -71,9 +100,10 @@ try {
 
 // Wails does not fail when NSIS is missing: it skips the installer and
 // says so in passing. A release must never ship without one unnoticed.
-const ships = withInstaller ? [PROGRAM, INSTALLER] : [PROGRAM]
-for (const name of ships) {
-  if (!existsSync(join(bin, name))) {
+const ships = new Map([[PROGRAM, bin], [SERVER, serverOut]])
+if (withInstaller) ships.set(INSTALLER, bin)
+for (const [name, folder] of ships) {
+  if (!existsSync(join(folder, name))) {
     fail(name === INSTALLER ? `${INSTALLER} was not built: is NSIS (makensis) installed and on the PATH?` : `${name} was not built`)
   }
 }
@@ -81,8 +111,8 @@ for (const name of ships) {
 rmSync(dist, { recursive: true, force: true })
 mkdirSync(dist)
 const sums = []
-for (const name of ships) {
-  copyFileSync(join(bin, name), join(dist, name))
+for (const [name, folder] of ships) {
+  copyFileSync(join(folder, name), join(dist, name))
   sums.push(`${createHash('sha256').update(readFileSync(join(dist, name))).digest('hex')}  ${name}\n`)
   console.log(`release: dist/${name}`)
 }

@@ -110,11 +110,8 @@ func runInstaller(ctx context.Context, installer string) error {
 	return hidden(exec.CommandContext(ctx, installer, "/S")).Run()
 }
 
-// trayArg is the argument that starts BRUV Server's tray (servertray)
-// rather than the desktop app.
-const trayArg = "tray"
-
-// runningSessions are the sessions program is running in for a user (the
+// runningSessions are the sessions the programs in program's folder (the
+// desktop app's and BRUV Server's) are running in for a user (the
 // service runs in session 0 and is the installer's to restart), and the
 // argument each is to be started again with: TrayFlag for the desktop
 // app, in its tray, or trayArg where all it ran was BRUV Server's tray.
@@ -127,12 +124,14 @@ func runningSessions(program string) ([]uint32, map[uint32]string) {
 	var sessions []uint32
 	again := map[uint32]string{}
 	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
+	folder := filepath.Dir(program)
 	for err = windows.Process32First(snap, &entry); err == nil; err = windows.Process32Next(snap, &entry) {
-		if !strings.EqualFold(windows.UTF16ToString(entry.ExeFile[:]), filepath.Base(program)) {
+		name := windows.UTF16ToString(entry.ExeFile[:])
+		if !strings.EqualFold(name, DesktopProgram) && !strings.EqualFold(name, ServerProgram) {
 			continue
 		}
 		path, tray, ok := describeProcess(entry.ProcessID)
-		if !ok || !strings.EqualFold(path, program) {
+		if !ok || !strings.EqualFold(filepath.Dir(path), folder) {
 			continue
 		}
 		var session uint32
@@ -195,13 +194,14 @@ func commandLine(h windows.Handle) string {
 	return ""
 }
 
-// relaunchIn starts program with arg (TrayFlag: the desktop app, in the
-// tray; trayArg: BRUV Server's tray) as the user signed in to session.
-// Only SYSTEM may do this.
+// relaunchIn starts the program in program's folder that arg asks for
+// (TrayFlag: the desktop app, in the tray; trayArg: BRUV Server's tray)
+// as the user signed in to session. Only SYSTEM may do this.
 func relaunchIn(program string, session uint32, arg string) error {
 	if arg == "" {
 		arg = TrayFlag
 	}
+	program = relaunchProgram(filepath.Dir(program), arg, fileExists)
 	var token windows.Token
 	if err := windows.WTSQueryUserToken(session, &token); err != nil {
 		return err

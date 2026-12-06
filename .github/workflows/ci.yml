@@ -5,9 +5,10 @@
 #   - the frontend's and the clipper's own node_modules (each is its own
 #     package with its own lockfile; the root package has no dependencies);
 #   - the Wails CLI, for `npm run build`.
-# app/frontend/dist holds a .gitkeep so main.go's go:embed compiles before
-# the frontend has been built. The frontend reaches the desktop shell
-# through the generated contract, so Wails' own bindings are never made.
+# app/frontend/dist holds a .gitkeep so the programs' go:embed (package
+# app/frontend) compiles before the frontend has been built. The frontend
+# reaches the desktop shell through the generated contract, so Wails' own
+# bindings are never made.
 name: CI
 
 on:

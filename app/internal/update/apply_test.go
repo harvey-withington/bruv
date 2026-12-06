@@ -3,6 +3,7 @@ package update
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -74,5 +75,25 @@ func TestApplySaysWhenTheInstallFails(t *testing.T) {
 func TestReadProgressWithNothingWritten(t *testing.T) {
 	if _, ok := ReadProgress(t.TempDir()); ok {
 		t.Error("read progress that was never written")
+	}
+}
+
+func TestTheProgramStartedAgain(t *testing.T) {
+	folder := filepath.Join("C:", "Program Files", "BRUV 2")
+	both := func(string) bool { return true }
+	desktopOnly := func(path string) bool { return filepath.Base(path) == DesktopProgram }
+	for _, c := range []struct {
+		arg    string
+		exists func(string) bool
+		want   string
+	}{
+		{TrayFlag, both, DesktopProgram},
+		{trayArg, both, ServerProgram},
+		// An install from before BRUV Server had a program of its own.
+		{trayArg, desktopOnly, DesktopProgram},
+	} {
+		if got := relaunchProgram(folder, c.arg, c.exists); got != filepath.Join(folder, c.want) {
+			t.Errorf("%s: %s, want %s", c.arg, got, c.want)
+		}
 	}
 }

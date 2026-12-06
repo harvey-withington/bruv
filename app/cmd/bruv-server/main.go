@@ -1,23 +1,21 @@
-// Command bruv-server is BRUV without a window, and without the frontend
-// built in: the server for development, pointed at a built frontend with
-// -frontend. What is installed on a server is the desktop binary, which
-// does the same with --server and carries its frontend.
+// Command bruv-server is BRUV Server: the server, its service, its tray
+// and its command lines (internal/launch), without the desktop app, so
+// without Wails or WebView2. It is what a server install runs, and with
+// -frontend it serves a frontend being worked on.
 package main
 
 import (
 	"os"
 
-	"github.com/harvey-withington/bruv/app/internal/paircli"
-	"github.com/harvey-withington/bruv/app/internal/repocli"
-	"github.com/harvey-withington/bruv/app/internal/serve"
+	"github.com/harvey-withington/bruv/app/build/windows"
+	"github.com/harvey-withington/bruv/app/frontend"
+	"github.com/harvey-withington/bruv/app/internal/launch"
 )
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "repo" {
-		os.Exit(repocli.Run(os.Args[2:], os.Stdout, os.Stderr))
-	}
-	if len(os.Args) > 1 && os.Args[1] == "pair" {
-		os.Exit(paircli.Run(os.Args[2:], os.Stdin, os.Stdout, os.Stderr, false))
-	}
-	os.Exit(serve.Main(serve.Binary{Name: "bruv-server"}, os.Args[1:]))
+	os.Exit(launch.Main(os.Args[1:], launch.Assets{
+		Name:     "bruv-server",
+		Frontend: frontend.Dist,
+		TrayIcon: windows.Icon,
+	}))
 }

@@ -1,7 +1,8 @@
 // Package serve is BRUV without a window: the same service and HTTP server
-// the desktop app runs, for a machine other devices connect to. The
-// bruv-server command runs it, and so does the desktop binary when it is
-// started with --server or as an installed service.
+// the desktop app runs, for a machine other devices connect to. BRUV
+// Server's program (cmd/bruv-server) runs it, in a terminal or as the
+// installed service, and so does the desktop app's when started with
+// --server.
 //
 // It speaks plain HTTP. To reach it from another machine, bind it to an
 // address that machine can see (-addr) on a network you trust, or keep it

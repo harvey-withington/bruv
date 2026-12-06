@@ -5,10 +5,12 @@
   machine (a home server) over SSH.
 
 .DESCRIPTION
-  A push deploy. It builds the release locally (npm run release: the one
-  bruv.exe that is the desktop app, the server and the service, and its
-  installer), copies the program to the server, then over SSH stops the
-  service, replaces the program (keeping a .bak) and starts it again.
+  A push deploy. It builds the release locally (npm run release: bruv.exe,
+  the desktop app; bruv-server.exe, BRUV Server alone; and the
+  installer), copies both programs to the server, then over SSH stops the
+  service, replaces the program it runs with the one of the same name
+  (keeping a .bak) and starts it again. A service installed before BRUV
+  Server had a program of its own runs bruv.exe, and is given bruv.exe.
   Windows can't replace a program that is running, hence stop, swap,
   start. If the swap fails, the .bak is put back and the service started.
 
@@ -68,6 +70,7 @@ $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyI
 $repoRoot = (Resolve-Path (Join-Path $scriptDir '..')).Path
 $binDir = Join-Path $repoRoot 'app\build\bin'
 $LocalExe = Join-Path $binDir 'bruv.exe'
+$LocalServerExe = Join-Path $repoRoot 'app\build\server\bruv-server.exe'
 $LocalInstaller = Join-Path $binDir 'bruv-amd64-installer.exe'
 
 if (-not $RemoteHost) {
@@ -100,6 +103,7 @@ if ($SkipBuild) {
   } finally { Pop-Location }
   if (-not (Test-Path $LocalExe)) { Die "The build ended without $LocalExe." }
 }
+if (-not (Test-Path $LocalServerExe)) { Die "Nothing built at $LocalServerExe (drop -SkipBuild to build it)." }
 $size = [math]::Round((Get-Item $LocalExe).Length / 1MB, 1)
 Info "To deploy: $LocalExe ($size MB)"
 
@@ -113,6 +117,8 @@ if (-not $Force) {
 # --- 3. Copy the program to the server (the SSH user's home) --------------
 Info "Copying the program to $Target ..."
 & scp -o BatchMode=yes $LocalExe "${Target}:bruv-2-deploy.exe"
+if ($LASTEXITCODE -ne 0) { Die "scp failed (exit $LASTEXITCODE). Is OpenSSH reachable on $RemoteHost?" }
+& scp -o BatchMode=yes $LocalServerExe "${Target}:bruv-2-deploy-server.exe"
 if ($LASTEXITCODE -ne 0) { Die "scp failed (exit $LASTEXITCODE). Is OpenSSH reachable on $RemoteHost?" }
 
 # --- 3b. Keep the installer on the server, numbered ------------------------
@@ -185,8 +191,8 @@ $remote = @'
 $ErrorActionPreference = 'Stop'
 $svc = '__SVC__'
 $DoBackup = __BACKUP__
-$staged = Join-Path $env:USERPROFILE 'bruv-2-deploy.exe'
-if (-not (Test-Path $staged)) { throw "the copied program is missing at $staged" }
+$stagedDesktop = Join-Path $env:USERPROFILE 'bruv-2-deploy.exe'
+$stagedServer = Join-Path $env:USERPROFILE 'bruv-2-deploy-server.exe'
 
 $svcObj = Get-CimInstance Win32_Service -Filter "Name='$svc'" -ErrorAction Stop
 if (-not $svcObj) { throw "the service '$svc' is not installed on this machine" }
@@ -194,6 +200,9 @@ if ($svcObj.PathName.Trim() -notmatch '^\s*"?(.+?\.exe)"?') { throw "could not r
 $exe = $matches[1]
 $bak = "$exe.bak"
 Write-Output "on the server: $exe"
+# The program the service runs is replaced by the one of the same name.
+$staged = if ((Split-Path -Leaf $exe) -eq 'bruv-server.exe') { $stagedServer } else { $stagedDesktop }
+if (-not (Test-Path $staged)) { throw "the copied program is missing at $staged" }
 
 Write-Output "stopping $svc..."
 Stop-Service -Name $svc -Force
@@ -241,7 +250,7 @@ catch {
   }
   throw
 }
-finally { Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue }
+finally { Remove-Item -LiteralPath $stagedDesktop, $stagedServer -Force -ErrorAction SilentlyContinue }
 Write-Output "OK"
 '@
 $remote = $remote.Replace('__SVC__', $ServiceName).Replace('__BACKUP__', $(if ($NoBackup) { '$false' } else { '$true' }))

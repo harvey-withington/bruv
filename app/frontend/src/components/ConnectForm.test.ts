@@ -40,9 +40,18 @@ describe('ConnectForm', () => {
     expect(screen.getByLabelText('Pairing code')).toBeInTheDocument()
   })
 
-  it("pairs with the server's connection token instead", async () => {
+  it('leads with the pairing code, saying where one comes from', () => {
+    setup()
+    expect(screen.getByText("Show a code on a paired device (Settings, Devices, Pair a device), or run bruv pair on the server's computer.")).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Use a connection token' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/bootstrap-token.txt/)).not.toBeInTheDocument()
+  })
+
+  it("pairs with the server's connection token, kept behind Other ways to connect", async () => {
     const { calls, onpaired } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Other ways to connect…' }))
     await userEvent.click(screen.getByRole('button', { name: 'Use a connection token' }))
+    expect(screen.getByText(/bootstrap-token.txt/)).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Connection token'), ' secret ')
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }))
     expect(calls.enrol).toHaveBeenCalledWith('http://ripped:9870', 'secret', expect.any(String))
@@ -51,6 +60,7 @@ describe('ConnectForm', () => {
 
   it('says why the server turned it away, and keeps the form', async () => {
     setup({ enrol: () => Promise.reject(new Error("That isn't the server's connection token.")) })
+    await userEvent.click(screen.getByRole('button', { name: 'Other ways to connect…' }))
     await userEvent.click(screen.getByRole('button', { name: 'Use a connection token' }))
     await userEvent.type(screen.getByLabelText('Connection token'), 'wrong{Enter}')
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't pair this device: That isn't the server's connection token.")

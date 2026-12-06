@@ -116,11 +116,14 @@ adds only layout.
 | `TrelloImportDialog` | `vault`, `server`, `streamId`, `onimported(result)`, `onclose` | Makes a project of a Trello board's export; see Trello and project files below |
 | `ProjectExportButton` | `vault` | Project settings' Export project…: saves the project on show as `<slug>-export.json`; Loading… while it is read |
 | `ConnectScreen` | `code?`, `onpaired` | What a browser that is not a paired device sees in place of the app; see Connecting below |
-| `ConnectForm` | `flow`, `oncancel?` | The form that pairs with a server (code, connection token, Pair this computer) and the wait to be allowed. `ConnectScreen` and `AddServerDialog` wrap it; `oncancel` adds Back |
+| `ConnectForm` | `flow`, `oncancel?`, `children?` | The form that pairs with a server and the wait to be allowed: a pairing code first; the connection token only behind a quiet Other ways to connect… at the bottom. `children` is another way in shown between them (the connect screen's Pair this computer). `ConnectScreen` and `AddServerDialog` wrap it; `oncancel` adds Back |
 | `ServersPanel` | `visible?`; reads `session` | Settings, Servers: this computer's own server and the ones the desktop app is paired with. Use, rename, Forget, Add a server. See Connecting below |
 | `AddServerDialog` | `servers`, `onadded`, `onclose` | Adds a server to a `ServerList`: its address, checked, then `ConnectForm` |
-| `DevicesPanel` | none; reads `lib/access.svelte` | The paired devices: pair another, answer the ones waiting, rename, unpair. Self-contained, so it sits in any dialog or tab |
-| `PairingCode` | `pairing`, `oncancel`, `onexpire` | An open pairing code: the code, and the link and QR code when the server has an address other devices can reach |
+| `DevicesPanel` | `visible?`; reads `lib/access.svelte` | The paired devices: pair another, answer the ones waiting, rename, unpair. Self-contained, so it sits in any dialog or tab. Pair a device asks for the address first (`PairingAddress`) on the server's own computer with no Address devices use set |
+| `PairingCode` | `pairing`, `onchange`, `oncancel`, `onexpire` | An open pairing code: the code, and the link and QR code when there is an address other devices can reach; "Devices open {address}" with Change (`onchange`) to choose another |
+| `PairingAddress` | `initial`, `remember?`, `oncancel`, `onchoose(address, remember)` | Which address a new device opens, before its code is shown: a line saying why, `DeviceAddressPicker`, Remember this address (saves Address devices use), Cancel and Show the code |
+| `DeviceAddressPicker` | `legend`, `addresses`, `value`, `onchange`, `empty?`, `disabled?` | The address a new device opens: the addresses found (`lib/deviceAddresses`), each saying what it is, and Another address… with a field to type one; `empty` adds a row for ''. Sits in a `.settings-field`. Used by `PairingAddress` and `SettingsDevicesTab` |
+| `SettingsDevicesTab` | `form`, `visible?` | Settings, Devices: Address devices use (a server preference, saved with Save; empty is the address the page was opened on), then `DevicesPanel` |
 | `PairingRequestInfo` | `request`, `onexpire?` | A device waiting to be allowed: its name, where it calls from, the time left |
 | `PairingPrompt` | none; reads `lib/access.svelte` | Mounted once in `App`. Asks, on a paired device, whether a waiting device may come in |
 | `ConnectionNotice` | none; reads `lib/access.svelte` | Mounted once in `App`. 1.0's overlay over the blurred app when the connection is lost (Try again, Work offline, and Use this computer in the desktop app on another server); 1.0's warning bottom left when the server speaks another protocol, or was updated since the page loaded (with Reload) |
@@ -364,7 +367,7 @@ Notifications, Slide Templates, Capture), then 2.0's (Devices, Servers):
 to add a tab, write its component (it is given `form` and `visible`), name
 the form sections it edits in `needs`, and add one line there, and its
 fields to `lib/settingsSearch.ts`. A tab whose work is actions rather than
-settings (pairing a device, connecting to a server) is given as `panel`,
+settings (connecting to a server) is given as `panel`,
 is handed only `visible`, and acts at once. The profile and the MCP
 servers are not tabs: as in 1.0 they are dialogs of their own
 (`ProfileDialog` from the sidebar's footer, `mcp/MCPServersDialog` from
@@ -460,11 +463,20 @@ the one it has (any call or feed answered 401 calls `session.signOut()`).
 - The token is kept in `localStorage` (`bruv-device-token`) and sent only
   in the `Authorization` header. It is never put in an address or a log.
 - Three ways in, all in `lib/api/pairing` and driven by
-  `lib/connectFlow.svelte`: a pairing code (then "Waiting for approval on
-  a paired device" until someone allows it, turns it away, or time runs
-  out); the server's connection token, for a server's first device; and
-  Pair this computer, enabled only when the page is on the server's own
-  machine.
+  `lib/connectFlow.svelte`: a pairing code, shown on a paired device or by
+  `bruv pair` on the server's computer (then "Waiting for approval on a
+  paired device" until someone allows it, turns it away, or time runs
+  out); Pair this computer, enabled only when the page is on the server's
+  own machine; and, as a fallback kept behind Other ways to connect… at
+  the bottom, the server's connection token. A code alone never lets a
+  device in: someone allows it.
+- A pairing code's link and QR code are built on the address a new
+  device opens: the page's own, or, on the server's own computer (where
+  that is no use to another device), the server's Address devices use
+  setting (`device_address`). With none set there, Pair a device asks
+  for one first among those the server found (`listDeviceAddresses`) or
+  one typed, Remember this address ticked; Change on the code chooses
+  again anywhere. Settings, Devices edits the same setting.
 - The desktop app's other servers are a `ServerList` (`lib/servers.svelte`),
   shown by `ServersPanel`. The shell keeps them and their tokens; the
   window only names one by id. Adding one saves it and switches nothing;

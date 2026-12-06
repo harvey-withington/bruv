@@ -6,9 +6,10 @@
 // feed says (notifications, settings).
 import type { Backend } from './api/client'
 import { isLoopback } from './api/connection'
-import type { Device, Pairing, PairingRequest, ServerApi, ServerEvents } from './api/contract.gen'
+import type { Device, DeviceAddress, Pairing, PairingRequest, ServerApi, ServerEvents } from './api/contract.gen'
 import type { FeedState } from './api/events'
 import { PROTOCOL, type ServerVersion } from './api/pairing'
+import { savedAddress } from './deviceAddresses'
 import { t } from './i18n'
 import { errorMessage, showToast } from './toast.svelte'
 
@@ -52,6 +53,11 @@ class Access {
   devicesError = $state('')
   /** The pairing code this device opened, while it can still be used. */
   pairing = $state<Pairing | null>(null)
+  /** The addresses a new device might open (the "Address devices use" setting first), as last asked for. */
+  addresses = $state<DeviceAddress[]>([])
+  addressesState = $state<ListState>('idle')
+  /** Pair a device is asking which address the new device opens, before showing a code. */
+  choosingAddress = $state(false)
   serverProtocol = $state<number | null>(null)
   /** The build of the server now, as last heard. */
   serverBuild = $state<string | null>(null)
@@ -122,6 +128,9 @@ class Access {
     this.devicesState = 'idle'
     this.devicesError = ''
     this.pairing = null
+    this.addresses = []
+    this.addressesState = 'idle'
+    this.choosingAddress = false
     this.serverProtocol = null
     this.serverBuild = null
   }
@@ -206,9 +215,59 @@ class Access {
     return done.ok
   }
 
-  /** Opens a pairing code, replacing any that was open. */
-  async startPairing(): Promise<void> {
-    const done = await this.attempt('devices.error.pair', (api) => api.createPairing({ address: this.address }))
+  /** Asks again which addresses a new device might open; a failure is a toast and leaves none. */
+  async loadAddresses(): Promise<void> {
+    this.addressesState = 'loading'
+    const done = await this.attempt('devices.error.addresses', (api) => api.listDeviceAddresses())
+    this.addresses = done.ok ? done.value : []
+    this.addressesState = done.ok ? 'ready' : 'failed'
+  }
+
+  /** Keeps an address as the "Address devices use" setting; true when it was saved. */
+  async rememberAddress(address: string): Promise<boolean> {
+    const done = await this.attempt('devices.error.remember', (api) => api.updatePreferences({ device_address: address }))
+    if (done.ok) this.addresses = [{ url: address, kind: 'saved' }, ...this.addresses.filter((each) => each.kind !== 'saved' && each.url !== address)]
+    return done.ok
+  }
+
+  /**
+   * Pair a device: opens a code for the page's own address, or, on the
+   * server's own computer (where that is no use to another device), for
+   * the "Address devices use" setting; with none set there, asks for an
+   * address first (`choosingAddress`).
+   */
+  async beginPairing(): Promise<void> {
+    if (this.address === '') {
+      await this.loadAddresses()
+      if (this.addressesState === 'ready' && !savedAddress(this.addresses)) {
+        this.choosingAddress = true
+        return
+      }
+    }
+    await this.startPairing()
+  }
+
+  /** Asks again which address the new device opens (Change on an open code). */
+  async changeAddress(): Promise<void> {
+    await this.loadAddresses()
+    this.choosingAddress = true
+  }
+
+  /** Opens a code for the address chosen, keeping it as the setting first when `remember`. */
+  async chooseAddress(address: string, remember: boolean): Promise<void> {
+    if (remember && address !== savedAddress(this.addresses)) await this.rememberAddress(address)
+    await this.startPairing(address)
+    this.choosingAddress = false
+  }
+
+  /**
+   * Opens a pairing code, replacing any that was open. Its link is built
+   * on `address`: by default the page's own, or, on the server's own
+   * computer (where the page's is no use to another device), the
+   * "Address devices use" setting.
+   */
+  async startPairing(address = this.address): Promise<void> {
+    const done = await this.attempt('devices.error.pair', (api) => api.createPairing({ address }))
     if (done.ok) this.pairing = done.value
   }
 

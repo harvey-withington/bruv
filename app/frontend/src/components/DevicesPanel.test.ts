@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Device, PairingRequest } from '../lib/api/contract.gen'
+import type { Device, DeviceAddress, PairingRequest } from '../lib/api/contract.gen'
 import { TOKEN_KEY } from '../lib/api/connection'
 import { mockBackend, type Stubs } from '../lib/api/mock'
 import { confirmState } from '../lib/confirm.svelte'
@@ -24,6 +24,14 @@ async function start(server: Stubs['server'] = {}, rest: Omit<Stubs, 'server'> =
   render(DevicesPanel)
   return backend
 }
+
+const found: DeviceAddress[] = [
+  { url: 'http://ripped:9870', kind: 'host' },
+  { url: 'http://192.168.1.20:9870', kind: 'network', interface: 'Ethernet' },
+]
+const LOCAL = 'http://127.0.0.1:9870'
+const pairingAt = (address: string) => ({ code: 'ABCDE23456', url: `${address}/#/pair/ABCDE23456`, qr: 'data:image/png;base64,AAAA', expires_at: soon() })
+const opensAt = vi.fn(async (draft: { address?: string }) => pairingAt(draft.address || 'https://saved.example'))
 
 const row = (name: string) => screen.getByText(name).closest('li') as HTMLElement
 
@@ -134,5 +142,68 @@ describe('DevicesPanel', () => {
     await userEvent.click(within(row('Tablet')).getByRole('button', { name: 'Allow' }))
     expect(applyPairingRequest).toHaveBeenCalledWith('q1')
     await waitFor(() => expect(screen.queryByText('Waiting to be allowed')).not.toBeInTheDocument())
+  })
+
+  describe('the address a new device opens', () => {
+    it('on the server\'s own computer with none set, asks for one first and remembers it', async () => {
+      const createPairing = vi.fn(opensAt)
+      const updatePreferences = vi.fn(async () => ({}) as never)
+      await start({ createPairing, updatePreferences, listDeviceAddresses: async () => found }, { url: LOCAL })
+      await userEvent.click(screen.getByRole('button', { name: 'Pair a device' }))
+      expect(await screen.findByText(/This page's address only works on this computer/)).toBeInTheDocument()
+      expect(createPairing).not.toHaveBeenCalled()
+      expect(screen.getByRole('radio', { name: /http:\/\/ripped:9870/ })).toBeChecked()
+      expect(screen.getByRole('radio', { name: /On Ethernet/ })).not.toBeChecked()
+      expect(screen.getByRole('checkbox', { name: 'Remember this address' })).toBeChecked()
+
+      await userEvent.click(screen.getByRole('radio', { name: /On Ethernet/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Show the code' }))
+      expect(updatePreferences).toHaveBeenCalledWith({ device_address: 'http://192.168.1.20:9870' })
+      expect(createPairing).toHaveBeenCalledWith({ address: 'http://192.168.1.20:9870' })
+      expect(await screen.findByText('Devices open http://192.168.1.20:9870')).toBeInTheDocument()
+    })
+
+    it('takes another address typed in, and keeps it only when asked', async () => {
+      const createPairing = vi.fn(opensAt)
+      const updatePreferences = vi.fn(async () => ({}) as never)
+      await start({ createPairing, updatePreferences, listDeviceAddresses: async () => [] }, { url: LOCAL })
+      await userEvent.click(screen.getByRole('button', { name: 'Pair a device' }))
+      expect(await screen.findByText(/found no address of this computer/)).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: 'Another address…' })).toBeChecked()
+      await userEvent.type(screen.getByRole('textbox', { name: 'Another address…' }), 'https://vpn.example')
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Remember this address' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Show the code' }))
+      expect(createPairing).toHaveBeenCalledWith({ address: 'https://vpn.example' })
+      expect(updatePreferences).not.toHaveBeenCalled()
+    })
+
+    it('uses the address set, saying which, with Change to choose another', async () => {
+      const createPairing = vi.fn(opensAt)
+      await start({ createPairing, listDeviceAddresses: async () => [{ url: 'https://saved.example', kind: 'saved' }, ...found] }, { url: LOCAL })
+      await userEvent.click(screen.getByRole('button', { name: 'Pair a device' }))
+      expect(createPairing).toHaveBeenCalledWith({ address: '' })
+      expect(await screen.findByText('Devices open https://saved.example')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Change' }))
+      expect(await screen.findByRole('radio', { name: /https:\/\/saved.example/ })).toBeChecked()
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.getByText('ABCDE23456')).toBeInTheDocument()
+    })
+
+    it("elsewhere uses the page's own address, and Change can choose another without keeping it", async () => {
+      const createPairing = vi.fn(opensAt)
+      const updatePreferences = vi.fn(async () => ({}) as never)
+      await start({ createPairing, updatePreferences, listDeviceAddresses: async () => found }, { url: 'https://bruv.example' })
+      await userEvent.click(screen.getByRole('button', { name: 'Pair a device' }))
+      expect(createPairing).toHaveBeenCalledWith({ address: 'https://bruv.example' })
+      await userEvent.click(await screen.findByRole('button', { name: 'Change' }))
+      expect(await screen.findByRole('radio', { name: /The address this page is open on/ })).toBeChecked()
+      expect(screen.getByRole('checkbox', { name: 'Remember this address' })).not.toBeChecked()
+      await userEvent.click(screen.getByRole('radio', { name: /This computer's name/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Show the code' }))
+      expect(createPairing).toHaveBeenLastCalledWith({ address: 'http://ripped:9870' })
+      expect(updatePreferences).not.toHaveBeenCalled()
+      expect(await screen.findByText('Devices open http://ripped:9870')).toBeInTheDocument()
+    })
   })
 })

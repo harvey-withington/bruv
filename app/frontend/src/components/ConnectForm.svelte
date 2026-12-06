@@ -1,21 +1,28 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import type { ConnectFlow } from '../lib/connectFlow.svelte'
   import { t } from '../lib/i18n'
   import Spinner from './Spinner.svelte'
 
   // Pairing this device with a server: a name for the device, then a
-  // pairing code shown on a paired device (and a wait to be allowed) or
-  // the server's connection token. The connect screen and the desktop
-  // app's Add a server both show it.
+  // pairing code shown on a paired device or by bruv pair (and a wait to
+  // be allowed). The server's connection token is the fallback for a
+  // server with nothing paired, behind Other ways to connect at the
+  // bottom. The connect screen and the desktop app's Add a server both
+  // show it.
   interface Props {
     flow: ConnectFlow
     /** Leaves the form: shown beside its buttons where there is somewhere to go back to. */
     oncancel?: () => void
+    /** Another way in, shown under the form and above the fallback. */
+    children?: Snippet
   }
-  let { flow, oncancel }: Props = $props()
+  let { flow, oncancel, children }: Props = $props()
 
   const id = $props.id()
   const busy = $derived(flow.phase === 'busy')
+  /** Other ways to connect is open. */
+  let others = $state(false)
 </script>
 
 {#if flow.phase === 'waiting'}
@@ -56,14 +63,24 @@
       {#if oncancel}
         <button type="button" class="btn" disabled={busy} onclick={oncancel}>{t('common.back')}</button>
       {/if}
-      <button type="button" class="btn" disabled={busy} onclick={() => flow.setMode(flow.mode === 'code' ? 'token' : 'code')}>
-        {t(flow.mode === 'code' ? 'connect.use_token' : 'connect.use_code')}
-      </button>
+      {#if flow.mode === 'token'}
+        <button type="button" class="btn" disabled={busy} onclick={() => flow.setMode('code')}>{t('connect.use_code')}</button>
+      {/if}
       <button type="submit" class="btn primary" disabled={!flow.ready}>
         {#if busy}<Spinner />{/if}{t(flow.mode === 'code' ? 'connect.pair' : 'connect.enrol')}
       </button>
     </div>
   </form>
+  {@render children?.()}
+  {#if flow.mode === 'code'}
+    <div class="others">
+      {#if others}
+        <button type="button" class="quiet" disabled={busy} onclick={() => flow.setMode('token')}>{t('connect.use_token')}</button>
+      {:else}
+        <button type="button" class="quiet" onclick={() => (others = true)}>{t('connect.other')}</button>
+      {/if}
+    </div>
+  {/if}
 {/if}
 
 <style>
@@ -85,6 +102,22 @@
     align-items: center;
     color: var(--text-primary);
     font-weight: 500;
+  }
+  .others {
+    display: flex;
+    justify-content: center;
+  }
+  .quiet {
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .quiet:hover:not(:disabled) {
+    color: var(--text-primary);
+    text-decoration: underline;
   }
   .buttons {
     display: flex;

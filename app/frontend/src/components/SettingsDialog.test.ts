@@ -48,10 +48,11 @@ describe('SettingsDialog', () => {
     expect(screen.getByLabelText('Default category name')).toHaveValue('Ideas')
   })
 
-  it('lists the paired devices on their own tab, with Cancel and Save as on every tab', async () => {
+  it('lists the paired devices on their own tab, under the address devices use, with Cancel and Save as on every tab', async () => {
     const { backend } = settingsBackend()
     render(SettingsDialog, { server: backend.server, shell: backend.shell, onclose: vi.fn(), initialTab: 'devices' })
-    expect(await screen.findByRole('tabpanel', { name: 'Devices' })).toHaveTextContent('Pair a device')
+    await waitFor(() => expect(screen.getByRole('tabpanel', { name: 'Devices' })).toHaveTextContent('Pair a device'))
+    expect(screen.getByRole('tabpanel', { name: 'Devices' })).toHaveTextContent('Address devices use')
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
@@ -82,7 +83,7 @@ describe('SettingsDialog', () => {
     const onclose = vi.fn()
     render(SettingsDialog, { server: backend.server, shell: backend.shell, onclose, initialTab: 'ai' })
     await userEvent.selectOptions(await screen.findByLabelText('Chat Mode'), 'Suggest — approve each edit')
-    await userEvent.click(screen.getByRole('tab', { name: 'Devices' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Servers' }))
     await userEvent.keyboard('{Enter}')
     expect(onclose).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))

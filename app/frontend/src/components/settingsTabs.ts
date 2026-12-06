@@ -8,15 +8,15 @@
 // tab names the sections of the form it edits in `needs`: it is shown once
 // they have loaded, a failed one is shown as a failure in its place, and
 // the dialog's Save saves them. A tab whose work is actions rather than
-// settings (pairing a device, connecting to a server) is given as `panel`
-// instead, is handed only `visible`, and acts at once.
+// settings (connecting to a server) is given as `panel` instead, is
+// handed only `visible`, and acts at once.
 import type { Component } from 'svelte'
 import type { SectionId, SettingsForm } from '../lib/settingsForm.svelte'
 import type { FieldVisible } from '../lib/settingsSearch'
 import CaptureSettingsPanel from './capture/CaptureSettingsPanel.svelte'
-import DevicesPanel from './DevicesPanel.svelte'
 import ServersPanel from './ServersPanel.svelte'
 import SettingsAITab from './SettingsAITab.svelte'
+import SettingsDevicesTab from './SettingsDevicesTab.svelte'
 import SettingsGeneralTab from './SettingsGeneralTab.svelte'
 import SettingsNotificationsTab from './SettingsNotificationsTab.svelte'
 import SlideTemplateSettingsPanel from './slides/SlideTemplateSettingsPanel.svelte'
@@ -43,7 +43,8 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: 'slide-templates', labelKey: 'settings.tab.slide_templates', component: SlideTemplateSettingsPanel, needs: ['slideTemplates'] },
   { id: 'capture', labelKey: 'settings.tab.capture', component: CaptureSettingsPanel, needs: ['capture'] },
   // 1.0 had no devices or servers. The profile and the MCP servers are dialogs of their own, as in 1.0 (ProfileDialog, mcp/MCPServersDialog).
-  { id: 'devices', labelKey: 'devices.title', panel: DevicesPanel },
+  // The address devices use is a server preference, saved with Save; pairing and unpairing act at once.
+  { id: 'devices', labelKey: 'devices.title', component: SettingsDevicesTab, needs: ['preferences'] },
   // Which BRUV the desktop app is using is this device's own business: the panel keeps it through the shell.
   { id: 'servers', labelKey: 'servers.title', panel: ServersPanel },
 ]

@@ -5,17 +5,22 @@
   import type { Device } from '../lib/api/contract.gen'
   import { askConfirm } from '../lib/confirm.svelte'
   import { formatWhen } from '../lib/countdown'
+  import { linkAddress, savedAddress } from '../lib/deviceAddresses'
   import { t } from '../lib/i18n'
   import { session } from '../lib/session.svelte'
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import InlineEdit from './InlineEdit.svelte'
   import LoadError from './LoadError.svelte'
+  import PairingAddress from './PairingAddress.svelte'
   import PairingCode from './PairingCode.svelte'
   import PairingRequestInfo from './PairingRequestInfo.svelte'
   import Spinner from './Spinner.svelte'
 
   // The devices paired with this server: pair another, answer the ones
-  // waiting to be allowed, rename one, unpair one. Self-contained: it
+  // waiting to be allowed, rename one, unpair one. A new device opens the
+  // page's own address, or, on the server's own computer (where that is no
+  // use to it), the "Address devices use" setting: with none set, Pair a
+  // device asks for one first. Self-contained: it
   // reads and changes everything through the access store, so it can sit
   // in any dialog or tab.
   interface Props {
@@ -30,7 +35,7 @@
 
   async function pair(): Promise<void> {
     opening = true
-    await access.startPairing()
+    await access.beginPairing()
     opening = false
   }
 
@@ -58,13 +63,20 @@
 <div class="devices">
   <div class="top">
     <p class="form-hint">{t('devices.intro')}</p>
-    <button class="btn primary" disabled={opening || access.pairing !== null} title={t(access.pairing ? 'devices.pair_open' : 'devices.pair_hint')} onclick={() => void pair()}>
+    <button class="btn primary" disabled={opening || access.choosingAddress || access.pairing !== null} title={t(access.pairing ? 'devices.pair_open' : 'devices.pair_hint')} onclick={() => void pair()}>
       {#if opening}<Spinner />{:else}<Plus size={16} />{/if}{t('devices.pair')}
     </button>
   </div>
 
-  {#if access.pairing}
-    <PairingCode pairing={access.pairing} oncancel={() => void access.endPairing()} onexpire={() => void access.endPairing(true)} />
+  {#if access.choosingAddress}
+    <PairingAddress
+      initial={linkAddress(access.pairing?.url) || savedAddress(access.addresses)}
+      remember={access.address === ''}
+      oncancel={() => (access.choosingAddress = false)}
+      onchoose={(address, remember) => access.chooseAddress(address, remember)}
+    />
+  {:else if access.pairing}
+    <PairingCode pairing={access.pairing} onchange={() => void access.changeAddress()} oncancel={() => void access.endPairing()} onexpire={() => void access.endPairing(true)} />
   {/if}
 
   {#if access.requests.length > 0}

@@ -11,8 +11,9 @@
 
   // Pairs the desktop app with another BRUV Server: its address first
   // (the server is asked what it is before anything else is typed), then
-  // the same pairing a browser does, with a code or the server's
-  // connection token. The server is saved once it has let this device in.
+  // the same pairing a browser does: a pairing code, with the server's
+  // connection token as the fallback. The server is saved once it has let
+  // this device in.
   interface Props {
     servers: ServerList
     onadded: (server: ConnectionInfo) => void

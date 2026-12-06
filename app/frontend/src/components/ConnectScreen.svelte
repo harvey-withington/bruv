@@ -6,9 +6,10 @@
   import ConnectForm from './ConnectForm.svelte'
 
   // What a browser that is not a paired device sees in place of the app:
-  // pair with a code shown on a paired device (and wait to be allowed),
-  // or with the server's connection token, or, on the server's own
-  // machine, just ask. The server is always the one the page came from.
+  // pair with a code shown on a paired device or by bruv pair (and wait to
+  // be allowed), or, on the server's own machine, just ask; the server's
+  // connection token is a fallback kept out of the way. The server is
+  // always the one the page came from.
   interface Props {
     /** The code a pairing link brought, if one did. */
     code?: string
@@ -35,13 +36,12 @@
     <h1>{t('connect.title')}</h1>
     <p class="form-hint">{t('connect.intro', { server })}</p>
 
-    <ConnectForm {flow} />
-    {#if flow.phase !== 'waiting'}
+    <ConnectForm {flow}>
       <div class="local">
         <button class="btn" disabled={!local || busy || flow.name.trim() === ''} onclick={() => void flow.pairLocal()}>{t('connect.local')}</button>
         <p class="form-hint">{t(local ? 'connect.local_hint' : 'connect.local_unavailable')}</p>
       </div>
-    {/if}
+    </ConnectForm>
   </div>
 </main>
 

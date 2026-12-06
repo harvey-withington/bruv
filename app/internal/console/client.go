@@ -49,7 +49,7 @@ func Connect(ctx context.Context, data datadir.Dir, serverURL string) (*Client, 
 	if err != nil {
 		return nil, err
 	}
-	c := &Client{url: strings.TrimRight(serverURL, "/"), http: &http.Client{Timeout: callTimeout}, stream: &http.Client{}}
+	c := newClient(serverURL, Identity{})
 	if _, err := c.Version(ctx); err != nil {
 		return nil, err
 	}
@@ -73,6 +73,39 @@ func Connect(ctx context.Context, data datadir.Dir, serverURL string) (*Client, 
 		return nil, fmt.Errorf("keeping the console's token: %w", err)
 	}
 	return c, nil
+}
+
+func newClient(serverURL string, identity Identity) *Client {
+	return &Client{url: strings.TrimRight(serverURL, "/"), identity: identity, http: &http.Client{Timeout: callTimeout}, stream: &http.Client{}}
+}
+
+// LocalPair pairs another program on this computer (the desktop app,
+// say) with the server at serverURL, as the console pairs itself: over
+// loopback, with no code. The program keeps the token where it keeps its
+// own; serverURL must be a loopback address.
+func LocalPair(ctx context.Context, serverURL, deviceName string) (Identity, error) {
+	c := newClient(serverURL, Identity{})
+	if _, err := c.Version(ctx); err != nil {
+		return Identity{}, err
+	}
+	return c.localPair(ctx, devices.CleanName(deviceName))
+}
+
+// Running is nil when a BRUV Server answers at serverURL; ErrNotRunning
+// when nothing does.
+func Running(ctx context.Context, serverURL string) error {
+	_, err := newClient(serverURL, Identity{}).Version(ctx)
+	return err
+}
+
+// StillPaired reports whether the server at serverURL still knows a
+// device token. A server that can't be asked is an error, not a no.
+func StillPaired(ctx context.Context, serverURL, token string) (bool, error) {
+	_, err := newClient(serverURL, Identity{DeviceToken: token}).GetBuildInfo(ctx)
+	if core.CodeOf(err) == core.ErrUnauthorized {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // URL is the server's address.

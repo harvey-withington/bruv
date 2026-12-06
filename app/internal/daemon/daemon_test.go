@@ -77,6 +77,7 @@ func newRig(t *testing.T, goos string, env map[string]string) *rig {
 			}
 			return append([]string{`DEVIANT\harvey`}, accounts...), nil
 		},
+		signedIn: func() (string, error) { return "", nil },
 	}
 	return r
 }

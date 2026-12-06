@@ -8,6 +8,13 @@
 //
 // Opening a card pushes a history entry, so Back closes it (on a phone,
 // Back is Escape).
+//
+// A link may also open Settings on a tab, once the app has loaded:
+//
+//   #/settings/<tab>         Settings, on that tab
+//   #/settings/devices/pair  Devices, with a pairing code open: where
+//                            BRUV Server's tray and installer send the
+//                            browser to pair a phone
 
 export interface Place {
   project: string | null
@@ -29,6 +36,34 @@ export function formatHash(place: Place): string {
   if (place.project) hash += `p/${encodeURIComponent(place.project)}`
   if (place.card) hash += `${place.project ? '/' : ''}c/${encodeURIComponent(place.card)}`
   return hash
+}
+
+/** Where a settings link sends the window. */
+export interface SettingsLink {
+  tab: string
+  /** Open a pairing code on the Devices tab. */
+  pair: boolean
+}
+
+const SETTINGS_LINK = /^#\/settings\/([a-z-]+)(\/pair)?\/?$/
+
+/** The settings link in a hash, or null when it holds none. */
+export function parseSettingsLink(hash: string): SettingsLink | null {
+  const match = SETTINGS_LINK.exec(hash)
+  if (!match?.[1]) return null
+  const pair = match[2] !== undefined
+  if (pair && match[1] !== 'devices') return null
+  return { tab: match[1], pair }
+}
+
+/**
+ * The settings link the window was opened with, taken out of the address
+ * as it is read: it is followed once, not again on a reload.
+ */
+export function takeSettingsLink(): SettingsLink | null {
+  const link = parseSettingsLink(location.hash)
+  if (link) history.replaceState(null, '', location.pathname + location.search)
+  return link
 }
 
 class Route {

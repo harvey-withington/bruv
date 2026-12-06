@@ -110,21 +110,29 @@ func runInstaller(ctx context.Context, installer string) error {
 	return hidden(exec.CommandContext(ctx, installer, "/S")).Run()
 }
 
-// desktopSessions are the sessions program is running in as the desktop
-// app: the service runs in session 0 and is the installer's to restart.
-func desktopSessions(program string) []uint32 {
+// trayArg is the argument that starts BRUV Server's tray (servertray)
+// rather than the desktop app.
+const trayArg = "tray"
+
+// runningSessions are the sessions program is running in for a user (the
+// service runs in session 0 and is the installer's to restart), and the
+// argument each is to be started again with: TrayFlag for the desktop
+// app, in its tray, or trayArg where all it ran was BRUV Server's tray.
+func runningSessions(program string) ([]uint32, map[uint32]string) {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
 	defer windows.CloseHandle(snap)
 	var sessions []uint32
+	again := map[uint32]string{}
 	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
 	for err = windows.Process32First(snap, &entry); err == nil; err = windows.Process32Next(snap, &entry) {
 		if !strings.EqualFold(windows.UTF16ToString(entry.ExeFile[:]), filepath.Base(program)) {
 			continue
 		}
-		if path, ok := imagePath(entry.ProcessID); !ok || !strings.EqualFold(path, program) {
+		path, tray, ok := describeProcess(entry.ProcessID)
+		if !ok || !strings.EqualFold(path, program) {
 			continue
 		}
 		var session uint32
@@ -133,9 +141,13 @@ func desktopSessions(program string) []uint32 {
 		}
 		if !contains(sessions, session) {
 			sessions = append(sessions, session)
+			again[session] = trayArg
+		}
+		if !tray {
+			again[session] = TrayFlag // the desktop app carries the server's items too
 		}
 	}
-	return sessions
+	return sessions, again
 }
 
 func contains(list []uint32, v uint32) bool {
@@ -147,23 +159,49 @@ func contains(list []uint32, v uint32) bool {
 	return false
 }
 
-func imagePath(pid uint32) (string, bool) {
+// describeProcess is a process's program, and whether it is BRUV
+// Server's tray (its first argument is trayArg).
+func describeProcess(pid uint32) (path string, tray bool, ok bool) {
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {
-		return "", false
+		return "", false, false
 	}
 	defer windows.CloseHandle(h)
 	buf := make([]uint16, windows.MAX_LONG_PATH)
 	n := uint32(len(buf))
 	if windows.QueryFullProcessImageName(h, 0, &buf[0], &n) != nil {
-		return "", false
+		return "", false, false
 	}
-	return windows.UTF16ToString(buf[:n]), true
+	args, err := windows.DecomposeCommandLine(commandLine(h))
+	return windows.UTF16ToString(buf[:n]), err == nil && len(args) > 1 && args[1] == trayArg, true
 }
 
-// relaunchIn starts program's desktop app, in the tray, as the user
-// signed in to session. Only SYSTEM may do this.
-func relaunchIn(program string, session uint32) error {
+// commandLine is the command line a process was started with, "" when
+// it can't be read.
+func commandLine(h windows.Handle) string {
+	size := uint32(4096)
+	for range 3 {
+		buf := make([]byte, size)
+		var needed uint32
+		err := windows.NtQueryInformationProcess(h, windows.ProcessCommandLineInformation, unsafe.Pointer(&buf[0]), size, &needed)
+		if err == nil {
+			return (*windows.NTUnicodeString)(unsafe.Pointer(&buf[0])).String()
+		}
+		if needed <= size {
+			return ""
+		}
+		size = needed
+	}
+	return ""
+}
+
+// relaunchIn starts program with arg (TrayFlag: the desktop app, in the
+// tray; trayArg: BRUV Server's tray) as the user signed in to session.
+// Only SYSTEM may do this.
+func relaunchIn(program string, session uint32, arg string) error {
+	if arg == "" {
+		arg = TrayFlag
+	}
 	var token windows.Token
 	if err := windows.WTSQueryUserToken(session, &token); err != nil {
 		return err
@@ -174,7 +212,7 @@ func relaunchIn(program string, session uint32) error {
 		return err
 	}
 	defer windows.DestroyEnvironmentBlock(env)
-	line, err := windows.UTF16PtrFromString(windows.EscapeArg(program) + " " + TrayFlag)
+	line, err := windows.UTF16PtrFromString(windows.EscapeArg(program) + " " + arg)
 	if err != nil {
 		return err
 	}

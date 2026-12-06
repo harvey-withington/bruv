@@ -12,9 +12,11 @@ Download the latest release from
 
 - `bruv-amd64-installer.exe` installs the desktop app and, if you tick
   it, BRUV Server as a service started with the computer (it asks for
-  the folder of the server's first vault, and says where the connection
-  token for the first device is). Running a newer installer updates what
-  is there. Uninstalling leaves your data and your vaults alone.
+  the folder of the server's first vault, and its last page offers to
+  pair a device there and then). With both, the desktop app uses that
+  server from its first start; with the server alone, BRUV Server's icon
+  is in the tray. Running a newer installer updates what is there.
+  Uninstalling leaves your data and your vaults alone.
 - `bruv.exe` is the same program on its own: run it from anywhere.
 - Builds are not signed yet, so Windows SmartScreen warns the first time:
   More info, then Run anyway.
@@ -43,6 +45,14 @@ paired phone can start the update too. The installer sets this up (a
 scheduled task, "BRUV 2 update", that installs as SYSTEM without asking);
 its log is `update\update.log` in BRUV's install folder.
 
+With BRUV Server installed on the same computer, the tray's menu carries
+the server too: whether it is running, Start, Stop and Restart, Pair a
+phone…, and Allow or Deny for each device waiting to pair. Installed
+together by the installer, the app uses that server from its first start,
+paired with no code: it is in Settings, Servers as "BRUV Server on this
+computer" (an app that already had vaults of its own saves it there and
+keeps using its own). `bruv.exe link-local-server` does the same by hand.
+
 ## Running a server
 
 The program that is the desktop app is also BRUV Server: the same vaults,
@@ -55,6 +65,7 @@ bruv.exe service install -repo D:\Vaults\Home   # as a service, started with the
 bruv.exe service status | start | stop | restart | uninstall
 bruv.exe repo list | add <folder> | enable | disable | rename | remove
 bruv.exe pair                          # pair a new device, on the server's computer
+bruv.exe tray                          # the server's icon in the tray (Windows)
 bruv.exe version
 ```
 
@@ -81,6 +92,17 @@ bruv.exe version
 - `pair` talks to the server as this computer's console, a paired device
   that pairs itself over loopback the first time and keeps its token in
   the user's own data folder (`clientdata\console.json`).
+- On Windows, `bruv.exe tray` shows the server in the tray, as the same
+  console: its status, Start / Stop / Restart (with the rights the
+  install gave, no administrator), Open BRUV and Pair a phone… (the
+  server's own page in your browser, which pairs itself with no code;
+  `#/settings/devices/pair` opens Settings, Devices with a code), a
+  notification and Allow / Deny items for each device waiting, and the
+  server's logs and data folders. The installer starts it at sign-in
+  when it installs the server without the desktop app (`tray register`
+  and `tray unregister` add and remove that, for the user signed in),
+  and puts it in the Start menu as "BRUV Server 2". `tray pair` opens
+  the pairing page and exits.
 - The connection token in `bootstrap-token.txt` in the server's data
   folder still pairs a device, for whoever can read that file.
 - An installed service keeps its data in `%PROGRAMDATA%\bruv-2` on Windows
@@ -90,7 +112,10 @@ bruv.exe version
   `-addr` and `-data` unless given again (an update keeps a server put
   on another port there). On Windows the account that installs may start,
   stop and restart the service from then on without being an
-  administrator; `-grant DOMAIN\user` lets another account do the same.
+  administrator; `-grant DOMAIN\user` lets another account do the same,
+  and `-grant-signed-in` the user signed in at the screen (the installer
+  gives it, for when it was elevated with another administrator's
+  password).
 - `repo` works on the data folder directly (`repo -data <folder> list`
   for a service's); a running server has to be restarted to see a change.
 - `bruv.exe` is a windowed program, so a terminal does not wait for its

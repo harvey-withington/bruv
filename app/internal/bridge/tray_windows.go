@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/energye/systray"
+
+	"github.com/harvey-withington/bruv/app/internal/servertray"
 )
 
 // trayRefresh is how often the tooltip's unread count is brought up to date.
@@ -58,6 +60,12 @@ func buildTray(ctx context.Context, icon []byte, actions trayActions) {
 		}
 		go actions.pauseAgents(paused)
 	})
+	// A BRUV Server installed on this computer is controlled from here
+	// too, so it needs no tray of its own (internal/servertray).
+	if servertray.Installed() {
+		systray.AddSeparator()
+		servertray.AddItems(ctx, false)
+	}
 	systray.AddSeparator()
 	systray.AddMenuItem(trayDataFolder, trayDataHint).Click(func() {
 		go func() {

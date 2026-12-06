@@ -163,3 +163,24 @@ func TestLocate(t *testing.T) {
 		t.Error("a service that couldn't be read was taken for none")
 	}
 }
+
+func TestAnotherProgramPairsOverLoopbackAndCanTellItIsStillPaired(t *testing.T) {
+	svc, url := serverRig(t)
+	ctx := context.Background()
+	paired, err := LocalPair(ctx, url, "DEVIANT desktop app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if paired.DeviceName != "DEVIANT desktop app" || paired.DeviceToken == "" {
+		t.Errorf("paired as %+v", paired)
+	}
+	if ok, err := StillPaired(ctx, url, paired.DeviceToken); !ok || err != nil {
+		t.Errorf("StillPaired = %v, %v", ok, err)
+	}
+	if err := svc.Devices().Revoke(paired.DeviceID); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := StillPaired(ctx, url, paired.DeviceToken); ok || err != nil {
+		t.Errorf("after unpairing StillPaired = %v, %v", ok, err)
+	}
+}

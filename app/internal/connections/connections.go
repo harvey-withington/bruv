@@ -165,6 +165,26 @@ func (s *Store) Get(id string) (ConnectionInfo, error) {
 	return info(file.Connections[i]), nil
 }
 
+// FindURL is the saved server at an address, token and all, if there is
+// one.
+func (s *Store) FindURL(address string) (Connection, bool, error) {
+	address, err := CleanURL(address)
+	if err != nil {
+		return Connection{}, false, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	file, err := s.read()
+	if err != nil {
+		return Connection{}, false, err
+	}
+	i := slices.IndexFunc(file.Connections, func(c Connection) bool { return c.URL == address })
+	if i < 0 {
+		return Connection{}, false, nil
+	}
+	return file.Connections[i], true, nil
+}
+
 // CleanURL is a server's address as it is kept: http or https, a host,
 // and no path, query or slash at the end.
 func CleanURL(raw string) (string, error) {

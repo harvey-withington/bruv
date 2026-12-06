@@ -4,6 +4,7 @@ import App from './App.svelte'
 import { ApiError } from './lib/api/client'
 import { connect, TOKEN_KEY } from './lib/api/connection'
 import { mockBackend } from './lib/api/mock'
+import { appScreens } from './lib/appScreens.svelte'
 import { offlineView } from './lib/offline.svelte'
 import { keptVault, offlineVault } from './lib/offline.fixtures'
 import { LAST_REPO_KEY, session } from './lib/session.svelte'
@@ -140,5 +141,16 @@ describe('App', () => {
     render(App)
     await screen.findByRole('alert')
     expect(screen.queryByRole('button', { name: 'Work offline' })).toBeNull()
+  })
+
+  it("follows a settings link once loaded: BRUV Server's tray opens Devices with a pairing code", async () => {
+    history.replaceState(null, '', '/#/settings/devices/pair')
+    const createPairing = vi.fn(async () => ({ code: 'ABCDE23456', expires_at: soon(), url: '' }))
+    vi.mocked(connect).mockResolvedValue(backend({ createPairing, listDevices: async () => [] }))
+    render(App)
+    await waitFor(() => expect(createPairing).toHaveBeenCalledTimes(1))
+    expect(appScreens.settingsTab).toBe('devices')
+    expect(location.hash).toBe('') // followed once, not again on a reload
+    appScreens.closeAll()
   })
 })

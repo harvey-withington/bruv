@@ -10,8 +10,10 @@ import (
 	"encoding/hex"
 	"io/fs"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -23,6 +25,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/connections"
 	"github.com/harvey-withington/bruv/app/internal/datadir"
 	"github.com/harvey-withington/bruv/app/internal/device"
+	"github.com/harvey-withington/bruv/app/internal/locallink"
 	"github.com/harvey-withington/bruv/app/internal/logging"
 	"github.com/harvey-withington/bruv/app/internal/remote"
 	"github.com/harvey-withington/bruv/app/internal/settings"
@@ -87,6 +90,7 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	if err != nil {
 		return err
 	}
+	linkLocalServer(data, servers, len(svc.Server().ListRepos()) > 0)
 	copies, err := checkout.Open(data)
 	if err != nil {
 		return err
@@ -147,6 +151,35 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 			}
 		},
 	})
+}
+
+// linkLocalLimit bounds linking with the server on this computer at
+// start: it is on loopback, and answers at once or not at all.
+const linkLocalLimit = 10 * time.Second
+
+// linkLocalServer has the app use the BRUV Server installed beside it,
+// at the first start after an installer that installed both
+// (internal/locallink). Failing that, the app starts on its own server,
+// as it would have anyway, and tries again at the next start.
+func linkLocalServer(data datadir.Dir, servers *connections.Store, hasOwnVaults bool) {
+	program, err := os.Executable()
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), linkLocalLimit)
+	defer cancel()
+	linked, err := locallink.NewLinker(servers).AtStart(ctx, locallink.Start{
+		ProgramDir:   filepath.Dir(program),
+		Data:         data,
+		Locate:       locallink.InstalledURL,
+		HasOwnVaults: hasOwnVaults,
+	})
+	switch {
+	case err != nil:
+		slog.Warn("couldn't link with the BRUV Server on this computer", "error", err)
+	case linked:
+		slog.Info("linked with the BRUV Server on this computer", "in use", !hasOwnVaults)
+	}
 }
 
 // instanceID names the running desktop app to a second one started on

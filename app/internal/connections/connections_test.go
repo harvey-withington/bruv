@@ -217,3 +217,15 @@ func TestAFileThatCannotBeReadIsAnErrorNotAnEmptyList(t *testing.T) {
 		t.Error("a broken file was written over")
 	}
 }
+
+func TestFindURLGivesTheSavedServerWithItsToken(t *testing.T) {
+	store, _ := open(t)
+	if _, ok, err := store.FindURL("http://127.0.0.1:9870"); ok || err != nil {
+		t.Fatalf("an empty list found %v, %v", ok, err)
+	}
+	saved := must(store.Create(ConnectionDraft{URL: "http://127.0.0.1:9870/", DeviceToken: "tok"}))(t)
+	found, ok, err := store.FindURL("127.0.0.1:9870")
+	if !ok || err != nil || found.ID != saved.ID || found.DeviceToken != "tok" {
+		t.Errorf("FindURL = %+v, %v, %v", found, ok, err)
+	}
+}

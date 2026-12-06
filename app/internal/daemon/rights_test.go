@@ -90,6 +90,22 @@ func TestInstallLetsTheInstallerAndOthersControlTheService(t *testing.T) {
 	}
 }
 
+func TestGrantSignedInAddsWhoeverIsAtTheScreen(t *testing.T) {
+	r := newRig(t, "windows", map[string]string{"PROGRAMDATA": t.TempDir()})
+	r.signedIn = func() (string, error) { return `DEVIANT\kid`, nil }
+	if code := r.Run([]string{"install", "-grant-signed-in"}); code != 0 {
+		t.Fatalf("install = %d: %s", code, r.errs.String())
+	}
+	// No one at the screen (the updater, as SYSTEM): no one added.
+	r.signedIn = func() (string, error) { return "", nil }
+	if code := r.Run([]string{"install", "-grant-signed-in"}); code != 0 {
+		t.Fatalf("install = %d: %s", code, r.errs.String())
+	}
+	if want := [][]string{{`DEVIANT\kid`}, nil}; !reflect.DeepEqual(r.granted, want) {
+		t.Errorf("granted %v, want %v", r.granted, want)
+	}
+}
+
 func TestAnInstallThatCannotGrantControlStillInstallsAndSaysSo(t *testing.T) {
 	r := newRig(t, "windows", map[string]string{"PROGRAMDATA": t.TempDir()})
 	r.grantErr = errors.New("access denied")

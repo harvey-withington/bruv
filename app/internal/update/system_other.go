@@ -26,6 +26,6 @@ func spawn(string, []string) error { return ErrUnsupported }
 
 func runInstaller(context.Context, string) error { return ErrUnsupported }
 
-func desktopSessions(string) []uint32 { return nil }
+func runningSessions(string) ([]uint32, map[uint32]string) { return nil, nil }
 
-func relaunchIn(string, uint32) error { return ErrUnsupported }
+func relaunchIn(string, uint32, string) error { return ErrUnsupported }

@@ -19,6 +19,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/datadir"
 	"github.com/harvey-withington/bruv/app/internal/logging"
 	"github.com/harvey-withington/bruv/app/internal/serve"
+	"github.com/harvey-withington/bruv/app/internal/signedin"
 )
 
 // ServedAddr is where an installed service listens unless told otherwise:
@@ -33,7 +34,7 @@ const ServerFlag = "--server"
 const usage = `Usage: service <command>
 
 Commands:
-  install [-addr host:port] [-data <folder>] [-repo <folder>] [-grant <account>]
+  install [-addr host:port] [-data <folder>] [-repo <folder>] [-grant <account>] [-grant-signed-in]
             Install BRUV Server as a service and start it. Run again to
             change its settings or after replacing the program.
   uninstall Stop the service and remove it (data and vaults are left alone)
@@ -45,6 +46,9 @@ Commands:
 -grant on Windows, another account (DOMAIN\user) that may start, stop and
        restart the service without being an administrator; the account
        installing always may. Give it more than once for more accounts.
+-grant-signed-in
+       on Windows, the user signed in at this screen may too: the one an
+       installer elevated with another administrator's password is for
 `
 
 // machineFolder is the data folder's name under the machine-wide
@@ -80,6 +84,9 @@ type Commander struct {
 	// grant lets the installing account and these others control the
 	// installed service, and returns their names.
 	grant func(accounts []string) ([]string, error)
+	// signedIn is the user signed in to this process's session
+	// (DOMAIN\user), "" when there is none.
+	signedIn func() (string, error)
 }
 
 // NewCommander is the commander for the system this process runs on.
@@ -95,6 +102,7 @@ func NewCommander(stdout, stderr io.Writer) *Commander {
 		update:    updateInstalled,
 		installed: installedArgs,
 		grant:     grantServiceControl,
+		signedIn:  signedInAccount,
 	}
 }
 
@@ -164,6 +172,7 @@ func (c *Commander) plan(args []string) (plan, error) {
 	flags.StringVar(&p.data, "data", "", "")
 	flags.StringVar(&p.data, "config", "", "")
 	flags.StringVar(&p.repo, "repo", "", "")
+	grantSignedIn := flags.Bool("grant-signed-in", false, "")
 	flags.Func("grant", "", func(account string) error {
 		if account = strings.TrimSpace(account); account == "" {
 			return errors.New("-grant needs an account")
@@ -176,6 +185,17 @@ func (c *Commander) plan(args []string) (plan, error) {
 	}
 	if flags.NArg() > 0 {
 		return plan{}, usageError{fmt.Errorf("unexpected argument %q", flags.Arg(0))}
+	}
+	if *grantSignedIn {
+		// No one signed in (the updater, running as SYSTEM) adds no one:
+		// an update keeps the grants given before.
+		account, err := c.signedIn()
+		if err != nil {
+			return plan{}, fmt.Errorf("finding who is signed in: %w", err)
+		}
+		if account != "" {
+			p.grants = append(p.grants, account)
+		}
 	}
 	if err := c.keepInstalled(flags, &p); err != nil {
 		return plan{}, err
@@ -365,6 +385,15 @@ func statusWord(status service.Status) string {
 		return "stopped"
 	}
 	return "unknown"
+}
+
+// signedInAccount is the user signed in at this screen, or "".
+func signedInAccount() (string, error) {
+	account, ok, err := signedin.Current()
+	if err != nil || !ok {
+		return "", err
+	}
+	return account.Name, nil
 }
 
 // InstalledAddr is the address the installed service listens on (its

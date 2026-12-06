@@ -5,11 +5,14 @@
   import LoadError, { type Way } from './components/LoadError.svelte'
   import PairingPrompt from './components/PairingPrompt.svelte'
   import Toasts from './components/Toasts.svelte'
+  import { access } from './lib/access.svelte'
   import type { Backend } from './lib/api/client'
   import { connect } from './lib/api/connection'
+  import { appScreens } from './lib/appScreens.svelte'
   import { takePairingCode } from './lib/connectFlow.svelte'
   import { t } from './lib/i18n'
   import { keepsCards } from './lib/offline.svelte'
+  import { takeSettingsLink } from './lib/route.svelte'
   import { LAST_REPO_KEY, session } from './lib/session.svelte'
   import { errorMessage } from './lib/toast.svelte'
   import Workspace from './Workspace.svelte'
@@ -27,6 +30,9 @@
   // A pairing link's code is read once and taken out of the address,
   // whether or not this browser turns out to need it.
   const code = takePairingCode()
+  // A settings link (BRUV Server's tray: Pair a phone…) is followed once
+  // the app has loaded, after pairing this browser if it must.
+  let settingsLink = takeSettingsLink()
 
   let stage = $state<Stage>('loading')
   let failure = $state('')
@@ -64,11 +70,19 @@
       }
       await session.start(backend)
       stage = 'ready'
+      followSettingsLink()
     } catch (error) {
       const last = localStorage.getItem(LAST_REPO_KEY)
       if (backend && (await keepsCards(backend, last))) keptVault = last
       fail(t('error.api', { error: errorMessage(error) }))
     }
+  }
+
+  function followSettingsLink(): void {
+    if (!settingsLink) return
+    appScreens.openSettings(settingsLink.tab)
+    if (settingsLink.pair) void access.beginPairing()
+    settingsLink = null
   }
 
   /** Opens the cards this device keeps, the server being out of reach. */

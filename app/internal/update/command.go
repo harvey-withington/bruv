@@ -110,14 +110,21 @@ func apply(program, version string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Minute)
 	defer cancel()
+	// How each session's program is started again: the desktop app, or
+	// BRUV Server's tray where that was all it ran.
+	var again map[uint32]string
 	a := &Applier{
-		Folder:   folder,
-		Current:  version,
-		Client:   &http.Client{Timeout: 10 * time.Minute},
-		URL:      ReleasesURL,
-		Install:  runInstaller,
-		Sessions: func() []uint32 { return desktopSessions(program) },
-		Relaunch: func(session uint32) error { return relaunchIn(program, session) },
+		Folder:  folder,
+		Current: version,
+		Client:  &http.Client{Timeout: 10 * time.Minute},
+		URL:     ReleasesURL,
+		Install: runInstaller,
+		Sessions: func() []uint32 {
+			var sessions []uint32
+			sessions, again = runningSessions(program)
+			return sessions
+		},
+		Relaunch: func(session uint32) error { return relaunchIn(program, session, again[session]) },
 		Now:      time.Now,
 		Log:      log,
 	}

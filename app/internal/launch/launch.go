@@ -1,8 +1,8 @@
 // Package launch decides what the one BRUV program is this time it is
 // started: the desktop app, the server in a terminal, the server as a
 // service the system started, or one of the command lines that manage the
-// service and its list of vaults, pair a device with it, or say which
-// version this is.
+// service and its list of vaults, pair a device with it, show it in the
+// tray, link the desktop app with it, or say which version this is.
 package launch
 
 import (
@@ -13,10 +13,13 @@ import (
 
 	"github.com/harvey-withington/bruv/app/internal/app"
 	"github.com/harvey-withington/bruv/app/internal/bridge"
+	"github.com/harvey-withington/bruv/app/internal/console"
 	"github.com/harvey-withington/bruv/app/internal/daemon"
+	"github.com/harvey-withington/bruv/app/internal/locallink"
 	"github.com/harvey-withington/bruv/app/internal/paircli"
 	"github.com/harvey-withington/bruv/app/internal/repocli"
 	"github.com/harvey-withington/bruv/app/internal/serve"
+	"github.com/harvey-withington/bruv/app/internal/servertray"
 	"github.com/harvey-withington/bruv/app/internal/update"
 )
 
@@ -37,6 +40,8 @@ const (
 	repoCommand                // repo list | add | ...
 	updateCommand              // update register | apply | ...
 	pairCommand                // pair: a new device, from the server's computer
+	trayCommand                // tray: the server's icon in the tray, and its sign-in entry
+	linkCommand                // link-local-server: the desktop app uses the server on its computer
 	versionCommand             // version: say which, and start nothing
 )
 
@@ -62,6 +67,10 @@ func choose(args []string, getenv func(string) string, managed bool) (mode, []st
 		return updateCommand, args[1:]
 	case len(args) > 0 && args[0] == "pair":
 		return pairCommand, args[1:]
+	case len(args) > 0 && args[0] == "tray":
+		return trayCommand, args[1:]
+	case len(args) > 0 && args[0] == "link-local-server":
+		return linkCommand, args[1:]
 	case len(args) > 0 && slices.Contains(versionWords, args[0]):
 		return versionCommand, args[1:]
 	case len(withoutFlag) != len(args) || getenv(envMode) == "server":
@@ -107,6 +116,11 @@ func Main(args []string, assets Assets) int {
 		return update.Command(rest, app.Version, os.Stdout, os.Stderr)
 	case pairCommand:
 		return paircli.Run(rest, os.Stdin, os.Stdout, os.Stderr, ownWindow)
+	case trayCommand:
+		return servertray.NewCommand(assets.TrayIcon, os.Stdout, os.Stderr).Run(rest)
+	case linkCommand:
+		locate := func(override string) (string, error) { return console.Locate(override, daemon.InstalledAddr) }
+		return locallink.Command(rest, locate, os.Stdout, os.Stderr)
 	case versionCommand:
 		fmt.Fprintln(os.Stdout, versionLine())
 		return 0

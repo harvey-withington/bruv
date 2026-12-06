@@ -55,8 +55,9 @@ type DeviceEdit struct {
 // PairingDraft is what a pairing code is opened with.
 type PairingDraft struct {
 	// Address is where other devices reach this server, as the device
-	// asking knows it ("https://bruv.example"). With it the pairing
-	// carries a link and a QR code; without it, only the code.
+	// asking knows it ("https://bruv.example"). Empty, the "Address
+	// devices use" setting is used. With either the pairing carries a
+	// link and a QR code; with neither, only the code.
 	Address string `json:"address,omitempty"`
 }
 
@@ -106,7 +107,11 @@ func (a *ServerAPI) DeleteDevice(id string) error {
 // open one. The code works once and lasts a few minutes; the device that
 // uses it then waits to be allowed (ApplyPairingRequest).
 func (a *ServerAPI) CreatePairing(draft PairingDraft) (devices.Pairing, error) {
-	return a.svc.access.pairer.Start(draft.Address)
+	address, err := a.pairingAddress(draft.Address)
+	if err != nil {
+		return devices.Pairing{}, err
+	}
+	return a.svc.access.pairer.Start(address)
 }
 
 // DeletePairing closes the open pairing code, if there is one. Devices

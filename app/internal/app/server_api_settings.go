@@ -47,6 +47,9 @@ func cleanPreferences(edit *settings.PreferencesEdit) error {
 	}
 	trim(edit.TrelloAPIKey)
 	trim(edit.TrelloAPIToken)
+	if err := cleanDeviceAddress(edit.DeviceAddress); err != nil {
+		return err
+	}
 	if edit.DueDateThresholds != nil {
 		thresholds := []string{}
 		for _, text := range *edit.DueDateThresholds {

@@ -80,6 +80,7 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 		return err
 	}
 	defer server.Close()
+	svc.SetListenAddress(server.Addr())
 
 	slog.Info("BRUV is running", "version", app.Version, "url", server.URL(), "data", data.Root())
 	servers, err := connections.Open(data)

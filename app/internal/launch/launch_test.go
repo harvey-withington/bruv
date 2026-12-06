@@ -24,6 +24,10 @@ func TestChoose(t *testing.T) {
 		"service":                                 {[]string{"service", "install", "-repo", "D:/v"}, "", false, want{serviceCommand, []string{"install", "-repo", "D:/v"}}},
 		"repo":                                    {[]string{"repo", "list"}, "", false, want{repoCommand, []string{"list"}}},
 		"repo, though the environment asks for the server": {[]string{"repo", "list"}, "server", false, want{repoCommand, []string{"list"}}},
+		"pair":                     {[]string{"pair", "--address", "https://bruv.example"}, "", false, want{pairCommand, []string{"--address", "https://bruv.example"}}},
+		"--version starts nothing": {[]string{"--version"}, "", false, want{versionCommand, nil}},
+		"version":                  {[]string{"version"}, "server", false, want{versionCommand, nil}},
+		"-v":                       {[]string{"-v"}, "", false, want{versionCommand, nil}},
 		// Started by the service manager, it is the server whatever the line says.
 		"started by the system":                {[]string{"--server", "-addr", ":1", "-data", "D:/d"}, "", true, want{managedServer, []string{"-addr", ":1", "-data", "D:/d"}}},
 		"started by the system, with no flags": {nil, "", true, want{managedServer, []string{}}},

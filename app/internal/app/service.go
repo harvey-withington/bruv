@@ -68,6 +68,9 @@ type Service struct {
 
 	// updates is what BRUV knows about newer releases (updates.go).
 	updates updates
+	// listen is where the HTTP server listens, once the host says
+	// (SetListenAddress).
+	listen atomic.Pointer[string]
 
 	mu     sync.Mutex // guards vaults, and serialises opening one
 	vaults map[string]*vault

@@ -48,20 +48,27 @@ func updateInstalled(args []string) (account string, existed bool, err error) {
 }
 
 // installedArgs is the arguments the installed service is started with
-// (its program left out), or nil when none is installed.
+// (its program left out), or nil when none is installed. It asks only to
+// read the service's configuration, which any account may, so a program
+// run by someone who isn't an administrator can find the server.
 func installedArgs() ([]string, error) {
-	m, err := mgr.Connect()
+	scm, err := windows.OpenSCManager(nil, nil, windows.SC_MANAGER_CONNECT)
 	if err != nil {
 		return nil, err
 	}
-	defer m.Disconnect()
-	s, err := m.OpenService(Name)
+	defer windows.CloseServiceHandle(scm)
+	name, err := windows.UTF16PtrFromString(Name)
+	if err != nil {
+		return nil, err
+	}
+	handle, err := windows.OpenService(scm, name, windows.SERVICE_QUERY_CONFIG)
 	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
+	s := &mgr.Service{Name: Name, Handle: handle}
 	defer s.Close()
 	cfg, err := s.Config()
 	if err != nil {

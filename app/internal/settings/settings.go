@@ -33,6 +33,11 @@ type Preferences struct {
 	// installs it once BRUV is idle, UpdatesNotify only says it's there,
 	// UpdatesOff doesn't look.
 	Updates string `json:"updates"`
+	// DeviceAddress is the address a new device opens to reach this
+	// server ("https://bruv.example", "http://192.168.1.20:9870"): what a
+	// pairing code's link and QR code are built on when the device
+	// showing the code doesn't give one. Empty until someone sets it.
+	DeviceAddress string `json:"device_address,omitempty"`
 }
 
 // What Preferences.Updates may be.
@@ -52,6 +57,8 @@ type PreferencesEdit struct {
 	DueDateThresholds   *[]string `json:"due_date_thresholds,omitempty"`
 	DueDateChannels     *string   `json:"due_date_channels,omitempty"`
 	Updates             *string   `json:"updates,omitempty"`
+	// DeviceAddress set to "" forgets the address.
+	DeviceAddress *string `json:"device_address,omitempty"`
 }
 
 // DefaultPreferences is what a new install starts with.
@@ -187,6 +194,7 @@ func (s *Store) UpdatePreferences(edit PreferencesEdit) (Preferences, error) {
 		set(&p.DueDateThresholds, edit.DueDateThresholds)
 		set(&p.DueDateChannels, edit.DueDateChannels)
 		set(&p.Updates, edit.Updates)
+		set(&p.DeviceAddress, edit.DeviceAddress)
 		return nil
 	})
 }

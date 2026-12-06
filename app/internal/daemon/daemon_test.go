@@ -46,6 +46,8 @@ type rig struct {
 	existing    bool     // a service is already installed
 	current     []string // the arguments the installed one runs with
 	updated     [][]string
+	granted     [][]string // the accounts each install let control the service
+	grantErr    error
 }
 
 func newRig(t *testing.T, goos string, env map[string]string) *rig {
@@ -68,6 +70,13 @@ func newRig(t *testing.T, goos string, env map[string]string) *rig {
 			return `.\bruv`, true, nil
 		},
 		installed: func() ([]string, error) { return r.current, nil },
+		grant: func(accounts []string) ([]string, error) {
+			r.granted = append(r.granted, accounts)
+			if r.grantErr != nil {
+				return nil, r.grantErr
+			}
+			return append([]string{`DEVIANT\harvey`}, accounts...), nil
+		},
 	}
 	return r
 }
@@ -86,7 +95,7 @@ func TestInstallOnWindowsKeepsItsDataInTheMachineWideFolder(t *testing.T) {
 	if !reflect.DeepEqual(r.manager.calls, []string{"stop", "install", "start"}) {
 		t.Errorf("calls = %v", r.manager.calls)
 	}
-	for _, want := range []string{"installed and running", "0.0.0.0:9870", data, filepath.Join(data, "logs"), "bootstrap-token.txt"} {
+	for _, want := range []string{"installed and running", "0.0.0.0:9870", data, filepath.Join(data, "logs"), "bruv pair", `DEVIANT\harvey may start, stop and restart it`} {
 		if !strings.Contains(r.out.String(), want) {
 			t.Errorf("the report lacks %q:\n%s", want, r.out.String())
 		}

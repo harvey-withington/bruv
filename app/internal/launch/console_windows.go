@@ -4,6 +4,7 @@ package launch
 
 import (
 	"os"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
@@ -45,4 +46,46 @@ func usable(which uint32) bool {
 	}
 	kind, err := windows.GetFileType(handle)
 	return err == nil && kind != windows.FILE_TYPE_UNKNOWN
+}
+
+var (
+	procAllocConsole    = windows.NewLazySystemDLL("kernel32.dll").NewProc("AllocConsole")
+	procFreeConsole     = windows.NewLazySystemDLL("kernel32.dll").NewProc("FreeConsole")
+	procSetConsoleTitle = windows.NewLazySystemDLL("kernel32.dll").NewProc("SetConsoleTitleW")
+)
+
+// ownConsole gives a command that asks questions (pair) a console it can
+// read from as well as print to. A terminal doesn't wait for a windowed
+// program: the shell takes the keyboard back at once, and a question
+// asked in it would race the shell for every key. So unless its input
+// was redirected (a script, a pipe), the command opens a console window
+// of its own, after saying so in the terminal it was started from.
+// ownWindow is whether it did; such a window closes when the program
+// ends, so the command should wait for Enter first.
+func ownConsole() (ownWindow bool) {
+	if usable(windows.STD_INPUT_HANDLE) {
+		attachConsole()
+		return false
+	}
+	if attached, _, _ := procAttachConsole.Call(uintptr(attachParent)); attached != 0 {
+		if parent, err := os.OpenFile("CONOUT$", os.O_WRONLY, 0); err == nil {
+			_, _ = parent.WriteString("BRUV opens a window of its own to pair a device.\n")
+			_ = parent.Close()
+		}
+		_, _, _ = procFreeConsole.Call()
+	}
+	if allocated, _, _ := procAllocConsole.Call(); allocated == 0 {
+		attachConsole()
+		return false
+	}
+	if title, err := windows.UTF16PtrFromString("BRUV: pair a device"); err == nil {
+		_, _, _ = procSetConsoleTitle.Call(uintptr(unsafe.Pointer(title)))
+	}
+	in, errIn := os.OpenFile("CONIN$", os.O_RDWR, 0)
+	out, errOut := os.OpenFile("CONOUT$", os.O_RDWR, 0)
+	if errIn != nil || errOut != nil {
+		return false
+	}
+	os.Stdin, os.Stdout, os.Stderr = in, out, out
+	return true
 }

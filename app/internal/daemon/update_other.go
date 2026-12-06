@@ -13,3 +13,9 @@ func updateInstalled([]string) (account string, existed bool, err error) {
 func installedArgs() ([]string, error) {
 	return nil, nil
 }
+
+// grantServiceControl has nothing to do outside Windows: launchd and
+// systemd give no one account the right to start one service.
+func grantServiceControl([]string) ([]string, error) {
+	return nil, nil
+}

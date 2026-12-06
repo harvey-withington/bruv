@@ -149,7 +149,10 @@ func Listen(addr string, handler http.Handler) (*Server, error) {
 }
 
 // URL is the server's own address.
-func (s *Server) URL() string { return "http://" + s.ln.Addr().String() }
+func (s *Server) URL() string { return "http://" + s.Addr() }
+
+// Addr is where the server listens, as host:port.
+func (s *Server) Addr() string { return s.ln.Addr().String() }
 
 // Shutdown stops taking calls and waits for those in flight until ctx
 // ends, then cuts off whatever is left.

@@ -192,10 +192,12 @@ func Run(c Config, stop <-chan struct{}, ready func(url string)) error {
 		}
 		return err
 	}
-	// The connection token's place is said, never the token: logs get
-	// copied around.
+	svc.SetListenAddress(server.Addr())
 	slog.Info("BRUV Server is listening", "url", server.URL(), "version", app.Version, "data", data.Root(), "logs", logging.Dir(data), "vaults", len(svc.Server().ListRepos()))
-	slog.Info("to connect the first device, give it the connection token in this file", "file", svc.Devices().BootstrapPath())
+	// The connection token (in the data folder) still pairs a device, but
+	// isn't what anyone is sent to: it is never said, and logs get copied
+	// around.
+	slog.Info("to connect a device, run `" + c.name + " pair` on this computer, or open BRUV in a browser on this computer")
 	if ready != nil {
 		ready(server.URL())
 	}

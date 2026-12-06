@@ -1,7 +1,8 @@
 // Package launch decides what the one BRUV program is this time it is
 // started: the desktop app, the server in a terminal, the server as a
 // service the system started, or one of the command lines that manage the
-// service and its list of vaults.
+// service and its list of vaults, pair a device with it, or say which
+// version this is.
 package launch
 
 import (
@@ -13,6 +14,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/app"
 	"github.com/harvey-withington/bruv/app/internal/bridge"
 	"github.com/harvey-withington/bruv/app/internal/daemon"
+	"github.com/harvey-withington/bruv/app/internal/paircli"
 	"github.com/harvey-withington/bruv/app/internal/repocli"
 	"github.com/harvey-withington/bruv/app/internal/serve"
 	"github.com/harvey-withington/bruv/app/internal/update"
@@ -34,7 +36,12 @@ const (
 	serviceCommand             // service install | uninstall | start | ...
 	repoCommand                // repo list | add | ...
 	updateCommand              // update register | apply | ...
+	pairCommand                // pair: a new device, from the server's computer
+	versionCommand             // version: say which, and start nothing
 )
+
+// versionWords are the ways of asking which version this is.
+var versionWords = []string{"version", "--version", "-version", "-v"}
 
 // serverFlags are the spellings of the argument that asks for the server.
 var serverFlags = []string{daemon.ServerFlag, "-server"}
@@ -53,6 +60,10 @@ func choose(args []string, getenv func(string) string, managed bool) (mode, []st
 		return repoCommand, args[1:]
 	case len(args) > 0 && args[0] == "update":
 		return updateCommand, args[1:]
+	case len(args) > 0 && args[0] == "pair":
+		return pairCommand, args[1:]
+	case len(args) > 0 && slices.Contains(versionWords, args[0]):
+		return versionCommand, args[1:]
 	case len(withoutFlag) != len(args) || getenv(envMode) == "server":
 		return server, withoutFlag
 	}
@@ -71,7 +82,13 @@ type Assets struct {
 func Main(args []string, assets Assets) int {
 	binary := serve.Binary{Name: name, Frontend: assets.Frontend}
 	chosen, rest := choose(args, os.Getenv, daemon.Managed())
-	if chosen != desktop && chosen != managedServer {
+	ownWindow := false
+	switch chosen {
+	case desktop, managedServer:
+	case pairCommand:
+		// It asks questions, so it needs a console to read as well.
+		ownWindow = ownConsole()
+	default:
 		// The desktop program is built without a console of its own.
 		attachConsole()
 	}
@@ -88,6 +105,11 @@ func Main(args []string, assets Assets) int {
 		return repocli.Run(rest, os.Stdout, os.Stderr)
 	case updateCommand:
 		return update.Command(rest, app.Version, os.Stdout, os.Stderr)
+	case pairCommand:
+		return paircli.Run(rest, os.Stdin, os.Stdout, os.Stderr, ownWindow)
+	case versionCommand:
+		fmt.Fprintln(os.Stdout, versionLine())
+		return 0
 	case server:
 		return serve.Main(binary, rest)
 	}
@@ -96,4 +118,13 @@ func Main(args []string, assets Assets) int {
 		return 1
 	}
 	return 0
+}
+
+// versionLine is what `bruv version` says.
+func versionLine() string {
+	line := "BRUV " + app.Version
+	if build := app.BuildDate; build != "" {
+		line += " (built " + build + ")"
+	}
+	return line
 }

@@ -146,7 +146,7 @@ func (p *Pairer) newCode() (string, error) {
 // devices reach this server ("https://bruv.example"); with it the result
 // carries a link and its QR code.
 func (p *Pairer) Start(address string) (Pairing, error) {
-	base, err := cleanAddress(address)
+	base, err := CleanAddress(address)
 	if err != nil {
 		return Pairing{}, err
 	}
@@ -171,9 +171,9 @@ func (p *Pairer) Start(address string) (Pairing, error) {
 	return out, nil
 }
 
-// cleanAddress is a server address a link can be built on: http or
+// CleanAddress is a server address a link can be built on: http or
 // https, a host, nothing after the path.
-func cleanAddress(address string) (string, error) {
+func CleanAddress(address string) (string, error) {
 	address = strings.TrimSpace(address)
 	if address == "" {
 		return "", nil

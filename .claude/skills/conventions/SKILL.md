@@ -40,7 +40,10 @@ The rules a change must not break. Tests hold the first five
   (`--server`, `internal/serve`), the server as a service the system
   started and the `service` commands that install it (`internal/daemon`,
   the only package that imports the service library), and the `repo`
-  commands that keep a server's list of vaults (`internal/repocli`).
+  commands that keep a server's list of vaults (`internal/repocli`), and
+  `pair`, which pairs a new device from the server's own computer
+  (`internal/paircli`) as that computer's console (`internal/console`,
+  the client a program there uses to call the running server).
   `cmd/bruv-server` is the same server without the frontend built in, for
   development. Whatever runs starts `logging.Begin`: the log goes to a
   file a day in the data folder's `logs/`, and whatever kills the process

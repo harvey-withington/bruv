@@ -17,8 +17,8 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/app"
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/datadir"
-	"github.com/harvey-withington/bruv/app/internal/devices"
 	"github.com/harvey-withington/bruv/app/internal/logging"
+	"github.com/harvey-withington/bruv/app/internal/serve"
 )
 
 // ServedAddr is where an installed service listens unless told otherwise:
@@ -33,7 +33,7 @@ const ServerFlag = "--server"
 const usage = `Usage: service <command>
 
 Commands:
-  install [-addr host:port] [-data <folder>] [-repo <folder>]
+  install [-addr host:port] [-data <folder>] [-repo <folder>] [-grant <account>]
             Install BRUV Server as a service and start it. Run again to
             change its settings or after replacing the program.
   uninstall Stop the service and remove it (data and vaults are left alone)
@@ -42,6 +42,9 @@ Commands:
 -addr  the address to listen on (default ` + ServedAddr + `)
 -data  the server's data folder (default, on Windows, %PROGRAMDATA%\` + machineFolder + `)
 -repo  a vault folder to serve: the vault in it, or a new one made there
+-grant on Windows, another account (DOMAIN\user) that may start, stop and
+       restart the service without being an administrator; the account
+       installing always may. Give it more than once for more accounts.
 `
 
 // machineFolder is the data folder's name under the machine-wide
@@ -74,6 +77,9 @@ type Commander struct {
 	// installed is the arguments the installed service is started with,
 	// nil when there is none.
 	installed func() ([]string, error)
+	// grant lets the installing account and these others control the
+	// installed service, and returns their names.
+	grant func(accounts []string) ([]string, error)
 }
 
 // NewCommander is the commander for the system this process runs on.
@@ -88,6 +94,7 @@ func NewCommander(stdout, stderr io.Writer) *Commander {
 		},
 		update:    updateInstalled,
 		installed: installedArgs,
+		grant:     grantServiceControl,
 	}
 }
 
@@ -135,6 +142,9 @@ type plan struct {
 	addr string
 	data string // "" is the default folder of whoever the service runs as
 	repo string // "" adds none
+	// grants are accounts, beside the one installing, that may control
+	// the service.
+	grants []string
 }
 
 // args are the arguments the service is started with.
@@ -154,6 +164,13 @@ func (c *Commander) plan(args []string) (plan, error) {
 	flags.StringVar(&p.data, "data", "", "")
 	flags.StringVar(&p.data, "config", "", "")
 	flags.StringVar(&p.repo, "repo", "", "")
+	flags.Func("grant", "", func(account string) error {
+		if account = strings.TrimSpace(account); account == "" {
+			return errors.New("-grant needs an account")
+		}
+		p.grants = append(p.grants, account)
+		return nil
+	})
 	if err := flags.Parse(args); err != nil {
 		return plan{}, usageError{err}
 	}
@@ -261,6 +278,12 @@ func (c *Commander) install(args []string) error {
 	} else if err := svc.Install(); err != nil {
 		return err
 	}
+	// Whoever installs may start and stop it from then on; failing that
+	// only means they need an administrator for it, as before.
+	controllers, err := c.grant(p.grants)
+	if err != nil {
+		fmt.Fprintf(c.Stderr, "BRUV Server is installed, but starting and stopping it will need an administrator: %v\n", err)
+	}
 	if err := svc.Start(); err != nil {
 		fmt.Fprintf(c.Stderr, "BRUV Server is installed but didn't start: %v\nStart it with: service start\n", err)
 		return nil
@@ -268,8 +291,12 @@ func (c *Commander) install(args []string) error {
 	fmt.Fprintf(c.Stdout, "BRUV Server is installed and running.\n  Address: %s\n", p.addr)
 	if p.data != "" {
 		data := datadir.At(p.data)
-		fmt.Fprintf(c.Stdout, "  Data:    %s\n  Logs:    %s\n  To connect the first device, give it the connection token in:\n           %s\n", p.data, logging.Dir(data), filepath.Join(p.data, devices.BootstrapFile))
+		fmt.Fprintf(c.Stdout, "  Data:    %s\n  Logs:    %s\n", p.data, logging.Dir(data))
 	}
+	if len(controllers) > 0 {
+		fmt.Fprintf(c.Stdout, "  Control: %s may start, stop and restart it\n", strings.Join(controllers, ", "))
+	}
+	fmt.Fprintln(c.Stdout, "  To connect a device, run on this computer: bruv pair")
 	return nil
 }
 
@@ -338,4 +365,24 @@ func statusWord(status service.Status) string {
 		return "stopped"
 	}
 	return "unknown"
+}
+
+// InstalledAddr is the address the installed service listens on (its
+// -addr), or "" when no service is installed. It is how a program on
+// this machine (bruv pair, the tray) finds the server.
+func InstalledAddr() (string, error) {
+	args, err := installedArgs()
+	if err != nil || args == nil {
+		return "", err
+	}
+	return addrOf(args), nil
+}
+
+// addrOf is the address a service started with these arguments listens
+// on.
+func addrOf(args []string) string {
+	if addr := flagIn(args, "addr"); addr != "" {
+		return addr
+	}
+	return serve.DefaultAddr
 }

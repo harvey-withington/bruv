@@ -21,7 +21,7 @@ import { errorMessage } from '../toast.svelte'
 import { withEdit } from '../vault.svelte'
 import { applyResolutions, cardEditBetween, isEmptyEdit, mergeCard, type ConflictChoice, type OfflineConflict } from './merge'
 import { allResolved, asAttachment, cloneCard, guessMime, isClean, newRecord, PENDING_PREFIX, sameCard, summarize, type OfflineCardSummary } from './records'
-import { cardKey, fileKey, responseKey, type OfflineCardRecord, type OfflineFileInfo, type OfflineStorage } from './storage'
+import { cardKey, fileKey, responseKey, type OfflineCardRecord, type OfflineFileInfo, type OfflineSkip, type OfflineStorage } from './storage'
 
 /** A call the device cannot answer by itself. */
 export class OfflineUnavailableError extends ApiError {
@@ -118,6 +118,11 @@ export class OfflineEngine {
     this.working = false
   }
 
+  /** Attachments bigger than this are not kept. */
+  get maxFileBytes(): number {
+    return this.#options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES
+  }
+
   isMarked(cardId: string): boolean {
     return this.cards.some((card) => card.cardId === cardId)
   }
@@ -211,16 +216,24 @@ export class OfflineEngine {
     await this.#refreshSummaries()
   }
 
-  /** Keeps the bytes of the card's attachments that fit; a file it already has is not fetched again, and one the card lost is dropped. */
+  /**
+   * Keeps the bytes of the card's attachments that fit; a file it already
+   * has is not fetched again, and one the card lost is dropped. What it
+   * doesn't keep is noted with why, so the card can say so.
+   */
   async #downloadFiles(scope: string, card: Card): Promise<void> {
     const link = this.#link
     if (!link) return
-    const max = this.#options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES
+    const max = this.maxFileBytes
     const key = cardKey(scope, card.id)
     const before = (await this.#storage.getCard(key))?.files ?? {}
     const files: Record<string, OfflineFileInfo> = {}
+    const skipped: OfflineSkip[] = []
     for (const attachment of card.file_attachments ?? []) {
-      if (attachment.size > max) continue
+      if (attachment.size > max) {
+        skipped.push({ id: attachment.id, name: attachment.name, reason: 'too_big' })
+        continue
+      }
       const info: OfflineFileInfo = { id: attachment.id, name: attachment.name, mime: attachment.mime, size: attachment.size }
       const at = fileKey(scope, card.id, attachment.id)
       if (before[attachment.id]?.size === attachment.size && (await this.#storage.getFile(at))) {
@@ -235,6 +248,7 @@ export class OfflineEngine {
       } catch (error) {
         if (isNetworkError(error)) throw error
         // Gone or unreadable at home: it will not open offline.
+        skipped.push({ id: attachment.id, name: attachment.name, reason: 'failed' })
       }
     }
     await this.#withCard(key, async () => {
@@ -244,6 +258,7 @@ export class OfflineEngine {
       for (const pending of record.pendingAttachments) files[pending.id] = pending
       for (const id of Object.keys(record.files)) if (!files[id]) await this.#dropFile(scope, card.id, id)
       record.files = files
+      record.skipped = skipped
       await this.#storage.putCard(record)
     })
   }

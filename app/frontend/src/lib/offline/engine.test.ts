@@ -67,6 +67,21 @@ describe('marking a card', () => {
     await expect(small.handle('GetCardAttachmentURL', ['post', 'a1'], server.send)).rejects.toBeInstanceOf(OfflineUnavailableError)
   })
 
+  it('says which attachments it kept, and which it skipped and why', async () => {
+    expect(engine.summary('post')).toMatchObject({ kept: ['a1'], skipped: [] })
+
+    const small = new OfflineEngine({ storage: new MemoryStorage(), maxFileBytes: 3 })
+    await small.attach('scope', { send: server.send, fetchFile: server.fetchFile })
+    await small.mark('post')
+    expect(small.summary('post')).toMatchObject({ kept: [], skipped: [{ id: 'a1', name: 'ticket.txt', reason: 'too_big' }] })
+
+    server.files.clear() // at home, the file can't be read
+    const other = new OfflineEngine({ storage: new MemoryStorage() })
+    await other.attach('scope', { send: server.send, fetchFile: server.fetchFile })
+    await other.mark('post')
+    expect(other.summary('post')).toMatchObject({ kept: [], skipped: [{ id: 'a1', reason: 'failed' }] })
+  })
+
   it('forgets a card that is no longer kept', async () => {
     await engine.unmark('post')
     expect(engine.cards).toEqual([])

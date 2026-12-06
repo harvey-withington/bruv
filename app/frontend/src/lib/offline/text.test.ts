@@ -4,7 +4,7 @@ import type { OfflineConflict } from './merge'
 import type { OfflineCardSummary } from './records'
 import { conflictLabel, conflictValueText, markTone, statusText } from './text'
 
-const summary = (over: Partial<OfflineCardSummary> = {}): OfflineCardSummary => ({ cardId: 'c1', title: 'Post', status: 'synced', fetchedAt: Date.now(), syncedAt: null, conflicts: 0, syncError: null, categoryIds: [], bytes: 10, created: false, ...over })
+const summary = (over: Partial<OfflineCardSummary> = {}): OfflineCardSummary => ({ cardId: 'c1', title: 'Post', status: 'synced', fetchedAt: Date.now(), syncedAt: null, conflicts: 0, syncError: null, categoryIds: [], bytes: 10, created: false, kept: [], skipped: [], ...over })
 
 describe('statusText', () => {
   it('says where a card stands', () => {

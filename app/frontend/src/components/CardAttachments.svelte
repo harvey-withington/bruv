@@ -7,13 +7,15 @@
   import type { VaultStore } from '../lib/vault.svelte'
   import type { DocumentSource } from '../lib/workspace/document.svelte'
   import AttachmentDocumentViewer from './AttachmentDocumentViewer.svelte'
+  import AttachmentOfflineMark from './AttachmentOfflineMark.svelte'
   import AttachmentPreview from './AttachmentPreview.svelte'
 
   // 1.0's attachments: each file with its icon, name and size, Preview
   // (Edit for a text file), Download and Remove shown while it is hovered,
   // and under them a dashed zone to click or drop files on. A text file
   // opens in the document editor and saves back to the card; anything
-  // else opens in the preview. Files go up one at a time.
+  // else opens in the preview. Files go up one at a time. On a card kept
+  // offline, each file says whether it is on this device.
   interface Props {
     vault: VaultStore
     detail: CardDetail
@@ -82,6 +84,7 @@
           <KindIcon size={14} />
           <button class="attachment-name" title={t('attachments.preview_named', { name: attachment.name })} onclick={() => open(attachment)}>{attachment.name}</button>
           <span class="attachment-size">{formatSize(attachment.size)}</span>
+          <AttachmentOfflineMark cardId={detail.card.id} attachmentId={attachment.id} />
           {#if text}
             <button class="action-reveal" title={t('attachments.edit')} aria-label={t('attachments.edit_named', { name: attachment.name })} onclick={() => open(attachment)}><Pencil size={11} /></button>
           {:else}

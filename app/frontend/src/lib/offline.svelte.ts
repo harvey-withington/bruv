@@ -8,9 +8,10 @@
 import { fetchBlob } from './api/bytes'
 import { bind, type Backend, type Call, type RepoBackend } from './api/client'
 import { methods, type RepoApi, type RepoEvents } from './api/contract.gen'
+import { formatSize } from './files'
 import { t } from './i18n'
 import { OfflineEngine, type OfflineLink } from './offline/engine.svelte'
-import { defaultStorage } from './offline/storage'
+import { defaultStorage, type OfflineSkip } from './offline/storage'
 import { errorMessage, showToast } from './toast.svelte'
 
 const storage = defaultStorage()
@@ -128,7 +129,10 @@ export async function setKept(cardId: string, title: string, keep: boolean): Pro
     if (keep) {
       await offline.mark(cardId)
       void requestPersistentStorage()
-      showToast(t('offline.kept', { title }), 'success')
+      const skipped = offline.summary(cardId)?.skipped ?? []
+      // A file that isn't there is found out at the worst moment: said so it stays on screen.
+      if (skipped.length > 0) showToast(t('offline.kept_without', { title, files: skippedList(skipped) }), 'error')
+      else showToast(t('offline.kept', { title }), 'success')
     } else {
       await offline.unmark(cardId)
       showToast(t('offline.dropped', { title }), 'success')
@@ -136,6 +140,17 @@ export async function setKept(cardId: string, title: string, keep: boolean): Pro
   } catch (error) {
     showToast(t(keep ? 'offline.error.keep' : 'offline.error.drop', { error: errorMessage(error) }), 'error')
   }
+}
+
+/** The size above which attachments aren't kept, as said to people: "25 MB". */
+export function keptFileLimit(): string {
+  return formatSize(offline.maxFileBytes).replace(/\.0 /, ' ')
+}
+
+/** The attachments a kept card is without, each with why: "visa.pdf (over 25 MB)". */
+export function skippedList(skipped: readonly OfflineSkip[]): string {
+  const size = keptFileLimit()
+  return skipped.map((file) => t(`offline.skip.${file.reason}`, { name: file.name, size })).join(', ')
 }
 
 /** Keeps a batch of cards on this device: a category's, before a trip. */
@@ -156,6 +171,8 @@ export async function keepAll(cardIds: readonly string[]): Promise<void> {
   void requestPersistentStorage()
   if (todo.length > failed) showToast(t('offline.kept_many', { count: todo.length - failed }), 'success')
   if (failed) showToast(t('offline.error.keep_many', { count: failed }), 'error')
+  const without = todo.filter((id) => (offline.summary(id)?.skipped.length ?? 0) > 0).length
+  if (without) showToast(t('offline.kept_many_without', { count: without }), 'error')
 }
 
 /** Asks the browser not to clear what is kept when it runs short of room. It may say no, and nothing depends on the answer. */

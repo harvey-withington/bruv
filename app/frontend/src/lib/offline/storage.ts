@@ -14,6 +14,16 @@ export interface OfflineFileInfo {
 }
 
 /** An attachment's bytes, kept apart from the card's record so records stay small. */
+/** Why an attachment of a kept card is not on the device: bigger than the engine keeps, or it couldn't be downloaded. */
+export type OfflineSkipReason = 'too_big' | 'failed'
+
+/** An attachment of a kept card that is not on the device. */
+export interface OfflineSkip {
+  id: string
+  name: string
+  reason: OfflineSkipReason
+}
+
 export interface OfflineFile extends OfflineFileInfo {
   /** `${scope}|${cardId}|${attachmentId}` */
   key: string
@@ -45,6 +55,8 @@ export interface OfflineCardRecord {
   syncError: string | null
   /** The attachments whose bytes are kept, by attachment id. */
   files: Record<string, OfflineFileInfo>
+  /** The card's attachments that are not kept, and why: absent on records kept before this was. */
+  skipped?: OfflineSkip[]
   /** Made on this device while offline: the server has no such card until it is taken home, under the same id. */
   created: boolean
   /** Attachments added on this device while offline, in the order added, under ids of the device's own. */

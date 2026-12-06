@@ -1,7 +1,7 @@
 // What the offline engine knows about a card's record without asking
 // anything: how to make one, whether it holds edits, what the UI is told.
 import type { Card, FileAttachment } from '../api/contract.gen'
-import type { OfflineCardRecord, OfflineFileInfo } from './storage'
+import type { OfflineCardRecord, OfflineFileInfo, OfflineSkip } from './storage'
 import { cardKey } from './storage'
 
 export type OfflineCardStatus = 'synced' | 'pending' | 'conflict' | 'error'
@@ -22,6 +22,10 @@ export interface OfflineCardSummary {
   bytes: number
   /** Made on this device while offline; the server has no such card yet. */
   created: boolean
+  /** The ids of the attachments whose bytes are on the device. */
+  kept: string[]
+  /** The card's attachments that are not, and why. */
+  skipped: OfflineSkip[]
 }
 
 /** Attachments added on this device have ids that start with this until they are taken home. */
@@ -76,6 +80,8 @@ export function summarize(record: OfflineCardRecord): OfflineCardSummary {
     categoryIds: record.categoryIds,
     bytes,
     created: record.created,
+    kept: Object.keys(record.files),
+    skipped: record.skipped ?? [],
   }
 }
 

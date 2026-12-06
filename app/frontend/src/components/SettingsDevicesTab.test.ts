@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { ApiError } from '../lib/api/client'
 import type { DeviceAddress } from '../lib/api/contract.gen'
 import type { Stubs } from '../lib/api/mock'
 import { session } from '../lib/session.svelte'
+import { toasts } from '../lib/toast.svelte'
 import { loadedForm, preferences } from './settingsFixtures'
 import SettingsDevicesTab from './SettingsDevicesTab.svelte'
 
@@ -21,7 +23,10 @@ async function setup(server: Stubs['server'] = {}) {
   return made
 }
 
-beforeEach(() => session.close())
+beforeEach(() => {
+  session.close()
+  toasts.items = []
+})
 
 describe('SettingsDevicesTab', () => {
   it("offers the addresses found, the page's own by default, and keeps a choice until Save", async () => {
@@ -47,5 +52,15 @@ describe('SettingsDevicesTab', () => {
     await userEvent.clear(typed)
     await userEvent.type(typed, 'https://bruv.example')
     expect(form.preferences.draft?.device_address).toBe('https://bruv.example')
+  })
+
+  it('says a server too old to list its addresses is older, with no error, and still takes one typed', async () => {
+    const older = async (): Promise<DeviceAddress[]> => {
+      throw new ApiError("this BRUV doesn't offer ListDeviceAddresses", 'unsupported')
+    }
+    await setup({ listDeviceAddresses: older })
+    expect(await screen.findByText(/runs an older BRUV that can't list its addresses/)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Another address…' })).toBeInTheDocument()
+    expect(toasts.items).toHaveLength(0)
   })
 })

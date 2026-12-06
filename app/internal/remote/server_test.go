@@ -64,7 +64,7 @@ func TestRPC(t *testing.T) {
 		{"positional params", `{"jsonrpc":"2.0","id":1,"method":"Add","params":[2,3]}`, 5.0, 0, ""},
 		{"context is supplied", `{"jsonrpc":"2.0","id":1,"method":"Greet","params":["bruv"]}`, "hi bruv", 0, ""},
 		{"no result", `{"jsonrpc":"2.0","id":1,"method":"Nothing"}`, nil, 0, ""},
-		{"unknown method", `{"jsonrpc":"2.0","id":1,"method":"Nope"}`, nil, errMethodNotFound, ""},
+		{"unknown method", `{"jsonrpc":"2.0","id":1,"method":"Nope"}`, nil, errMethodNotFound, core.ErrUnsupported},
 		{"wrong argument count", `{"jsonrpc":"2.0","id":1,"method":"Add","params":[2]}`, nil, errInvalidParams, ""},
 		{"wrong argument type", `{"jsonrpc":"2.0","id":1,"method":"Add","params":["x",3]}`, nil, errInvalidParams, ""},
 		{"an app error keeps its kind", `{"jsonrpc":"2.0","id":1,"method":"Missing"}`, nil, errApp, core.ErrNotFound},

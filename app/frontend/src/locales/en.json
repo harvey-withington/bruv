@@ -774,6 +774,7 @@
   "devices.address_kind.page": "The address this page is open on",
   "devices.address_kind.saved": "Saved in Settings, Devices",
   "devices.address_none": "BRUV found no address of this computer that other devices can reach. Type the one they should open.",
+  "devices.address_older_server": "This server runs an older BRUV that can't list its addresses. Type the one other devices open, or update BRUV on the server.",
   "devices.address_other": "Another address…",
   "devices.address_page": "The address the page was opened on",
   "devices.address_page_hint": "Works when the page was opened by an address other devices can reach, not on this computer's own.",

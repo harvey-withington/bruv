@@ -40,7 +40,8 @@
   {#if access.addressesState === 'loading'}
     <p class="field-hint">{t('common.loading')}</p>
   {:else}
-    {#if choices.length === 0}<p class="field-hint">{t('devices.address_none')}</p>{/if}
+    {#if access.addressesState === 'unsupported'}<p class="field-hint">{t('devices.address_older_server')}</p>
+    {:else if choices.length === 0}<p class="field-hint">{t('devices.address_none')}</p>{/if}
     <DeviceAddressPicker legend={t('devices.address')} addresses={choices} value={address} onchange={(value) => (address = value)} disabled={busy} />
   {/if}
   <label class="toggle"><input type="checkbox" bind:checked={remember} disabled={busy || address === ''} />{t('devices.address_remember')}</label>

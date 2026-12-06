@@ -74,8 +74,11 @@ export interface RpcOptions {
 
 interface RpcReply {
   result?: unknown
-  error?: { message: string; data?: { code: ErrorCode } }
+  error?: { code?: number; message: string; data?: { code: ErrorCode } }
 }
+
+// JSON-RPC's "method not found": a server older than this page, which may not say so itself.
+const METHOD_NOT_FOUND = -32601
 
 const DEFAULT_TIMEOUT_MS = 30_000
 let nextId = 1
@@ -110,7 +113,10 @@ export function rpc(connection: Connection, path: string, options: RpcOptions = 
     } catch {
       throw new ApiError(t('error.unreachable'), 'unavailable')
     }
-    if (reply.error) throw new ApiError(reply.error.message, reply.error.data?.code ?? 'internal')
+    if (reply.error) {
+      const fallback = reply.error.code === METHOD_NOT_FOUND ? 'unsupported' : 'internal'
+      throw new ApiError(reply.error.message, reply.error.data?.code ?? fallback)
+    }
     return reply.result
   }
 }

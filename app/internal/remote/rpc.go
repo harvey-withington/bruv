@@ -104,7 +104,7 @@ func writeRPC(w http.ResponseWriter, resp rpcResponse) {
 func dispatch(ctx context.Context, target any, method string, raw []json.RawMessage) (result any, rpcErr *rpcError) {
 	fn := reflect.ValueOf(target).MethodByName(method)
 	if !fn.IsValid() {
-		return nil, &rpcError{Code: errMethodNotFound, Message: "this BRUV doesn't offer " + method}
+		return nil, &rpcError{Code: errMethodNotFound, Message: "this BRUV doesn't offer " + method, Data: &rpcErrorData{Code: core.ErrUnsupported}}
 	}
 	ft := fn.Type()
 	first := 0

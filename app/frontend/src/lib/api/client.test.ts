@@ -34,8 +34,13 @@ describe('rpc', () => {
   })
 
   it('treats an error with no kind as internal', async () => {
-    const send = reply({ jsonrpc: '2.0', id: 1, error: { code: -32601, message: "this BRUV doesn't offer Nope" } })
+    const send = reply({ jsonrpc: '2.0', id: 1, error: { code: -32602, message: 'Nope takes 1 argument' } })
     await expect(rpc(connection, '/x', { fetch: send })('Nope', [])).rejects.toMatchObject({ code: 'internal' })
+  })
+
+  it('takes a method an older server lacks as unsupported, though it does not say so', async () => {
+    const send = reply({ jsonrpc: '2.0', id: 1, error: { code: -32601, message: "this BRUV doesn't offer Nope" } })
+    await expect(rpc(connection, '/x', { fetch: send })('Nope', [])).rejects.toMatchObject({ code: 'unsupported' })
   })
 
   it('says the device is not paired on a 401', async () => {

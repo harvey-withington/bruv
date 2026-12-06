@@ -4,7 +4,7 @@
 // current by that feed (`devices.changed`, `pairing.changed`); the session
 // attaches it to the backend it connects to, and is handed what else the
 // feed says (notifications, settings).
-import type { Backend } from './api/client'
+import { ApiError, type Backend } from './api/client'
 import { isLoopback } from './api/connection'
 import type { Device, DeviceAddress, Pairing, PairingRequest, ServerApi, ServerEvents } from './api/contract.gen'
 import type { FeedState } from './api/events'
@@ -55,7 +55,8 @@ class Access {
   pairing = $state<Pairing | null>(null)
   /** The addresses a new device might open (the "Address devices use" setting first), as last asked for. */
   addresses = $state<DeviceAddress[]>([])
-  addressesState = $state<ListState>('idle')
+  /** `unsupported`: the server is older than this page and can't list them. */
+  addressesState = $state<ListState | 'unsupported'>('idle')
   /** Pair a device is asking which address the new device opens, before showing a code. */
   choosingAddress = $state(false)
   serverProtocol = $state<number | null>(null)
@@ -215,12 +216,27 @@ class Access {
     return done.ok
   }
 
-  /** Asks again which addresses a new device might open; a failure is a toast and leaves none. */
+  /**
+   * Asks again which addresses a new device might open. A failure is a
+   * toast and leaves none; a server too old to list them says so where
+   * they would be shown instead, as nothing went wrong.
+   */
   async loadAddresses(): Promise<void> {
+    const backend = this.#backend
     this.addressesState = 'loading'
-    const done = await this.attempt('devices.error.addresses', (api) => api.listDeviceAddresses())
-    this.addresses = done.ok ? done.value : []
-    this.addressesState = done.ok ? 'ready' : 'failed'
+    try {
+      if (!backend) throw new Error('no backend')
+      const addresses = await backend.server.listDeviceAddresses()
+      if (this.#backend !== backend) return
+      this.addresses = addresses
+      this.addressesState = 'ready'
+    } catch (error) {
+      if (this.#backend !== backend) return
+      this.addresses = []
+      const unsupported = error instanceof ApiError && error.code === 'unsupported'
+      this.addressesState = unsupported ? 'unsupported' : 'failed'
+      if (!unsupported) showToast(t('devices.error.addresses', { error: errorMessage(error) }), 'error')
+    }
   }
 
   /** Keeps an address as the "Address devices use" setting; true when it was saved. */
@@ -239,7 +255,8 @@ class Access {
   async beginPairing(): Promise<void> {
     if (this.address === '') {
       await this.loadAddresses()
-      if (this.addressesState === 'ready' && !savedAddress(this.addresses)) {
+      const unset = this.addressesState === 'ready' && !savedAddress(this.addresses)
+      if (unset || this.addressesState === 'unsupported') {
         this.choosingAddress = true
         return
       }

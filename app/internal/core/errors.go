@@ -18,7 +18,9 @@ const (
 	ErrConflict     ErrorCode = "conflict"
 	ErrUnauthorized ErrorCode = "unauthorized"
 	ErrUnavailable  ErrorCode = "unavailable"
-	ErrInternal     ErrorCode = "internal"
+	// ErrUnsupported: this BRUV has no such call (it is older than the caller).
+	ErrUnsupported ErrorCode = "unsupported"
+	ErrInternal    ErrorCode = "internal"
 )
 
 // Error is a failure meant for the user: Message is shown as it is.

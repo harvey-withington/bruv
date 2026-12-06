@@ -670,7 +670,7 @@ export interface EmbedVideo {
   id: string
 }
 
-export type ErrorCode = 'conflict' | 'internal' | 'invalid' | 'not_found' | 'unauthorized' | 'unavailable'
+export type ErrorCode = 'conflict' | 'internal' | 'invalid' | 'not_found' | 'unauthorized' | 'unavailable' | 'unsupported'
 
 export interface ExportedCard {
   card: Card

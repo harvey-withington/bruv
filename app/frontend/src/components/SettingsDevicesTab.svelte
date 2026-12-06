@@ -38,6 +38,7 @@
         empty={{ label: t('devices.address_page'), hint: t('devices.address_page_hint') }}
       />
     {/if}
+    {#if access.addressesState === 'unsupported'}<span class="field-hint">{t('devices.address_older_server')}</span>{/if}
     <span class="field-hint">{t('devices.address_hint')}</span>
   </div>
 {/if}

@@ -81,8 +81,13 @@ func manifestHandler() http.Handler {
 			BackgroundColor: manifestColour,
 			Lang:            "en",
 			Dir:             "ltr",
-			Icons:           []manifestIcon{{Src: "/icon.svg", Sizes: "any", Type: "image/svg+xml", Purpose: "any"}},
-			ShareTarget:     shareTarget{Action: "/share", Method: http.MethodGet, Params: map[string]string{"title": "title", "text": "text", "url": "url"}},
+			Icons: []manifestIcon{
+				{Src: "/icon.svg", Sizes: "any", Type: "image/svg+xml", Purpose: "any"},
+				// Chrome installs an app only with a PNG icon of at least 144 px.
+				{Src: "/icon-192.png", Sizes: "192x192", Type: "image/png"},
+				{Src: "/icon-512.png", Sizes: "512x512", Type: "image/png"},
+			},
+			ShareTarget: shareTarget{Action: "/share", Method: http.MethodGet, Params: map[string]string{"title": "title", "text": "text", "url": "url"}},
 		})
 	})
 }

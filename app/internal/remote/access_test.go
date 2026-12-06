@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -506,6 +507,9 @@ func TestVersionHealthAndManifestNeedNoToken(t *testing.T) {
 	}
 	if m.Name != "BRUV - laptop" || m.ShortName != "BRUV laptop" || m.StartURL != "/" || m.Display != "standalone" || m.ShareTarget.Method != "GET" || len(m.Icons) == 0 {
 		t.Errorf("manifest = %+v", m)
+	}
+	if !slices.ContainsFunc(m.Icons, func(icon manifestIcon) bool { return icon.Type == "image/png" && icon.Sizes == "512x512" }) {
+		t.Errorf("Chrome installs an app only with a PNG icon of at least 144 px: %+v", m.Icons)
 	}
 	_, body = do(t, http.MethodGet, srv.URL+"/manifest.webmanifest", "", "", "")
 	if json.Unmarshal([]byte(body), &m); m.Name != "BRUV" {

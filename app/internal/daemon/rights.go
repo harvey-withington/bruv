@@ -93,11 +93,17 @@ func aces(dacl string) []string {
 	}
 }
 
+// sameSID says whether the account an ACE names, as the descriptor
+// writes it, is sid. Windows writes some accounts by alias (the built-in
+// Administrator, S-1-5-21-…-500, is "LA"), so on Windows it asks Windows;
+// elsewhere, and in tests, the spelling has to match.
+var sameSID = func(written, sid string) bool { return strings.EqualFold(written, sid) }
+
 // allowsAll says whether an ACE allows sid every right in rights (SDDL
 // letters, two to a right).
 func allowsAll(ace, sid, rights string) bool {
 	fields := strings.Split(ace, ";")
-	if len(fields) < 6 || fields[0] != "A" || !strings.EqualFold(fields[5], sid) {
+	if len(fields) < 6 || fields[0] != "A" || !sameSID(fields[5], sid) {
 		return false
 	}
 	have := map[string]bool{}

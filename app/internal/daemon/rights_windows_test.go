@@ -35,3 +35,13 @@ func TestGrantControlOnARealServicesDescriptor(t *testing.T) {
 		t.Errorf("Windows' own spelling of the ACE wasn't recognised:\n%s\n%s", parsed.String(), again)
 	}
 }
+
+func TestAnAccountWrittenByAliasIsTheSameAccount(t *testing.T) {
+	if !sameSID("BA", "S-1-5-32-544") {
+		t.Fatal("BA should be the Administrators group")
+	}
+	sddl := "D:(A;;CCLCRPWPLORC;;;BA)"
+	if got, _ := grantControl(sddl, "S-1-5-32-544"); got != sddl {
+		t.Fatalf("granted again: %s", got)
+	}
+}

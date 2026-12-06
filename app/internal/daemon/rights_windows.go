@@ -8,6 +8,17 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+func init() {
+	sameSID = func(written, sid string) bool {
+		a, err := windows.StringToSid(written) // takes SDDL's aliases too
+		if err != nil {
+			return false
+		}
+		b, err := windows.StringToSid(sid)
+		return err == nil && a.Equals(b)
+	}
+}
+
 // grantServiceControl lets the account running this install, and each
 // account named (DOMAIN\user, or a SID), start, stop and restart the
 // installed service without being an administrator. It returns the

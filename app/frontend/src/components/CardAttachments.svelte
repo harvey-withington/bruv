@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Download, Eye, File, FileImage, FileText, FileVideo, Paperclip, Pencil, Trash2 } from 'lucide-svelte'
+  import { Download, Eye, File as FileIcon, FileImage, FileText, FileVideo, Paperclip, Pencil, Trash2 } from 'lucide-svelte'
   import type { CardDetail, FileAttachment } from '../lib/api/contract.gen'
+  import { fileDrop } from '../lib/actions'
   import { askConfirm } from '../lib/confirm.svelte'
   import { fileKind, formatSize, type FileKind } from '../lib/files'
   import { t } from '../lib/i18n'
@@ -23,7 +24,7 @@
   let { vault, detail }: Props = $props()
 
   /** 1.0's icons, by what the file is. */
-  const ICONS: Record<FileKind, typeof File> = { image: FileImage, video: FileVideo, audio: File, pdf: FileText, html: FileText, text: FileText, other: File }
+  const ICONS: Record<FileKind, typeof FileIcon> = { image: FileImage, video: FileVideo, audio: FileIcon, pdf: FileText, html: FileText, text: FileText, other: FileIcon }
 
   const attachments = $derived(detail.card.file_attachments ?? [])
   let picker = $state<HTMLInputElement | null>(null)
@@ -41,25 +42,12 @@
     else previewId = attachment.id
   }
 
-  async function attach(files: FileList | null | undefined): Promise<void> {
+  async function attach(files: FileList | readonly File[] | null | undefined): Promise<void> {
     const list = [...(files ?? [])]
     if (list.length === 0) return
     uploading += list.length
     await vault.attachFiles(list)
     uploading -= list.length
-  }
-
-  function ondrop(event: DragEvent): void {
-    over = false
-    if (!event.dataTransfer?.files.length) return
-    event.preventDefault()
-    void attach(event.dataTransfer.files)
-  }
-
-  function ondragover(event: DragEvent): void {
-    if (!event.dataTransfer?.types.includes('Files')) return
-    event.preventDefault()
-    over = true
   }
 
   // Signed afresh on each click: the address only works for a few minutes.
@@ -74,7 +62,7 @@
   }
 </script>
 
-<section class="attachments-body" class:drag-over={over} aria-label={t('attachments.title')} {ondragover} ondragleave={() => (over = false)} {ondrop}>
+<section class="attachments-body" class:drag-over={over} aria-label={t('attachments.title')} use:fileDrop={{ onfiles: (files) => void attach(files), onover: (now) => (over = now) }}>
   {#if attachments.length > 0}
     <ul class="attachments-list">
       {#each attachments as attachment (attachment.id)}

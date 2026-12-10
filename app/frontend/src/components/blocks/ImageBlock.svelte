@@ -6,9 +6,11 @@
   import { mentionable } from '../../lib/mentions.svelte'
   import { parseAttachmentRef } from '../../lib/transfer/attachmentRefs'
   import Markdown from '../Markdown.svelte'
-  import type { BlockEditorProps, BlockHost } from './types'
+  import MediaUpload from './MediaUpload.svelte'
+  import type { BlockEditorProps, BlockHost, UploadedFile } from './types'
 
-  // 1.0's image block: one image by its address, with a caption. With no
+  // 1.0's image block: one image, uploaded or by its address, with a
+  // caption. An upload becomes one of the card's attachments. With no
   // image the form is what shows; with one, pressing the image brings the
   // form back. Enter saves, Escape puts things back, and leaving the form
   // of an image that is being changed saves it. An address that names one
@@ -70,8 +72,18 @@
     if (document.activeElement instanceof HTMLElement && form?.contains(document.activeElement)) document.activeElement.blur()
   }
 
+  /** An uploaded image takes the address's place, with the caption typed so far. */
+  function uploaded([upload]: UploadedFile[]): void {
+    if (!upload) return
+    const next = urlValue(upload.ref, (caption || image.caption || '').trim())
+    close()
+    onchange({ value: next })
+  }
+
   function onFocusOut(event: FocusEvent): void {
     if (event.relatedTarget instanceof Node && form?.contains(event.relatedTarget)) return
+    // Focus leaving the window (the file picker opening) is not leaving the form.
+    if (event.relatedTarget === null && !document.hasFocus()) return
     focused = false
     if (editing && !save()) close()
   }
@@ -90,6 +102,7 @@
   </div>
 {:else}
   <div class="form" role="group" aria-label={t('block.image.form')} bind:this={form} onfocusin={() => (focused = true)} onfocusout={onFocusOut} use:layer={{ enabled: focused || editing, onEscape, onEnter }}>
+    <MediaUpload {host} accept="image/*" hint={t('block.image.upload')} onuploaded={uploaded} />
     <input type="url" aria-label={t('block.image.address')} placeholder={t('block.image.placeholder')} bind:value={url} bind:this={urlField} />
     <input type="text" aria-label={t('block.image.caption')} placeholder={t('block.image.caption_placeholder')} bind:value={caption} use:mentionable />
     <button class="save" onclick={save}>{t('common.save')}</button>

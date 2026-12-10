@@ -9,6 +9,12 @@ export interface BlockEditorProps {
   onchange: (change: BlockChange) => void
 }
 
+/** A file put on the card from an image or media block: how the block names it, and what kind of file it is. */
+export interface UploadedFile {
+  ref: string
+  mime: string
+}
+
 /** What a block on a card may reach beyond itself. A block in a template has none. */
 export interface BlockHost {
   vault: VaultStore

@@ -40,6 +40,11 @@ if (typeof window !== 'undefined' && !('ResizeObserver' in window)) {
   Object.defineProperty(window, 'ResizeObserver', { value: ResizeObserverStub, writable: true })
 }
 
+// jsdom lays nothing out, so it cannot scroll to an element; a test that cares spies on this.
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function (): void {}
+}
+
 // jsdom has no Web Animations; a transition (the card chat sliding away) ends at once.
 if (typeof Element !== 'undefined' && !Element.prototype.animate) {
   Element.prototype.animate = function (): Animation {

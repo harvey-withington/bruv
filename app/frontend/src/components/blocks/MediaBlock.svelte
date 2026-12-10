@@ -6,9 +6,11 @@
   import { canOpen, isVideo, mediaKind } from '../../lib/url'
   import AddRow from '../AddRow.svelte'
   import DraftField from '../DraftField.svelte'
-  import type { BlockEditorProps, BlockHost } from './types'
+  import MediaUpload from './MediaUpload.svelte'
+  import type { BlockEditorProps, BlockHost, UploadedFile } from './types'
 
-  // 1.0's media block: images and videos, each by its address, in a frame
+  // 1.0's media block: images and videos, uploaded (as the card's
+  // attachments) or each by its address, in a frame
   // with its caption under it. An image is shown small until it is
   // pressed; one is shown whole at a time. An attachment (`attachment:`)
   // is fetched for showing.
@@ -23,6 +25,7 @@
 
   const save = (value: MediaItem[]) => onchange({ value })
   const add = (url: string) => save([...items, { id: newId('med'), url, mime: mediaKind(url) }])
+  const uploaded = (uploads: UploadedFile[]) => save([...items, ...uploads.map((upload) => ({ id: newId('med'), url: upload.ref, mime: upload.mime || 'image' }))])
   const caption = (id: string, text: string) => save(items.map((item) => (item.id === id ? { ...item, caption: text || undefined } : item)))
   const shownAt = (url: string) => (host && parseAttachmentRef(url) ? host.vault.stage.mediaUrl(url) : url)
 </script>
@@ -60,6 +63,7 @@
 {/if}
 
 <div class="add">
+  <MediaUpload {host} accept="image/*,video/*" multiple hint={t('block.media.upload')} onuploaded={uploaded} />
   <AddRow label={t('block.media.add')} placeholder={t('block.media.placeholder')} onadd={add} singleLine />
 </div>
 
@@ -165,6 +169,9 @@
   }
   /* 1.0's add row. */
   .add {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
     margin-top: 0.4rem;
   }
   .add :global(.add-row) {

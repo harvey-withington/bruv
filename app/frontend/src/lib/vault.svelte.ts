@@ -14,6 +14,7 @@ import type { FeedState } from './api/events'
 import { readBase64 } from './files'
 import { DROP_END, reorder, type DropTarget } from './reorder'
 import { SaveQueue } from './saveQueue'
+import { formatAttachmentRef } from './transfer/attachmentRefs'
 import { CardLabels } from './cardLabels.svelte'
 import { devicePreferences } from './devicePreferences.svelte'
 import { LiveList } from './liveList.svelte'
@@ -501,19 +502,27 @@ export class VaultStore {
     if (done && this.cardId === id) this.comments = this.comments.filter((other) => other.id !== commentId)
   }
 
-  /** Attaches files to the open card, one at a time; a file that fails says so and the rest carry on. */
-  async attachFiles(files: readonly File[]): Promise<void> {
+  /**
+   * Attaches files to the open card, one at a time; a file that fails says
+   * so and the rest carry on. Resolves the references (`attachment:<card>/<id>`)
+   * of those attached, for a block to show them by.
+   */
+  async attachFiles(files: readonly File[]): Promise<string[]> {
     const id = this.cardId
-    if (!id) return
+    if (!id) return []
     await this.cardSettled()
+    const refs: string[] = []
     for (const file of files) {
       try {
         const card = await this.#api.createCardAttachment(id, { name: file.name, data: await readBase64(file) })
         if (this.card?.card.id === id) this.card = { ...this.card, card }
+        const added = card.file_attachments?.at(-1) // a new attachment goes last
+        if (added) refs.push(formatAttachmentRef({ cardId: id, attachmentId: added.id }))
       } catch (error) {
         showToast(t('error.attach', { name: file.name, error: errorMessage(error) }), 'error')
       }
     }
+    return refs
   }
 
   async removeAttachment(attachmentId: string): Promise<void> {

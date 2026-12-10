@@ -100,6 +100,7 @@
       ondelete={() => void remove(block)}
       onpromote={(target) => promote(block, target)}
       onoptions={() => (optionsFor = block.id)}
+      fresh={block.id === freshBlockId}
     >
       <BlockBody {block} fresh={block.id === freshBlockId} onchange={(patch) => change(block.id, patch)} {onpromoteitem} {host} />
     </BlockShell>

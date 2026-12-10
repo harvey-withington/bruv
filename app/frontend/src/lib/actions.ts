@@ -11,6 +11,60 @@ export function focusOnMount(node: HTMLElement, selectAll = false) {
   if (selectAll && (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement)) node.select()
 }
 
+/**
+ * Scrolls the element into view when the flag is (or becomes) true: a thing
+ * just added at the end of a long list, which would otherwise arrive out of
+ * sight. Waits a frame so whatever opens with it is laid out first.
+ */
+export function revealWhen(node: HTMLElement, on: boolean) {
+  function reveal(now: boolean) {
+    if (now) requestAnimationFrame(() => node.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
+  }
+  reveal(on)
+  return { update: reveal }
+}
+
+export interface FileDropParams {
+  /** Files dropped from outside the app (a drag within the app is left alone). */
+  onfiles: (files: File[]) => void
+  /** Whether files are being held over the element, to show where they will land. */
+  onover?: (over: boolean) => void
+}
+
+/** Takes files dropped on the element from the desktop or a file manager. */
+export function fileDrop(node: HTMLElement, params: FileDropParams) {
+  let current = params
+  function onDragOver(event: DragEvent) {
+    if (!event.dataTransfer?.types.includes('Files')) return
+    event.preventDefault()
+    current.onover?.(true)
+  }
+  function onDragLeave(event: DragEvent) {
+    if (event.relatedTarget instanceof Node && node.contains(event.relatedTarget)) return
+    current.onover?.(false)
+  }
+  function onDrop(event: DragEvent) {
+    current.onover?.(false)
+    const files = [...(event.dataTransfer?.files ?? [])]
+    if (files.length === 0) return
+    event.preventDefault()
+    current.onfiles(files)
+  }
+  node.addEventListener('dragover', onDragOver)
+  node.addEventListener('dragleave', onDragLeave)
+  node.addEventListener('drop', onDrop)
+  return {
+    update(next: FileDropParams) {
+      current = next
+    },
+    destroy() {
+      node.removeEventListener('dragover', onDragOver)
+      node.removeEventListener('dragleave', onDragLeave)
+      node.removeEventListener('drop', onDrop)
+    },
+  }
+}
+
 /** Moves the element to <body>, out of any parent's stacking or clipping. */
 export function portal(node: HTMLElement) {
   document.body.appendChild(node)

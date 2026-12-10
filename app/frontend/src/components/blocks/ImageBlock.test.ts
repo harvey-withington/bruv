@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte'
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { VaultStore } from '../../lib/vault.svelte'
@@ -91,8 +91,33 @@ describe('ImageBlock', () => {
     expect(caption()).toHaveFocus()
     expect(onchange).not.toHaveBeenCalled()
     await userEvent.clear(caption())
-    await userEvent.click(document.body)
+    // Something else in the window: jsdom counts a press on the bare page as the window losing focus.
+    const elsewhere = document.body.appendChild(document.createElement('button'))
+    await userEvent.click(elsewhere)
     expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: { url: cat.url } })
+    elsewhere.remove()
+  })
+
+  it('keeps the form open while the window loses focus (the file picker opening)', async () => {
+    const { onchange } = setup(cat)
+    await userEvent.click(screen.getByRole('img'))
+    const away = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    await fireEvent.focusOut(address())
+    away.mockRestore()
+    expect(onchange).not.toHaveBeenCalled()
+    expect(address()).toBeInTheDocument()
+  })
+
+  it('uploads an image as one of the card attachments and shows it, with the caption typed', async () => {
+    const attachFiles = vi.fn(async () => ['attachment:card-1/att-9'])
+    const host = { vault: { attachFiles, stage: { mediaUrl: () => 'blob:up' } } as unknown as VaultStore, cardId: 'card-1', cardTitle: 'Cats', categoryIds: [] }
+    const onchange = vi.fn()
+    render(ImageBlock, { block: block('image', null), onchange, host })
+    await userEvent.type(caption(), 'Tabby')
+    const file = new File(['x'], 'cat.png', { type: 'image/png' })
+    await userEvent.upload(screen.getByLabelText('Drop an image here or click to upload'), file)
+    await waitFor(() => expect(onchange).toHaveBeenCalledExactlyOnceWith({ value: { url: 'attachment:card-1/att-9', caption: 'Tabby' } }))
+    expect(attachFiles).toHaveBeenCalledWith([file])
   })
 
   it("shows an attachment of the card from the address it is fetched at, as 1.0", () => {

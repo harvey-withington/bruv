@@ -5,6 +5,7 @@
   import { blockBadge, blockName, hasOptions, isCollapsible, isEmpty, type BlockType } from '../../lib/blocks/kinds'
   import { promoteTargets } from '../../lib/blocks/ops'
   import { hasSettings } from '../../lib/blocks/settings'
+  import { revealWhen } from '../../lib/actions'
   import { draggable } from '../../lib/dnd.svelte'
   import { t } from '../../lib/i18n'
   import InlineEdit from '../InlineEdit.svelte'
@@ -24,8 +25,10 @@
     onpromote: (target: BlockType) => void
     /** Open the block's options or settings, whichever its type has. */
     onoptions: () => void
+    /** Added a moment ago: scrolled into view, since it lands at the end. */
+    fresh?: boolean
   }
-  let { block, folded, children, ontogglefold, onrename, onclear, ondelete, onpromote, onoptions }: Props = $props()
+  let { block, folded, children, ontogglefold, onrename, onclear, ondelete, onpromote, onoptions, fresh = false }: Props = $props()
 
   let renaming = $state(false)
   let promoting = $state(false)
@@ -47,7 +50,7 @@
   }
 </script>
 
-<section class="block" aria-label={name} data-block-id={block.id} use:draggable={{ kind: 'block', id: block.id, zone: 'blocks', ghost: '.head' }}>
+<section class="block" aria-label={name} data-block-id={block.id} use:revealWhen={fresh} use:draggable={{ kind: 'block', id: block.id, zone: 'blocks', ghost: '.head' }}>
   {#if renaming}
     <span class="label-edit">
       <InlineEdit value={block.label} label={t('block.name')} oncommit={rename} oncancel={() => (renaming = false)} />
@@ -98,6 +101,8 @@
     position: relative;
     min-width: 0;
     border-radius: 6px;
+    /* Revealed clear of the "Add a block" button riding on the strip below. */
+    scroll-margin-bottom: 1.5rem;
     transition: opacity var(--duration-normal);
   }
   /* 1.0's gap between blocks, as a margin so a drop line between them adds none. */

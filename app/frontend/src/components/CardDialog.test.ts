@@ -198,6 +198,19 @@ describe('CardDialog', () => {
     route.replace({ project: null, card: null })
   })
 
+  it('adds a block of the type picked, open and scrolled into view (it lands below a long card)', async () => {
+    const reveal = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const updateCard = vi.fn(async (_id: string, edit: Partial<Card>) => ({ ...card, ...edit }))
+    await setup({ updateCard })
+    await userEvent.click(screen.getByRole('button', { name: 'Add a block' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Checklist' }))
+    await waitFor(() => expect(updateCard).toHaveBeenCalledWith('c1', { blocks: [expect.objectContaining({ type: 'checklist', label: 'Checklist', value: [] })] }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    const added = screen.getByRole('region', { name: 'Checklist' })
+    await waitFor(() => expect(reveal.mock.contexts).toContain(added))
+    reveal.mockRestore()
+  })
+
   it('keeps attachments and comments folded below until a tab is picked', async () => {
     await setup()
     expect(screen.queryByRole('button', { name: 'Drop files here or click to attach' })).toBeNull()

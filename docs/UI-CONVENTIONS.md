@@ -147,7 +147,8 @@ adds only layout.
 | `ProjectSettingsCategory` | `category`, `cardTypes`, `zone`, `expanded`, `ontoggle`, `onedit(edit)`, `onicon` | One accordion row: icon, name, "All types" or "N types", the Pick icon button (`IconPicker`); opened, its name, description and `CategoryTypeChecks`. Rows drag to reorder the categories, as the board's columns do |
 | `CategoryTypeChecks` | `cardTypes`, `accepted`, `onchange` | 1.0's Accepted Card Types: a box per type with its colour, all ticked while the category takes any (`lib/acceptedTypes`); ticking all, or unticking the last, is any again. The board's column header has the same choice as a popover (`AcceptedTypes`) |
 | `PromoteCardDialog` | `vault`, `card`, `onpromoted`, `onclose` | Makes a project of a card |
-| `blocks/BlockList` | `blocks`, `onedit(change, failKey?)`, `freshBlockId?`, `onpromoteitem?` | Any list of blocks, edited as a whole: a card's (`CardBlocks`) or a template's. 1.0's rule runs above them, with a `FoldToolbar` on it once two blocks fold. Each block (`BlockShell`) is 1.0's: a small uppercase label row (fold chevron, name to rename, count, actions shown while the row is hovered) over its editor; the whole block drags, as do checklist rows, survey questions and options. Options and settings dialogs open from each block's label row |
+| `blocks/BlockList` | `blocks`, `onedit(change, failKey?)`, `freshBlockId?`, `onpromoteitem?` | Any list of blocks, edited as a whole: a card's (`CardBlocks`) or a template's. 1.0's rule runs above them, with a `FoldToolbar` on it once two blocks fold. Each block (`BlockShell`) is 1.0's: a small uppercase label row (fold chevron, name to rename, count, actions shown while the row is hovered) over its editor; the whole block drags, as do checklist rows, survey questions and options. Options and settings dialogs open from each block's label row. A block just added (`freshBlockId`) opens and is scrolled into view (`use:revealWhen`): it lands at the end, below the fold of a long card |
+| `blocks/MediaUpload` | `host?`, `accept`, `multiple?`, `hint`, `onuploaded(uploads)` | The Image and Media blocks' dashed "drop or click to upload" zone: each file becomes one of the card's attachments (`vault.attachFiles`, which resolves their `attachment:<card>/<id>` references) and the block names it by that. In a template (no `host`) it shows disabled, saying uploads are added on a card |
 | `TemplateBlockRow` | `block`, `zone`, `onchange(change)`, `onrename(label)`, `ondelete` | 1.0's block in `TemplateEditor`: one compact row (name to rename, type, Pre-populate, delete), the whole row dragged to reorder. Pre-populate is on the blocks 1.0 had it on (`lib/blocks/prepopulate.ts`); ticked, it shows under the row the block's editor (text, checklist, list) or a button to its options or settings dialog; unticked, it clears them |
 | `blocks/BlockSettingsDialog` | `block`, `onsave(change)`, `onclose` | A number's limits and unit, a rating's stars (`lib/blocks/settings.ts`). A draft until Save |
 | `Tabs` | `tabs` (`{id, label}`), `active`, `label`, `onselect` | A row of tabs; the caller renders what the active one shows |
@@ -1014,6 +1015,9 @@ with mouse, touch and pen. Nothing has a drag handle.
 - Nothing is ever selected during a drag, a resize or a dialog's move: the
   drag clears what the press began to select, and `body[data-dragging]`,
   `[data-resizing]` and `[data-moving]` turn selection off (app.css).
+- Files from outside the app (the desktop, a file manager) land through
+  `use:fileDrop={{ onfiles, onover? }}` (`lib/actions`), which leaves a
+  drag within the app alone: card attachments and `MediaUpload`.
 
 ## Keyboard
 

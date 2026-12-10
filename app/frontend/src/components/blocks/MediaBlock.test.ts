@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/svelte'
+import { render, screen, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { VaultStore } from '../../lib/vault.svelte'
 import { block } from './fixtures'
 import MediaBlock from './MediaBlock.svelte'
 
@@ -19,7 +20,26 @@ function setup(value: unknown = media()) {
 describe('MediaBlock', () => {
   it('says so when there is nothing in it', () => {
     setup([])
-    expect(screen.getByText('No media yet. Add a URL below.')).toBeInTheDocument()
+    expect(screen.getByText('No media yet. Upload images or videos, or add an address below.')).toBeInTheDocument()
+  })
+
+  it('uploads images and videos as the card attachments, keeping what kind each is', async () => {
+    const attachFiles = vi.fn(async (files: readonly File[]) => [`attachment:c1/att-${files[0]!.name}`])
+    const host = { vault: { attachFiles, stage: { mediaUrl: (ref: string) => ref } } as unknown as VaultStore, cardId: 'c1', cardTitle: 'Pets', categoryIds: [] }
+    const onchange = vi.fn()
+    render(MediaBlock, { block: block('media', []), onchange, host })
+    const files = [new File(['x'], 'cat.png', { type: 'image/png' }), new File(['y'], 'clip.mp4', { type: 'video/mp4' })]
+    await userEvent.upload(screen.getByLabelText('Drop images or videos here or click to upload'), files)
+    await waitFor(() => expect(onchange).toHaveBeenCalledOnce())
+    expect(onchange.mock.lastCall![0].value).toMatchObject([
+      { url: 'attachment:c1/att-cat.png', mime: 'image/png' },
+      { url: 'attachment:c1/att-clip.mp4', mime: 'video/mp4' },
+    ])
+  })
+
+  it('says uploads need a card when it is in a template', () => {
+    setup([])
+    expect(screen.getByRole('button', { name: /Uploads are added on a card/ })).toBeDisabled()
   })
 
   it('shows images lazily and videos with their controls', () => {

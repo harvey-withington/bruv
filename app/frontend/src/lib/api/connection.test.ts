@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { connect, desktopShell, forgetDevice, isLoopback, saveDevice, TOKEN_KEY } from './connection'
+import { connect, desktopShell, forgetDevice, isLoopback, saveDevice, TOKEN_KEY, V1_SERVER_KEY, V1_TOKEN_KEY } from './connection'
 import type { ActiveServer } from './contract.gen'
 
 describe('desktopShell', () => {
@@ -31,6 +31,23 @@ describe('connect', () => {
     const backend = await connect()
     expect(backend?.url).toBe(location.origin)
     expect(backend?.shell).toBeNull()
+  })
+
+  it('stays paired with the token BRUV 1.0 gave this browser for this server', async () => {
+    localStorage.setItem(V1_TOKEN_KEY, 'old')
+    localStorage.setItem(V1_SERVER_KEY, `${location.origin}/`)
+    const backend = await connect()
+    expect(backend?.url).toBe(location.origin)
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('old')
+    expect(localStorage.getItem(V1_TOKEN_KEY)).toBeNull()
+    expect(localStorage.getItem(V1_SERVER_KEY)).toBeNull()
+  })
+
+  it('ignores a BRUV 1.0 token for another server', async () => {
+    localStorage.setItem(V1_TOKEN_KEY, 'old')
+    localStorage.setItem(V1_SERVER_KEY, 'https://elsewhere.example')
+    await expect(connect()).resolves.toBeNull()
+    expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
   })
 
   it('forgets the token when the device is unpaired', async () => {

@@ -14,6 +14,34 @@ import type { Paired } from './pairing'
 
 export const TOKEN_KEY = 'bruv-device-token'
 
+// Where BRUV 1.0's page kept a browser's pairing. A 2.0 server given 1.0's
+// devices still knows that token, so a browser paired with 1.0 stays paired.
+export const V1_TOKEN_KEY = 'bruv:device_token'
+export const V1_SERVER_KEY = 'bruv:server_url'
+
+function sameOrigin(url: string | null): boolean {
+  try {
+    return url !== null && new URL(url).origin === location.origin
+  } catch {
+    return false
+  }
+}
+
+/**
+ * This browser's token: its own, or one BRUV 1.0 gave it for this same
+ * server, which is moved under 2.0's name the first time it is read.
+ */
+function savedToken(): string {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (token) return token
+  const v1 = localStorage.getItem(V1_TOKEN_KEY)
+  if (!v1 || !sameOrigin(localStorage.getItem(V1_SERVER_KEY))) return ''
+  localStorage.setItem(TOKEN_KEY, v1)
+  localStorage.removeItem(V1_TOKEN_KEY)
+  localStorage.removeItem(V1_SERVER_KEY)
+  return v1
+}
+
 type Bound = Record<string, (...params: unknown[]) => Promise<unknown>>
 
 interface WailsWindow {
@@ -75,7 +103,7 @@ export async function connect(onUnauthorized?: () => void, shell: ShellApi | nul
     const active = await shell.getActiveServer()
     backend = httpBackend({ url: active.url, token: active.token, local: active.local, name: active.name, onUnauthorized: active.local ? undefined : onUnauthorized }, shell)
   } else {
-    const token = localStorage.getItem(TOKEN_KEY) ?? ''
+    const token = savedToken()
     if (!token) return null
     backend = httpBackend({ url: location.origin, token, onUnauthorized }, null)
   }

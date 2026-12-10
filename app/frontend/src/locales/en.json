@@ -870,6 +870,7 @@
   "error.timeout": "BRUV took too long to answer.",
   "error.type": "Couldn't change the card type: {error}",
   "error.unauthorized": "This device isn't paired with BRUV.",
+  "error.unexpected": "Couldn't finish that: {error}",
   "error.unreachable": "BRUV isn't answering. Check that it's running and that this device is on the same network.",
   "export.done": "Exported to {file}",
   "export.error": "Couldn't export the project: {error}",

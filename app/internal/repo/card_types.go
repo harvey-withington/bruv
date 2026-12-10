@@ -33,7 +33,16 @@ func (r *Repository) GetUserTypeStore() (core.UserTypeStore, error) {
 	if err := json.Unmarshal(data, &store); err != nil {
 		return core.UserTypeStore{}, err
 	}
+	upgradeTemplates(&store)
 	return store, nil
+}
+
+// upgradeTemplates brings the templates' retired block types up to date,
+// as a card's are when it is read; the next save keeps them so.
+func upgradeTemplates(store *core.UserTypeStore) {
+	for i := range store.Templates {
+		core.UpgradeBlocks("", store.Templates[i].Blocks)
+	}
 }
 
 // SaveUserTypeStore atomically writes the repo-scoped card types store.
@@ -70,6 +79,7 @@ func (r *Repository) UpdateUserTypeStore(fn func(store *core.UserTypeStore) erro
 }
 
 func (r *Repository) writeUserTypeStoreLocked(store core.UserTypeStore) error {
+	upgradeTemplates(&store) // a template written by an older client
 	data, err := json.MarshalIndent(store, "", "  ")
 	if err != nil {
 		return err

@@ -83,5 +83,8 @@ func (l *legacyCard) migrate() core.Card {
 	// 3. Everything else in Fields is dropped: the blocks still hold
 	//    the values it mirrored.
 
+	// 4. Retired block types become the ones that replaced them.
+	core.UpgradeBlocks(card.ID, card.Blocks)
+
 	return card
 }

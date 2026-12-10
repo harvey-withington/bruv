@@ -217,13 +217,13 @@ func slugifyFieldKey(s string) string {
 func emptyValueForBlockType(blockType string) any {
 	switch blockType {
 	case core.BlockChecklist, core.BlockList, core.BlockMedia,
-		core.BlockSurvey, core.BlockCheckboxGroup, core.BlockWorkspaceFiles:
+		core.BlockCheckboxGroup, core.BlockWorkspaceFiles:
 		return []any{}
 	case core.BlockCheckbox:
 		return false
 	case core.BlockNumber, core.BlockRating, core.BlockProgress:
 		return 0
-	case core.BlockDivider, core.BlockImage:
+	case core.BlockDivider:
 		return nil
 	default:
 		// text, url, select, radio, date, alarm: all string-ish.

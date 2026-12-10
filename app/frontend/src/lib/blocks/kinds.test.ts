@@ -9,11 +9,11 @@ describe('block types', () => {
   it('names every type in the picker', () => {
     const strings: Record<string, string> = en
     expect(BLOCK_TYPES.filter((type) => !strings[`block.type.${type}`])).toEqual([])
-    expect(BLOCK_TYPES).toHaveLength(19)
+    expect(BLOCK_TYPES).toHaveLength(17)
   })
 
-  it('knows its own types from a stranger', () => {
-    expect([isBlockType('survey'), isBlockType('video')]).toEqual([true, false])
+  it('knows its own types from a stranger, a retired one included (a picture goes in media)', () => {
+    expect([isBlockType('media'), isBlockType('video'), isBlockType('image'), isBlockType('survey')]).toEqual([true, false, false, false])
   })
 
   it('starts each type empty', () => {

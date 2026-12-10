@@ -3,7 +3,7 @@
 // dropped, attachments are named but not included. The way back into BRUV
 // is the card file (cardJson.ts).
 import type { Block, Card, Comment } from '../api/contract.gen'
-import { asChecklist, asList, asMedia, asNumber, asStrings, asSurvey, asText, asUrlValue, DEFAULT_MAX_STARS, metaFlag, metaNumber, metaOptions, metaText, type SurveyQuestion } from '../blocks/values'
+import { asChecklist, asList, asMedia, asNumber, asStrings, asText, asUrlValue, DEFAULT_MAX_STARS, metaFlag, metaNumber, metaOptions, metaText } from '../blocks/values'
 import { t } from '../i18n'
 
 /** The day of a stored date or timestamp. */
@@ -59,13 +59,6 @@ function slideTitles(value: unknown): string[] {
   })
 }
 
-function answered(question: SurveyQuestion): string {
-  const prompt = `**${question.prompt.trim()}**`
-  const answer = question.answer
-  if (Array.isArray(answer)) return `${prompt}\n\n${answer.length > 0 ? bullets(answer) : `_${t('transfer.md.no_answer')}_`}`
-  return `${prompt}\n\n${answer === undefined || answer === '' ? `_${t('transfer.md.no_answer')}_` : answer}`
-}
-
 /** What a block says, or '' when it says nothing. */
 function body(block: Block): string {
   const value = block.value
@@ -81,12 +74,6 @@ function body(block: Block): string {
       return asMedia(value)
         .map((item) => image(item.url, item.caption))
         .join('\n\n')
-    case 'image': {
-      // One picture now; a list of them in files from older versions.
-      if (Array.isArray(value)) return body({ ...block, type: 'media' })
-      const { url, caption } = asUrlValue(value)
-      return url ? image(url, caption) : ''
-    }
     case 'url': {
       const { url, caption } = asUrlValue(value)
       return url ? `[${caption?.trim() || url}](${url})` : ''
@@ -112,11 +99,6 @@ function body(block: Block): string {
       if (!at) return ''
       return `${t('transfer.md.alarm')}: ${at}${metaFlag(block.meta, 'alarm_fired') ? ` (${t('transfer.md.alarm_fired')})` : ''}`
     }
-    case 'survey':
-      return asSurvey(value)
-        .filter((question) => question.prompt.trim())
-        .map(answered)
-        .join('\n\n')
     case 'workspace_files':
       return bullets(workspacePaths(value))
     case 'slide_deck':

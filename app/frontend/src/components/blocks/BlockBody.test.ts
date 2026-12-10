@@ -35,14 +35,10 @@ describe('BlockBody', () => {
     expect(screen.getByRole('radio', { name: 'Large' })).toBeChecked()
     show('checkbox_group', ['Small'], sizes)
     expect(screen.getByRole('checkbox', { name: 'Small' })).toBeChecked()
-    show('image', { url: 'https://a.example/dog.png', caption: 'A dog' })
-    expect(screen.getByRole('img', { name: 'A dog' })).toBeInTheDocument()
     show('progress', 40)
     expect(screen.getByRole('slider', { name: 'My progress' })).toHaveValue('40')
     show('alarm', null)
     expect(screen.getByText('No alarm set')).toBeInTheDocument()
-    show('survey', [{ id: 'sq-1', prompt: 'How was it?', type: 'text' }])
-    expect(screen.getByLabelText('Question')).toHaveValue('How was it?')
   })
 
   it('shows a type it has no editor for as it is stored', () => {

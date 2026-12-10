@@ -395,12 +395,12 @@ func blocksOf(card Card, checklists map[string]Checklist) []core.Block {
 			continue // an upload is attached, or linked once it can't be
 		}
 		if isImage(att) {
-			blocks = append(blocks, core.Block{
-				ID:    newBlockID(),
-				Type:  core.BlockImage,
-				Label: attachmentName(att),
-				Value: map[string]any{"url": att.URL, "caption": clean(att.Name)},
-			})
+			id := newBlockID()
+			picture := map[string]any{"id": "med-" + id, "url": att.URL}
+			if caption := clean(att.Name); caption != "" {
+				picture["caption"] = caption
+			}
+			blocks = append(blocks, core.Block{ID: id, Type: core.BlockMedia, Label: attachmentName(att), Value: []any{picture}})
 			continue
 		}
 		blocks = append(blocks, linkBlock(att))

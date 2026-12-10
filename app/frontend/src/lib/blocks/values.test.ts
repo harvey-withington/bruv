@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asChecklist, asList, asMedia, asNumber, asStrings, asSurvey, asText, asUrlValue, maxStars, metaFlag, metaNumber, metaOptions, metaOrientation, metaText, newId, urlValue } from './values'
+import { asChecklist, asList, asMedia, asNumber, asStrings, asText, asUrlValue, maxStars, metaFlag, metaNumber, metaOptions, metaOrientation, metaText, newId, urlValue } from './values'
 
 describe('readers take whatever is in the vault', () => {
   it('reads a checklist, giving an item without an id one that holds still', () => {
@@ -34,13 +34,6 @@ describe('readers take whatever is in the vault', () => {
     expect([asText('a'), asText(4), asText(null)]).toEqual(['a', '4', ''])
     expect([asNumber(3), asNumber('4.5'), asNumber('x'), asNumber(null)]).toEqual([3, 4.5, 0, 0])
     expect([asStrings(['a', 1, 'b']), asStrings('a'), asStrings(''), asStrings(null)]).toEqual([['a', 'b'], ['a'], [], []])
-  })
-
-  it('reads survey questions, defaulting an unknown kind to text', () => {
-    expect(asSurvey([{ id: 'sq-1', prompt: 'How?', type: 'choice', options: ['a', 'b'], multi: true, answer: ['a'] }, { id: 'sq-2', type: 'odd', answer: {} }])).toEqual([
-      { id: 'sq-1', prompt: 'How?', type: 'choice', options: ['a', 'b'], multi: true, answer: ['a'] },
-      { id: 'sq-2', prompt: '', type: 'text' },
-    ])
   })
 })
 

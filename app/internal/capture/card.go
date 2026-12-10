@@ -46,6 +46,17 @@ type field struct {
 
 func urlValue(url string) map[string]any { return map[string]any{"url": url} }
 
+// pictures is a media block's value holding these addresses, in order.
+func pictures(refs ...string) []any {
+	items := make([]any, 0, len(refs))
+	for _, ref := range refs {
+		if ref != "" {
+			items = append(items, map[string]any{"id": shortID("m"), "url": ref})
+		}
+	}
+	return items
+}
+
 // emptyFields is every block a captured card can have, with nothing in
 // it: the Social Post type's template, and (with the address) what a
 // pending clip starts as.
@@ -53,9 +64,9 @@ func emptyFields() []field {
 	return []field{
 		{keyAuthor, core.BlockText, "Author", ""},
 		{keyHandle, core.BlockText, "Handle", ""},
-		{keyAvatar, core.BlockImage, "Avatar", urlValue("")},
+		{keyAvatar, core.BlockMedia, "Avatar", []any{}},
 		{keyText, core.BlockText, "Text", ""},
-		{keyMedia, core.BlockImage, "Media", urlValue("")},
+		{keyMedia, core.BlockMedia, "Media", []any{}},
 		{keyVideo, core.BlockMedia, "Video", []any{}},
 		{keyDate, core.BlockText, "Date", ""},
 		{keyURL, core.BlockURL, "Source", urlValue("")},
@@ -114,21 +125,14 @@ func fieldsOf(clip *Clip, stored Stored, pending bool) []field {
 		add(keyHandle, core.BlockText, "Handle", clip.Handle)
 	}
 	if stored.Avatar != "" {
-		add(keyAvatar, core.BlockImage, "Avatar", urlValue(stored.Avatar))
+		add(keyAvatar, core.BlockMedia, "Avatar", pictures(stored.Avatar))
 	}
 	if clip.Text != "" {
 		add(keyText, core.BlockText, "Text", clip.Text)
 	}
-	switch {
-	case len(stored.Images) > 1:
-		// A gallery: one block holding them all, shown as a carousel.
-		items := make([]any, len(stored.Images))
-		for i, ref := range stored.Images {
-			items[i] = map[string]any{"id": shortID("m"), "url": ref}
-		}
-		add(keyMedia, core.BlockMedia, "Media", items)
-	case len(stored.Images) == 1:
-		add(keyMedia, core.BlockImage, "Media", urlValue(stored.Images[0]))
+	if len(stored.Images) > 0 {
+		// One block holding them all; a gallery shows as a carousel.
+		add(keyMedia, core.BlockMedia, "Media", pictures(stored.Images...))
 	}
 	switch {
 	case stored.Video != "":

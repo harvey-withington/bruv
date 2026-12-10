@@ -268,6 +268,8 @@ func applyEdit(card *core.Card, edit core.CardEdit) error {
 		if card.Blocks == nil {
 			card.Blocks = []core.Block{}
 		}
+		// An older client (or an import) may still send a retired type.
+		core.UpgradeBlocks(card.ID, card.Blocks)
 	}
 	if !changed {
 		return repo.ErrNoChange

@@ -206,7 +206,7 @@ func TestAClipIsLaidOutAsACardsBlocks(t *testing.T) {
 	stored := Stored{Images: []string{"attachment://1"}, Video: "attachment://v", Avatar: "attachment://a"}
 	bindings := Fill(card, post(), stored, false, false)
 
-	want := []string{"author text", "handle text", "avatar image", "text text", "media image", "video media", "date text", "url url"}
+	want := []string{"author text", "handle text", "avatar media", "text text", "media media", "video media", "date text", "url url"}
 	if got := laid(card); !reflect.DeepEqual(got, want) {
 		t.Fatalf("blocks = %v, want %v", got, want)
 	}
@@ -218,8 +218,9 @@ func TestAClipIsLaidOutAsACardsBlocks(t *testing.T) {
 	if got := value(t, card, "date"); got != "Nov 16, 2023" {
 		t.Errorf("date = %v", got)
 	}
-	if got := value(t, card, "media"); !reflect.DeepEqual(got, map[string]any{"url": "attachment://1"}) {
-		t.Errorf("media = %v", got)
+	// One picture is a media block with one item, as a gallery is with several.
+	if items, _ := value(t, card, "media").([]any); len(items) != 1 || items[0].(map[string]any)["url"] != "attachment://1" {
+		t.Errorf("media = %v", items)
 	}
 	video, _ := value(t, card, "video").([]any)
 	if item, _ := video[0].(map[string]any); len(video) != 1 || item["url"] != "attachment://v" || item["mime"] != "video/mp4" || item["id"] == "" {
@@ -251,7 +252,7 @@ func TestAPendingClipIsCompletedInPlace(t *testing.T) {
 	first := Fill(card, waiting, Stored{}, true, false)
 
 	// Every block is there from the start, empty but for the address.
-	want := []string{"author text", "handle text", "avatar image", "text text", "media image", "video media", "date text", "url url"}
+	want := []string{"author text", "handle text", "avatar media", "text text", "media media", "video media", "date text", "url url"}
 	if got := laid(card); !reflect.DeepEqual(got, want) {
 		t.Fatalf("blocks = %v, want %v", got, want)
 	}

@@ -54,6 +54,33 @@ func TestLegacyCardFolderBecomesWorkspaceFilesBlock(t *testing.T) {
 	}
 }
 
+// An image block, retired, reads as a media block holding its picture; a
+// bare attachment id becomes a reference to the card's attachment.
+func TestAnImageBlockReadsAsAMediaBlock(t *testing.T) {
+	r, err := InitAt(filepath.Join(t.TempDir(), "vault"), "Vault")
+	if err != nil {
+		t.Fatal(err)
+	}
+	card, err := r.CreateCard("", "Holiday")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.UpdateCardBlocks(card.ID, []core.Block{{ID: "b1", Type: core.BlockImage, Label: "Beach", Value: map[string]any{"url": "att-1", "caption": "Sand"}}}); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := r.GetCard(card.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, _ := loaded.Blocks[0].Value.([]any)
+	if loaded.Blocks[0].Type != core.BlockMedia || loaded.Blocks[0].Label != "Beach" || len(items) != 1 {
+		t.Fatalf("block = %+v", loaded.Blocks[0])
+	}
+	if item := items[0].(map[string]any); item["url"] != "attachment:"+card.ID+"/att-1" || item["caption"] != "Sand" {
+		t.Errorf("item = %v", item)
+	}
+}
+
 func lastNonSpace(s string) int {
 	for i := len(s) - 1; i >= 0; i-- {
 		switch s[i] {

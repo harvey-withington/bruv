@@ -4,38 +4,33 @@
   import { t } from '../../lib/i18n'
   import type { BlockHost, UploadedFile } from './types'
 
-  // A picture or clip from this device, for an image or media block: a
-  // dashed zone to click or drop files on, as the card's attachments have.
-  // Each file becomes one of the card's attachments and the block shows it
-  // by reference. A template has no card to keep files on, so there the
-  // zone is shown disabled, saying so.
+  // Pictures and clips from this device, for a media block: a dashed zone
+  // to click or drop files on, as the card's attachments have. Each file
+  // becomes one of the card's attachments and the block shows it by
+  // reference. A template has no card to keep files on, so there the zone
+  // is shown disabled, saying so.
   interface Props {
     /** The card the block is on. Left out in a template. */
     host?: BlockHost
-    /** What the file picker offers, e.g. `image/*`. */
-    accept: string
-    multiple?: boolean
-    /** The zone's text while nothing is uploading. */
-    hint: string
     /** Each file attached: its reference, and what kind of file it is. */
     onuploaded: (uploads: UploadedFile[]) => void
   }
-  let { host, accept, multiple = false, hint, onuploaded }: Props = $props()
+  let { host, onuploaded }: Props = $props()
 
+  const hint = $derived(t('block.media.upload'))
   let picker = $state<HTMLInputElement | null>(null)
   let over = $state(false)
   let uploading = $state(0)
 
   async function upload(files: readonly File[]): Promise<void> {
     if (!host || files.length === 0) return
-    const chosen = multiple ? files : files.slice(0, 1)
-    uploading += chosen.length
+    uploading += files.length
     const uploads: UploadedFile[] = []
-    for (const file of chosen) {
+    for (const file of files) {
       const [ref] = await host.vault.attachFiles([file])
       if (ref) uploads.push({ ref, mime: file.type })
     }
-    uploading -= chosen.length
+    uploading -= files.length
     if (uploads.length > 0) onuploaded(uploads)
   }
 </script>
@@ -45,7 +40,7 @@
     <Upload size={14} />
     <span>{!host ? t('block.upload.on_card') : uploading > 0 ? t('block.upload.uploading', { count: uploading }) : hint}</span>
   </button>
-  <input bind:this={picker} class="visually-hidden" type="file" {accept} {multiple} tabindex="-1" aria-label={hint} onchange={(event) => void upload([...(event.currentTarget.files ?? [])]).then(() => picker && (picker.value = ''))} />
+  <input bind:this={picker} class="visually-hidden" type="file" accept="image/*,video/*" multiple tabindex="-1" aria-label={hint} onchange={(event) => void upload([...(event.currentTarget.files ?? [])]).then(() => picker && (picker.value = ''))} />
 </div>
 
 <style>

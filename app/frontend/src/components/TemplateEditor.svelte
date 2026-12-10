@@ -36,8 +36,8 @@
   const ready = $derived(name.trim() !== '' && !busy)
   /** The types whose cards start from this template. */
   const usedBy = $derived(template ? vault.cardTypes.filter((type) => type.template_id === template.id) : [])
-  /** What 1.0 offered a template: every block but a survey and a slide deck, which are filled in on a card. */
-  const offered = BLOCK_TYPES.filter((type) => type !== 'survey' && type !== 'slide_deck')
+  /** What 1.0 offered a template: every block but a slide deck, which is filled in on a card. */
+  const offered = BLOCK_TYPES.filter((type) => type !== 'slide_deck')
 
   let picking = $state(false)
   let addButton = $state<HTMLElement | null>(null)

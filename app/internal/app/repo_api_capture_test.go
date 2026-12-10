@@ -102,6 +102,17 @@ func blockOf(t *testing.T, card core.Card, key string) core.Block {
 	return core.Block{}
 }
 
+// firstPicture is the address of the first item of a media block, "" when it has none.
+func firstPicture(block core.Block) string {
+	items, _ := block.Value.([]any)
+	if len(items) == 0 {
+		return ""
+	}
+	item, _ := items[0].(map[string]any)
+	url, _ := item["url"].(string)
+	return url
+}
+
 func attachmentNames(card core.Card) []string {
 	names := []string{}
 	for _, file := range card.FileAttachments {
@@ -132,11 +143,11 @@ func TestCapturingAPostMakesACardWithItsMediaFiledAndOnASlide(t *testing.T) {
 	}
 	same(t, attachmentNames(card), "twitter-1.jpg", "twitter-avatar.jpg")
 	// The card holds its media itself: its blocks name its attachments.
-	picture := map[string]any{"url": slides.AttachmentRef(card.ID, card.FileAttachments[0].ID)}
-	if got := blockOf(t, card, "media").Value.(map[string]any); got["url"] != picture["url"] {
+	picture := slides.AttachmentRef(card.ID, card.FileAttachments[0].ID)
+	if got := firstPicture(blockOf(t, card, "media")); got != picture {
 		t.Errorf("media = %v, want %v", got, picture)
 	}
-	if got := blockOf(t, card, "avatar").Value.(map[string]any)["url"]; got != slides.AttachmentRef(card.ID, card.FileAttachments[1].ID) {
+	if got := firstPicture(blockOf(t, card, "avatar")); got != slides.AttachmentRef(card.ID, card.FileAttachments[1].ID) {
 		t.Errorf("avatar = %v", got)
 	}
 	if blockOf(t, card, "text").Value != "Hello there" || blockOf(t, card, "date").Value != "Nov 16, 2023" || capture.SourceURL(&card) != tweetURL {
@@ -191,7 +202,7 @@ func TestACaptureFollowsTheVaultsPreferencesAndItsOwnChoices(t *testing.T) {
 	linked := must(f.api.CreateCapture(context.Background(), tweetURL, CaptureOptions{ImageMode: repo.ImageModeLink, Title: "  Mine  "}))(t)
 	card := must(f.api.GetCard(linked.CardID))(t).Card
 	same(t, attachmentNames(card), "twitter-avatar.jpg")
-	if got := blockOf(t, card, "media").Value.(map[string]any)["url"]; got != "https://pbs.twimg.com/media/p.jpg?name=large" || card.Title != "Mine" {
+	if got := firstPicture(blockOf(t, card, "media")); got != "https://pbs.twimg.com/media/p.jpg?name=large" || card.Title != "Mine" {
 		t.Errorf("media = %v, title = %q", got, card.Title)
 	}
 

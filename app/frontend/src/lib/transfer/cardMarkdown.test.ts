@@ -46,29 +46,26 @@ describe('cardToMarkdown', () => {
         block('url', { url: 'https://a.example', caption: 'Site' }, { label: 'Link' }),
         block('url', 'https://b.example', { label: 'Bare' }),
         block('media', [{ id: 'm', url: 'https://a.example/a.png', caption: 'Hen' }, { id: 'n', url: 'attachment:c1/att-1' }], { label: 'Media' }),
-        block('image', { url: 'https://a.example/b.png' }, { label: 'Image' }),
-        block('image', [{ id: 'm', url: 'https://a.example/c.png' }], { label: 'Old image' }),
         block('select', 'Large', { label: 'Size' }),
         block('date', '2027-03-04T00:00:00Z', { label: 'When' }),
         block('checkbox_group', ['b'], { label: 'Pick', meta: { options: ['a', 'b'] } }),
         block('checkbox_group', ['z'], { label: 'Loose' }),
       ),
     ).toBe(
-      '## Link\n\n[Site](https://a.example)\n\n## Bare\n\n[https://b.example](https://b.example)\n\n## Media\n\n![Hen](https://a.example/a.png)\n\n![](attachment:c1/att-1)\n\n## Image\n\n![](https://a.example/b.png)\n\n## Old image\n\n![](https://a.example/c.png)\n\n## Size\n\nLarge\n\n## When\n\n2027-03-04\n\n## Pick\n\n- [ ] a\n- [x] b\n\n## Loose\n\n- [x] z',
+      '## Link\n\n[Site](https://a.example)\n\n## Bare\n\n[https://b.example](https://b.example)\n\n## Media\n\n![Hen](https://a.example/a.png)\n\n![](attachment:c1/att-1)\n\n## Size\n\nLarge\n\n## When\n\n2027-03-04\n\n## Pick\n\n- [ ] a\n- [x] b\n\n## Loose\n\n- [x] z',
     )
   })
 
-  it('writes an alarm with its time, a survey with its answers, files and slides', () => {
+  it('writes an alarm with its time, files and slides', () => {
     expect(
       blocksOf(
         block('alarm', null, { label: 'Remind', meta: { alarm_time: '2027-01-05T09:00:00Z', alarm_fired: true } }),
         block('alarm', null, { label: 'Later', meta: { alarm_time: '2027-01-06T09:00:00Z' } }),
-        block('survey', [{ id: 'q1', prompt: 'Good?', type: 'text', answer: 'Yes' }, { id: 'q2', prompt: 'Which?', type: 'choice', answer: ['a', 'b'] }, { id: 'q3', prompt: 'Stars?', type: 'rating' }, { id: 'q4', prompt: 'None?', type: 'choice', answer: [] }, { id: 'q5', prompt: ' ', type: 'text' }], { label: 'Survey' }),
         block('workspace_files', [{ id: 'w', workspace_id: 'ws', path: 'docs', is_dir: true }, { id: 'x', workspace_id: 'ws', path: 'a.md' }, 'junk'], { label: 'Files' }),
         block('slide_deck', { slides: [{ id: 's', contentTypeId: 'title', values: { title: 'Intro' } }, { id: 't', values: {} }] }, { label: 'Deck' }),
       ),
     ).toBe(
-      '## Remind\n\nAlarm: 2027-01-05T09:00:00Z (fired)\n\n## Later\n\nAlarm: 2027-01-06T09:00:00Z\n\n## Survey\n\n**Good?**\n\nYes\n\n**Which?**\n\n- a\n- b\n\n**Stars?**\n\n_No answer_\n\n**None?**\n\n_No answer_\n\n## Files\n\n- docs/\n- a.md\n\n## Deck\n\n- Intro',
+      '## Remind\n\nAlarm: 2027-01-05T09:00:00Z (fired)\n\n## Later\n\nAlarm: 2027-01-06T09:00:00Z\n\n## Files\n\n- docs/\n- a.md\n\n## Deck\n\n- Intro',
     )
   })
 

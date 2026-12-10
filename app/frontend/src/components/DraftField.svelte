@@ -3,8 +3,8 @@
   import { layer } from '../lib/layers'
   import { viewport } from '../lib/viewport.svelte'
 
-  // A field that is always there to type in (a caption, a number, a
-  // survey prompt), where InlineEdit is one that appears for an edit. It
+  // A field that is always there to type in (a caption, a number, an
+  // option), where InlineEdit is one that appears for an edit. It
   // follows the same keyboard contract:
   //   Enter commits (Shift+Enter is a newline in a multiline field)
   //   Ctrl+Enter commits and passes the key on, so the card around it closes

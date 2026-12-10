@@ -1,6 +1,6 @@
 // The block types: the one list every picker, editor switch and default
 // comes from. Order is the order the picker shows them in.
-import { Bell, Calendar, ChartColumn, ChevronDown, CircleDot, ClipboardList, Film, FolderTree, Hash, Image, Link, List, ListChecks, Minus, Presentation, Star, ToggleLeft, Type } from 'lucide-svelte'
+import { Bell, Calendar, ChartColumn, ChevronDown, CircleDot, Film, FolderTree, Hash, Link, List, ListChecks, Minus, Presentation, Star, ToggleLeft, Type } from 'lucide-svelte'
 import type { Block } from '../api/contract.gen'
 import { t } from '../i18n'
 import { asChecklist, type Meta } from './values'
@@ -19,10 +19,8 @@ export const BLOCK_TYPES = [
   'checkbox',
   'radio',
   'checkbox_group',
-  'image',
   'progress',
   'alarm',
-  'survey',
   'slide_deck',
   'workspace_files',
 ] as const
@@ -62,10 +60,8 @@ const KINDS: Record<BlockType, Kind> = {
   checkbox: { icon: ToggleLeft, empty: () => false },
   radio: { icon: CircleDot, empty: text, meta: options },
   checkbox_group: { icon: ListChecks, empty: items, meta: options },
-  image: { icon: Image, empty: none },
   progress: { icon: ChartColumn, empty: zero },
   alarm: { icon: Bell, empty: none, meta: () => ({ alarm_channels: DEFAULT_ALARM_CHANNELS }) },
-  survey: { icon: ClipboardList, empty: items },
   slide_deck: { icon: Presentation, empty: () => ({ slides: [] }) },
   workspace_files: { icon: FolderTree, empty: items },
 }

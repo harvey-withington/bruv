@@ -230,8 +230,8 @@ func TestImportBoardMakesTheProject(t *testing.T) {
 	if len(links) != 2 || links[0].Label != "Spec" || links[0].Value != "https://example.com/spec.pdf" || links[1].Label != "diagram" {
 		t.Errorf("links = %+v", links)
 	}
-	pictures := blocksOfType(card, core.BlockImage)
-	if len(pictures) != 1 || pictures[0].Value.(map[string]any)["url"] != "https://example.com/sketch.png" {
+	pictures := blocksOfType(card, core.BlockMedia)
+	if len(pictures) != 1 || pictures[0].Value.([]any)[0].(map[string]any)["url"] != "https://example.com/sketch.png" {
 		t.Errorf("pictures = %+v", pictures)
 	}
 	if len(card.FileAttachments) != 0 || result.Attachments != 0 || result.LinkedAttachments != 1 {

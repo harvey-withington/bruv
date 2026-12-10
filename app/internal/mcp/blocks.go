@@ -12,12 +12,13 @@ import (
 )
 
 // blockTypes are the block types a tool may make: the ones the block
-// editor offers. The legacy "video" is only ever read.
+// editor offers. The retired "video" and "image" are only ever read
+// (pictures go in a media block).
 var blockTypes = []string{
 	core.BlockText, core.BlockChecklist, core.BlockList, core.BlockMedia, core.BlockURL,
 	core.BlockDivider, core.BlockSelect, core.BlockNumber, core.BlockDate, core.BlockRating,
-	core.BlockCheckbox, core.BlockRadio, core.BlockCheckboxGroup, core.BlockImage,
-	core.BlockProgress, core.BlockAlarm, core.BlockSurvey, core.BlockSlideDeck, core.BlockWorkspaceFiles,
+	core.BlockCheckbox, core.BlockRadio, core.BlockCheckboxGroup,
+	core.BlockProgress, core.BlockAlarm, core.BlockSlideDeck, core.BlockWorkspaceFiles,
 }
 
 func newBlockID() string { return "blk-" + uuid.NewString()[:8] }

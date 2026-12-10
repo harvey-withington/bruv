@@ -8,7 +8,7 @@
 //   case). Each of the card's blocks is matched once at most.
 // - A block of items that matches one of the same type gives it only the
 //   items it lacks: by text for a checklist or list, by address for media,
-//   by prompt for a survey, by option for a checkbox group. What the card
+//   by path for workspace files, by option for a checkbox group. What the card
 //   has is never touched, so a checklist keeps its ticks.
 // - Any other match is kept on both sides: the file's block is added as a
 //   copy named "… (Merged)" to tidy by hand, unless it is empty or says
@@ -98,8 +98,6 @@ const ITEM_RULES: Readonly<Record<string, ItemRule>> = {
   checklist: { prefix: 'ck', identity: by('text') },
   list: { prefix: 'li', identity: by('text') },
   media: { prefix: 'med', identity: by('url') },
-  image: { prefix: 'med', identity: by('url') },
-  survey: { prefix: 'sq', identity: by('prompt') },
   workspace_files: { prefix: 'wsf', identity: workspaceEntry },
 }
 

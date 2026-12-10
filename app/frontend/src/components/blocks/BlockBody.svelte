@@ -4,7 +4,6 @@
   import ChoiceBlock from './ChoiceBlock.svelte'
   import DateBlock from './DateBlock.svelte'
   import DividerBlock from './DividerBlock.svelte'
-  import ImageBlock from './ImageBlock.svelte'
   import ItemsBlock from './ItemsBlock.svelte'
   import MediaBlock from './MediaBlock.svelte'
   import NumberBlock from './NumberBlock.svelte'
@@ -12,7 +11,6 @@
   import RatingBlock from './RatingBlock.svelte'
   import RawBlock from './RawBlock.svelte'
   import SelectBlock from './SelectBlock.svelte'
-  import SurveyBlock from './SurveyBlock.svelte'
   import TextBlock from './TextBlock.svelte'
   import ToggleBlock from './ToggleBlock.svelte'
   import UrlBlock from './UrlBlock.svelte'
@@ -55,14 +53,10 @@
   <ToggleBlock {block} {onchange} />
 {:else if block.type === 'radio' || block.type === 'checkbox_group'}
   <ChoiceBlock {block} {onchange} />
-{:else if block.type === 'image'}
-  <ImageBlock {block} {onchange} {host} />
 {:else if block.type === 'progress'}
   <ProgressBlock {block} {onchange} />
 {:else if block.type === 'alarm'}
   <AlarmBlock {block} {onchange} />
-{:else if block.type === 'survey'}
-  <SurveyBlock {block} {onchange} />
 {:else if block.type === 'workspace_files'}
   {#if host}
     <WorkspaceFilesBlock {block} {onchange} {host} />

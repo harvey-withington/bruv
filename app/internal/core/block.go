@@ -27,10 +27,8 @@ const (
 	BlockCheckbox      = "checkbox"
 	BlockRadio         = "radio"
 	BlockCheckboxGroup = "checkbox_group"
-	BlockImage         = "image"
 	BlockProgress      = "progress"
 	BlockAlarm         = "alarm"
-	BlockSurvey        = "survey"
 	BlockSlideDeck     = "slide_deck"
 	// BlockWorkspaceFiles lists workspace files/folders the card is about;
 	// value is []WorkspaceFileEntry, meta.display is "tree" or "flat".
@@ -38,6 +36,9 @@ const (
 
 	// BlockVideo is no longer created; old cards may still carry it.
 	BlockVideo = "video"
+	// BlockImage is no longer created: UpgradeBlocks makes each one a
+	// media block holding its picture.
+	BlockImage = "image"
 )
 
 // WorkspaceFileEntry is one item of a BlockWorkspaceFiles value: a file or

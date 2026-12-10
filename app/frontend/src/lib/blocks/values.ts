@@ -22,24 +22,10 @@ export interface MediaItem {
   mime?: string
 }
 
-/** A link or an image: where it points, and what to call it. */
+/** A link: where it points, and what to call it. */
 export interface UrlValue {
   url: string
   caption?: string
-}
-
-export const SURVEY_KINDS = ['text', 'rating', 'choice'] as const
-export type SurveyKind = (typeof SURVEY_KINDS)[number]
-export type SurveyAnswer = string | number | string[]
-
-export interface SurveyQuestion {
-  id: string
-  prompt: string
-  type: SurveyKind
-  options?: string[]
-  multi?: boolean
-  max?: number
-  answer?: SurveyAnswer
 }
 
 export type Orientation = 'vertical' | 'horizontal'
@@ -109,30 +95,9 @@ export function asUrlValue(value: unknown): UrlValue {
   return { url: text(row.url), caption: optional(row.caption) }
 }
 
-/** The value to store for a link or image; an empty caption is left out. */
+/** The value to store for a link; an empty caption is left out. */
 export function urlValue(url: string, caption?: string): UrlValue {
   return caption ? { url, caption } : { url }
-}
-
-function asKind(value: unknown): SurveyKind {
-  return SURVEY_KINDS.find((kind) => kind === value) ?? 'text'
-}
-
-function asAnswer(value: unknown): SurveyAnswer | undefined {
-  if (typeof value === 'string' || typeof value === 'number') return value
-  return Array.isArray(value) ? asStrings(value) : undefined
-}
-
-export function asSurvey(value: unknown): SurveyQuestion[] {
-  return rows(value).map((row, index) => {
-    const question: SurveyQuestion = { id: idOf(row, 'sq', index), prompt: text(row.prompt), type: asKind(row.type) }
-    if (Array.isArray(row.options)) question.options = asStrings(row.options)
-    if (row.multi === true) question.multi = true
-    if (typeof row.max === 'number') question.max = row.max
-    const answer = asAnswer(row.answer)
-    if (answer !== undefined) question.answer = answer
-    return question
-  })
 }
 
 // ---- meta --------------------------------------------------------------------

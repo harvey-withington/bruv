@@ -29,11 +29,10 @@ describe('planCardMerge: blocks of items', () => {
     expect(merge.blocks?.map((item) => item.value)).toEqual([[], [{ id: 'li-new1', text: 'One' }]])
   })
 
-  it('compares media by address, a survey by prompt and workspace files by path', () => {
+  it('compares media by address and workspace files by path', () => {
     const target = card({
       blocks: [
         block('b1', 'media', 'Media', [{ id: 'med-1', url: 'https://a.example/a.png' }]),
-        block('b2', 'survey', 'Survey', [{ id: 'sq-1', prompt: 'Good?', type: 'text', answer: 'Yes' }]),
         block('b3', 'workspace_files', 'Files', [{ id: 'w1', workspace_id: 'ws', path: 'Docs/' }]),
       ],
     })
@@ -42,17 +41,15 @@ describe('planCardMerge: blocks of items', () => {
       file({
         blocks: [
           block('x1', 'media', 'Media', [{ id: 'm', url: 'https://a.example/a.png' }, { id: 'n', url: 'https://a.example/b.png', caption: 'B' }]),
-          block('x2', 'survey', 'Survey', [{ id: 'q', prompt: 'good?', type: 'text', answer: 'No' }, { id: 'r', prompt: 'Why?', type: 'text' }]),
           block('x3', 'workspace_files', 'Files', [{ id: 'w', workspace_id: 'ws', path: 'docs' }, { id: 'v', workspace_id: 'ws2', path: 'docs' }]),
         ],
       }),
     )
     expect(merge.blocks?.map((item) => item.value)).toEqual([
       [{ id: 'med-1', url: 'https://a.example/a.png' }, { id: 'med-new1', url: 'https://a.example/b.png', caption: 'B' }],
-      [{ id: 'sq-1', prompt: 'Good?', type: 'text', answer: 'Yes' }, { id: 'sq-new2', prompt: 'Why?', type: 'text' }],
-      [{ id: 'w1', workspace_id: 'ws', path: 'Docs/' }, { id: 'wsf-new3', workspace_id: 'ws2', path: 'docs' }],
+      [{ id: 'w1', workspace_id: 'ws', path: 'Docs/' }, { id: 'wsf-new2', workspace_id: 'ws2', path: 'docs' }],
     ])
-    expect(merge.summary).toMatchObject({ blocksMerged: 3, itemsAdded: 3 })
+    expect(merge.summary).toMatchObject({ blocksMerged: 2, itemsAdded: 2 })
   })
 
   it('gives a checkbox group the options and ticks it lacks', () => {
@@ -89,12 +86,6 @@ describe('planCardMerge: single values', () => {
     const target = card({ blocks: [block('b1', 'text', 'Steps', 'One, two')] })
     const merge = plan(target, file({ blocks: [block('x1', 'list', 'Steps', [{ id: 'li-1', text: 'One' }])] }))
     expect(merge.blocks?.[1]).toEqual(block('blk-new1', 'list', 'Steps (Merged)', [{ id: 'li-1', text: 'One' }]))
-  })
-
-  it('treats an image, which is one picture, as a single value', () => {
-    const target = card({ blocks: [block('b1', 'image', 'Cover', { url: 'https://a.example/a.png' })] })
-    const merge = plan(target, file({ blocks: [block('x1', 'image', 'Cover', { url: 'https://a.example/b.png' })] }))
-    expect(merge.blocks?.[1]).toEqual(block('blk-new1', 'image', 'Cover (Merged)', { url: 'https://a.example/b.png' }))
   })
 
   it('matches each of the card\'s blocks once', () => {

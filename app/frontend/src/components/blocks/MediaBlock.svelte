@@ -63,7 +63,7 @@
 {/if}
 
 <div class="add">
-  <MediaUpload {host} accept="image/*,video/*" multiple hint={t('block.media.upload')} onuploaded={uploaded} />
+  <MediaUpload {host} onuploaded={uploaded} />
   <AddRow label={t('block.media.add')} placeholder={t('block.media.placeholder')} onadd={add} singleLine />
 </div>
 

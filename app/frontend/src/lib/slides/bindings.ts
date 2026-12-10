@@ -11,8 +11,7 @@ const TEXT_BLOCKS = ['text', 'checklist', 'list', 'select', 'radio', 'number', '
 
 /** The block types that can supply a field of this type. */
 export function blockTypesFor(type: SlideFieldType): readonly string[] {
-  if (type === 'image') return ['image', 'media']
-  return type === 'video' ? ['media'] : TEXT_BLOCKS
+  return type === 'image' || type === 'video' ? ['media'] : TEXT_BLOCKS
 }
 
 export const canBind = (block: Block, type: SlideFieldType): boolean => blockTypesFor(type).includes(block.type)

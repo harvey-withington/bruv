@@ -9,7 +9,7 @@ export interface BlockEditorProps {
   onchange: (change: BlockChange) => void
 }
 
-/** A file put on the card from an image or media block: how the block names it, and what kind of file it is. */
+/** A file put on the card from a media block: how the block names it, and what kind of file it is. */
 export interface UploadedFile {
   ref: string
   mime: string

@@ -7,6 +7,7 @@
 // names and tidies choices for the settings.
 import type { ComplexityBand, LLMModel, LLMProviderSummary, LLMRouter, LLMRouting, ModelRef, ModelTier, RoutingRule, Task } from '../api/contract.gen'
 import { t } from '../i18n'
+import { randomHex } from '../ids'
 
 export type RefKind = 'model' | 'router' | 'tier'
 
@@ -19,9 +20,7 @@ export const BALANCED: ModelRef = 'tier:balanced'
 
 /** A short id for a model, router or rule made here and referred to in the same save. */
 export function shortId(): string {
-  // Not crypto.randomUUID: a page served over plain http on the home network has none.
-  const bytes = crypto.getRandomValues(new Uint8Array(4))
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return randomHex(4)
 }
 
 export function parseRef(ref: ModelRef | undefined): { kind: RefKind; id: string } | null {

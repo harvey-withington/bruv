@@ -3,6 +3,7 @@
 // hands (older versions, agents, imports, the clipper), so a reader takes
 // whatever is there and returns something an editor can show: it never
 // throws, and what it cannot read it leaves out.
+import { randomHex } from '../ids'
 
 export interface ChecklistItem {
   id: string
@@ -35,7 +36,7 @@ export const DEFAULT_MAX_STARS = 5
 
 /** A new id for an item: `<prefix>-<8 hex>`. */
 export function newId(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`
+  return `${prefix}-${randomHex(4)}`
 }
 
 type Row = Record<string, unknown>

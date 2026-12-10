@@ -95,11 +95,12 @@
     background: var(--bg-elevated);
     color: var(--text-primary);
   }
-  /* The button rides on the strip's top edge, as in 1.0. */
+  /* The button rides on the strip's top edge, as in 1.0, pinned to the
+     right and out of the tabs' row, so on a phone it never pushes past the screen. */
   .add {
-    position: relative;
-    top: -1.45rem;
-    margin-left: auto;
+    position: absolute;
+    top: -1.1rem;
+    right: 0;
   }
   .content {
     display: flex;

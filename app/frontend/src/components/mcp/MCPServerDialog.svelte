@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import type { MCPServerView } from '../../lib/api/contract.gen'
   import { t } from '../../lib/i18n'
+  import { uuid } from '../../lib/ids'
   import type { MCPServerList } from '../../lib/mcp/servers.svelte'
   import { blankSpec, cleaned, commandLine, specProblem } from '../../lib/mcp/spec'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
@@ -24,7 +25,7 @@
 
   const id = $props.id()
   let spec = $state(untrack(() => (server ? { ...server.spec, description: server.spec.description ?? '' } : blankSpec())))
-  let argRows = $state<ArgRow[]>(untrack(() => (server?.spec.args ?? []).map((value) => ({ id: crypto.randomUUID(), value }))))
+  let argRows = $state<ArgRow[]>(untrack(() => (server?.spec.args ?? []).map((value) => ({ id: uuid(), value }))))
   let names = $state<string[]>(untrack(() => [...(server?.spec.env_names ?? [])]))
   let values = $state<Record<string, string>>({})
   let busy = $state(false)

@@ -17,6 +17,7 @@ import { ApiError, type Call } from '../api/client'
 import type { AttachmentDraft, Card, CardDetail, CardEdit, WorkspaceFileContent } from '../api/contract.gen'
 import { fileFromBase64, readBase64, readText } from '../files'
 import { t } from '../i18n'
+import { uuid } from '../ids'
 import { errorMessage } from '../toast.svelte'
 import { withEdit } from '../vault.svelte'
 import { applyResolutions, cardEditBetween, isEmptyEdit, mergeCard, type ConflictChoice, type OfflineConflict } from './merge'
@@ -168,7 +169,7 @@ export class OfflineEngine {
   async createOffline(title: string): Promise<Card> {
     const scope = this.#attached()
     const now = new Date(this.#now()).toISOString()
-    const card: Card = { id: crypto.randomUUID(), type: '', title, description: '', created_at: now, updated_at: now, rev: 0, context_level: 'project', due_date: null, tags: [], blocks: [], file_attachments: [] }
+    const card: Card = { id: uuid(), type: '', title, description: '', created_at: now, updated_at: now, rev: 0, context_level: 'project', due_date: null, tags: [], blocks: [], file_attachments: [] }
     await this.#storage.putCard({ ...newRecord(scope, card, [], this.#now()), created: true })
     await this.#refreshSummaries()
     return card
@@ -430,7 +431,7 @@ export class OfflineEngine {
   async #attachLocally(scope: string, cardId: string, draft: AttachmentDraft): Promise<Card> {
     const mime = guessMime(draft.name)
     const blob = fileFromBase64(draft.data, draft.name, mime)
-    const info: OfflineFileInfo = { id: PENDING_PREFIX + crypto.randomUUID(), name: draft.name, mime, size: blob.size }
+    const info: OfflineFileInfo = { id: PENDING_PREFIX + uuid(), name: draft.name, mime, size: blob.size }
     await this.#storage.putFile({ ...info, key: fileKey(scope, cardId, info.id), scope, cardId, blob })
     const card = await this.#change(scope, cardId, (work, record) => {
       record.files[info.id] = info

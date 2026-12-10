@@ -10,6 +10,7 @@
   import { GripVertical, Plus, X } from 'lucide-svelte'
   import { draggable, dropZone, type DragItem } from '../../lib/dnd.svelte'
   import { t } from '../../lib/i18n'
+  import { uuid } from '../../lib/ids'
   import { DROP_END, reorder } from '../../lib/reorder'
   import DropLine from '../DropLine.svelte'
 
@@ -40,7 +41,7 @@
     </div>
   {/each}
   <DropLine zone={ZONE} before={DROP_END} />
-  <button class="small-btn" type="button" onclick={() => (rows = [...rows, { id: crypto.randomUUID(), value: '' }])}><Plus size={12} /> {t('mcp.add_arg')}</button>
+  <button class="small-btn" type="button" onclick={() => (rows = [...rows, { id: uuid(), value: '' }])}><Plus size={12} /> {t('mcp.add_arg')}</button>
 </div>
 
 <style>

@@ -91,6 +91,10 @@ describe('code', () => {
     expect(find(code, /(?<![.\w])(?:window\.)?(?:alert|confirm|prompt)\(/g)).toEqual([])
   })
 
+  it('makes ids that work over plain http (lib/ids), never with crypto.randomUUID', () => {
+    expect(find(code, /\brandomUUID\b/g)).toEqual([])
+  })
+
   it('reaches the backend only through lib/api', () => {
     const outsideApi = code.filter(([file]) => !file.startsWith('./lib/api/'))
     expect(find(outsideApi, /\bfetch\(|window\.go\b|wailsjs/g)).toEqual([])

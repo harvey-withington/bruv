@@ -113,8 +113,12 @@ describe('anchoring', () => {
     expect(anchoredPosition(at(700), 200, 150, 1000, 800)).toEqual({ left: 100, top: 546 })
   })
 
-  it('stays below when it fits neither way, and stays on screen sideways', () => {
-    expect(anchoredPosition(at(100, 950), 200, 900, 1000, 800)).toEqual({ left: 792, top: 134 })
+  it('moves up just enough to be on screen when it fits neither way, and stays on screen sideways', () => {
+    expect(anchoredPosition(at(500, 950), 200, 600, 1000, 800)).toEqual({ left: 792, top: 192 })
+  })
+
+  it('starts at the top of the screen when it is taller than the screen', () => {
+    expect(anchoredPosition(at(100), 200, 900, 1000, 800)).toEqual({ left: 100, top: 8 })
   })
 
   it('places the element and can take its anchor width', () => {

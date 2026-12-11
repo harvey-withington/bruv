@@ -49,7 +49,10 @@
     z-index: 1100;
     max-width: calc(100vw - 16px);
     max-height: calc(100vh - 16px);
+    /* A phone's 100vh reaches behind its browser bar; this is what shows. */
+    max-height: calc(100dvh - 16px);
     overflow: auto;
+    overscroll-behavior: contain;
     padding: var(--space-1);
     background: var(--bg-elevated);
     border: 1px solid var(--border);

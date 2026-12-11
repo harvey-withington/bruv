@@ -213,11 +213,17 @@ export interface AnchorParams {
 const ANCHOR_GAP = 4
 const SCREEN_MARGIN = 8
 
-/** Where a box of this size goes for an anchor at `at`, in a window of this size. */
+/**
+ * Where a box of this size goes for an anchor at `at`, in a window of this
+ * size: under the anchor, else over it, else (too tall for either side, as
+ * a long list is on a phone) moved up just enough to be wholly on screen,
+ * over the anchor, so none of it is out of reach below the bottom edge.
+ */
 export function anchoredPosition(at: DOMRect, width: number, height: number, screenWidth: number, screenHeight: number): { left: number; top: number } {
-  const fitsBelow = at.bottom + ANCHOR_GAP + height <= screenHeight - SCREEN_MARGIN
-  const fitsAbove = at.top - ANCHOR_GAP - height >= SCREEN_MARGIN
-  const top = fitsBelow || !fitsAbove ? at.bottom + ANCHOR_GAP : at.top - ANCHOR_GAP - height
+  const below = at.bottom + ANCHOR_GAP
+  const above = at.top - ANCHOR_GAP - height
+  const lowestOnScreen = screenHeight - SCREEN_MARGIN - height
+  const top = below <= lowestOnScreen ? below : above >= SCREEN_MARGIN ? above : Math.max(SCREEN_MARGIN, lowestOnScreen)
   const left = Math.max(SCREEN_MARGIN, Math.min(at.left, screenWidth - width - SCREEN_MARGIN))
   return { left, top }
 }

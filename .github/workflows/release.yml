@@ -79,11 +79,12 @@ jobs:
           tag_name: ${{ env.TAG }}
           name: BRUV ${{ env.TAG }}
           draft: true
-          # A tag with a suffix (v2.0.0-beta.1) is a pre-release. 2.0's
-          # update check counts pre-releases; 1.0's reads
-          # /releases/latest, which skips them, as do the README's and the
-          # website's download links. So 1.0 installs, and new visitors,
-          # are offered 2.0 only once a plain version (v2.0.0) is out.
-          prerelease: ${{ contains(env.TAG, '-') }}
+          # Never a pre-release: there is one line of releases (alpha,
+          # then beta, then plain versions), and the newest is the one
+          # /releases/latest gives, which the README's and the website's
+          # download links and 1.0's update check read. The version says
+          # how far along it is; the README says how to move from 1.0.
+          prerelease: false
+          make_latest: true
           files: dist/*
           generate_release_notes: true

@@ -25,6 +25,39 @@ Download the latest release from
 - BRUV 2.0 installs beside BRUV 1.0 rather than over it: its own folder
   (`BRUV 2`), shortcuts, service (`BRUV-Server-2`) and data folder
   (`bruv-2`). Both servers default to port 9870, so run one at a time.
+  Moving over is done by hand: see below.
+
+BRUV is alpha software: a release may change how things are stored or
+work without a way back, so keep a copy of your vaults.
+
+## Moving from BRUV 1.0
+
+Nothing moves by itself, and 1.0 is left as it was, to go back to.
+Vaults open in 2.0 as they are, but once 2.0 has saved a card, 1.0 may
+not read it back, so copy each vault folder somewhere safe first.
+
+1. Quit BRUV 1.0 (Quit in its tray menu). If it was installed as a
+   server, stop its service and keep it from starting again, in an
+   administrator's terminal: `sc.exe stop BRUV-Server` then
+   `sc.exe config BRUV-Server start= disabled`.
+2. Install 2.0 (see Install).
+3. Add your vaults: Add vault in the vault picker, choosing each vault's
+   folder. 1.0's list of them is `repos.json` in its data folder:
+   `%APPDATA%\bruv` for the desktop app, `C:\ProgramData\BRUV` for its
+   service. For 2.0's service, add them from a terminal instead:
+   `bruv-server.exe repo -data C:\ProgramData\bruv-2 add <folder>`, then
+   restart the service.
+4. Bring your devices, or pair them again. 2.0 reads 1.0's
+   `devices.json` as it is, so with nothing paired with 2.0 yet, copy it
+   from 1.0's data folder into 2.0's (`%APPDATA%\bruv-2`, or
+   `C:\ProgramData\bruv-2` for the service) with 2.0 stopped. Phones,
+   browsers and the clipper paired with 1.0 then stay paired, as long as
+   they reach 2.0 at the same address. Otherwise pair each one again.
+5. Set up again what doesn't move: AI accounts and model routing,
+   notification settings and each device's push notifications, MCP
+   servers.
+6. Once you're happy, uninstall 1.0 (Settings, Apps). Your vaults and
+   1.0's data folder are left where they are.
 
 ## Use
 

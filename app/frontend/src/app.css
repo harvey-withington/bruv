@@ -217,6 +217,17 @@
 html {
     background-color: var(--bg-base);
     color: var(--text-primary);
+    /* No double-tap zoom, and so no wait after a tap to see if another
+       follows; pinching still zooms. */
+    touch-action: manipulation;
+}
+
+/* iOS zooms the page in on a field whose text is under 16px when it takes
+   focus, and leaves it zoomed. Only there, fields are never smaller. */
+@supports (-webkit-touch-callout: none) {
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select {
+        font-size: max(16px, 1em) !important;
+    }
 }
 
 html, body, #app {

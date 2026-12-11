@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { Check } from 'lucide-svelte'
   import { untrack } from 'svelte'
-  import { focusOnMount } from '../lib/actions'
+  import { autoGrow, focusOnMount } from '../lib/actions'
   import { t } from '../lib/i18n'
   import { layer } from '../lib/layers'
   import { viewport } from '../lib/viewport.svelte'
+  import DoneButton from './DoneButton.svelte'
 
   // Naming something in place, with a line or two about it: the name and
   // the description are one edit. Enter in either commits both (Shift+Enter
@@ -28,6 +28,7 @@
   let nameText = $state(initial.name)
   let descriptionText = $state(initial.description)
   let ended = false
+  let pressingDone = false
   const touch = $derived(viewport.layout === 'phone')
 
   function end(commit: boolean): void {
@@ -49,7 +50,9 @@
   }
 
   // Moving between the two fields is not leaving.
+  // Nor is a press on Done; its click is.
   function onfocusout(event: FocusEvent & { currentTarget: HTMLElement }): void {
+    if (pressingDone) return
     if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return
     end(true)
   }
@@ -58,10 +61,9 @@
 <div class="node-editor" use:layer={{ onEscape: () => end(false), onEnter }} {onfocusout}>
   <input class="rename-input" type="text" enterkeyhint="done" aria-label={t('tree.name')} bind:value={nameText} use:focusOnMount={true} />
   <div class="about">
-    <textarea class="description-input" rows="2" aria-label={t('tree.description')} placeholder={t('tree.description_placeholder')} bind:value={descriptionText}></textarea>
+    <textarea class="description-input" rows="2" aria-label={t('tree.description')} placeholder={t('tree.description_placeholder')} bind:value={descriptionText} use:autoGrow={descriptionText}></textarea>
     {#if touch}
-      <!-- pointerdown, so the commit happens before the field's blur. -->
-      <button class="icon-btn" title={t('common.done')} aria-label={t('common.done')} onpointerdown={() => end(true)}><Check size={16} /></button>
+      <DoneButton ondone={() => end(true)} onpress={(pressing) => (pressingDone = pressing)} />
     {/if}
   </div>
 </div>

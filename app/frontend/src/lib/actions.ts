@@ -152,7 +152,9 @@ export function autoGrow(node: HTMLTextAreaElement, _value?: string) {
   const max = 200
   function fit() {
     node.style.height = 'auto'
-    node.style.height = `${Math.min(node.scrollHeight, max)}px`
+    // scrollHeight leaves out the border, which a border-box height takes in.
+    const border = node.offsetHeight - node.clientHeight
+    node.style.height = `${Math.min(node.scrollHeight + border, max)}px`
     node.style.overflowY = node.scrollHeight > max ? 'auto' : 'hidden'
   }
   node.addEventListener('input', fit)

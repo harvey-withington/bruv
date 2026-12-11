@@ -1,11 +1,10 @@
 <script lang="ts">
-  import { Check } from 'lucide-svelte'
   import { untrack } from 'svelte'
-  import { focusOnMount } from '../lib/actions'
-  import { t } from '../lib/i18n'
+  import { autoGrow, focusOnMount } from '../lib/actions'
   import { layer } from '../lib/layers'
   import { mentionable, mentions } from '../lib/mentions.svelte'
   import { viewport } from '../lib/viewport.svelte'
+  import DoneButton from './DoneButton.svelte'
 
   // An edit in place, following the keyboard contract:
   //   Enter commits (Shift+Enter is a newline in a multiline edit)
@@ -14,6 +13,9 @@
   //   leaving the field commits
   // On a phone a multiline edit's Enter is a newline; Done (or tapping
   // away) commits.
+  // The field wraps and grows with its text (to a limit, then scrolls), so
+  // all of a long name or item is in sight while it is edited; a one-line
+  // edit wraps too, but never takes a line break.
   interface Props {
     value: string
     /** What the field is, for assistive tech (it has no visible label). */
@@ -40,6 +42,9 @@
   const initial = untrack(() => value)
   let text = $state(initial)
   let ended = false
+  // A press on Done is under way: the field losing focus to it is not the
+  // end of the edit; Done's click is.
+  let pressingDone = false
   const touchMultiline = $derived(multiline && viewport.layout === 'phone')
 
   function end(commit: boolean): void {
@@ -52,7 +57,12 @@
 
   // Focus going to the mention picker is not the end of the edit.
   function onBlur(event: FocusEvent): void {
-    if (!mentions.holds(event.currentTarget)) end(true)
+    if (!pressingDone && !mentions.holds(event.currentTarget)) end(true)
+  }
+
+  // A one-line edit takes no line break, typed or pasted.
+  function onInput(): void {
+    if (!multiline && /[\r\n]/.test(text)) text = text.replace(/\s*[\r\n]+\s*/g, ' ')
   }
 
   function onEnter(event: KeyboardEvent): boolean | void {
@@ -65,14 +75,21 @@
 </script>
 
 <span class="inline-edit" class:multiline use:layer={{ onEscape: () => end(false), onEnter }}>
-  {#if multiline}
-    <textarea class="field" {rows} aria-label={label} {placeholder} bind:value={text} onblur={onBlur} use:focusOnMount={selectAll} use:mentionable={mention}></textarea>
-    {#if touchMultiline}
-      <!-- pointerdown, so the commit happens before the field's blur. -->
-      <button class="icon-btn" title={t('common.done')} aria-label={t('common.done')} onpointerdown={() => end(true)}><Check size={16} /></button>
-    {/if}
-  {:else}
-    <input class="field" type="text" enterkeyhint="done" aria-label={label} {placeholder} bind:value={text} onblur={onBlur} use:focusOnMount={selectAll} use:mentionable={mention} />
+  <textarea
+    class="field"
+    rows={multiline ? rows : 1}
+    enterkeyhint={touchMultiline ? 'enter' : 'done'}
+    aria-label={label}
+    {placeholder}
+    bind:value={text}
+    oninput={onInput}
+    onblur={onBlur}
+    use:autoGrow={text}
+    use:focusOnMount={selectAll}
+    use:mentionable={mention}
+  ></textarea>
+  {#if touchMultiline}
+    <DoneButton ondone={() => end(true)} onpress={(pressing) => (pressingDone = pressing)} />
   {/if}
 </span>
 
@@ -89,5 +106,7 @@
   .field {
     min-width: 0;
     border-color: var(--accent);
+    resize: none;
+    overflow-wrap: anywhere;
   }
 </style>

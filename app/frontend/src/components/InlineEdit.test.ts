@@ -67,8 +67,31 @@ describe('InlineEdit', () => {
     const { oncommit } = setup({ multiline: true, value: '' })
     await userEvent.keyboard('one{Enter}two')
     expect(oncommit).not.toHaveBeenCalled()
-    await fireEvent.pointerDown(screen.getByRole('button', { name: 'Done' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(oncommit).toHaveBeenCalledExactlyOnceWith('one\ntwo')
+  })
+
+  it('on a phone, pressing Done neither ends the edit early nor takes focus from the field', async () => {
+    viewport.layout = 'phone'
+    const { oncommit, oncancel, field } = setup({ multiline: true, value: '' })
+    await userEvent.keyboard('kept')
+    const done = screen.getByRole('button', { name: 'Done' })
+    await fireEvent.pointerDown(done)
+    expect(await fireEvent.mouseDown(done)).toBe(false)
+    await fireEvent.blur(field)
+    expect(oncommit).not.toHaveBeenCalled()
+    expect(oncancel).not.toHaveBeenCalled()
+    await fireEvent.click(done)
+    expect(oncommit).toHaveBeenCalledExactlyOnceWith('kept')
+  })
+
+  it('wraps a one-line edit but takes no line break, typed or pasted', async () => {
+    const { oncommit, field } = setup({ value: '' })
+    expect(field.tagName).toBe('TEXTAREA')
+    await userEvent.paste('first\nsecond')
+    expect(field.value).toBe('first second')
+    await userEvent.keyboard('{Enter}')
+    expect(oncommit).toHaveBeenCalledExactlyOnceWith('first second')
   })
 
   it('opens the mention picker on @ when asked to, and keeps the edit going while it is open', async () => {

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { viewport } from '../lib/viewport.svelte'
 import ItemText from './ItemText.svelte'
 
 function setup(text = 'Buy **eggs**') {
@@ -35,6 +36,23 @@ describe('ItemText', () => {
     await userEvent.keyboard('{Backspace}{Enter}')
     expect(onsave).not.toHaveBeenCalled()
     expect(screen.getByRole('button')).toHaveTextContent('Old')
+  })
+
+  it('on a phone, Done saves and the tap does not open the edit again', async () => {
+    viewport.layout = 'phone'
+    const { onsave } = setup('Old')
+    await userEvent.click(screen.getByRole('button'))
+    await userEvent.keyboard('{Control>}a{/Control}New')
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(onsave).toHaveBeenCalledExactlyOnceWith('New')
+    expect(screen.queryByLabelText('Item')).toBeNull()
+    viewport.layout = 'wide'
+  })
+
+  it('edits a long item in a field that wraps', async () => {
+    setup('a long item')
+    await userEvent.click(screen.getByRole('button'))
+    expect(screen.getByLabelText('Item').tagName).toBe('TEXTAREA')
   })
 
   it('follows a link in the text instead of editing', async () => {

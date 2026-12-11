@@ -12,6 +12,10 @@
 //
 // A layer declines a key by returning false (or with enabled: false); the
 // key then goes to the next layer down.
+//
+// Back is Escape (lib/back): while a layer is open, Back ends the top one.
+
+import { arm, installBack } from './back'
 
 export interface LayerParams {
   /** Escape while this is the top layer. Return false to decline. */
@@ -33,11 +37,22 @@ function consume(event: KeyboardEvent): void {
   event.stopPropagation()
 }
 
+function escapes(layer: Layer): boolean {
+  return layer.params.enabled !== false && layer.params.onEscape() !== false
+}
+
+/** Escape without a key: the topmost layer that takes it. */
+function escapeTop(): void {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    if (escapes(stack[i]!)) return
+  }
+}
+
 function handle(layer: Layer, event: KeyboardEvent): boolean {
   const { params } = layer
   if (params.enabled === false) return false
   if (event.key === 'Escape') {
-    if (params.onEscape() === false) return false
+    if (!escapes(layer)) return false
     consume(event)
     return true
   }
@@ -71,9 +86,12 @@ export function pushLayer(params: LayerParams): LayerHandle {
   const entry: Layer = { params }
   if (stack.length === 0) window.addEventListener('keydown', onKeydown, true)
   stack.push(entry)
+  installBack({ open: hasLayer, escape: escapeTop })
+  if (params.enabled !== false) arm()
   return {
     update(next) {
       entry.params = next
+      if (next.enabled !== false) arm()
     },
     remove() {
       const index = stack.indexOf(entry)

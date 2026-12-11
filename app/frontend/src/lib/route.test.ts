@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/svelte'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { formatHash, parseHash, parseSettingsLink, route, takeSettingsLink } from './route.svelte'
 
@@ -22,13 +23,23 @@ describe('parseHash and formatHash', () => {
 describe('route', () => {
   beforeEach(() => route.replace({ project: null, card: null }))
 
-  it('opens a card over the project and closes it again', () => {
+  it('opens a card over the project, and closing it goes back to the project rather than adding an entry', async () => {
     route.showProject('p1')
     route.openCard('c1')
     expect(location.hash).toBe('#/p/p1/c/c1')
+    const entries = history.length
+    route.closeCard()
+    expect(route.card).toBeNull()
+    await waitFor(() => expect(location.hash).toBe('#/p/p1'))
+    expect(history.length).toBe(entries)
+  })
+
+  it('closes a card it did not open in place, leaving no entry to Back into', () => {
+    route.replace({ project: 'p1', card: 'c1' })
+    const entries = history.length
     route.closeCard()
     expect(location.hash).toBe('#/p/p1')
-    expect(route.card).toBeNull()
+    expect(history.length).toBe(entries)
   })
 
   it('closes the card when the project changes', () => {

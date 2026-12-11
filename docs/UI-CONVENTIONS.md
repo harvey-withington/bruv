@@ -1028,6 +1028,7 @@ and a drag each push one, and Escape and Enter go to the top one only.
 | Keys | Where | Does |
 |---|---|---|
 | Escape | Anywhere | Ends the topmost thing only: cancels the edit, else closes the dialog |
+| Back (button, gesture) | Anything open | As Escape, and the page stays where it is (`lib/back`, decision 0010); with nothing open it goes back. Closing a card goes back rather than adding an entry |
 | Enter | An edit | Commits it. Shift+Enter is a newline in a multiline edit |
 | Enter | A multiline edit on a phone | A newline; Done or tapping away commits |
 | Ctrl+Enter | An edit inside a card | Commits; again closes the card |

@@ -6,14 +6,19 @@
 //   #/p/<project>/c/<id>  a card, over its project
 //   #/c/<id>              a card filed nowhere
 //
-// Opening a card pushes a history entry, so Back closes it (on a phone,
-// Back is Escape).
+// Opening a card pushes a history entry, so Back closes it; closing it
+// goes back to that entry's place rather than adding another, so Back
+// then doesn't open it again. A card the window was opened on (a link, a
+// share) gets its project put under it, so Back goes to the project
+// rather than out of the app. Back is also Escape (lib/back).
 //
 // A link may also open Settings on a tab, once the app has loaded:
 //
 //   #/settings/<tab>         Settings, on that tab
 //   #/settings/devices/pair  Devices, with a pairing code open, for a
 //                            link or bookmark to pair a phone from
+
+import { entryState, goBack, pushEntry, replaceEntry } from './back'
 
 export interface Place {
   project: string | null
@@ -65,12 +70,23 @@ export function takeSettingsLink(): SettingsLink | null {
   return link
 }
 
+/** Marks an entry the router pushed for a card, with its place under it. */
+const CARD_ENTRY = 'bruvCard'
+
+function isCardEntry(): boolean {
+  return entryState()[CARD_ENTRY] === true
+}
+
 class Route {
   project = $state<string | null>(null)
   card = $state<string | null>(null)
 
   constructor() {
     this.#read()
+    if (this.card && !isCardEntry()) {
+      replaceEntry(formatHash({ project: this.project, card: null }))
+      pushEntry(formatHash({ project: this.project, card: this.card }), { [CARD_ENTRY]: true })
+    }
     window.addEventListener('hashchange', () => this.#read())
   }
 
@@ -90,9 +106,13 @@ class Route {
     this.#go({ project: this.project, card }, false)
   }
 
-  /** Closes the open card, as Back would. */
+  /** Closes the open card, as Back would: back to the entry it was opened over. */
   closeCard(): void {
-    if (this.card) this.#go({ project: this.project, card: null }, false)
+    if (!this.card) return
+    if (isCardEntry()) {
+      goBack()
+      this.card = null
+    } else this.#go({ project: this.project, card: null }, true)
   }
 
   /** Corrects the address without leaving a history entry. */
@@ -103,8 +123,8 @@ class Route {
   #go(place: Place, replace: boolean): void {
     const hash = formatHash(place)
     if (hash !== (location.hash || '#/')) {
-      if (replace) history.replaceState(null, '', hash)
-      else history.pushState(null, '', hash)
+      if (replace) replaceEntry(hash, place.card ? {} : { [CARD_ENTRY]: false })
+      else pushEntry(hash, place.card ? { [CARD_ENTRY]: true } : {})
     }
     this.project = place.project
     this.card = place.card

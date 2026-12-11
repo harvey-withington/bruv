@@ -102,7 +102,25 @@ describe('Workspace', () => {
     expect(location.hash).toBe('#/p/p1/c/c1')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(location.hash).toBe('#/p/p1')
+    await waitFor(() => expect(location.hash).toBe('#/p/p1'))
+  })
+
+  it('closes a card on Back, and closing it with X leaves no entry that Back would open it again from', async () => {
+    route.replace({ project: 'p1', card: null })
+    await start()
+    await userEvent.click(await screen.findByRole('button', { name: /Buy eggs/ }))
+    expect(await screen.findByRole('dialog', { name: 'Buy eggs' })).toBeInTheDocument()
+    history.back()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(location.hash).toBe('#/p/p1'))
+
+    await userEvent.click(await screen.findByRole('button', { name: /Buy eggs/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Close card detail' }))
+    await waitFor(() => expect(location.hash).toBe('#/p/p1'))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    history.back()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('opens the card an address names', async () => {

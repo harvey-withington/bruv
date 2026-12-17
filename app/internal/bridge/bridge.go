@@ -93,6 +93,11 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 			}
 			return uncliengine.Decision{Decision: uncliengine.DecisionDeny, Reason: "BRUV is still starting."}
 		},
+		Waiting: func(_, what string) {
+			if s := window.Load(); s != nil {
+				s.uncliWaiting(what)
+			}
+		},
 	})
 	defer engine.Close()
 	chatsPath, err := data.Client("uncli_chats.json")

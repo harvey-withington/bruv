@@ -72,3 +72,18 @@ func (e *Engine) SessionMeta(session string) string {
 	}
 	return e.core.SessionMeta(session)
 }
+
+// waiting tells of a session waiting on the user, with what it asks: the
+// prompt's title, and its detail when there is one.
+func waiting(told func(session, what string)) func(string, uncli.HostPrompt) {
+	if told == nil {
+		return nil
+	}
+	return func(session string, prompt uncli.HostPrompt) {
+		what := prompt.Title
+		if prompt.Detail != "" {
+			what += "\n" + prompt.Detail
+		}
+		told(session, what)
+	}
+}

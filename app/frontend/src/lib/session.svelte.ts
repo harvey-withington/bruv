@@ -12,6 +12,7 @@ import { offline, offlineView, withOffline, workingOffline } from './offline.sve
 import { profile } from './profile.svelte'
 import { updates } from './updates.svelte'
 import { VaultStore } from './vault.svelte'
+import { reportWindowFocus } from './windowFocus'
 
 export const LAST_REPO_KEY = 'bruv-last-repo'
 
@@ -27,6 +28,7 @@ const SETTINGS_KINDS = Object.keys({
 
 class Session {
   #backend: Backend | null = null
+  #stopFocus: (() => void) | null = null
   readonly #settingsListeners = new Set<(kind: SettingsKind) => void>()
 
   build = $state<BuildInfo | null>(null)
@@ -109,6 +111,7 @@ class Session {
     profile.connect(backend.server)
     ai.connect(backend.server)
     void devicePreferences.load(backend.shell)
+    if (backend.shell) this.#stopFocus = reportWindowFocus(backend.shell)
     const [build, repos] = await Promise.all([backend.server.getBuildInfo(), backend.server.listRepos()])
     this.build = build
     this.repos = repos
@@ -205,6 +208,8 @@ class Session {
     updates.disconnect()
     profile.disconnect()
     ai.disconnect()
+    this.#stopFocus?.()
+    this.#stopFocus = null
   }
 
   /** Forgets this browser's token and goes back to the connect screen: it was unpaired, here or elsewhere. */

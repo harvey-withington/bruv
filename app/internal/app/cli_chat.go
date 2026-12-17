@@ -4,6 +4,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/chat"
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/llm"
+	"github.com/harvey-withington/bruv/app/internal/notify"
 )
 
 // A chat a CLI answers, through UNCLI (decision 0011), reaches the board
@@ -137,4 +138,14 @@ func (a *RepoAPI) hasProject(projectID string) bool {
 	}
 	_, ok := h.projects[projectID]
 	return ok
+}
+
+// sourceChat marks a notification about a chat.
+const sourceChat = "chat"
+
+// NotifyChatWaiting tells the user a CLI chat on this computer is waiting
+// on them (an approval, a question), in the app and through the OS. what
+// is what it asks, in UNCLI's or BRUV's words.
+func (s *Service) NotifyChatWaiting(what string) {
+	s.notifier.Send(notify.Request{Title: "A chat is waiting for you", Body: what, Source: sourceChat, Channels: notify.ParseChannels("system")})
 }

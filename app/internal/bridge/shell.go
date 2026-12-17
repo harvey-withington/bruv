@@ -1,6 +1,8 @@
 package bridge
 
 import (
+	"sync/atomic"
+
 	"github.com/harvey-withington/bruv/app/internal/app"
 	"github.com/harvey-withington/bruv/app/internal/checkout"
 	"github.com/harvey-withington/bruv/app/internal/connections"
@@ -35,6 +37,8 @@ type Shell struct {
 	uncli *uncliengine.Engine
 	// uncliChats records which of its sessions is each chat's.
 	uncliChats *uncliengine.Chats
+	// focused is whether the window is the one the user is in.
+	focused atomic.Bool
 }
 
 // localServer is how the desktop window reaches the app's own server.

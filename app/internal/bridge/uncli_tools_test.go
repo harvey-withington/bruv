@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/harvey-withington/bruv/app/internal/app"
 	"github.com/harvey-withington/bruv/app/internal/connections"
+	"github.com/harvey-withington/bruv/app/internal/datadir"
 	"github.com/harvey-withington/bruv/app/internal/uncliengine"
 )
 
@@ -96,5 +98,36 @@ func TestEachCallIsTheServersToDecide(t *testing.T) {
 	server.Close()
 	if got := s.uncliDecide(uncliengine.ToolCall{Session: "s1", Tool: "set_card_title"}); got.Decision != uncliengine.DecisionDeny || got.Reason == "" {
 		t.Errorf("server gone: %+v", got)
+	}
+}
+
+func TestAChatWaitingIsToldOnlyWhenTheUserIsElsewhere(t *testing.T) {
+	svc, err := app.New(app.Options{Data: datadir.At(t.TempDir())})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(svc.Close)
+	s := &Shell{svc: svc}
+	told := func() int {
+		t.Helper()
+		list, err := svc.Server().ListNotifications()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(list)
+	}
+
+	if err := s.UpdateWindowFocus(true); err != nil {
+		t.Fatal(err)
+	}
+	s.uncliWaiting("Make this change to the board?")
+	if n := told(); n != 0 {
+		t.Errorf("told while in the window: %d", n)
+	}
+	_ = s.UpdateWindowFocus(false)
+	s.uncliWaiting("Make this change to the board?")
+	list, _ := svc.Server().ListNotifications()
+	if len(list) != 1 || list[0].Title != "A chat is waiting for you" || list[0].Body != "Make this change to the board?" {
+		t.Errorf("told %+v", list)
 	}
 }

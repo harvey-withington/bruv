@@ -143,3 +143,18 @@ func (t chatTools) decide(tool string, args map[string]any) (uncliengine.Decisio
 	r := reply.Result
 	return uncliengine.Decision{Decision: r.Decision, Reason: r.Reason, Title: r.Title, Detail: r.Detail}, nil
 }
+
+// UpdateWindowFocus says whether the window is the one the user is in, so the app tells them of what waits on them (a chat's approval) only when they are elsewhere.
+func (s *Shell) UpdateWindowFocus(focused bool) error {
+	s.focused.Store(focused)
+	return nil
+}
+
+// uncliWaiting tells the user a chat waits on them, unless they are in
+// the window, where the chat shows it.
+func (s *Shell) uncliWaiting(what string) {
+	if s.focused.Load() {
+		return
+	}
+	s.svc.NotifyChatWaiting(what)
+}

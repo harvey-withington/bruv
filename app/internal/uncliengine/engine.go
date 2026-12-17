@@ -49,6 +49,9 @@ type Options struct {
 	MCPServers func(session string) map[string]MCPServer
 	// Decide is BRUV's word on each call of those servers' tools.
 	Decide func(ToolCall) Decision
+	// Waiting is told each time a session starts waiting on the user (an
+	// approval card, a question), with what it asks; nil: not told.
+	Waiting func(session, what string)
 }
 
 // Engine is BRUV's UNCLI. One that couldn't start still says why, so the
@@ -72,13 +75,14 @@ func Start(o Options) *Engine {
 		return e
 	}
 	core, err := uncli.Start(uncli.Options{
-		DataDir:        o.DataDir,
-		Origins:        o.Origins,
-		AllowOrigin:    sameHost,
-		Name:           "BRUV",
-		Hooks:          true,
-		MCPServers:     mcpServers(o.MCPServers),
-		HostToolPolicy: hostToolPolicy(o.Decide),
+		DataDir:         o.DataDir,
+		Origins:         o.Origins,
+		AllowOrigin:     sameHost,
+		Name:            "BRUV",
+		Hooks:           true,
+		MCPServers:      mcpServers(o.MCPServers),
+		HostToolPolicy:  hostToolPolicy(o.Decide),
+		OnNeedsApproval: waiting(o.Waiting),
 	})
 	var account *uncli.ServiceAccountError
 	switch {

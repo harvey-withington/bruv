@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import { t } from '../../lib/i18n'
   import type { LLMSettings } from '../../lib/llm/settings.svelte'
   import { allVisible, type FieldVisible } from '../../lib/settingsSearch'
@@ -10,13 +11,16 @@
   // kind of work, and the routers, as 1.0's AI tab opens. They are the
   // settings' working copy (lib/llm/settings.svelte), saved with the
   // dialog. Each section is a heading and what it heads, laid out by the
-  // dialog as 1.0's were.
+  // dialog as 1.0's were. The CLI providers, when given, follow the API
+  // providers, as the other way to give chats a model.
   interface Props {
     llm: LLMSettings
     /** Which sections the dialog's search leaves on show. */
     visible?: FieldVisible
+    /** The CLI providers' section, after the API providers'. */
+    clis?: Snippet
   }
-  let { llm, visible = allVisible }: Props = $props()
+  let { llm, visible = allVisible, clis }: Props = $props()
 
   const id = $props.id()
 </script>
@@ -30,6 +34,8 @@
     <LLMProviders {llm} />
   </section>
 {/if}
+
+{@render clis?.()}
 
 {#if visible('use_for')}
   <section aria-labelledby="{id}-use">

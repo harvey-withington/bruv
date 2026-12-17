@@ -774,6 +774,7 @@ export interface LLMConfig {
   chat_budget_tokens: number
   prompt_cache: PromptCacheTTL
   chat_engine: ChatEngine
+  uncli_runs_on: UncliRunsOn
 }
 
 export interface LLMConfigEdit {
@@ -784,6 +785,7 @@ export interface LLMConfigEdit {
   chat_budget_tokens?: number | null
   prompt_cache?: PromptCacheTTL | null
   chat_engine?: ChatEngine | null
+  uncli_runs_on?: UncliRunsOn | null
 }
 
 export interface LLMModel {

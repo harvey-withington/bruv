@@ -55,6 +55,18 @@ describe('UncliChat', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't open the chat's session: the record is broken")
   })
 
+  it("keeps UNCLI's chat in sight when the session can't start, for its setup steps, and tries again when asked", async () => {
+    const at = place()
+    at.getChat.mockRejectedValueOnce(new Error("Claude Code isn't signed in"))
+    render(UncliChat, { vault: new VaultStore('r1', mockBackend().repo('r1')), chat: { kind: 'card', id: 'c1' }, place: at, title: 'Trip', about: '', runsOn: null })
+    expect(await screen.findByRole('alert')).toHaveTextContent("Claude Code isn't signed in")
+    const el = await findUncliChat()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await vi.waitFor(() => expect(at.setChat).toHaveBeenCalledWith('bruv/r1/card/c1', 'new-1'))
+    expect(el.newSession).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('closes from its own bar, which says whose CLIs answer', async () => {
     const { onclose } = setup(place('s1'))
     await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))

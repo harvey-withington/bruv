@@ -507,7 +507,8 @@ textarea.field {
 }
 
 /* ---- the Settings dialog's fields (1.0's .settings-form) ----------------
-   .field-section-label / .field-label / .field-hint / .field-row /
+   .field-section-label / .field-subsection-label / .field-label /
+   .field-hint / .field-row /
    .field-value / .toggle / .checkbox-group / .range-row / .key-row, inside
    .settings-form. Global because the tabs are child components. Native
    inputs are only styled inside .settings-field / .field-value, never
@@ -538,6 +539,13 @@ textarea.field {
     margin-top: 0.5rem;
     padding-bottom: 0.25rem;
     border-bottom: 1px solid var(--border-muted);
+}
+/* A part of a section, under its label: CLI providers' this device and the server. */
+.settings-form .field-subsection-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
 }
 .settings-form .field-hint {
     margin: 0;

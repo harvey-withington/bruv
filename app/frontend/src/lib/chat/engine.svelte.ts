@@ -15,13 +15,17 @@ export type UncliFallback = 'service_account' | 'failed'
 /** Whose UNCLI a chat runs on: this computer's, or the server's. */
 export type UncliHost = 'device' | 'server'
 
-/** Where a chat's UNCLI is, and where its sessions are recorded. */
-export interface UncliPlace {
-  host: UncliHost
+/** Where a UNCLI is reached. */
+export interface UncliReach {
   /** UNCLI's address, for <uncli-chat src>. */
   url: string
   /** The token BRUV's sign-in in front of it wants. */
   token: string
+}
+
+/** Where a chat's UNCLI is, and where its sessions are recorded. */
+export interface UncliPlace extends UncliReach {
+  host: UncliHost
   /** The session that is a chat's, by its meta; '' for none yet. */
   getChat(meta: string): Promise<string>
   /** Records a session as a chat's; '' forgets it. */

@@ -3,6 +3,7 @@
   import { chatEngine } from '../../lib/chat/engine.svelte'
   import { devicePreferences } from '../../lib/devicePreferences.svelte'
   import { t } from '../../lib/i18n'
+  import { ai } from '../../lib/llm/ai.svelte'
   import { session } from '../../lib/session.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
   import ChatPanel from './ChatPanel.svelte'
@@ -31,13 +32,17 @@
     if (shell) void chatEngine.loadDevice(shell, devicePreferences.value)
     else if (server) void chatEngine.loadServer(server, { url: session.serverUrl, token: session.token })
   })
+  // The server's choice of CLI for new chats, for a browser's.
+  $effect(() => {
+    if (!session.shell) void ai.ensure()
+  })
   const choice = $derived(chatEngine.choice)
 </script>
 
 {#if choice.engine === 'pending'}
   <p class="pending">{t('common.loading')}</p>
 {:else if choice.engine === 'uncli'}
-  <UncliChat {vault} {chat} place={choice.place} {title} {about} runsOn={choice.place.host === 'device' ? (devicePreferences.value?.uncli_runs_on ?? null) : null} {onclose} {closeLabel} />
+  <UncliChat {vault} {chat} place={choice.place} {title} {about} runsOn={choice.place.host === 'device' ? (devicePreferences.value?.uncli_runs_on ?? null) : ai.uncliRunsOn} {onclose} {closeLabel} />
 {:else}
   <div class="chat-surface">
     {#if choice.engine === 'builtin' && choice.fallback}

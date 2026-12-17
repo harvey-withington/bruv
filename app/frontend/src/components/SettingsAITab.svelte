@@ -2,16 +2,17 @@
   import { t } from '../lib/i18n'
   import { BUDGET_MAX, BUDGET_MIN } from '../lib/llm/account'
   import type { SettingsForm } from '../lib/settingsForm.svelte'
+  import { session } from '../lib/session.svelte'
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import AgentEngineSettings from './ai/AgentEngineSettings.svelte'
   import AIModelsPanel from './ai/AIModelsPanel.svelte'
   import ServerUncliSettings from './ai/ServerUncliSettings.svelte'
   import UncliChatSettings from './ai/UncliChatSettings.svelte'
 
-  // Settings, AI, as 1.0's: the providers and their models, which model
-  // serves each task and the routers, what this device's chats run on and
-  // what those of devices without a CLI do, what agents run on, then how
-  // the AI behaves. All of it is saved with the dialog.
+  // Settings, AI, as 1.0's: the API providers and their models, then the
+  // CLI providers (what this device's chats run on, and those of devices
+  // without a CLI), which model serves each task and the routers, what
+  // agents run on, then how the AI behaves. All of it is saved with the dialog.
   interface Props {
     form: SettingsForm
     /** Which fields the dialog's search leaves on show. */
@@ -25,16 +26,22 @@
   const BEHAVIOUR = ['ai_mode', 'min_confidence', 'chat_budget', 'prompt_cache', 'context']
 </script>
 
-<AIModelsPanel llm={form.ai} {visible} />
-
-{#if visible('chat_engine')}
-  <div class="field-section-label">{t('uncli.engine.section')}</div>
-  <UncliChatSettings ui={form.ui.draft} shell={form.shell} />
-  {#if llm}
-    <div class="field-section-label">{t('uncli.server.section')}</div>
-    <ServerUncliSettings {llm} server={form.server} />
-  {/if}
-{/if}
+<AIModelsPanel llm={form.ai} {visible}>
+  {#snippet clis()}
+    {#if visible('chat_engine')}
+      <section aria-labelledby="{id}-clis">
+        <div class="field-section-label" id="{id}-clis">{t('uncli.section')}</div>
+        <p class="field-hint">{t('uncli.section_hint')}</p>
+        <div class="field-subsection-label">{t('uncli.engine.section')}</div>
+        <UncliChatSettings ui={form.ui.draft} shell={form.shell} />
+        {#if llm}
+          <div class="field-subsection-label">{t('uncli.server.section')}</div>
+          <ServerUncliSettings {llm} server={form.server} reach={{ url: `${session.serverUrl}/uncli`, token: session.token }} />
+        {/if}
+      </section>
+    {/if}
+  {/snippet}
+</AIModelsPanel>
 
 {#if visible('agent_engine')}
   <div class="field-section-label">{t('agents.engine.section')}</div>
@@ -107,3 +114,10 @@
     </div>
   {/if}
 {/if}
+
+<style>
+  /* A section is only a name for assistive tech, as AIModelsPanel's. */
+  section {
+    display: contents;
+  }
+</style>

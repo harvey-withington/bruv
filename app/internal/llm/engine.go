@@ -23,3 +23,10 @@ func (s *Service) ChatEngine() ChatEngine {
 	}
 	return config.ChatEngine
 }
+
+// UncliRunsOn is the CLI and model new UNCLI chats open on; blank: UNCLI's
+// default, and the CLI's own model.
+type UncliRunsOn struct {
+	Provider string `json:"provider"`
+	Model    string `json:"model"`
+}

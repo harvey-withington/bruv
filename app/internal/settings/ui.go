@@ -17,13 +17,6 @@ var (
 	chatEngines     = []llm.ChatEngine{llm.EngineBuiltin, llm.EngineUncli}
 )
 
-// UncliRunsOn is the CLI and model new UNCLI chats open on; blank: UNCLI's
-// default, and the CLI's own model.
-type UncliRunsOn struct {
-	Provider string `json:"provider"`
-	Model    string `json:"model"`
-}
-
 // UIPreferences are one device's own presentation settings
 // (clientdata/ui_preferences.json): each device keeps its theme, language
 // and layout even when several share a server.
@@ -57,7 +50,7 @@ type UIPreferences struct {
 	// device's own, since UNCLI and its CLIs' sign-in are.
 	ChatEngine llm.ChatEngine `json:"chat_engine"`
 	// UncliRunsOn is the CLI and model its new UNCLI chats open on.
-	UncliRunsOn UncliRunsOn `json:"uncli_runs_on"`
+	UncliRunsOn llm.UncliRunsOn `json:"uncli_runs_on"`
 }
 
 // UIPreferencesEdit changes a device's UI preferences. Nil fields are
@@ -77,7 +70,7 @@ type UIPreferencesEdit struct {
 	DocumentLayouts        *map[string]string `json:"document_layouts,omitempty"`
 	DocumentOutline        *bool              `json:"document_outline,omitempty"`
 	ChatEngine             *llm.ChatEngine    `json:"chat_engine,omitempty"`
-	UncliRunsOn            *UncliRunsOn       `json:"uncli_runs_on,omitempty"`
+	UncliRunsOn            *llm.UncliRunsOn   `json:"uncli_runs_on,omitempty"`
 }
 
 // DefaultUIPreferences is what a device starts with.

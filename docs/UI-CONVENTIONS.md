@@ -432,17 +432,25 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
   in 1.0, they save the providers and models being edited first (their
   tooltips say so); a provider just added opens on Find models, which
   makes it. Cancel can't take back what they saved.
-- Chats on this device (`components/ai/UncliChatSettings`), under them,
-  is the form's `ui` section: what this device's chats run on, and with
-  a CLI chosen, which CLI and model new chats open on, read from this
-  computer's UNCLI only then (a CLI that can't run now is listed,
-  disabled, with why). In a browser it stays in sight, disabled, saying
-  it is the desktop app's.
-- Chats on phones and browsers (`components/ai/ServerUncliSettings`), under
-  that, is the `llm` section's `chat_engine`: BRUV's own engine, or the
-  server's CLIs through its UNCLI, with a warning that every paired device
-  then shares the server's sign-in, and, once chosen, why the server's
-  UNCLI can't run if it can't.
+- CLI providers, through UNCLI, follow the API providers (`AIModelsPanel`'s
+  `clis` snippet), as the other way to give chats a model. Two parts:
+  - This device (`components/ai/UncliChatSettings`), the form's `ui`
+    section: what this device's chats run on, and with a CLI chosen, its
+    CLIs and which one and model new chats open on, read from this
+    computer's UNCLI only then. In a browser it is one line saying the
+    device has no CLI and chats through the server's.
+  - Phones and browsers (`components/ai/ServerUncliSettings`), the `llm`
+    section's `chat_engine` and `uncli_runs_on`: BRUV's own engine, or the
+    server's CLIs, with a warning that every paired device then shares the
+    server's sign-in; once chosen, why the server's UNCLI can't run if it
+    can't, else its CLIs and the CLI new chats open on.
+  - Both list CLIs with `UncliCliList`: each ready, or why not, and Set up
+    for UNCLI's first CLI, which opens `UncliSetupDialog` (UNCLI's own
+    download and sign-in steps: its element with no session). Set up stays
+    in sight, disabled with why, where UNCLI can't be reached (the server's
+    lets a device in only once the choice is saved). `RunsOnSelect` is the
+    one picker for the CLI and model new chats open on (a CLI that can't
+    run now is listed, disabled, with why).
 - Agents (`components/ai/AgentEngineSettings`): what agents run on. API
   keys, for now the only choice; a CLI's subscription is listed, disabled,
   with the warning it will carry and each provider's line from
@@ -852,7 +860,9 @@ to know of the server's AI settings.
   `UncliPlace`): where UNCLI is, the token, and where a chat's session is
   kept, on this computer (`Shell.GetLocalUncliChat`, with the server in
   use, whose board tools its CLI then gets) or on the server
-  (`GetUncliChat`). Its bar says whose CLIs answer. The AI's mode (Chat, Suggest, Edit, for
+  (`GetUncliChat`). Its bar says whose CLIs answer. A session that can't
+  start (its CLI not set up) is said above the element, which still shows
+  UNCLI's setup steps, with Try again. The AI's mode (Chat, Suggest, Edit, for
   every chat) is a drop-down in the element's message box
   (`modeControl`); in Suggest mode a change waits on UNCLI's approval
   card, worded by BRUV. Where there is a close button,

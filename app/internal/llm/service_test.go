@@ -103,10 +103,12 @@ func TestConfigDefaultsAndChanges(t *testing.T) {
 		ChatBudgetTokens: ptr(32000),
 		PromptCache:      ptr(PromptCacheLong),
 		ChatEngine:       ptr(EngineUncli),
+		UncliRunsOn:      ptr(UncliRunsOn{Provider: " claude ", Model: "sonnet"}),
 	}))(t)
 	want := LLMConfig{
 		Context: "I run a small studio.", AIMode: AIModeSuggest, MinConfidence: ConfidenceMedium,
 		ChatBudgetMode: BudgetHard, ChatBudgetTokens: 32000, PromptCache: PromptCacheLong, ChatEngine: EngineUncli,
+		UncliRunsOn: UncliRunsOn{Provider: "claude", Model: "sonnet"},
 	}
 	wantEqual(t, "saved", got, want)
 	wantEqual(t, "reread", must(s.Config())(t), want)
@@ -162,6 +164,7 @@ func TestConfigReadsAnOlderFileAndKeepsWhatItDoesNotKnow(t *testing.T) {
 		"chat_budget_tokens": 64000,
 		"prompt_cache": "5m",
 		"chat_engine": "uncli",
+		"uncli_runs_on": {"provider": "", "model": ""},
 		"uncli_chats": {"card_chat": {"provider": "claude", "model": "opus"}}
 	}`)
 

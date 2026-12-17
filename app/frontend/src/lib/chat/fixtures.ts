@@ -16,7 +16,7 @@ export const said = (id: string, content: string): ChatMessage => message(id, { 
 export const turn = (patch: Partial<ChatTurn> = {}): ChatTurn => ({ started_at: NOW, seq: 1, call: 1, text: '', used: 0, budget: 0, over_budget: false, ...patch })
 export const chatOf = (messages: ChatMessage[] = [], patch: Partial<Chat> = {}): Chat => ({ chat: CARD, messages, turn: null, model: '', engine: 'builtin', ...patch })
 
-export const llmConfig = (patch: Partial<LLMConfig> = {}): LLMConfig => ({ context: '', ai_mode: 'edit', min_confidence: 'medium', chat_budget_mode: 'off', chat_budget_tokens: 0, prompt_cache: '5m', chat_engine: 'builtin', ...patch })
+export const llmConfig = (patch: Partial<LLMConfig> = {}): LLMConfig => ({ context: '', ai_mode: 'edit', min_confidence: 'medium', chat_budget_mode: 'off', chat_budget_tokens: 0, prompt_cache: '5m', chat_engine: 'builtin', uncli_runs_on: { provider: '', model: '' }, ...patch })
 
 /** The server's AI settings as a chat reads them: a model is set up, and the AI may edit. */
 export const aiServer = (patch: Partial<ServerApi> = {}): Partial<ServerApi> => ({

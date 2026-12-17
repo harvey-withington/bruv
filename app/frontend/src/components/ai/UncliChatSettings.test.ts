@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { UIPreferences, UncliProvider } from '../../lib/api/contract.gen'
+import type { LocalUncli, UIPreferences, UncliProvider } from '../../lib/api/contract.gen'
 import { loadedForm, uiPreferences } from '../settingsFixtures'
 import UncliChatSettings from './UncliChatSettings.svelte'
 
@@ -9,9 +9,10 @@ const providers: UncliProvider[] = [
   { id: 'claude', name: 'Claude Code', ready: true, models: [{ id: 'opus', label: 'Opus' }], default_model: 'opus' },
   { id: 'codex', name: 'Codex', ready: false, reason: "Codex isn't installed", models: [] },
 ]
+const local: LocalUncli = { url: 'http://127.0.0.1:9871/uncli', token: 'tok', ready: true }
 
 async function setup(prefs: Partial<UIPreferences> = {}, list = vi.fn(async () => providers)) {
-  const { form } = await loadedForm({ shell: { getUIPreferences: async () => ({ ...uiPreferences, ...prefs }), listLocalUncliProviders: list } })
+  const { form } = await loadedForm({ shell: { getUIPreferences: async () => ({ ...uiPreferences, ...prefs }), listLocalUncliProviders: list, getLocalUncli: async () => local } })
   const ui = form.ui.draft!
   render(UncliChatSettings, { ui, shell: form.shell })
   return { ui, list }
@@ -26,6 +27,14 @@ describe('UncliChatSettings', () => {
     expect(ui.chat_engine).toBe('uncli')
     expect(await screen.findByLabelText('New chats open on')).toHaveDisplayValue("UNCLI's default")
     expect(list).toHaveBeenCalledOnce()
+  })
+
+  it('lists the CLIs, each ready or why not', async () => {
+    await setup({ chat_engine: 'uncli' })
+    const clis = await screen.findByRole('list', { name: 'CLIs' })
+    expect(clis).toHaveTextContent('Claude Code')
+    expect(clis).toHaveTextContent('Ready')
+    expect(clis).toHaveTextContent("Codex isn't installed")
   })
 
   it('offers each CLI and its models, one that cannot run now listed but not chosen', async () => {
@@ -43,9 +52,9 @@ describe('UncliChatSettings', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't list this computer's CLIs: no answer")
   })
 
-  it('stays in sight in a browser, off, saying where it can be set', () => {
+  it('says in a browser that its chats go through the server', () => {
     render(UncliChatSettings, { ui: null, shell: null })
-    expect(screen.getByLabelText('Chats run on')).toBeDisabled()
-    expect(screen.getByText('Only in the desktop app, which keeps this setting for each device.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Chats run on')).toBeNull()
+    expect(screen.getByText(/This device has no CLI of its own/)).toBeInTheDocument()
   })
 })

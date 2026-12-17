@@ -76,6 +76,9 @@ type LLMConfig struct {
 	// their own (phones, browsers): BRUV's own engine, or this server's
 	// UNCLI, whose CLIs' one sign-in they then all share (decision 0011).
 	ChatEngine ChatEngine `json:"chat_engine"`
+	// UncliRunsOn is the CLI and model those devices' new chats open on,
+	// on this server's UNCLI.
+	UncliRunsOn UncliRunsOn `json:"uncli_runs_on"`
 }
 
 // LLMConfigEdit changes the AI's behaviour. Nil fields are left alone.
@@ -87,6 +90,7 @@ type LLMConfigEdit struct {
 	ChatBudgetTokens *int            `json:"chat_budget_tokens,omitempty"`
 	PromptCache      *PromptCacheTTL `json:"prompt_cache,omitempty"`
 	ChatEngine       *ChatEngine     `json:"chat_engine,omitempty"`
+	UncliRunsOn      *UncliRunsOn    `json:"uncli_runs_on,omitempty"`
 }
 
 // DefaultConfig is the behaviour of an AI nobody has configured.
@@ -172,6 +176,9 @@ func (c *LLMConfig) apply(edit LLMConfigEdit) error {
 		default:
 			return core.Errorf(core.ErrInvalid, "%q is not a chat engine: use builtin or uncli", *edit.ChatEngine)
 		}
+	}
+	if edit.UncliRunsOn != nil {
+		c.UncliRunsOn = UncliRunsOn{Provider: strings.TrimSpace(edit.UncliRunsOn.Provider), Model: strings.TrimSpace(edit.UncliRunsOn.Model)}
 	}
 	return nil
 }

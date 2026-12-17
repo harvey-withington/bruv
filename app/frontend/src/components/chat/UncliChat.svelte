@@ -36,7 +36,13 @@
   let { vault, chat, place, title, about, runsOn, onclose, closeLabel }: Props = $props()
 
   let loaded = $state(false)
+  /** The element couldn't be loaded: nothing to show but why. */
   let error = $state('')
+  /** The chat's session couldn't be opened: said above the element, which
+   *  still shows UNCLI's setup steps where its CLI isn't ready yet. */
+  let sessionError = $state('')
+  /** Counts Try again, which opens the session afresh. */
+  let attempt = $state(0)
   let el = $state<UncliChat | null>(null)
   const meta = $derived(chatMeta(vault.repoId, chat))
 
@@ -78,6 +84,7 @@
     const target = el
     const key = meta
     const at = place
+    void attempt
     if (!target) return
     return untrack(() => {
       const sessions: ChatSessions = {
@@ -87,7 +94,8 @@
         meta: key,
         runsOn: chosenRunsOn(runsOn),
       }
-      openChatSession(target, sessions).catch((e: unknown) => (error = t('uncli.error.session', { error: errorMessage(e) })))
+      sessionError = ''
+      openChatSession(target, sessions).catch((e: unknown) => (sessionError = t('uncli.error.session', { error: errorMessage(e) })))
       return followChatSessions(target, sessions, (e) => showToast(t('uncli.error.session', { error: errorMessage(e) }), 'error'))
     })
   })
@@ -103,6 +111,12 @@
   {#if error}
     <p class="uncli-note error" role="alert">{error}</p>
   {:else if loaded}
+    {#if sessionError}
+      <p class="uncli-note error" role="alert">
+        {sessionError}
+        <button class="btn subtle" onclick={() => attempt++}>{t('common.retry')}</button>
+      </p>
+    {/if}
     <uncli-chat bind:this={el} src={place.url} scheme={theme.current} link-schemes={UNCLI_LINK_SCHEMES} storage-key="bruv-chat"></uncli-chat>
   {:else}
     <p class="uncli-note">{t('common.loading')}</p>

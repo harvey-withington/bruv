@@ -125,3 +125,57 @@ func TestMCPEndpoint(t *testing.T) {
 		}
 	}
 }
+
+// A chat's own tools, as a CLI answering it through UNCLI reaches them:
+// behind the same token, and only for a card or project the vault has.
+func TestAChatsMCPEndpoint(t *testing.T) {
+	svc, err := app.New(app.Options{Data: datadir.At(t.TempDir())})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(svc.Close)
+	home, err := svc.Server().CreateRepo(app.RepoDraft{Path: filepath.Join(t.TempDir(), "vault"), Name: "Home"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	api, err := svc.Repo(home.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	card, err := api.CreateCard(app.CardDraft{Title: "Plan the trip"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, token, err := svc.Devices().Add("Laptop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(NewHandler(svc, Options{}))
+	t.Cleanup(srv.Close)
+	post := func(path, authorization string) int {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodPost, srv.URL+"/repos/"+home.ID+"/mcp/chat/"+path, strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if authorization != "" {
+			req.Header.Set("Authorization", authorization)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	for path, want := range map[string]int{"card/" + card.ID: http.StatusUnauthorized, "card/nope": http.StatusUnauthorized} {
+		if got := post(path, ""); got != want {
+			t.Errorf("%s without a token: %d, want %d", path, got, want)
+		}
+	}
+	for path, want := range map[string]int{"card/" + card.ID: http.StatusOK, "card/nope": http.StatusNotFound} {
+		if got := post(path, "Bearer "+token); got != want {
+			t.Errorf("%s: %d, want %d", path, got, want)
+		}
+	}
+}

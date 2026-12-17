@@ -117,9 +117,11 @@ describe('the host', () => {
   })
 
   it('tells the model what the user has open', () => {
-    expect(cardTurnContext({ id: 'c1', title: 'Trip', type: 'Plan', description: ' Pack light. ' })).toBe(
-      'The user has the BRUV card [Trip](bruv:card:c1), a Plan card, open beside this chat.\nIts description:\nPack light.',
+    expect(cardTurnContext({ id: 'c1', title: 'Trip', type: 'Plan' })).toBe(
+      'The user has the BRUV card [Trip](bruv:card:c1), a Plan card, open beside this chat. Read and change it with the bruv board tools.',
     )
-    expect(projectTurnContext({ label: 'Home / Life / Trip' })).toBe('The user has the BRUV project "Home / Life / Trip" open beside this chat.')
+    expect(projectTurnContext({ label: 'Home / Life / Trip' })).toBe(
+      'The user has the BRUV project "Home / Life / Trip" open beside this chat. Read and change its cards with the bruv board tools.',
+    )
   })
 })

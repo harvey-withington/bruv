@@ -44,6 +44,11 @@ type Options struct {
 	// Origins are the pages, other than the server's own, that may use it:
 	// the desktop window's.
 	Origins []string
+	// MCPServers gives a session BRUV's board tools, by name, each time
+	// its CLI starts; nil gives none.
+	MCPServers func(session string) map[string]MCPServer
+	// Decide is BRUV's word on each call of those servers' tools.
+	Decide func(ToolCall) Decision
 }
 
 // Engine is BRUV's UNCLI. One that couldn't start still says why, so the
@@ -67,11 +72,13 @@ func Start(o Options) *Engine {
 		return e
 	}
 	core, err := uncli.Start(uncli.Options{
-		DataDir:     o.DataDir,
-		Origins:     o.Origins,
-		AllowOrigin: sameHost,
-		Name:        "BRUV",
-		Hooks:       true,
+		DataDir:        o.DataDir,
+		Origins:        o.Origins,
+		AllowOrigin:    sameHost,
+		Name:           "BRUV",
+		Hooks:          true,
+		MCPServers:     mcpServers(o.MCPServers),
+		HostToolPolicy: hostToolPolicy(o.Decide),
 	})
 	var account *uncli.ServiceAccountError
 	switch {

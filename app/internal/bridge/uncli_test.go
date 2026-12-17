@@ -23,7 +23,8 @@ func TestTheWindowReachesTheAppsOwnUncliWhicheverServerItShows(t *testing.T) {
 }
 
 func TestAChatsSessionIsKeptOnThisComputer(t *testing.T) {
-	s := &Shell{uncliChats: uncliengine.OpenChats(filepath.Join(t.TempDir(), "uncli_chats.json"))}
+	s := serverShell(t)
+	s.uncliChats = uncliengine.OpenChats(filepath.Join(t.TempDir(), "uncli_chats.json"))
 	if err := s.UpdateLocalUncliChat("bruv/r/card/c1", "s1"); err != nil {
 		t.Fatal(err)
 	}

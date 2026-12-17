@@ -45,14 +45,48 @@ const sessionHeader = "Mcp-Session-Id"
 // Handler serves the MCP endpoint of the vault resolve picks for each
 // request. version is what the server says it is on initialize.
 func Handler(resolve func(*http.Request) (*app.Tools, error), version string) http.Handler {
+	return newHandler(func(r *http.Request) (endpoint, error) {
+		vault, err := resolve(r)
+		if err != nil {
+			return nil, err
+		}
+		return vaultEndpoint{vault}, nil
+	}, version)
+}
+
+func newHandler(resolve func(*http.Request) (endpoint, error), version string) http.Handler {
 	if version == "" {
 		version = "dev"
 	}
 	return &handler{resolve: resolve, version: version}
 }
 
+// endpoint is what one MCP endpoint serves: a whole vault's tools, or
+// one chat's (chat_endpoint.go).
+type endpoint interface {
+	// serverName names the server on initialize.
+	serverName() string
+	instructions() string
+	tools() []Tool
+	call(name string, arguments map[string]any) Result
+	// extra answers a method of BRUV's own, beside MCP's; false when the
+	// endpoint has no such method.
+	extra(method string, params json.RawMessage) (any, bool)
+}
+
+// vaultEndpoint is the whole vault, for an outside assistant.
+type vaultEndpoint struct{ vault *app.Tools }
+
+func (v vaultEndpoint) serverName() string   { return v.vault.VaultName() }
+func (v vaultEndpoint) instructions() string { return Instructions(v.vault.VaultName()) }
+func (v vaultEndpoint) tools() []Tool        { return Definitions(v.vault) }
+func (v vaultEndpoint) call(name string, arguments map[string]any) Result {
+	return Call(v.vault, name, arguments)
+}
+func (v vaultEndpoint) extra(string, json.RawMessage) (any, bool) { return nil, false }
+
 type handler struct {
-	resolve func(*http.Request) (*app.Tools, error)
+	resolve func(*http.Request) (endpoint, error)
 	version string
 }
 
@@ -65,6 +99,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch core.CodeOf(err) {
 		case core.ErrNotFound, core.ErrUnavailable:
 			status = http.StatusNotFound
+		case core.ErrInvalid:
+			status = http.StatusBadRequest
 		default:
 			slog.Error("mcp: opening the vault", "err", err)
 		}
@@ -116,7 +152,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // serveBatch answers an array of messages with an array of responses.
 // Notifications get none, so a batch of only those is just accepted.
-func (h *handler) serveBatch(w http.ResponseWriter, vault *app.Tools, body []byte) {
+func (h *handler) serveBatch(w http.ResponseWriter, vault endpoint, body []byte) {
 	var reqs []request
 	if err := json.Unmarshal(body, &reqs); err != nil {
 		writeJSON(w, failure(nil, errParse, "the request isn't valid JSON"))
@@ -137,7 +173,7 @@ func (h *handler) serveBatch(w http.ResponseWriter, vault *app.Tools, body []byt
 
 // dispatch answers one message; nil for a notification, which has no id
 // and gets no answer.
-func (h *handler) dispatch(vault *app.Tools, req request) *response {
+func (h *handler) dispatch(vault endpoint, req request) *response {
 	if len(req.ID) == 0 {
 		return nil
 	}
@@ -148,10 +184,14 @@ func (h *handler) dispatch(vault *app.Tools, req request) *response {
 	case "ping":
 		resp.Result = map[string]any{}
 	case "tools/list":
-		resp.Result = map[string]any{"tools": Definitions(vault)}
+		resp.Result = map[string]any{"tools": vault.tools()}
 	case "tools/call":
 		resp.Result = callParams(vault, req.Params)
 	default:
+		if result, ok := vault.extra(req.Method, req.Params); ok {
+			resp.Result = result
+			break
+		}
 		resp.Error = &rpcError{Code: errMethodNotFound, Message: "method not found: " + req.Method}
 	}
 	return resp
@@ -160,7 +200,7 @@ func (h *handler) dispatch(vault *app.Tools, req request) *response {
 // initialize is the handshake's reply: the protocol revision the client
 // asked for if this server speaks it, and the vault's name, so someone
 // with several BRUV connectors can tell them apart.
-func (h *handler) initialize(vault *app.Tools, params json.RawMessage) map[string]any {
+func (h *handler) initialize(vault endpoint, params json.RawMessage) map[string]any {
 	var asked struct {
 		ProtocolVersion string `json:"protocolVersion"`
 	}
@@ -169,18 +209,17 @@ func (h *handler) initialize(vault *app.Tools, params json.RawMessage) map[strin
 	if slices.Contains(protocolVersions, asked.ProtocolVersion) {
 		version = asked.ProtocolVersion
 	}
-	name := vault.VaultName()
 	return map[string]any{
 		"protocolVersion": version,
 		"capabilities":    map[string]any{"tools": map[string]any{}},
-		"serverInfo":      map[string]any{"name": "BRUV — " + name, "version": h.version},
-		"instructions":    Instructions(name),
+		"serverInfo":      map[string]any{"name": "BRUV — " + vault.serverName(), "version": h.version},
+		"instructions":    vault.instructions(),
 	}
 }
 
 // callParams runs the tool a tools/call names. Params that can't be read
 // are the model's to fix, so they come back as a failed result.
-func callParams(vault *app.Tools, params json.RawMessage) Result {
+func callParams(vault endpoint, params json.RawMessage) Result {
 	var p struct {
 		Name      string         `json:"name"`
 		Arguments map[string]any `json:"arguments"`
@@ -190,7 +229,7 @@ func callParams(vault *app.Tools, params json.RawMessage) Result {
 			return textResult("invalid tools/call params: "+err.Error(), true)
 		}
 	}
-	return Call(vault, p.Name, p.Arguments)
+	return vault.call(p.Name, p.Arguments)
 }
 
 // Call runs one tool on a vault. A tool that fails, or that isn't there,

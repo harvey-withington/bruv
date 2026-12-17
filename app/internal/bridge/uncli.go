@@ -52,7 +52,11 @@ func (s *Shell) GetLocalUncliChat(meta string) (string, error) {
 	return s.uncliChats.Get(meta)
 }
 
-// UpdateLocalUncliChat records a session of this computer's UNCLI as a chat's, by the chat's meta; "" forgets it.
+// UpdateLocalUncliChat records a session of this computer's UNCLI as a chat's, by the chat's meta, on the server in use; "" forgets it. Its CLI gets the board tools of that server.
 func (s *Shell) UpdateLocalUncliChat(meta, session string) error {
-	return s.uncliChats.Set(meta, session)
+	active, err := s.GetActiveServer()
+	if err != nil {
+		return err
+	}
+	return s.uncliChats.Set(meta, uncliengine.Chat{Session: session, Connection: active.ConnectionID})
 }

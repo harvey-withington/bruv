@@ -2053,7 +2053,7 @@ export interface ShellApi {
   updateActiveConnection(id: string): Promise<ActiveServer>
   /** UpdateConnection renames a saved server. */
   updateConnection(id: string, edit: ConnectionEdit): Promise<ConnectionInfo>
-  /** UpdateLocalUncliChat records a session of this computer's UNCLI as a chat's, by the chat's meta; "" forgets it. */
+  /** UpdateLocalUncliChat records a session of this computer's UNCLI as a chat's, by the chat's meta, on the server in use; "" forgets it. Its CLI gets the board tools of that server. */
   updateLocalUncliChat(meta: string, session: string): Promise<void>
   /** UpdateSharing changes how this computer shares BRUV and applies it at once: other devices can connect, or no longer can. It fails, with sharing left off, when the network can't be listened on. */
   updateSharing(edit: SharingEdit): Promise<Sharing>

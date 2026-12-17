@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v2"
@@ -75,7 +76,24 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	}
 	// The chat engine that drives this computer's CLIs, for the window's
 	// chats whichever server it shows (decision 0011).
-	engine := uncliengine.Start(uncliengine.Options{DataDir: filepath.Join(data.Root(), "uncli"), Origins: remote.DesktopOrigins})
+	// Its sessions' board tools are the shell's to find, made below.
+	var window atomic.Pointer[Shell]
+	engine := uncliengine.Start(uncliengine.Options{
+		DataDir: filepath.Join(data.Root(), "uncli"),
+		Origins: remote.DesktopOrigins,
+		MCPServers: func(session string) map[string]uncliengine.MCPServer {
+			if s := window.Load(); s != nil {
+				return s.uncliServers(session)
+			}
+			return nil
+		},
+		Decide: func(call uncliengine.ToolCall) uncliengine.Decision {
+			if s := window.Load(); s != nil {
+				return s.uncliDecide(call)
+			}
+			return uncliengine.Decision{Decision: uncliengine.DecisionDeny, Reason: "BRUV is still starting."}
+		},
+	})
 	defer engine.Close()
 	chatsPath, err := data.Client("uncli_chats.json")
 	if err != nil {
@@ -114,6 +132,7 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 		return err
 	}
 	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data, sharing: sharing, uncli: engine, uncliChats: uncliengine.OpenChats(chatsPath)}
+	window.Store(shell)
 	store, err := openBounds(data)
 	if err != nil {
 		return err

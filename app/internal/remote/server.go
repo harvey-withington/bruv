@@ -96,8 +96,13 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	// The vault as tools for an outside assistant (MCP). Each method is
 	// routed by name so a GET gets the handler's refusal, not the page.
 	assistant := guard(used(mcp.Handler(func(r *http.Request) (*app.Tools, error) { return svc.Tools(r.PathValue("repo")) }, svc.Server().GetBuildInfo().Version)))
+	// One chat's tools, for a CLI answering it through UNCLI (decision 0011).
+	chatTools := guard(used(mcp.ChatHandler(func(r *http.Request) (*app.CLIChat, error) {
+		return svc.CLIChat(r.PathValue("repo"), r.PathValue("kind"), r.PathValue("id"))
+	}, svc.Server().GetBuildInfo().Version)))
 	for _, method := range []string{http.MethodPost, http.MethodDelete, http.MethodGet} {
 		mux.Handle(method+" /repos/{repo}/mcp", assistant)
+		mux.Handle(method+" /repos/{repo}/mcp/chat/{kind}/{id}", chatTools)
 	}
 	// A published workspace, for git to clone, fetch and push (git.go).
 	mountGit(mux, guard, svc.WorkspaceGitDir)

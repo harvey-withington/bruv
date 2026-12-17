@@ -123,16 +123,16 @@ export function runsOnGroups(providers: readonly UncliProvider[], t: Translate):
 }
 
 // --- What each turn is told (model-facing, so not localized, like
-// BRUV's own chat prompts) ---
+// BRUV's own chat prompts). The chat's board tools come with its whole
+// brief (the server's instructions), so a turn is told only what is open. ---
 
-export function cardTurnContext(card: { id: string; title: string; type: string; description: string }): string {
+export function cardTurnContext(card: { id: string; title: string; type: string }): string {
   const type = card.type ? `, a ${card.type} card,` : ''
-  const about = card.description.trim() ? `\nIts description:\n${card.description.trim()}` : ''
-  return `The user has the BRUV card ${cardLink(card.title, card.id)}${type} open beside this chat.${about}`
+  return `The user has the BRUV card ${cardLink(card.title, card.id)}${type} open beside this chat. Read and change it with the bruv board tools.`
 }
 
 export function projectTurnContext(project: { label: string }): string {
-  return `The user has the BRUV project "${project.label}" open beside this chat.`
+  return `The user has the BRUV project "${project.label}" open beside this chat. Read and change its cards with the bruv board tools.`
 }
 
 // --- The host hooks ---

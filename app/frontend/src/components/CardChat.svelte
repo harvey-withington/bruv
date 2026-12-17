@@ -26,7 +26,7 @@
   const phone = $derived(viewport.layout === 'phone')
   let pane = $state<HTMLElement | null>(null)
   const chat = $derived({ kind: 'card' as const, id: detail.card.id })
-  const about = $derived(cardTurnContext({ ...detail.card, description: detail.card.description ?? '' }))
+  const about = $derived(cardTurnContext(detail.card))
 </script>
 
 <SlideOutPanel width={phone ? null : cardSplit.chat}>

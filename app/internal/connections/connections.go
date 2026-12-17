@@ -165,6 +165,21 @@ func (s *Store) Get(id string) (ConnectionInfo, error) {
 	return info(file.Connections[i]), nil
 }
 
+// Connection returns one saved server, token and all.
+func (s *Store) Connection(id string) (Connection, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	file, err := s.read()
+	if err != nil {
+		return Connection{}, err
+	}
+	i := file.find(id)
+	if i < 0 {
+		return Connection{}, noSuch(id)
+	}
+	return file.Connections[i], nil
+}
+
 // FindURL is the saved server at an address, token and all, if there is
 // one.
 func (s *Store) FindURL(address string) (Connection, bool, error) {

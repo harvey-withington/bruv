@@ -4,8 +4,9 @@
   import type { UncliChat } from '@goodegg/uncli-chat/element'
   import type { ChatRef, LocalUncli, ShellApi, UncliRunsOn } from '../../lib/api/contract.gen'
   import { followBruv } from '../../lib/bruvLinks'
-  import { chatHost, chatMeta, chosenRunsOn, followChatSessions, openChatSession, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
+  import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
   import { t } from '../../lib/i18n'
+  import { ai } from '../../lib/llm/ai.svelte'
   import { theme } from '../../lib/theme.svelte'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
@@ -15,7 +16,8 @@
   // chat's session. The element shows UNCLI's own steps until its CLI is
   // ready (download, sign-in), the approvals, and its own header (New
   // chat, delete, the model). BRUV gives it its sign-in, @mentions of
-  // cards, bruv: links, and what the chat is about with each turn.
+  // cards, bruv: links, what the chat is about with each turn, and the
+  // AI's mode (Chat, Suggest, Edit) in its message box.
   interface Props {
     vault: VaultStore
     chat: ChatRef
@@ -47,10 +49,16 @@
     })
   })
 
+  $effect(() => {
+    untrack(() => void ai.ensure())
+  })
+
   // The host is set as the element mounts, before it connects with its
-  // src, so its first request carries BRUV's sign-in.
+  // src, so its first request carries BRUV's sign-in; and again when the
+  // mode changes, which UNCLI then shows.
   $effect(() => {
     const target = el
+    const mode = ai.mode
     if (!target) return
     untrack(() => {
       target.host = chatHost({
@@ -58,6 +66,7 @@
         follow: (to) => void followBruv(to),
         searchCards: (query) => vault.searchCards(query, 8),
         context: () => about,
+        controls: [modeControl(mode, t, (next) => void ai.setMode(next).catch((e: unknown) => showToast(t('chat.error.mode', { error: errorMessage(e) }), 'error')))],
       })
     })
   })

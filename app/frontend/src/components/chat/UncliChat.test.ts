@@ -31,6 +31,7 @@ describe('UncliChat', () => {
     expect(el.getAttribute('link-schemes')).toBe('bruv')
     expect(el.host?.headers?.()).toEqual({ Authorization: 'Bearer tok' })
     expect(el.host?.turnContext?.()).toBe('about the trip')
+    expect(el.host?.composerControls?.[0]).toMatchObject({ id: 'mode', value: 'edit' })
     await vi.waitFor(() => expect(el.session).toBe('s1'))
     expect(el.newSession).not.toHaveBeenCalled()
   })

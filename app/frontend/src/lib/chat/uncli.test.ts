@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { UncliChat } from '@goodegg/uncli-chat/element'
 import type { UncliProvider } from '../api/contract.gen'
 import { t } from '../i18n'
-import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, followChatSessions, openChatSession, parseRunsOn, projectTurnContext, runsOnGroups, runsOnValue, type ChatSessions } from './uncli'
+import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, parseRunsOn, projectTurnContext, runsOnGroups, runsOnValue, type ChatSessions } from './uncli'
 
 /** A stand-in for the element: its events, and the sessions it makes. */
 function fakeElement(made = 'new-1') {
@@ -106,6 +106,7 @@ describe('the host', () => {
       follow,
       searchCards: async () => [{ card_id: 'c2', title: 'Eggs [large]', type: '', project_context: 'Home / Shop' }],
       context: () => 'about',
+      controls: [],
     })
     expect(host.headers?.()).toEqual({ Authorization: 'Bearer tok' })
     expect(host.openLink?.('bruv:card:c2')).toBe(true)
@@ -114,6 +115,22 @@ describe('the host', () => {
     expect(await host.complete?.('eggs')).toEqual([{ label: 'Eggs [large]', detail: 'Home / Shop', insert: '[Eggs \\[large\\]](bruv:card:c2)' }])
     expect(await host.complete?.('  ')).toEqual([])
     expect(host.turnContext?.()).toBe('about')
+  })
+
+  it("puts the AI's mode in the message box, for every chat", () => {
+    const onChange = vi.fn()
+    const control = modeControl('suggest', t, onChange)
+    expect(control).toMatchObject({ id: 'mode', label: 'Chat Mode', value: 'suggest' })
+    expect('options' in control && control.options.map((o) => [o.id, o.label, o.tone])).toEqual([
+      ['chat', 'Chat', 'success'],
+      ['suggest', 'Suggest', 'warning'],
+      ['edit', 'Edit', 'danger'],
+    ])
+    if ('onChange' in control) {
+      control.onChange('edit')
+      control.onChange('nonsense')
+    }
+    expect(onChange.mock.calls).toEqual([['edit']])
   })
 
   it('tells the model what the user has open', () => {

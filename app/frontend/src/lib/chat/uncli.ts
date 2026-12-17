@@ -5,8 +5,8 @@
 // (Shell.GetLocalUncliChat), since UNCLI keeps a session's meta only while
 // it runs. UncliChat mounts the element; this is the logic, without
 // Svelte, so it is tested as plain functions.
-import type { ChatHost, Mention, UncliChat } from '@goodegg/uncli-chat/element'
-import type { CardSearchResult, ChatRef, UncliRunsOn, UncliProvider } from '../api/contract.gen'
+import type { ChatHost, ComposerControl, Mention, Tone, UncliChat } from '@goodegg/uncli-chat/element'
+import type { AIMode, CardSearchResult, ChatRef, UncliRunsOn, UncliProvider } from '../api/contract.gen'
 import { cardLink } from '../mentions.svelte'
 
 /** Link schemes the chat keeps in answers, besides the web's. */
@@ -135,6 +135,29 @@ export function projectTurnContext(project: { label: string }): string {
   return `The user has the BRUV project "${project.label}" open beside this chat. Read and change its cards with the bruv board tools.`
 }
 
+// --- The Chat / Suggest / Edit control, in the element's message box ---
+
+const MODES: readonly AIMode[] = ['chat', 'suggest', 'edit']
+const MODE_LOOK: Record<AIMode, { icon: string; tone: Tone }> = {
+  chat: { icon: 'message-circle', tone: 'success' },
+  suggest: { icon: 'list-checks', tone: 'warning' },
+  edit: { icon: 'pencil-line', tone: 'danger' },
+}
+
+/** The AI's mode as a drop-down drawn by UNCLI, for every chat, as the built-in chat's button. */
+export function modeControl(mode: AIMode, t: Translate, onChange: (mode: AIMode) => void): ComposerControl {
+  return {
+    id: 'mode',
+    label: t('llm.behaviour.mode'),
+    value: mode,
+    options: MODES.map((m) => ({ id: m, label: t(`chat.mode.${m}`), hint: t(`chat.mode.${m}_hint`), ...MODE_LOOK[m] })),
+    onChange: (id) => {
+      const chosen = MODES.find((m) => m === id)
+      if (chosen) onChange(chosen)
+    },
+  }
+}
+
 // --- The host hooks ---
 
 export interface ChatHostOptions {
@@ -145,6 +168,8 @@ export interface ChatHostOptions {
   searchCards: (query: string) => Promise<CardSearchResult[]>
   /** What the chat is about, told to the model with each turn. */
   context: () => string | null
+  /** The message box's own controls (modeControl). */
+  controls: ComposerControl[]
 }
 
 const MENTION_LIMIT = 8
@@ -163,5 +188,6 @@ export function chatHost(o: ChatHostOptions): ChatHost {
     },
     turnContext: o.context,
     enter: 'send',
+    composerControls: o.controls,
   }
 }

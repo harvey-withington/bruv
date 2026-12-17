@@ -839,9 +839,10 @@ to know of the server's AI settings.
   @mentions of cards, `bruv:` links (`lib/bruvLinks`) and each turn's
   context (`lib/chat/uncli`). Which session is a chat's is kept on this
   computer (`Shell.GetLocalUncliChat`), with the server in use, whose
-  board tools its CLI then gets. In Suggest mode a change waits on UNCLI's
-  approval card, worded by BRUV; the mode control is BRUV's own (Settings
-  and the built-in chat's button) for now. Where there is a close button,
+  board tools its CLI then gets. The AI's mode (Chat, Suggest, Edit, for
+  every chat) is a drop-down in the element's message box
+  (`modeControl`); in Suggest mode a change waits on UNCLI's approval
+  card, worded by BRUV. Where there is a close button,
   it sits in a slim bar above the element, which has no slot for one.
   Tests use the stand-in element in `lib/chat/uncli.fixtures`.
 

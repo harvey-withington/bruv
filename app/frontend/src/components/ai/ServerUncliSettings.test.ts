@@ -13,7 +13,7 @@ async function setup(engine: 'builtin' | 'uncli', status: ServerUncli = { offere
   const listUncliProviders = vi.fn(async () => clis)
   const { form } = await loadedForm({ server: { getLLMConfig: async () => ({ ...llmConfig, chat_engine: engine }), getUncli, listUncliProviders } })
   const llm = form.llm.draft!
-  render(ServerUncliSettings, { llm, server: form.server, reach })
+  render(ServerUncliSettings, { llm, saved: form.llm.loaded, server: form.server, reach })
   return { llm, getUncli, listUncliProviders }
 }
 

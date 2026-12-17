@@ -6,9 +6,9 @@
   import UncliSetupDialog from './UncliSetupDialog.svelte'
 
   // The CLIs a UNCLI can run chats on, like the API providers above them:
-  // each one ready, or why not, with Set up for the one UNCLI sets up
-  // (its first: UNCLI's steps download and sign in that one). Set up
-  // stays in sight, disabled with why, where UNCLI can't be reached.
+  // each one ready, or why not, with Set up (UncliSetupDialog) for one
+  // that isn't. Set up stays in sight, disabled with why, where UNCLI
+  // can't be reached.
   interface Props {
     /** Null while they are being read. */
     providers: UncliProvider[] | null
@@ -32,12 +32,12 @@
 {#if error}
   <p class="field-hint error" role="alert">{error}</p>
 {:else if !providers}
-  <p class="field-hint">{t('common.loading')}</p>
+  <p class="field-hint" aria-busy="true">{t('uncli.cli.checking')}</p>
 {:else if providers.length === 0}
   <p class="field-hint">{t('uncli.runs_on.none')}</p>
 {:else}
   <ul class="clis" aria-label={t('uncli.cli.list')}>
-    {#each providers as provider, i (provider.id)}
+    {#each providers as provider (provider.id)}
       <li class="cli">
         <span class="cli-mark" class:ready={provider.ready}>
           {#if provider.ready}<CircleCheck size={16} />{:else}<CircleAlert size={16} />{/if}
@@ -46,7 +46,7 @@
           <span class="cli-name">{provider.name}</span>
           <span class="cli-state">{provider.ready ? t('uncli.cli.ready') : provider.reason || t('uncli.cli.not_ready')}</span>
         </span>
-        {#if !provider.ready && i === 0}
+        {#if !provider.ready}
           <button class="btn" disabled={!reach} title={reach ? undefined : unavailable} onclick={() => (settingUp = provider)}>{t('uncli.cli.setup')}</button>
         {/if}
       </li>
@@ -58,7 +58,7 @@
 {/if}
 
 {#if settingUp && reach}
-  <UncliSetupDialog {reach} cli={settingUp.name} onclose={closeSetup} />
+  <UncliSetupDialog {reach} provider={settingUp} onclose={closeSetup} />
 {/if}
 
 <style>

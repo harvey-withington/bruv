@@ -270,6 +270,10 @@ read outside it.
 - A feature with nothing to act on stays visible, disabled, with a line
   saying what is missing (the vault picker with no vaults).
 - Action labels are short verbs ("Delete"); the tooltip says the rest.
+- A phone's keyboard shrinks the page rather than sliding it up
+  (`interactive-widget=resizes-content` in `index.html`'s viewport), so
+  `#app`'s `100dvh` ends at the keyboard and what is above a focused field
+  (a chat's messages) stays in sight.
 
 ## Inbox
 
@@ -445,8 +449,13 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
     server's sign-in; once chosen, why the server's UNCLI can't run if it
     can't, else its CLIs and the CLI new chats open on.
   - Both list CLIs with `UncliCliList`: each ready, or why not, and Set up
-    for UNCLI's first CLI, which opens `UncliSetupDialog` (UNCLI's own
-    download and sign-in steps: its element with no session). Set up stays
+    for each that isn't, which opens `UncliSetupDialog`: BRUV's own two
+    steps, Install (with the download's progress) and Sign in, over UNCLI's
+    client (`lib/chat/uncliSetup`). A CLI signs in its own way: by link (a
+    page to open, then the code it shows pasted back; UNCLI's first CLI
+    only), by device (a page and a code to enter there), or elsewhere (its
+    own app or terminal on UNCLI's computer, which is said, with Check
+    again). Set up stays
     in sight, disabled with why, where UNCLI can't be reached (the server's
     lets a device in only once the choice is saved). `RunsOnSelect` is the
     one picker for the CLI and model new chats open on (a CLI that can't

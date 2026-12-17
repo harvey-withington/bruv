@@ -1,8 +1,8 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import type { LLMConfig, ServerApi, ServerUncli, UncliProvider } from '../../lib/api/contract.gen'
   import type { UncliReach } from '../../lib/chat/engine.svelte'
   import { t } from '../../lib/i18n'
-  import { session } from '../../lib/session.svelte'
   import { errorMessage } from '../../lib/toast.svelte'
   import RunsOnSelect from './RunsOnSelect.svelte'
   import UncliCliList from './UncliCliList.svelte'
@@ -17,11 +17,13 @@
   interface Props {
     /** The server's AI settings as the dialog has them. */
     llm: LLMConfig
+    /** The same, as last saved: once the choice is saved, the server lets this device in. */
+    saved: LLMConfig | null
     server: ServerApi
     /** Where this device reaches the server's UNCLI. */
     reach: UncliReach
   }
-  let { llm, server, reach }: Props = $props()
+  let { llm, saved, server, reach }: Props = $props()
 
   const id = $props.id()
   let status = $state<ServerUncli | null>(null)
@@ -54,7 +56,12 @@
   $effect(() => {
     if (uncli && !status && !error) void readStatus().then(readProviders)
   })
-  $effect(() => session.onSettingsChanged((kind) => kind === 'llm_config' && status && void readStatus()))
+  $effect(() => {
+    const engine = saved?.chat_engine
+    untrack(() => {
+      if (engine && status && status.offered !== (engine === 'uncli')) void readStatus()
+    })
+  })
 
   const problem = $derived.by(() => {
     if (error) return error

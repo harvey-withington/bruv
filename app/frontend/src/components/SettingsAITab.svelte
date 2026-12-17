@@ -36,7 +36,7 @@
         <UncliChatSettings ui={form.ui.draft} shell={form.shell} />
         {#if llm}
           <div class="field-subsection-label">{t('uncli.server.section')}</div>
-          <ServerUncliSettings {llm} server={form.server} reach={{ url: `${session.serverUrl}/uncli`, token: session.token }} />
+          <ServerUncliSettings {llm} saved={form.llm.loaded} server={form.server} reach={{ url: `${session.serverUrl}/uncli`, token: session.token }} />
         {/if}
       </section>
     {/if}

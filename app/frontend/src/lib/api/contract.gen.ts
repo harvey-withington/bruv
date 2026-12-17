@@ -1410,6 +1410,8 @@ export interface UIPreferences {
   local_server_port: number
   document_layouts: Record<string, string>
   document_outline: boolean
+  chat_engine: ChatEngine
+  uncli_runs_on: UncliRunsOn
 }
 
 export interface UIPreferencesEdit {
@@ -1426,6 +1428,27 @@ export interface UIPreferencesEdit {
   local_server_port?: number | null
   document_layouts?: Record<string, string> | null
   document_outline?: boolean | null
+  chat_engine?: ChatEngine | null
+  uncli_runs_on?: UncliRunsOn | null
+}
+
+export interface UncliModel {
+  id: string
+  label: string
+}
+
+export interface UncliProvider {
+  id: string
+  name: string
+  ready: boolean
+  reason?: string
+  models: UncliModel[]
+  default_model?: string
+}
+
+export interface UncliRunsOn {
+  provider: string
+  model: string
 }
 
 export interface UpdateStatus {
@@ -2012,6 +2035,8 @@ export interface ShellApi {
   getFolderChoice(title: string): Promise<string>
   /** GetLocalUncli returns where the window reaches this computer's own UNCLI (the chat engine that drives a CLI here), and whether it runs. */
   getLocalUncli(): Promise<LocalUncli>
+  /** GetLocalUncliChat returns the session of this computer's UNCLI that is a chat's, by the chat's meta; "" when it has none yet. */
+  getLocalUncliChat(meta: string): Promise<string>
   /** GetSharing returns how this computer shares BRUV with its user's other devices. */
   getSharing(): Promise<Sharing>
   /** GetSharingStatus says whether other devices can connect now, and how Tailscale stands on this computer. */
@@ -2022,10 +2047,14 @@ export interface ShellApi {
   getWorkspaceCheckout(repoID: string, workspaceID: string): Promise<WorkspaceCheckout>
   /** ListConnections lists the other BRUV Servers this desktop app has been paired with, and which is in use. The app's own server is not in the list: it is in use when none is. */
   listConnections(): Promise<ConnectionList>
+  /** ListLocalUncliProviders lists the CLIs this computer's UNCLI can run chats on, the default first, whether each is ready, and its models; none when UNCLI isn't running. Checking a CLI's sign-in can take a few seconds. */
+  listLocalUncliProviders(): Promise<UncliProvider[]>
   /** UpdateActiveConnection chooses the server the window uses from its next load: a saved server by its id, or "" for the one inside this desktop app. */
   updateActiveConnection(id: string): Promise<ActiveServer>
   /** UpdateConnection renames a saved server. */
   updateConnection(id: string, edit: ConnectionEdit): Promise<ConnectionInfo>
+  /** UpdateLocalUncliChat records a session of this computer's UNCLI as a chat's, by the chat's meta; "" forgets it. */
+  updateLocalUncliChat(meta: string, session: string): Promise<void>
   /** UpdateSharing changes how this computer shares BRUV and applies it at once: other devices can connect, or no longer can. It fails, with sharing left off, when the network can't be listened on. */
   updateSharing(edit: SharingEdit): Promise<Sharing>
   /** UpdateUIPreferences changes this device's presentation settings and returns them as saved. */
@@ -2036,7 +2065,7 @@ export interface ShellApi {
 export const methods = {
   server: ['ApplyPairingRequest', 'ApplyUpdateCheck', 'ApplyUpdateInstall', 'CreateLLMAccount', 'CreatePairing', 'CreatePushSubscription', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeletePushSubscription', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'GetPushStatus', 'GetUpdateStatus', 'ListDeviceAddresses', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
-  shell: ['ApplyDataFolderOpen', 'ApplySharingTailscale', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceCheckoutReveal', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetLocalUncli', 'GetSharing', 'GetSharingStatus', 'GetUIPreferences', 'GetWorkspaceCheckout', 'ListConnections', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateSharing', 'UpdateUIPreferences'],
+  shell: ['ApplyDataFolderOpen', 'ApplySharingTailscale', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceCheckoutReveal', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetLocalUncli', 'GetLocalUncliChat', 'GetSharing', 'GetSharingStatus', 'GetUIPreferences', 'GetWorkspaceCheckout', 'ListConnections', 'ListLocalUncliProviders', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateLocalUncliChat', 'UpdateSharing', 'UpdateUIPreferences'],
 } as const
 
 /** What each topic of the repo event feed carries. */

@@ -1,0 +1,125 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { UncliChat } from '@goodegg/uncli-chat/element'
+import type { UncliProvider } from '../api/contract.gen'
+import { t } from '../i18n'
+import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, followChatSessions, openChatSession, parseRunsOn, projectTurnContext, runsOnGroups, runsOnValue, type ChatSessions } from './uncli'
+
+/** A stand-in for the element: its events, and the sessions it makes. */
+function fakeElement(made = 'new-1') {
+  const target = new EventTarget() as UncliChat
+  target.session = ''
+  target.newSession = vi.fn(async () => made)
+  return target
+}
+
+function sessions(recorded = ''): ChatSessions & { saved: string[] } {
+  const saved: string[] = []
+  return {
+    saved,
+    get: async () => recorded,
+    set: async (s) => void saved.push(s),
+    title: () => 'Trip',
+    meta: 'bruv/r1/card/c1',
+    runsOn: null,
+  }
+}
+
+describe('a chat on UNCLI', () => {
+  it('is known by its vault and its card or project', () => {
+    expect(chatMeta('r1', { kind: 'card', id: 'c1' })).toBe('bruv/r1/card/c1')
+    expect(chatMeta('r1', { kind: 'project', id: 'p1' })).toBe('bruv/r1/project/p1')
+  })
+
+  it('shows the session it had', async () => {
+    const el = fakeElement()
+    await openChatSession(el, sessions('s1'))
+    expect(el.session).toBe('s1')
+    expect(el.newSession).not.toHaveBeenCalled()
+  })
+
+  it('starts one named after it, with its meta, on the chosen CLI and model, and records it', async () => {
+    const el = fakeElement()
+    const s = { ...sessions(), runsOn: { provider: 'claude', model: 'sonnet' } }
+    const saved: string[] = []
+    s.set = async (x) => void saved.push(x)
+    await openChatSession(el, s)
+    expect(el.newSession).toHaveBeenCalledWith('chat', '', 'sonnet', { meta: 'bruv/r1/card/c1', title: 'Trip', provider: 'claude' })
+    expect(saved).toEqual(['new-1'])
+  })
+
+  it("leaves the CLI to UNCLI when none is chosen", async () => {
+    const el = fakeElement()
+    await openChatSession(el, sessions())
+    expect(el.newSession).toHaveBeenCalledWith('chat', '', '', { meta: 'bruv/r1/card/c1', title: 'Trip' })
+  })
+
+  it('makes its New chat itself, replaces a deleted or missing one, and records one the element started', async () => {
+    const el = fakeElement()
+    const s = sessions('s1')
+    const onError = vi.fn()
+    const stop = followChatSessions(el, s, onError)
+    const newChat = new CustomEvent('uncli-new-chat', { cancelable: true })
+    el.dispatchEvent(newChat)
+    expect(newChat.defaultPrevented).toBe(true)
+    el.dispatchEvent(new CustomEvent('uncli-deleted'))
+    el.dispatchEvent(new CustomEvent('uncli-new-session', { detail: { session: 's9', previous: 's1' } }))
+    await vi.waitFor(() => expect(s.saved).toEqual(['s9', 'new-1', 'new-1']))
+    stop()
+    el.dispatchEvent(new CustomEvent('uncli-missing'))
+    expect(el.newSession).toHaveBeenCalledTimes(2)
+    expect(onError).not.toHaveBeenCalled()
+  })
+})
+
+describe('what new chats open on', () => {
+  const providers: UncliProvider[] = [
+    { id: 'claude', name: 'Claude Code', ready: true, models: [{ id: 'sonnet', label: 'Sonnet' }], default_model: 'sonnet' },
+    { id: 'codex', name: 'Codex', ready: false, reason: "Codex isn't installed", models: [] },
+  ]
+
+  it('is a group per CLI, a CLI that cannot run now listed but not chosen', () => {
+    expect(runsOnGroups(providers, t)).toEqual([
+      {
+        label: 'Claude Code',
+        options: [
+          { value: runsOnValue({ provider: 'claude', model: '' }), label: 'Claude Code · its default (Sonnet)', disabled: false },
+          { value: runsOnValue({ provider: 'claude', model: 'sonnet' }), label: 'Claude Code · Sonnet', disabled: false },
+        ],
+      },
+      { label: "Codex: Codex isn't installed", options: [{ value: runsOnValue({ provider: 'codex', model: '' }), label: 'Codex · its own choice of model', disabled: true }] },
+    ])
+  })
+
+  it('round-trips through a select, blank being UNCLI\'s default', () => {
+    expect(runsOnValue({ provider: '', model: '' })).toBe('')
+    expect(parseRunsOn('')).toEqual({ provider: '', model: '' })
+    expect(parseRunsOn(runsOnValue({ provider: 'claude', model: 'opus' }))).toEqual({ provider: 'claude', model: 'opus' })
+    expect(chosenRunsOn({ provider: '', model: '' })).toBeNull()
+  })
+})
+
+describe('the host', () => {
+  it("signs in with BRUV's token, follows bruv: links and offers cards to mention", async () => {
+    const follow = vi.fn()
+    const host = chatHost({
+      token: 'tok',
+      follow,
+      searchCards: async () => [{ card_id: 'c2', title: 'Eggs [large]', type: '', project_context: 'Home / Shop' }],
+      context: () => 'about',
+    })
+    expect(host.headers?.()).toEqual({ Authorization: 'Bearer tok' })
+    expect(host.openLink?.('bruv:card:c2')).toBe(true)
+    expect(follow).toHaveBeenCalledWith('card:c2')
+    expect(host.openLink?.('https://example.com')).toBe(false)
+    expect(await host.complete?.('eggs')).toEqual([{ label: 'Eggs [large]', detail: 'Home / Shop', insert: '[Eggs \\[large\\]](bruv:card:c2)' }])
+    expect(await host.complete?.('  ')).toEqual([])
+    expect(host.turnContext?.()).toBe('about')
+  })
+
+  it('tells the model what the user has open', () => {
+    expect(cardTurnContext({ id: 'c1', title: 'Trip', type: 'Plan', description: ' Pack light. ' })).toBe(
+      'The user has the BRUV card [Trip](bruv:card:c1), a Plan card, open beside this chat.\nIts description:\nPack light.',
+    )
+    expect(projectTurnContext({ label: 'Home / Life / Trip' })).toBe('The user has the BRUV project "Home / Life / Trip" open beside this chat.')
+  })
+})

@@ -1,0 +1,167 @@
+// A chat on UNCLI's engine (decision 0011): what BRUV does for the
+// <uncli-chat> element. That covers its sign-in, @mentions of cards,
+// bruv: links and what the chat is about with each turn. It also covers
+// which of UNCLI's sessions is the chat's, recorded on this computer
+// (Shell.GetLocalUncliChat), since UNCLI keeps a session's meta only while
+// it runs. UncliChat mounts the element; this is the logic, without
+// Svelte, so it is tested as plain functions.
+import type { ChatHost, Mention, UncliChat } from '@goodegg/uncli-chat/element'
+import type { CardSearchResult, ChatRef, UncliRunsOn, UncliProvider } from '../api/contract.gen'
+import { cardLink } from '../mentions.svelte'
+
+/** Link schemes the chat keeps in answers, besides the web's. */
+export const UNCLI_LINK_SCHEMES = 'bruv'
+
+/** What a session is for, given to UNCLI when it's made, and the key its
+ *  record is kept by: the vault's, and the card's or project's. */
+export function chatMeta(repoId: string, chat: ChatRef): string {
+  return `bruv/${repoId}/${chat.kind}/${chat.id}`
+}
+
+/** Where a chat's session is recorded, and what new ones are made with. */
+export interface ChatSessions {
+  get(): Promise<string>
+  set(session: string): Promise<void>
+  /** The chat's name as a session starts: the new session's title, which the user can rename. */
+  title(): string
+  meta: string
+  /** The CLI and model new sessions open on; null: UNCLI's default. */
+  runsOn: UncliRunsOn | null
+}
+
+/** A chosen CLI and model, or null for UNCLI's default. */
+export function chosenRunsOn(runsOn: UncliRunsOn | null | undefined): UncliRunsOn | null {
+  return runsOn?.provider || runsOn?.model ? runsOn : null
+}
+
+/** Shows the chat in el: the session it had, or a new one recorded as the chat's. */
+export async function openChatSession(el: UncliChat, sessions: ChatSessions): Promise<void> {
+  const existing = await sessions.get()
+  if (existing) {
+    el.session = existing
+    return
+  }
+  await startNewChat(el, sessions)
+}
+
+/** Starts a session for the chat on its CLI and model, and records it.
+ *  A chosen CLI that can't run now rejects with UNCLI's reason, and no
+ *  session is made. */
+export async function startNewChat(el: UncliChat, sessions: ChatSessions): Promise<void> {
+  const { provider, model } = sessions.runsOn ?? { provider: '', model: '' }
+  const created = await el.newSession('chat', '', model, { meta: sessions.meta, title: sessions.title(), ...(provider ? { provider } : {}) })
+  await sessions.set(created)
+}
+
+/** Keeps the chat's recorded session right as the element changes it.
+ *  Its New chat is made here, with the meta. A chat deleted from its
+ *  header, or one UNCLI no longer has, is replaced. A session it started
+ *  itself is recorded. Returns the cleanup. */
+export function followChatSessions(el: UncliChat, sessions: ChatSessions, onError: (e: unknown) => void): () => void {
+  const replace = () => void startNewChat(el, sessions).catch(onError)
+  const onNewChat = (e: Event) => {
+    e.preventDefault()
+    replace()
+  }
+  const onNewSession = (e: CustomEvent<{ session: string }>) => void sessions.set(e.detail.session).catch(onError)
+  el.addEventListener('uncli-new-chat', onNewChat)
+  el.addEventListener('uncli-deleted', replace)
+  el.addEventListener('uncli-missing', replace)
+  el.addEventListener('uncli-new-session', onNewSession)
+  return () => {
+    el.removeEventListener('uncli-new-chat', onNewChat)
+    el.removeEventListener('uncli-deleted', replace)
+    el.removeEventListener('uncli-missing', replace)
+    el.removeEventListener('uncli-new-session', onNewSession)
+  }
+}
+
+// --- Choosing what chats open on (Settings → AI) ---
+
+/** A <select> value for a choice: '' is UNCLI's default. */
+export function runsOnValue(r: UncliRunsOn | null | undefined): string {
+  const chosen = chosenRunsOn(r)
+  return chosen ? JSON.stringify([chosen.provider, chosen.model]) : ''
+}
+
+export function parseRunsOn(value: string): UncliRunsOn {
+  if (!value) return { provider: '', model: '' }
+  const [provider, model] = JSON.parse(value) as [string, string]
+  return { provider, model }
+}
+
+export interface RunsOnOption {
+  value: string
+  label: string
+  disabled: boolean
+}
+/** One CLI's choices; a CLI that can't run now is listed, disabled, with why. */
+export interface RunsOnGroup {
+  label: string
+  options: RunsOnOption[]
+}
+
+type Translate = (key: string, params?: Record<string, string>) => string
+
+/** The choices for what chats open on, a group per CLI: its default model, then each model. */
+export function runsOnGroups(providers: readonly UncliProvider[], t: Translate): RunsOnGroup[] {
+  return providers.map((p) => {
+    const disabled = !p.ready
+    const defaultLabel = p.models.find((m) => m.id === p.default_model)?.label ?? p.default_model ?? ''
+    return {
+      label: p.ready ? p.name : t('uncli.runs_on.unready', { cli: p.name, reason: p.reason ?? '' }),
+      options: [
+        {
+          value: runsOnValue({ provider: p.id, model: '' }),
+          label: defaultLabel ? t('uncli.runs_on.cli_default', { cli: p.name, model: defaultLabel }) : t('uncli.runs_on.cli_picks', { cli: p.name }),
+          disabled,
+        },
+        ...p.models.map((m) => ({ value: runsOnValue({ provider: p.id, model: m.id }), label: `${p.name} · ${m.label}`, disabled })),
+      ],
+    }
+  })
+}
+
+// --- What each turn is told (model-facing, so not localized, like
+// BRUV's own chat prompts) ---
+
+export function cardTurnContext(card: { id: string; title: string; type: string; description: string }): string {
+  const type = card.type ? `, a ${card.type} card,` : ''
+  const about = card.description.trim() ? `\nIts description:\n${card.description.trim()}` : ''
+  return `The user has the BRUV card ${cardLink(card.title, card.id)}${type} open beside this chat.${about}`
+}
+
+export function projectTurnContext(project: { label: string }): string {
+  return `The user has the BRUV project "${project.label}" open beside this chat.`
+}
+
+// --- The host hooks ---
+
+export interface ChatHostOptions {
+  /** The token BRUV's sign-in in front of /uncli/ wants. */
+  token: string
+  /** Follows a bruv: link, given what follows "bruv:" ("card:<id>"). */
+  follow: (target: string) => void
+  searchCards: (query: string) => Promise<CardSearchResult[]>
+  /** What the chat is about, told to the model with each turn. */
+  context: () => string | null
+}
+
+const MENTION_LIMIT = 8
+
+export function chatHost(o: ChatHostOptions): ChatHost {
+  return {
+    headers: () => ({ Authorization: `Bearer ${o.token}` }),
+    openLink: (href) => {
+      if (!href.startsWith('bruv:')) return false
+      o.follow(href.slice('bruv:'.length))
+      return true
+    },
+    complete: async (query): Promise<Mention[]> => {
+      const hits = query.trim() ? await o.searchCards(query.trim()) : []
+      return hits.slice(0, MENTION_LIMIT).map((h) => ({ label: h.title, detail: h.project_context || undefined, insert: cardLink(h.title, h.card_id) }))
+    },
+    turnContext: o.context,
+    enter: 'send',
+  }
+}

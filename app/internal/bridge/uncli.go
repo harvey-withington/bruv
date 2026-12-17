@@ -1,5 +1,11 @@
 package bridge
 
+import (
+	"context"
+
+	"github.com/harvey-withington/bruv/app/internal/uncliengine"
+)
+
 // The desktop app's UNCLI runs in its own server, on this computer, with
 // this computer's CLIs and their sign-in (decision 0011). The window
 // reaches it there whichever server it shows: its chats are this
@@ -34,4 +40,19 @@ func (s *Shell) GetLocalUncli() (LocalUncli, error) {
 		Account: status.Account,
 		Detail:  status.Detail,
 	}, nil
+}
+
+// ListLocalUncliProviders lists the CLIs this computer's UNCLI can run chats on, the default first, whether each is ready, and its models; none when UNCLI isn't running. Checking a CLI's sign-in can take a few seconds.
+func (s *Shell) ListLocalUncliProviders() ([]uncliengine.UncliProvider, error) {
+	return s.uncli.Providers(context.Background()), nil
+}
+
+// GetLocalUncliChat returns the session of this computer's UNCLI that is a chat's, by the chat's meta; "" when it has none yet.
+func (s *Shell) GetLocalUncliChat(meta string) (string, error) {
+	return s.uncliChats.Get(meta)
+}
+
+// UpdateLocalUncliChat records a session of this computer's UNCLI as a chat's, by the chat's meta; "" forgets it.
+func (s *Shell) UpdateLocalUncliChat(meta, session string) error {
+	return s.uncliChats.Set(meta, session)
 }

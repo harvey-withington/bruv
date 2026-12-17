@@ -26,6 +26,8 @@ export const uiPreferences: UIPreferences = {
   local_server_port: 0,
   document_layouts: {},
   document_outline: false,
+  chat_engine: 'builtin',
+  uncli_runs_on: { provider: '', model: '' },
 }
 
 export const sharing: Sharing = { enabled: false, keep_awake: 'plugged_in', start_at_sign_in: false }

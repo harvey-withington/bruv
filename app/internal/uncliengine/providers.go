@@ -1,0 +1,43 @@
+package uncliengine
+
+import "context"
+
+// UncliProvider is a CLI the engine's sessions can run on, for the settings'
+// choice of what chats open on.
+type UncliProvider struct {
+	// ID is what a new session's provider takes: claude, …
+	ID string `json:"id"`
+	// Name is the CLI's: Claude Code.
+	Name string `json:"name"`
+	// Ready is true when a session can start on it now.
+	Ready bool `json:"ready"`
+	// Reason says why not, in a sentence to show.
+	Reason string       `json:"reason,omitempty"`
+	Models []UncliModel `json:"models"`
+	// DefaultModel is what a session on it starts on when none is chosen;
+	// "" where the CLI picks.
+	DefaultModel string `json:"default_model,omitempty"`
+}
+
+// UncliModel is one a provider's sessions can run on.
+type UncliModel struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// Providers lists the engine's CLIs, the default first; none when it
+// isn't running. Checking a CLI's sign-in can take a few seconds.
+func (e *Engine) Providers(ctx context.Context) []UncliProvider {
+	out := []UncliProvider{}
+	if e == nil || e.core == nil {
+		return out
+	}
+	for _, p := range e.core.Providers(ctx) {
+		q := UncliProvider{ID: p.ID, Name: p.Name, Ready: p.Ready, Reason: p.Reason, DefaultModel: p.DefaultModel, Models: []UncliModel{}}
+		for _, m := range p.Models {
+			q.Models = append(q.Models, UncliModel{ID: m.ID, Label: m.Label})
+		}
+		out = append(out, q)
+	}
+	return out
+}

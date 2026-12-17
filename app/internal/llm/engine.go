@@ -5,10 +5,12 @@ type ChatEngine string
 
 const (
 	// EngineBuiltin is BRUV's own chat engine (internal/chat): the
-	// default, and the only one this build has.
+	// default.
 	EngineBuiltin ChatEngine = "builtin"
-	// EngineUncli is the UNCLI engine BRUV 1.0 could be switched to. It
-	// is read so a later build can honour it; nothing here runs it.
+	// EngineUncli is a CLI driven through UNCLI (decision 0011). A device
+	// chooses it for its own chats (settings.UIPreferences); the server's
+	// setting here, which BRUV 1.0 had, is read so a server that runs a
+	// UNCLI of its own can honour it for devices without one.
 	EngineUncli ChatEngine = "uncli"
 )
 

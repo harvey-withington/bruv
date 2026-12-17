@@ -114,6 +114,8 @@ async function readFrom<T>(load: () => Promise<void>, current: () => { value: T 
 export class SettingsForm {
   readonly preferences: SettingsSection<Preferences>
   readonly ui: SettingsSection<UIPreferences>
+  /** The desktop shell, which lists this computer's CLIs; null in a browser. */
+  readonly shell: ShellApi | null
   /** How the desktop app shares its server with this user's other devices: the computer's, so absent in a browser. */
   readonly sharing: SettingsSection<Sharing>
   readonly notify: SettingsSection<NotifyConfig>
@@ -134,6 +136,7 @@ export class SettingsForm {
     this.notify = new SettingsSection('settings.section.notify', { read: () => server.getNotifyConfig(), write: (edit) => server.updateNotifyConfig(edit) })
     this.llm = new SettingsSection('settings.section.llm', { read: () => server.getLLMConfig(), write: (edit) => server.updateLLMConfig(tidyConfigEdit(edit)) })
     this.ai = new LLMSettings(server)
+    this.shell = shell
     this.ui = new SettingsSection('settings.section.ui', shell && { read: () => shell.getUIPreferences(), write: (edit) => shell.updateUIPreferences(edit) })
     this.sharing = new SettingsSection('settings.section.sharing', shell && { read: () => shell.getSharing(), write: (edit) => shell.updateSharing(edit) })
     const captures = vault?.captures

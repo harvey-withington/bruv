@@ -6,6 +6,7 @@ import (
 
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 // What the choices among UI preferences may be.
@@ -13,7 +14,15 @@ var (
 	themes          = []string{"dark", "light", "system"}
 	typeBadges      = []string{"text", "color", "hidden"}
 	documentLayouts = []string{"edit", "split", "preview"}
+	chatEngines     = []llm.ChatEngine{llm.EngineBuiltin, llm.EngineUncli}
 )
+
+// UncliRunsOn is the CLI and model new UNCLI chats open on; blank: UNCLI's
+// default, and the CLI's own model.
+type UncliRunsOn struct {
+	Provider string `json:"provider"`
+	Model    string `json:"model"`
+}
 
 // UIPreferences are one device's own presentation settings
 // (clientdata/ui_preferences.json): each device keeps its theme, language
@@ -43,6 +52,12 @@ type UIPreferences struct {
 	DocumentLayouts map[string]string `json:"document_layouts"`
 	// DocumentOutline shows the document editor's outline pane.
 	DocumentOutline bool `json:"document_outline"`
+	// ChatEngine is what this device's chats run on: BRUV's own engine,
+	// or a CLI on this computer through its UNCLI (decision 0011). A
+	// device's own, since UNCLI and its CLIs' sign-in are.
+	ChatEngine llm.ChatEngine `json:"chat_engine"`
+	// UncliRunsOn is the CLI and model its new UNCLI chats open on.
+	UncliRunsOn UncliRunsOn `json:"uncli_runs_on"`
 }
 
 // UIPreferencesEdit changes a device's UI preferences. Nil fields are
@@ -61,6 +76,8 @@ type UIPreferencesEdit struct {
 	LocalServerPort        *int               `json:"local_server_port,omitempty"`
 	DocumentLayouts        *map[string]string `json:"document_layouts,omitempty"`
 	DocumentOutline        *bool              `json:"document_outline,omitempty"`
+	ChatEngine             *llm.ChatEngine    `json:"chat_engine,omitempty"`
+	UncliRunsOn            *UncliRunsOn       `json:"uncli_runs_on,omitempty"`
 }
 
 // DefaultUIPreferences is what a device starts with.
@@ -76,6 +93,7 @@ func DefaultUIPreferences() UIPreferences {
 		InboxActivityLimit:    25,
 		DocumentLayouts:       map[string]string{},
 		DocumentOutline:       true,
+		ChatEngine:            llm.EngineBuiltin,
 	}
 }
 
@@ -99,6 +117,9 @@ func OpenUI(data datadir.Dir) (*UIStore, error) {
 	return &UIStore{prefs: &file[UIPreferences]{path: path, seed: legacy, defaults: DefaultUIPreferences, tidy: func(p *UIPreferences) {
 		if p.DocumentLayouts == nil {
 			p.DocumentLayouts = map[string]string{}
+		}
+		if p.ChatEngine == "" {
+			p.ChatEngine = llm.EngineBuiltin
 		}
 	}}}, nil
 }
@@ -127,6 +148,8 @@ func (s *UIStore) Update(edit UIPreferencesEdit) (UIPreferences, error) {
 		set(&p.LocalServerPort, edit.LocalServerPort)
 		set(&p.DocumentLayouts, edit.DocumentLayouts)
 		set(&p.DocumentOutline, edit.DocumentOutline)
+		set(&p.ChatEngine, edit.ChatEngine)
+		set(&p.UncliRunsOn, edit.UncliRunsOn)
 		return nil
 	})
 }
@@ -137,6 +160,9 @@ func (edit UIPreferencesEdit) check() error {
 	}
 	if edit.TypeBadgeDisplay != nil && !slices.Contains(typeBadges, *edit.TypeBadgeDisplay) {
 		return core.Errorf(core.ErrInvalid, "%q is not a way to show a card's type: use %s", *edit.TypeBadgeDisplay, strings.Join(typeBadges, ", "))
+	}
+	if edit.ChatEngine != nil && !slices.Contains(chatEngines, *edit.ChatEngine) {
+		return core.Errorf(core.ErrInvalid, "%q is not a chat engine: use %s or %s", *edit.ChatEngine, llm.EngineBuiltin, llm.EngineUncli)
 	}
 	if edit.Locale != nil && strings.TrimSpace(*edit.Locale) == "" {
 		return core.Errorf(core.ErrInvalid, "a language is needed")

@@ -2,10 +2,11 @@
   import type { CardDetail } from '../lib/api/contract.gen'
   import { cardSplit, MIN_PANE } from '../lib/cardSplit.svelte'
   import { chatPanel } from '../lib/chat/panel.svelte'
+  import { cardTurnContext } from '../lib/chat/uncli'
   import { t } from '../lib/i18n'
   import type { VaultStore } from '../lib/vault.svelte'
   import { viewport } from '../lib/viewport.svelte'
-  import ChatPanel from './chat/ChatPanel.svelte'
+  import ChatSurface from './chat/ChatSurface.svelte'
   import SlideOutPanel from './SlideOutPanel.svelte'
   import Splitter from './Splitter.svelte'
 
@@ -25,6 +26,7 @@
   const phone = $derived(viewport.layout === 'phone')
   let pane = $state<HTMLElement | null>(null)
   const chat = $derived({ kind: 'card' as const, id: detail.card.id })
+  const about = $derived(cardTurnContext({ ...detail.card, description: detail.card.description ?? '' }))
 </script>
 
 <SlideOutPanel width={phone ? null : cardSplit.chat}>
@@ -43,9 +45,9 @@
   {/if}
   <div class="chat" bind:this={pane}>
     {#if phone}
-      <ChatPanel {vault} {chat} onclose={() => chatPanel.toggleCard()} />
+      <ChatSurface {vault} {chat} title={detail.card.title} {about} onclose={() => chatPanel.toggleCard()} />
     {:else}
-      <ChatPanel {vault} {chat} closeLabel={t('card.close')} {onclose} />
+      <ChatSurface {vault} {chat} title={detail.card.title} {about} closeLabel={t('card.close')} {onclose} />
     {/if}
   </div>
 </SlideOutPanel>

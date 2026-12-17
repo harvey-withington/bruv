@@ -432,6 +432,12 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
   in 1.0, they save the providers and models being edited first (their
   tooltips say so); a provider just added opens on Find models, which
   makes it. Cancel can't take back what they saved.
+- Chats on this device (`components/ai/UncliChatSettings`), under them,
+  is the form's `ui` section: what this device's chats run on, and with
+  a CLI chosen, which CLI and model new chats open on, read from this
+  computer's UNCLI only then (a CLI that can't run now is listed,
+  disabled, with why). In a browser it stays in sight, disabled, saying
+  it is the desktop app's.
 - AI Behavior, under them, is the form's `llm` section.
 - An API key is write-only: a saved one is never shown, only said to be
   set (with its last characters); one is sent only when typed. Forget key
@@ -820,6 +826,21 @@ to know of the server's AI settings.
   edit the vault refused says why on hover, and a toast counts them.
 - Create with AI, in a card's chat, sends what is typed as a fill-in
   turn: the AI's changes are made at once, whatever the mode.
+- `ChatSurface` is what a card's and a project's chat mount: `ChatPanel`,
+  or, where the device chose a CLI (Settings → AI, Chats run on; decision
+  0011), `UncliChat`, UNCLI's `<uncli-chat>` on this computer's UNCLI.
+  It is given the chat's name (a new session's title) and what it is
+  about (`cardTurnContext`, `projectTurnContext`: model-facing, so not
+  localized). Until the device's UNCLI is known it says Loading; one that
+  can't run leaves `ChatPanel` with a line above it saying why.
+- `UncliChat` loads the element when a chat first opens (it is large).
+  UNCLI draws the chat, its header (New chat, delete, the model), its
+  sign-in steps and approvals; BRUV gives it the window's token,
+  @mentions of cards, `bruv:` links (`lib/bruvLinks`) and each turn's
+  context (`lib/chat/uncli`). Which session is a chat's is kept on this
+  computer (`Shell.GetLocalUncliChat`). Where there is a close button,
+  it sits in a slim bar above the element, which has no slot for one.
+  Tests use the stand-in element in `lib/chat/uncli.fixtures`.
 
 ## Capture
 

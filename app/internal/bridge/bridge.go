@@ -77,6 +77,10 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	// chats whichever server it shows (decision 0011).
 	engine := uncliengine.Start(uncliengine.Options{DataDir: filepath.Join(data.Root(), "uncli"), Origins: remote.DesktopOrigins})
 	defer engine.Close()
+	chatsPath, err := data.Client("uncli_chats.json")
+	if err != nil {
+		return err
+	}
 	handler := remote.NewHandler(svc, remote.Options{
 		Origins:   remote.DesktopOrigins,
 		Frontend:  frontend,
@@ -109,7 +113,7 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	if err != nil {
 		return err
 	}
-	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data, sharing: sharing, uncli: engine}
+	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data, sharing: sharing, uncli: engine, uncliChats: uncliengine.OpenChats(chatsPath)}
 	store, err := openBounds(data)
 	if err != nil {
 		return err

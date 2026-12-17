@@ -33,6 +33,8 @@ type Shell struct {
 	sharing *sharer
 	// uncli is this computer's chat engine for CLIs (uncli.go).
 	uncli *uncliengine.Engine
+	// uncliChats records which of its sessions is each chat's.
+	uncliChats *uncliengine.Chats
 }
 
 // localServer is how the desktop window reaches the app's own server.

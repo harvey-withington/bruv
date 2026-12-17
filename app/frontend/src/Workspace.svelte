@@ -7,7 +7,7 @@
   import Breadcrumb from './components/Breadcrumb.svelte'
   import CaptureDialog from './components/capture/CaptureDialog.svelte'
   import CardDialog from './components/CardDialog.svelte'
-  import ChatPanel from './components/chat/ChatPanel.svelte'
+  import ChatSurface from './components/chat/ChatSurface.svelte'
   import InboxView from './components/InboxView.svelte'
   import MentionPicker from './components/MentionPicker.svelte'
   import NotificationBell from './components/NotificationBell.svelte'
@@ -24,6 +24,7 @@
   import { agentScreens } from './lib/agents/dialog.svelte'
   import { appScreens } from './lib/appScreens.svelte'
   import { captureDialog } from './lib/capture/dialog.svelte'
+  import { projectTurnContext } from './lib/chat/uncli'
   import { sharedFromLocation } from './lib/capture/options'
   import { t } from './lib/i18n'
   import { bare, typingIn } from './lib/keys'
@@ -31,6 +32,7 @@
   import { recallProject, rememberProject } from './lib/lastProject'
   import { mentions } from './lib/mentions.svelte'
   import { offlineView } from './lib/offline.svelte'
+  import { projectLabel } from './lib/pins'
   import { route } from './lib/route.svelte'
   import { session } from './lib/session.svelte'
   import { sidePanel, type SideTab } from './lib/sidePanel.svelte'
@@ -170,12 +172,13 @@
       <div class="board"><ProjectBoard {vault} onopencard={(cardId) => route.openCard(cardId)} /></div>
       {#if sidePanel.open && route.project}
         {@const projectId = route.project}
+        {@const path = vault.path(projectId)}
         <SidePanel tabs={sideTabs}>
           {#snippet children(active: SideTab)}
             <!-- Both tabs stay mounted, the one behind hidden, so the chat keeps its draft and place, as 1.0's. -->
-            <div class="pane" hidden={active !== 'chat'}><ChatPanel {vault} chat={{ kind: 'project', id: projectId }} /></div>
+            <div class="pane" hidden={active !== 'chat'}><ChatSurface {vault} chat={{ kind: 'project', id: projectId }} title={path?.project.name ?? ''} about={projectTurnContext({ label: path ? projectLabel(path) : '' })} /></div>
             <div class="pane" hidden={active !== 'workspace'}>
-              <WorkspacePanel {vault} {projectId} projectName={vault.path(projectId)?.project.name ?? ''} local={session.local} />
+              <WorkspacePanel {vault} {projectId} projectName={path?.project.name ?? ''} local={session.local} />
             </div>
           {/snippet}
         </SidePanel>

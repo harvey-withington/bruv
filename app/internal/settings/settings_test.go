@@ -11,6 +11,7 @@ import (
 
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/datadir"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 func ptr[T any](v T) *T { return &v }
@@ -111,7 +112,9 @@ func TestDefaultsAreBRUV1s(t *testing.T) {
 		"llm_nudge_shown": false,
 		"local_server_port": 0,
 		"document_layouts": {},
-		"document_outline": true
+		"document_outline": true,
+		"chat_engine": "builtin",
+		"uncli_runs_on": {"provider": "", "model": ""}
 	}`)
 
 	profile := must(store.Profile())(t)
@@ -393,7 +396,7 @@ func TestUIPreferencesAreSeededFromTheOlderPreferencesFile(t *testing.T) {
 	if got.Theme != "light" || got.SidebarWidth != 310 || got.DocumentLayouts["markdown"] != "split" {
 		t.Errorf("seeded = %+v", got)
 	}
-	if got.Locale != "en" || !got.DocumentOutline {
+	if got.Locale != "en" || !got.DocumentOutline || got.ChatEngine != llm.EngineBuiltin {
 		t.Errorf("keys the older file lacks didn't default: %+v", got)
 	}
 
@@ -425,6 +428,7 @@ func TestUIPreferencesRoundTripEveryKey(t *testing.T) {
 		ReopenLastRepo: false, Theme: "system", Locale: "fr", ConfirmBeforeDelete: false, SidebarWidth: 300,
 		TypeBadgeDisplay: "hidden", InboxRecentCardsLimit: 5, InboxActivityLimit: 9, SidebarCollapseDefault: true,
 		LLMNudgeShown: true, LocalServerPort: 9871, DocumentLayouts: map[string]string{"fountain": "preview"}, DocumentOutline: false,
+		ChatEngine: llm.EngineUncli, UncliRunsOn: UncliRunsOn{Provider: "claude", Model: "sonnet"},
 	}
 	got := must(ui.Update(UIPreferencesEdit{
 		ReopenLastRepo: &want.ReopenLastRepo, Theme: &want.Theme, Locale: &want.Locale,
@@ -433,6 +437,7 @@ func TestUIPreferencesRoundTripEveryKey(t *testing.T) {
 		InboxActivityLimit: &want.InboxActivityLimit, SidebarCollapseDefault: &want.SidebarCollapseDefault,
 		LLMNudgeShown: &want.LLMNudgeShown, LocalServerPort: &want.LocalServerPort,
 		DocumentLayouts: &want.DocumentLayouts, DocumentOutline: &want.DocumentOutline,
+		ChatEngine: &want.ChatEngine, UncliRunsOn: &want.UncliRunsOn,
 	}))(t)
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("saved = %+v\nwant    %+v", got, want)
@@ -457,6 +462,7 @@ func TestUIPreferencesRefuseWhatIsNotAChoice(t *testing.T) {
 		"activity":   {InboxActivityLimit: ptr(0)},
 		"port":       {LocalServerPort: ptr(70000)},
 		"doc layout": {DocumentLayouts: ptr(map[string]string{"markdown": "sideways"})},
+		"engine":     {ChatEngine: ptr(llm.ChatEngine("api"))},
 	} {
 		if _, err := ui.Update(edit); core.CodeOf(err) != core.ErrInvalid {
 			t.Errorf("%s: err = %v, want invalid", name, err)

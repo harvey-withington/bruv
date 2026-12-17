@@ -1,7 +1,7 @@
 <script lang="ts">
   import { renderInline, renderMarkdown } from '../lib/markdown'
   import { taskToggleFromClick } from '../lib/markdownTasks'
-  import { route } from '../lib/route.svelte'
+  import { followBruv } from '../lib/bruvLinks'
   import { session } from '../lib/session.svelte'
 
   // Text a user (or an agent, an import, the clipper) wrote, shown as
@@ -35,10 +35,7 @@
   })
 
   function follow(link: HTMLAnchorElement): void {
-    const [kind, id] = (link.dataset.bruv ?? '').split(/:(.*)/)
-    if (kind === 'card' && id) route.openCard(id)
-    else if (kind === 'project' && id) route.showProject(id)
-    else if (link.href) window.open(link.href, '_blank', 'noopener')
+    if (!followBruv(link.dataset.bruv ?? '') && link.href) window.open(link.href, '_blank', 'noopener')
   }
 
   function onClick(event: MouseEvent): void {

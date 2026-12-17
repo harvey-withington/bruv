@@ -1,0 +1,136 @@
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import { X } from 'lucide-svelte'
+  import type { UncliChat } from '@goodegg/uncli-chat/element'
+  import type { ChatRef, LocalUncli, ShellApi, UncliRunsOn } from '../../lib/api/contract.gen'
+  import { followBruv } from '../../lib/bruvLinks'
+  import { chatHost, chatMeta, chosenRunsOn, followChatSessions, openChatSession, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
+  import { t } from '../../lib/i18n'
+  import { theme } from '../../lib/theme.svelte'
+  import { errorMessage, showToast } from '../../lib/toast.svelte'
+  import type { VaultStore } from '../../lib/vault.svelte'
+
+  // A card's or a project's chat on a CLI of this computer, through the
+  // desktop app's UNCLI (decision 0011): UNCLI's <uncli-chat> showing the
+  // chat's session. The element shows UNCLI's own steps until its CLI is
+  // ready (download, sign-in), the approvals, and its own header (New
+  // chat, delete, the model). BRUV gives it its sign-in, @mentions of
+  // cards, bruv: links, and what the chat is about with each turn.
+  interface Props {
+    vault: VaultStore
+    chat: ChatRef
+    shell: ShellApi
+    local: LocalUncli
+    /** The chat's name, a new session's title. */
+    title: string
+    /** What the chat is about, told to the model with each turn. */
+    about: string
+    /** The CLI and model new sessions open on. */
+    runsOn: UncliRunsOn | null
+    onclose?: () => void
+    closeLabel?: string
+  }
+  let { vault, chat, shell, local, title, about, runsOn, onclose, closeLabel }: Props = $props()
+
+  let loaded = $state(false)
+  let error = $state('')
+  let el = $state<UncliChat | null>(null)
+  const meta = $derived(chatMeta(vault.repoId, chat))
+
+  // The element (a large module) loads when a chat first opens, not with the app.
+  $effect(() => {
+    untrack(() => {
+      import('@goodegg/uncli-chat/element').then(
+        () => (loaded = true),
+        (e: unknown) => (error = t('uncli.error.load', { error: errorMessage(e) })),
+      )
+    })
+  })
+
+  // The host is set as the element mounts, before it connects with its
+  // src, so its first request carries BRUV's sign-in.
+  $effect(() => {
+    const target = el
+    if (!target) return
+    untrack(() => {
+      target.host = chatHost({
+        token: local.token,
+        follow: (to) => void followBruv(to),
+        searchCards: (query) => vault.searchCards(query, 8),
+        context: () => about,
+      })
+    })
+  })
+
+  // The chat's session, again whenever the chat changes, kept right as the
+  // element starts, deletes or loses sessions.
+  $effect(() => {
+    const target = el
+    const key = meta
+    if (!target) return
+    return untrack(() => {
+      const sessions: ChatSessions = {
+        get: () => shell.getLocalUncliChat(key),
+        set: (session) => shell.updateLocalUncliChat(key, session),
+        title: () => title,
+        meta: key,
+        runsOn: chosenRunsOn(runsOn),
+      }
+      openChatSession(target, sessions).catch((e: unknown) => (error = t('uncli.error.session', { error: errorMessage(e) })))
+      return followChatSessions(target, sessions, (e) => showToast(t('uncli.error.session', { error: errorMessage(e) }), 'error'))
+    })
+  })
+</script>
+
+<section class="uncli-chat" aria-label={t(chat.kind === 'project' ? 'chat.project_title' : 'chat.title')}>
+  {#if onclose}
+    <div class="uncli-bar">
+      <span class="uncli-via">{t('uncli.via')}</span>
+      <button class="icon-btn" title={closeLabel ?? t('chat.close')} aria-label={closeLabel ?? t('chat.close')} onclick={onclose}><X size={16} /></button>
+    </div>
+  {/if}
+  {#if error}
+    <p class="uncli-note error" role="alert">{error}</p>
+  {:else if loaded}
+    <uncli-chat bind:this={el} src={local.url} scheme={theme.current} link-schemes={UNCLI_LINK_SCHEMES} storage-key="bruv-chat"></uncli-chat>
+  {:else}
+    <p class="uncli-note">{t('common.loading')}</p>
+  {/if}
+</section>
+
+<style>
+  .uncli-chat {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--bg-surface);
+  }
+  .uncli-bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+    border-bottom: 1px solid var(--border-muted);
+  }
+  .uncli-via {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+  uncli-chat {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+  }
+  .uncli-note {
+    margin: 1rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+  .uncli-note.error {
+    color: var(--danger);
+  }
+</style>

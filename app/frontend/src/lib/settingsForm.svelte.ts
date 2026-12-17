@@ -116,6 +116,8 @@ export class SettingsForm {
   readonly ui: SettingsSection<UIPreferences>
   /** The desktop shell, which lists this computer's CLIs; null in a browser. */
   readonly shell: ShellApi | null
+  /** The server, which says how its own UNCLI stands. */
+  readonly server: ServerApi
   /** How the desktop app shares its server with this user's other devices: the computer's, so absent in a browser. */
   readonly sharing: SettingsSection<Sharing>
   readonly notify: SettingsSection<NotifyConfig>
@@ -137,6 +139,7 @@ export class SettingsForm {
     this.llm = new SettingsSection('settings.section.llm', { read: () => server.getLLMConfig(), write: (edit) => server.updateLLMConfig(tidyConfigEdit(edit)) })
     this.ai = new LLMSettings(server)
     this.shell = shell
+    this.server = server
     this.ui = new SettingsSection('settings.section.ui', shell && { read: () => shell.getUIPreferences(), write: (edit) => shell.updateUIPreferences(edit) })
     this.sharing = new SettingsSection('settings.section.sharing', shell && { read: () => shell.getSharing(), write: (edit) => shell.updateSharing(edit) })
     const captures = vault?.captures

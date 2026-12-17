@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/svelte'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LocalUncli, ShellApi, UIPreferences } from '../../lib/api/contract.gen'
+import type { LocalUncli, ServerApi, ServerUncli, ShellApi, UIPreferences } from '../../lib/api/contract.gen'
 import { mockBackend } from '../../lib/api/mock'
 import { chatEngine } from '../../lib/chat/engine.svelte'
 import { defineFakeUncliChat, findUncliChat } from '../../lib/chat/uncli.fixtures'
 import { devicePreferences } from '../../lib/devicePreferences.svelte'
+import { session } from '../../lib/session.svelte'
 import { desktopSession } from '../../lib/thisComputer.fixtures'
 import { VaultStore } from '../../lib/vault.svelte'
 import { uiPreferences } from '../settingsFixtures'
@@ -19,6 +20,14 @@ async function setup(prefs: Partial<UIPreferences>, shell: Partial<ShellApi>) {
   const all: UIPreferences = { ...uiPreferences, ...prefs }
   await desktopSession({ getUIPreferences: async () => all, getLocalUncliChat: async () => 's1', ...shell })
   devicePreferences.value = all
+  const vault = new VaultStore('r1', mockBackend({ repo: { getChat: emptyChat } }).repo('r1'))
+  render(ChatSurface, { vault, chat: { kind: 'card', id: 'c1' }, title: 'Trip', about: '' })
+}
+
+/** A browser's chat: no shell, the server saying how its UNCLI stands. */
+async function inBrowser(uncli: ServerUncli, server: Partial<ServerApi> = {}) {
+  const backend = mockBackend({ url: 'http://ripped:9870', server: { getBuildInfo: async () => ({ version: '2.0.0', desktop: false }), listRepos: async () => [], getUncli: async () => uncli, getUncliChat: async () => 's9', ...server } })
+  await session.start(backend)
   const vault = new VaultStore('r1', mockBackend({ repo: { getChat: emptyChat } }).repo('r1'))
   render(ChatSurface, { vault, chat: { kind: 'card', id: 'c1' }, title: 'Trip', about: '' })
 }
@@ -43,5 +52,24 @@ describe('ChatSurface', () => {
     await setup({ chat_engine: 'uncli' }, { getLocalUncli: async () => ({ ...ready, ready: false, reason: 'service_account', account: 'LocalSystem' }) })
     expect(await screen.findByRole('status')).toHaveTextContent("UNCLI won't run as Windows' LocalSystem account")
     expect(await screen.findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
+  })
+
+  it("is the server's UNCLI in a browser when the server offers it", async () => {
+    await inBrowser({ offered: true, ready: true })
+    const el = await findUncliChat()
+    expect(el.getAttribute('src')).toBe('http://ripped:9870/uncli')
+    expect(el.host?.headers?.()).toEqual({ Authorization: 'Bearer test-token' })
+    await vi.waitFor(() => expect(el.session).toBe('s9'))
+  })
+
+  it("is BRUV's own in a browser when the server doesn't offer its UNCLI", async () => {
+    await inBrowser({ offered: false, ready: true })
+    expect(await screen.findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it("keeps to BRUV's own in a browser, saying why, when the server's UNCLI can't run", async () => {
+    await inBrowser({ offered: true, ready: false, reason: 'service_account', account: 'LocalSystem' })
+    expect(await screen.findByRole('status')).toHaveTextContent("the server runs as Windows' LocalSystem account")
   })
 })

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/harvey-withington/bruv/app/internal/uncliengine"
@@ -18,9 +17,6 @@ import (
 // server. Before each of those tools runs, UNCLI asks BRUV, and BRUV asks
 // the server, which knows the mode the user has chosen (Chat, Suggest,
 // Edit) and says the change in its own words.
-
-// boardServer is the board tools' name in a session's CLI.
-const boardServer = "bruv"
 
 // decideTime is the longest the server is waited on for its word on a call.
 const decideTime = 10 * time.Second
@@ -44,10 +40,11 @@ func (s *Shell) uncliChatTools(session string) (chatTools, bool) {
 		}
 		chat.Connection = active.ConnectionID
 	}
-	path, ok := chatToolsPath(meta)
+	chatMeta, ok := uncliengine.ParseChatMeta(meta)
 	if !ok {
 		return chatTools{}, false
 	}
+	path := chatMeta.ToolsPath()
 	base, token := s.local.URL, s.local.Token
 	if chat.Connection != "" {
 		c, err := s.servers.Connection(chat.Connection)
@@ -59,21 +56,6 @@ func (s *Shell) uncliChatTools(session string) (chatTools, bool) {
 	return chatTools{url: base + path, token: token}, true
 }
 
-// chatToolsPath is the server's path of a chat's tools, from its meta
-// ("bruv/<vault>/<card|project>/<id>", lib/chat/uncli's chatMeta).
-func chatToolsPath(meta string) (string, bool) {
-	parts := strings.Split(meta, "/")
-	if len(parts) != 4 || parts[0] != "bruv" || (parts[2] != "card" && parts[2] != "project") {
-		return "", false
-	}
-	for _, p := range parts[1:] {
-		if p == "" || p == "." || p == ".." {
-			return "", false
-		}
-	}
-	return "/repos/" + parts[1] + "/mcp/chat/" + parts[2] + "/" + parts[3], true
-}
-
 // uncliServers gives a session its chat's board tools; none for a session
 // that is no chat's.
 func (s *Shell) uncliServers(session string) map[string]uncliengine.MCPServer {
@@ -81,7 +63,7 @@ func (s *Shell) uncliServers(session string) map[string]uncliengine.MCPServer {
 	if !ok {
 		return nil
 	}
-	return map[string]uncliengine.MCPServer{boardServer: {URL: tools.url, Headers: map[string]string{"Authorization": "Bearer " + tools.token}}}
+	return uncliengine.Board(tools.url, tools.token)
 }
 
 // uncliDecide is BRUV's word on a call of the board tools, the server's

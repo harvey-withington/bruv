@@ -99,6 +99,22 @@ paired with no code: it is in Settings, Servers as "BRUV Server on this
 computer" (an app that already had vaults of its own saves it there and
 keeps using its own). `bruv.exe link-local-server` does the same by hand.
 
+## Chatting through a CLI
+
+Card and project chats can drive a CLI instead of an API key: Claude
+Code, say, signed in with its own plan, through UNCLI, which BRUV carries
+(Windows only). In the desktop app it is each computer's choice and its
+own CLIs: Settings, AI, Chats on this device. Phones and browsers have no
+CLI, so they chat through the server's when its AI settings say (Chats on
+phones and browsers): every paired device then shares the CLI sign-in of
+the server's computer, and an installed service has to log on as a
+person's account for it (UNCLI won't run as Windows' service accounts).
+A CLI's plan is usually one person's, so check its terms before anyone
+else chats through it. Agents stay on API keys: when this version was
+released (checked December 2026), Anthropic's terms didn't allow Claude
+plans to be used unattended from another program, and BRUV can't yet run
+an agent through a CLI anyway.
+
 ## Running a server
 
 BRUV Server is `bruv-server.exe`: the same vaults, served to the

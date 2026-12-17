@@ -438,6 +438,16 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
   computer's UNCLI only then (a CLI that can't run now is listed,
   disabled, with why). In a browser it stays in sight, disabled, saying
   it is the desktop app's.
+- Chats on phones and browsers (`components/ai/ServerUncliSettings`), under
+  that, is the `llm` section's `chat_engine`: BRUV's own engine, or the
+  server's CLIs through its UNCLI, with a warning that every paired device
+  then shares the server's sign-in, and, once chosen, why the server's
+  UNCLI can't run if it can't.
+- Agents (`components/ai/AgentEngineSettings`): what agents run on. API
+  keys, for now the only choice; a CLI's subscription is listed, disabled,
+  with the warning it will carry and each provider's line from
+  `lib/llm/terms` (a locale key per UNCLI provider id, dated to the
+  release it was checked for, never worded as lasting).
 - AI Behavior, under them, is the form's `llm` section.
 - An API key is write-only: a saved one is never shown, only said to be
   set (with its last characters); one is sent only when typed. Forget key
@@ -828,7 +838,8 @@ to know of the server's AI settings.
   turn: the AI's changes are made at once, whatever the mode.
 - `ChatSurface` is what a card's and a project's chat mount: `ChatPanel`,
   or, where the device chose a CLI (Settings → AI, Chats run on; decision
-  0011), `UncliChat`, UNCLI's `<uncli-chat>` on this computer's UNCLI.
+  0011), `UncliChat`, UNCLI's `<uncli-chat>` on this computer's UNCLI; in
+  a browser, where the server offers its UNCLI, on the server's.
   It is given the chat's name (a new session's title) and what it is
   about (`cardTurnContext`, `projectTurnContext`: model-facing, so not
   localized). Until the device's UNCLI is known it says Loading; one that
@@ -837,9 +848,11 @@ to know of the server's AI settings.
   UNCLI draws the chat, its header (New chat, delete, the model), its
   sign-in steps and approvals; BRUV gives it the window's token,
   @mentions of cards, `bruv:` links (`lib/bruvLinks`) and each turn's
-  context (`lib/chat/uncli`). Which session is a chat's is kept on this
-  computer (`Shell.GetLocalUncliChat`), with the server in use, whose
-  board tools its CLI then gets. The AI's mode (Chat, Suggest, Edit, for
+  context (`lib/chat/uncli`). It is given a place (`lib/chat/engine`'s
+  `UncliPlace`): where UNCLI is, the token, and where a chat's session is
+  kept, on this computer (`Shell.GetLocalUncliChat`, with the server in
+  use, whose board tools its CLI then gets) or on the server
+  (`GetUncliChat`). Its bar says whose CLIs answer. The AI's mode (Chat, Suggest, Edit, for
   every chat) is a drop-down in the element's message box
   (`modeControl`); in Suggest mode a change waits on UNCLI's approval
   card, worded by BRUV. Where there is a close button,

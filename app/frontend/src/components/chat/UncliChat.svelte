@@ -2,8 +2,9 @@
   import { untrack } from 'svelte'
   import { X } from 'lucide-svelte'
   import type { UncliChat } from '@goodegg/uncli-chat/element'
-  import type { ChatRef, LocalUncli, ShellApi, UncliRunsOn } from '../../lib/api/contract.gen'
+  import type { ChatRef, UncliRunsOn } from '../../lib/api/contract.gen'
   import { followBruv } from '../../lib/bruvLinks'
+  import type { UncliPlace } from '../../lib/chat/engine.svelte'
   import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
   import { t } from '../../lib/i18n'
   import { ai } from '../../lib/llm/ai.svelte'
@@ -11,9 +12,9 @@
   import { errorMessage, showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
 
-  // A card's or a project's chat on a CLI of this computer, through the
-  // desktop app's UNCLI (decision 0011): UNCLI's <uncli-chat> showing the
-  // chat's session. The element shows UNCLI's own steps until its CLI is
+  // A card's or a project's chat on a CLI, through UNCLI (decision 0011):
+  // this computer's, in the desktop app, or the server's, for a browser.
+  // UNCLI's <uncli-chat> shows the chat's session. The element shows UNCLI's own steps until its CLI is
   // ready (download, sign-in), the approvals, and its own header (New
   // chat, delete, the model). BRUV gives it its sign-in, @mentions of
   // cards, bruv: links, what the chat is about with each turn, and the
@@ -21,8 +22,8 @@
   interface Props {
     vault: VaultStore
     chat: ChatRef
-    shell: ShellApi
-    local: LocalUncli
+    /** Where its UNCLI is, and where its sessions are recorded. */
+    place: UncliPlace
     /** The chat's name, a new session's title. */
     title: string
     /** What the chat is about, told to the model with each turn. */
@@ -32,7 +33,7 @@
     onclose?: () => void
     closeLabel?: string
   }
-  let { vault, chat, shell, local, title, about, runsOn, onclose, closeLabel }: Props = $props()
+  let { vault, chat, place, title, about, runsOn, onclose, closeLabel }: Props = $props()
 
   let loaded = $state(false)
   let error = $state('')
@@ -62,7 +63,7 @@
     if (!target) return
     untrack(() => {
       target.host = chatHost({
-        token: local.token,
+        token: place.token,
         follow: (to) => void followBruv(to),
         searchCards: (query) => vault.searchCards(query, 8),
         context: () => about,
@@ -76,11 +77,12 @@
   $effect(() => {
     const target = el
     const key = meta
+    const at = place
     if (!target) return
     return untrack(() => {
       const sessions: ChatSessions = {
-        get: () => shell.getLocalUncliChat(key),
-        set: (session) => shell.updateLocalUncliChat(key, session),
+        get: () => at.getChat(key),
+        set: (session) => at.setChat(key, session),
         title: () => title,
         meta: key,
         runsOn: chosenRunsOn(runsOn),
@@ -94,14 +96,14 @@
 <section class="uncli-chat" aria-label={t(chat.kind === 'project' ? 'chat.project_title' : 'chat.title')}>
   {#if onclose}
     <div class="uncli-bar">
-      <span class="uncli-via">{t('uncli.via')}</span>
+      <span class="uncli-via">{t(place.host === 'server' ? 'uncli.via_server' : 'uncli.via')}</span>
       <button class="icon-btn" title={closeLabel ?? t('chat.close')} aria-label={closeLabel ?? t('chat.close')} onclick={onclose}><X size={16} /></button>
     </div>
   {/if}
   {#if error}
     <p class="uncli-note error" role="alert">{error}</p>
   {:else if loaded}
-    <uncli-chat bind:this={el} src={local.url} scheme={theme.current} link-schemes={UNCLI_LINK_SCHEMES} storage-key="bruv-chat"></uncli-chat>
+    <uncli-chat bind:this={el} src={place.url} scheme={theme.current} link-schemes={UNCLI_LINK_SCHEMES} storage-key="bruv-chat"></uncli-chat>
   {:else}
     <p class="uncli-note">{t('common.loading')}</p>
   {/if}

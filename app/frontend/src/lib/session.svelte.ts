@@ -4,6 +4,7 @@
 import { access, type MachineEvent } from './access.svelte'
 import type { Backend } from './api/client'
 import { forgetDevice } from './api/connection'
+import { chatEngine } from './chat/engine.svelte'
 import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo, ServerApi, SettingsKind, ShellApi } from './api/contract.gen'
 import { devicePreferences } from './devicePreferences.svelte'
 import { ai } from './llm/ai.svelte'
@@ -70,6 +71,11 @@ class Session {
     return this.#backend?.server ?? null
   }
 
+  /** This device's token with the server in use; '' before there is one. */
+  get token(): string {
+    return this.#backend?.token ?? ''
+  }
+
   /** The desktop shell, which keeps this device's settings; null in a browser. */
   get shell(): ShellApi | null {
     return this.#backend?.shell ?? null
@@ -91,6 +97,7 @@ class Session {
 
   #settingsChanged(kind: SettingsKind): void {
     ai.settingsChanged(kind)
+    chatEngine.settingsChanged(kind)
     if (kind === 'profile') void profile.load()
     for (const listener of this.#settingsListeners) listener(kind)
   }
@@ -208,6 +215,7 @@ class Session {
     updates.disconnect()
     profile.disconnect()
     ai.disconnect()
+    chatEngine.reset()
     this.#stopFocus?.()
     this.#stopFocus = null
   }

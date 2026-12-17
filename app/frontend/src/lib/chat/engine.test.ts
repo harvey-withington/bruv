@@ -1,36 +1,85 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LocalUncli } from '../api/contract.gen'
+import type { LocalUncli, ServerUncli } from '../api/contract.gen'
 import { mockBackend } from '../api/mock'
-import { chatEngine, resolveChatEngine } from './engine.svelte'
+import { chatEngine, resolveDeviceEngine, resolveServerEngine } from './engine.svelte'
 
 const ready: LocalUncli = { url: 'http://127.0.0.1:9871/uncli', token: 'tok', ready: true }
+const reach = { url: 'http://ripped:9870', token: 'phone' }
+const builtin = { engine: 'builtin', fallback: null, host: 'device', detail: '' }
 
 beforeEach(() => chatEngine.reset())
 
-describe('the chat engine', () => {
+describe('the chat engine in the desktop app', () => {
+  const { shell } = mockBackend({ shell: {} })
+
   it("is BRUV's own unless the device chose UNCLI", () => {
-    expect(resolveChatEngine(null, ready)).toEqual({ engine: 'builtin', fallback: null, detail: '' })
-    expect(resolveChatEngine({ chat_engine: 'builtin' }, ready)).toEqual({ engine: 'builtin', fallback: null, detail: '' })
-    expect(resolveChatEngine({ chat_engine: 'uncli' }, ready)).toEqual({ engine: 'uncli', local: ready })
-    expect(resolveChatEngine({ chat_engine: 'uncli' }, null)).toEqual({ engine: 'pending' })
+    expect(resolveDeviceEngine(null, shell!, ready)).toEqual(builtin)
+    expect(resolveDeviceEngine({ chat_engine: 'builtin' }, shell!, ready)).toEqual(builtin)
+    expect(resolveDeviceEngine({ chat_engine: 'uncli' }, shell!, ready)).toMatchObject({ engine: 'uncli', place: { host: 'device', url: ready.url, token: 'tok' } })
+    expect(resolveDeviceEngine({ chat_engine: 'uncli' }, shell!, null)).toEqual({ engine: 'pending' })
   })
 
   it("keeps to BRUV's own, saying why, when this computer's UNCLI can't run", () => {
-    expect(resolveChatEngine({ chat_engine: 'uncli' }, { ...ready, ready: false, reason: 'service_account', account: 'LocalSystem' })).toEqual({ engine: 'builtin', fallback: 'service_account', detail: 'LocalSystem' })
-    expect(resolveChatEngine({ chat_engine: 'uncli' }, { ...ready, ready: false, reason: 'failed', detail: 'folder locked' })).toEqual({ engine: 'builtin', fallback: 'failed', detail: 'folder locked' })
-    expect(resolveChatEngine({ chat_engine: 'uncli' }, null, 'no answer')).toEqual({ engine: 'builtin', fallback: 'failed', detail: 'no answer' })
+    expect(resolveDeviceEngine({ chat_engine: 'uncli' }, shell!, { ...ready, ready: false, reason: 'service_account', account: 'LocalSystem' })).toEqual({ engine: 'builtin', fallback: 'service_account', host: 'device', detail: 'LocalSystem' })
+    expect(resolveDeviceEngine({ chat_engine: 'uncli' }, shell!, { ...ready, ready: false, reason: 'failed', detail: 'folder locked' })).toEqual({ engine: 'builtin', fallback: 'failed', host: 'device', detail: 'folder locked' })
+    expect(resolveDeviceEngine({ chat_engine: 'uncli' }, shell!, null, 'no answer')).toEqual({ engine: 'builtin', fallback: 'failed', host: 'device', detail: 'no answer' })
   })
 
-  it("asks the shell how UNCLI stands once it's chosen, and a browser has BRUV's own", async () => {
+  it('records sessions on this computer', async () => {
+    const updateLocalUncliChat = vi.fn(async () => {})
+    const { shell } = mockBackend({ shell: { getLocalUncliChat: async () => 's1', updateLocalUncliChat } })
+    const choice = resolveDeviceEngine({ chat_engine: 'uncli' }, shell!, ready)
+    if (choice.engine !== 'uncli') throw new Error('want uncli')
+    expect(await choice.place.getChat('m')).toBe('s1')
+    await choice.place.setChat('m', 's2')
+    expect(updateLocalUncliChat).toHaveBeenCalledWith('m', 's2')
+  })
+
+  it("asks the shell how UNCLI stands once it's chosen", async () => {
     const getLocalUncli = vi.fn(async () => ready)
     const { shell } = mockBackend({ shell: { getLocalUncli } })
-    await chatEngine.load(shell, { chat_engine: 'builtin' })
+    await chatEngine.loadDevice(shell!, { chat_engine: 'builtin' })
     expect(getLocalUncli).not.toHaveBeenCalled()
-    await chatEngine.load(shell, { chat_engine: 'uncli' })
-    await chatEngine.load(shell, { chat_engine: 'uncli' })
+    await chatEngine.loadDevice(shell!, { chat_engine: 'uncli' })
+    await chatEngine.loadDevice(shell!, { chat_engine: 'uncli' })
     expect(getLocalUncli).toHaveBeenCalledOnce()
-    expect(chatEngine.choice).toEqual({ engine: 'uncli', local: ready })
-    await chatEngine.load(null, { chat_engine: 'uncli' })
-    expect(chatEngine.choice.engine).toBe('builtin')
+    expect(chatEngine.choice).toMatchObject({ engine: 'uncli', place: { host: 'device' } })
+  })
+})
+
+describe('the chat engine in a browser', () => {
+  const offered: ServerUncli = { offered: true, ready: true }
+
+  it("is the server's UNCLI when it offers it, with the browser's token, sessions recorded on the server", async () => {
+    const updateUncliChat = vi.fn(async () => {})
+    const { server } = mockBackend({ server: { getUncliChat: async () => 's1', updateUncliChat } })
+    const choice = resolveServerEngine(server, reach, offered)
+    expect(choice).toMatchObject({ engine: 'uncli', place: { host: 'server', url: 'http://ripped:9870/uncli', token: 'phone' } })
+    if (choice.engine !== 'uncli') throw new Error('want uncli')
+    expect(await choice.place.getChat('m')).toBe('s1')
+    await choice.place.setChat('m', 's2')
+    expect(updateUncliChat).toHaveBeenCalledWith('m', 's2')
+  })
+
+  it("is BRUV's own when the server doesn't offer it or can't say, and says why when it can't run", () => {
+    const { server } = mockBackend()
+    expect(resolveServerEngine(server, reach, null)).toEqual({ engine: 'pending' })
+    expect(resolveServerEngine(server, reach, { offered: false, ready: true })).toEqual(builtin)
+    expect(resolveServerEngine(server, reach, null, 'no answer')).toEqual(builtin)
+    expect(resolveServerEngine(server, reach, { offered: true, ready: false, reason: 'failed', detail: 'boom' })).toEqual({ engine: 'builtin', fallback: 'failed', host: 'server', detail: 'boom' })
+  })
+
+  it('reads the server once, and again when its AI settings change', async () => {
+    const getUncli = vi.fn(async () => offered)
+    const { server } = mockBackend({ server: { getUncli } })
+    await chatEngine.loadServer(server, reach)
+    await chatEngine.loadServer(server, reach)
+    expect(getUncli).toHaveBeenCalledOnce()
+    expect(chatEngine.choice).toMatchObject({ engine: 'uncli', place: { host: 'server' } })
+    getUncli.mockResolvedValueOnce({ offered: false, ready: true })
+    chatEngine.settingsChanged('llm_accounts')
+    chatEngine.settingsChanged('llm_config')
+    await vi.waitFor(() => expect(chatEngine.choice.engine).toBe('builtin'))
+    expect(getUncli).toHaveBeenCalledTimes(2)
   })
 })

@@ -80,6 +80,7 @@ export function mockBackend(stubs: Stubs = {}): MockBackend {
     version: stubs.version ?? (async () => ({ version: 'test', desktop: false, protocol: PROTOCOL, capabilities: [] })),
     reconnect: () => void reconnects++,
     url: stubs.url ?? 'http://bruv.test',
+    token: 'test-token',
     local: stubs.local ?? stubs.shell != null,
     serverName: stubs.serverName ?? '',
     feed: repo.feed,

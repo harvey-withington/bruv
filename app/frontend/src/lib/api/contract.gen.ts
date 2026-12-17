@@ -773,6 +773,7 @@ export interface LLMConfig {
   chat_budget_mode: BudgetMode
   chat_budget_tokens: number
   prompt_cache: PromptCacheTTL
+  chat_engine: ChatEngine
 }
 
 export interface LLMConfigEdit {
@@ -782,6 +783,7 @@ export interface LLMConfigEdit {
   chat_budget_mode?: BudgetMode | null
   chat_budget_tokens?: number | null
   prompt_cache?: PromptCacheTTL | null
+  chat_engine?: ChatEngine | null
 }
 
 export interface LLMModel {
@@ -1270,6 +1272,14 @@ export interface ServerHealth {
   started_at?: string
 }
 
+export interface ServerUncli {
+  offered: boolean
+  ready: boolean
+  reason?: string
+  account?: string
+  detail?: string
+}
+
 export interface SettingsChanged {
   kind: SettingsKind
 }
@@ -1679,6 +1689,10 @@ export interface ServerApi {
   getProfile(): Promise<Profile>
   /** GetPushStatus returns the server's Web Push public key, which a browser subscribes against, and whether the device that asks is subscribed. */
   getPushStatus(): Promise<PushStatus>
+  /** GetUncli returns whether devices without a CLI of their own may chat through this server's UNCLI (the chat engine that drives a CLI on the server's computer), and whether it runs. */
+  getUncli(): Promise<ServerUncli>
+  /** GetUncliChat returns the session of this server's UNCLI that is a chat's, by the chat's meta; "" when it has none yet. */
+  getUncliChat(meta: string): Promise<string>
   /** GetUpdateStatus returns what BRUV knows about updates: this build, the newest release, and how installing it is going. */
   getUpdateStatus(): Promise<UpdateStatus>
   /** ListDeviceAddresses lists the addresses a new device might open to reach this server, for choosing the "Address devices use" setting: the setting first, when there is one, then the machine's name and its network addresses with the port the server listens on. A server that listens on loopback only can't be reached by another device directly, so it lists none of its own; one behind a proxy is reached at the proxy's address, which only the operator knows. */
@@ -1697,6 +1711,8 @@ export interface ServerApi {
   listPairingRequests(): Promise<PairingRequest[]>
   /** ListRepos lists the vaults this machine knows, in the order shown. */
   listRepos(): Promise<RepoInfo[]>
+  /** ListUncliProviders lists the CLIs this server's UNCLI can run chats on, the default first, whether each is ready, and its models; none when it isn't running. Checking a CLI's sign-in can take a few seconds. */
+  listUncliProviders(): Promise<UncliProvider[]>
   /** ReorderLLMAccounts sets the providers' order of preference: when nothing else chooses a model, the first provider's are tried first. */
   reorderLLMAccounts(ids: string[]): Promise<void>
   /** ReorderRepos sets the order the vaults are listed in. */
@@ -1721,6 +1737,8 @@ export interface ServerApi {
   updateProfile(edit: ProfileEdit): Promise<Profile>
   /** UpdateRepo renames a vault, changes its description, or turns it on or off. The name and description are the vault's own, so they travel with the folder; on or off is this machine's choice. */
   updateRepo(id: string, edit: RepoEdit): Promise<RepoInfo>
+  /** UpdateUncliChat records a session of this server's UNCLI as a chat's, by the chat's meta; "" forgets it. Its CLI gets this server's board tools for the chat. */
+  updateUncliChat(meta: string, session: string): Promise<void>
 }
 
 export interface RepoApi {
@@ -2065,7 +2083,7 @@ export interface ShellApi {
 
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
-  server: ['ApplyPairingRequest', 'ApplyUpdateCheck', 'ApplyUpdateInstall', 'CreateLLMAccount', 'CreatePairing', 'CreatePushSubscription', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeletePushSubscription', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'GetPushStatus', 'GetUpdateStatus', 'ListDeviceAddresses', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
+  server: ['ApplyPairingRequest', 'ApplyUpdateCheck', 'ApplyUpdateInstall', 'CreateLLMAccount', 'CreatePairing', 'CreatePushSubscription', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeletePushSubscription', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'GetPushStatus', 'GetUncli', 'GetUncliChat', 'GetUpdateStatus', 'ListDeviceAddresses', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ListUncliProviders', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo', 'UpdateUncliChat'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
   shell: ['ApplyDataFolderOpen', 'ApplySharingTailscale', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceCheckoutReveal', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetLocalUncli', 'GetLocalUncliChat', 'GetSharing', 'GetSharingStatus', 'GetUIPreferences', 'GetWorkspaceCheckout', 'ListConnections', 'ListLocalUncliProviders', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateLocalUncliChat', 'UpdateSharing', 'UpdateUIPreferences', 'UpdateWindowFocus'],
 } as const

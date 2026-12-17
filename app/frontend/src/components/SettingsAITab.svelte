@@ -3,12 +3,15 @@
   import { BUDGET_MAX, BUDGET_MIN } from '../lib/llm/account'
   import type { SettingsForm } from '../lib/settingsForm.svelte'
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
+  import AgentEngineSettings from './ai/AgentEngineSettings.svelte'
   import AIModelsPanel from './ai/AIModelsPanel.svelte'
+  import ServerUncliSettings from './ai/ServerUncliSettings.svelte'
   import UncliChatSettings from './ai/UncliChatSettings.svelte'
 
   // Settings, AI, as 1.0's: the providers and their models, which model
-  // serves each task and the routers, what this device's chats run on,
-  // then how the AI behaves. All of it is saved with the dialog.
+  // serves each task and the routers, what this device's chats run on and
+  // what those of devices without a CLI do, what agents run on, then how
+  // the AI behaves. All of it is saved with the dialog.
   interface Props {
     form: SettingsForm
     /** Which fields the dialog's search leaves on show. */
@@ -27,6 +30,15 @@
 {#if visible('chat_engine')}
   <div class="field-section-label">{t('uncli.engine.section')}</div>
   <UncliChatSettings ui={form.ui.draft} shell={form.shell} />
+  {#if llm}
+    <div class="field-section-label">{t('uncli.server.section')}</div>
+    <ServerUncliSettings {llm} server={form.server} />
+  {/if}
+{/if}
+
+{#if visible('agent_engine')}
+  <div class="field-section-label">{t('agents.engine.section')}</div>
+  <AgentEngineSettings />
 {/if}
 
 {#if llm}

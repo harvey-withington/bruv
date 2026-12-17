@@ -8,10 +8,11 @@
   import ChatPanel from './ChatPanel.svelte'
   import UncliChat from './UncliChat.svelte'
 
-  // A card's or a project's chat, on the engine this device chose
-  // (lib/chat/engine): BRUV's own (ChatPanel), or a CLI of this computer
-  // through UNCLI (UncliChat). A device that chose UNCLI but can't run it
-  // now has BRUV's own, with a line saying why.
+  // A card's or a project's chat, on its engine (lib/chat/engine): BRUV's
+  // own (ChatPanel), or a CLI through UNCLI (UncliChat), this computer's
+  // in the desktop app, the server's in a browser when it offers it. A
+  // chat that should be on UNCLI but can't now has BRUV's own, with a
+  // line saying why.
   interface Props {
     vault: VaultStore
     chat: ChatRef
@@ -25,19 +26,22 @@
   let { vault, chat, title, about, onclose, closeLabel }: Props = $props()
 
   $effect(() => {
-    void chatEngine.load(session.shell, devicePreferences.value)
+    const shell = session.shell
+    const server = session.server
+    if (shell) void chatEngine.loadDevice(shell, devicePreferences.value)
+    else if (server) void chatEngine.loadServer(server, { url: session.serverUrl, token: session.token })
   })
   const choice = $derived(chatEngine.choice)
 </script>
 
 {#if choice.engine === 'pending'}
   <p class="pending">{t('common.loading')}</p>
-{:else if choice.engine === 'uncli' && session.shell}
-  <UncliChat {vault} {chat} shell={session.shell} local={choice.local} {title} {about} runsOn={devicePreferences.value?.uncli_runs_on ?? null} {onclose} {closeLabel} />
+{:else if choice.engine === 'uncli'}
+  <UncliChat {vault} {chat} place={choice.place} {title} {about} runsOn={choice.place.host === 'device' ? (devicePreferences.value?.uncli_runs_on ?? null) : null} {onclose} {closeLabel} />
 {:else}
   <div class="chat-surface">
     {#if choice.engine === 'builtin' && choice.fallback}
-      <p class="fallback" role="status">{t(`uncli.fallback.${choice.fallback}`, { account: choice.detail, error: choice.detail })}</p>
+      <p class="fallback" role="status">{t(`uncli.fallback.${choice.host === 'server' ? 'server_' : ''}${choice.fallback}`, { account: choice.detail, error: choice.detail })}</p>
     {/if}
     <div class="panel"><ChatPanel {vault} {chat} {onclose} {closeLabel} /></div>
   </div>

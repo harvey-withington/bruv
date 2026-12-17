@@ -89,7 +89,7 @@ const secretKey = "sk-ant-api03-very-secret-key-wxyz"
 func TestConfigDefaultsAndChanges(t *testing.T) {
 	s := newSetup(t)
 	wantEqual(t, "defaults", must(s.Config())(t), LLMConfig{
-		AIMode: AIModeEdit, ChatBudgetMode: BudgetWarn, ChatBudgetTokens: 16000, PromptCache: PromptCacheShort,
+		AIMode: AIModeEdit, ChatBudgetMode: BudgetWarn, ChatBudgetTokens: 16000, PromptCache: PromptCacheShort, ChatEngine: EngineBuiltin,
 	})
 	if s.exists("llm_config.json") {
 		t.Error("reading the config wrote it")
@@ -102,10 +102,11 @@ func TestConfigDefaultsAndChanges(t *testing.T) {
 		ChatBudgetMode:   ptr(BudgetHard),
 		ChatBudgetTokens: ptr(32000),
 		PromptCache:      ptr(PromptCacheLong),
+		ChatEngine:       ptr(EngineUncli),
 	}))(t)
 	want := LLMConfig{
 		Context: "I run a small studio.", AIMode: AIModeSuggest, MinConfidence: ConfidenceMedium,
-		ChatBudgetMode: BudgetHard, ChatBudgetTokens: 32000, PromptCache: PromptCacheLong,
+		ChatBudgetMode: BudgetHard, ChatBudgetTokens: 32000, PromptCache: PromptCacheLong, ChatEngine: EngineUncli,
 	}
 	wantEqual(t, "saved", got, want)
 	wantEqual(t, "reread", must(s.Config())(t), want)
@@ -122,6 +123,7 @@ func TestConfigDefaultsAndChanges(t *testing.T) {
 		"no tokens":  {ChatBudgetTokens: ptr(0)},
 		"too many":   {ChatBudgetTokens: ptr(MaxChatOutputTokens + 1)},
 		"cache":      {PromptCache: ptr(PromptCacheTTL("1d"))},
+		"engine":     {ChatEngine: ptr(ChatEngine("api"))},
 	} {
 		_, err := s.UpdateConfig(edit)
 		if err == nil || core.CodeOf(err) != core.ErrInvalid {
@@ -147,7 +149,7 @@ func TestConfigReadsAnOlderFileAndKeepsWhatItDoesNotKnow(t *testing.T) {
 
 	wantEqual(t, "read", must(s.Config())(t), LLMConfig{
 		Context: "Keep it short.", AIMode: AIModeSuggest, ChatBudgetMode: BudgetWarn,
-		ChatBudgetTokens: MaxChatOutputTokens, PromptCache: PromptCacheShort,
+		ChatBudgetTokens: MaxChatOutputTokens, PromptCache: PromptCacheShort, ChatEngine: EngineUncli,
 	})
 
 	must(s.UpdateConfig(LLMConfigEdit{AIMode: ptr(AIModeChat)}))(t)

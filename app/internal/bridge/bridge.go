@@ -81,34 +81,52 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	engine := uncliengine.Start(uncliengine.Options{
 		DataDir: filepath.Join(data.Root(), "uncli"),
 		Origins: remote.DesktopOrigins,
+		// A session another device made through the server API (when the
+		// AI settings share this computer's CLIs) is the service's; the
+		// rest are the window's.
 		MCPServers: func(session string) map[string]uncliengine.MCPServer {
+			if svc.UncliOwns(session) {
+				return svc.UncliServers(session)
+			}
 			if s := window.Load(); s != nil {
 				return s.uncliServers(session)
 			}
 			return nil
 		},
 		Decide: func(call uncliengine.ToolCall) uncliengine.Decision {
+			if svc.UncliOwns(call.Session) {
+				return svc.UncliDecide(call)
+			}
 			if s := window.Load(); s != nil {
 				return s.uncliDecide(call)
 			}
 			return uncliengine.Decision{Decision: uncliengine.DecisionDeny, Reason: "BRUV is still starting."}
 		},
-		Waiting: func(_, what string) {
+		Waiting: func(session, what string) {
+			if svc.UncliOwns(session) {
+				svc.NotifyChatWaiting(what)
+				return
+			}
 			if s := window.Load(); s != nil {
 				s.uncliWaiting(what)
 			}
 		},
 	})
 	defer engine.Close()
+	if err := svc.UseUncli(engine); err != nil {
+		return err
+	}
+	owner, _ := svc.Devices().Authenticate(token)
 	chatsPath, err := data.Client("uncli_chats.json")
 	if err != nil {
 		return err
 	}
 	handler := remote.NewHandler(svc, remote.Options{
-		Origins:   remote.DesktopOrigins,
-		Frontend:  frontend,
-		LocalPair: true, // the clipper extension pairs itself
-		Uncli:     engine.Handler(),
+		Origins:    remote.DesktopOrigins,
+		Frontend:   frontend,
+		LocalPair:  true, // the clipper extension pairs itself
+		Uncli:      engine.Handler(),
+		UncliOwner: owner.ID,
 	})
 	sharing, err := newSharer(data, svc, handler)
 	if err != nil {

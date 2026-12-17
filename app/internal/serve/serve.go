@@ -20,6 +20,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -29,6 +30,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/datadir"
 	"github.com/harvey-withington/bruv/app/internal/logging"
 	"github.com/harvey-withington/bruv/app/internal/remote"
+	"github.com/harvey-withington/bruv/app/internal/uncliengine"
 )
 
 // The environment variables that set what a flag doesn't.
@@ -174,10 +176,26 @@ func Run(c Config, stop <-chan struct{}, ready func(url string)) error {
 		}
 	}
 
+	// The chat engine that drives the CLIs of this computer, for devices
+	// with none of their own, when the AI settings say chats run on it
+	// (decision 0011). It runs as the account the server does, which
+	// must be a person's: UNCLI refuses Windows' service accounts.
+	engine := uncliengine.Start(uncliengine.Options{
+		DataDir:    filepath.Join(data.Root(), "uncli"),
+		Origins:    c.origins,
+		MCPServers: svc.UncliServers,
+		Decide:     svc.UncliDecide,
+		Waiting:    func(_, what string) { svc.NotifyChatWaiting(what) },
+	})
+	defer engine.Close()
+	if err := svc.UseUncli(engine); err != nil {
+		return err
+	}
+
 	// A loopback page the operator listed (a frontend dev server) may
 	// pair itself like the server's own page; the desktop app's origins,
 	// listed by default, may not.
-	opts := remote.Options{Origins: c.origins, LocalPair: c.localPair, LocalPairOrigins: c.listed}
+	opts := remote.Options{Origins: c.origins, LocalPair: c.localPair, LocalPairOrigins: c.listed, Uncli: engine.Handler()}
 	opts.Frontend = c.embedded
 	if c.frontend != "" {
 		opts.Frontend = os.DirFS(c.frontend)

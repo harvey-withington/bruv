@@ -71,6 +71,9 @@ type Service struct {
 	// listen is where the HTTP server listens, once the host says
 	// (SetListenAddress).
 	listen atomic.Pointer[string]
+	// uncli is the UNCLI this machine runs, once the host gives it
+	// (UseUncli, uncli.go).
+	uncli atomic.Pointer[uncliHost]
 
 	mu     sync.Mutex // guards vaults, and serialises opening one
 	vaults map[string]*vault

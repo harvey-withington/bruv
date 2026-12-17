@@ -7,17 +7,24 @@ import (
 	"testing/fstest"
 )
 
-// uncliServer serves a stand-in for UNCLI that says which path it got.
+// uncliServer serves a stand-in for UNCLI that says which path it got,
+// whose owner is the static token's device.
 func uncliServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	return uncliServerOf(t, "static-token")
+}
+
+func uncliServerOf(t *testing.T, owner string) *httptest.Server {
 	t.Helper()
 	core := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Uncli-Path", r.URL.Path)
 		w.WriteHeader(http.StatusTeapot)
 	})
 	srv := httptest.NewServer(NewHandler(newService(t), Options{
-		Auth:     StaticToken("secret"),
-		Frontend: fstest.MapFS{"index.html": {Data: []byte("<html>bruv</html>")}},
-		Uncli:    core,
+		Auth:       StaticToken("secret"),
+		Frontend:   fstest.MapFS{"index.html": {Data: []byte("<html>bruv</html>")}},
+		Uncli:      core,
+		UncliOwner: owner,
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -36,6 +43,13 @@ func TestUncliIsBehindAPairedDevicesToken(t *testing.T) {
 	resp, _ := do(t, http.MethodPost, srv.URL+"/uncli/rpc", "secret", "", "{}")
 	if resp.StatusCode != http.StatusTeapot || resp.Header.Get("X-Uncli-Path") != "/rpc" {
 		t.Errorf("with the token: %d at %q, want UNCLI at /rpc", resp.StatusCode, resp.Header.Get("X-Uncli-Path"))
+	}
+}
+
+func TestUncliIsOnlyItsOwnersUnlessTheSettingsShareIt(t *testing.T) {
+	srv := uncliServerOf(t, "the-window")
+	if resp, _ := do(t, http.MethodPost, srv.URL+"/uncli/rpc", "secret", "", "{}"); resp.StatusCode != http.StatusForbidden {
+		t.Errorf("another paired device: %d, want 403", resp.StatusCode)
 	}
 }
 

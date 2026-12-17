@@ -1,31 +1,36 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { LocalUncli } from '../../lib/api/contract.gen'
 import { mockBackend } from '../../lib/api/mock'
+import type { UncliHost, UncliPlace } from '../../lib/chat/engine.svelte'
 import { defineFakeUncliChat, findUncliChat } from '../../lib/chat/uncli.fixtures'
 import { VaultStore } from '../../lib/vault.svelte'
 import UncliChat from './UncliChat.svelte'
 
 vi.mock('@goodegg/uncli-chat/element', () => ({}))
 
-const local: LocalUncli = { url: 'http://127.0.0.1:9871/uncli', token: 'tok', ready: true }
+function place(recorded = '', host: UncliHost = 'device') {
+  return {
+    host,
+    url: 'http://127.0.0.1:9871/uncli',
+    token: 'tok',
+    getChat: vi.fn(async () => recorded),
+    setChat: vi.fn(async () => {}),
+  } satisfies UncliPlace
+}
 
-function setup(recorded = '') {
-  const getLocalUncliChat = vi.fn(async () => recorded)
-  const updateLocalUncliChat = vi.fn(async () => {})
-  const backend = mockBackend({ shell: { getLocalUncliChat, updateLocalUncliChat } })
-  const vault = new VaultStore('r1', backend.repo('r1'))
+function setup(at = place()) {
+  const vault = new VaultStore('r1', mockBackend().repo('r1'))
   const onclose = vi.fn()
-  render(UncliChat, { vault, chat: { kind: 'card', id: 'c1' }, shell: backend.shell!, local, title: 'Trip', about: 'about the trip', runsOn: { provider: 'claude', model: '' }, onclose, closeLabel: 'Close card detail' })
-  return { getLocalUncliChat, updateLocalUncliChat, onclose }
+  render(UncliChat, { vault, chat: { kind: 'card', id: 'c1' }, place: at, title: 'Trip', about: 'about the trip', runsOn: { provider: 'claude', model: '' }, onclose, closeLabel: 'Close card detail' })
+  return { ...at, onclose }
 }
 
 beforeAll(defineFakeUncliChat)
 
 describe('UncliChat', () => {
-  it("shows UNCLI's chat on this computer's UNCLI, signed in with the window's token", async () => {
-    setup('s1')
+  it("shows UNCLI's chat at its place, signed in with its token", async () => {
+    setup(place('s1'))
     const el = await findUncliChat()
     expect(el.getAttribute('src')).toBe('http://127.0.0.1:9871/uncli')
     expect(el.getAttribute('link-schemes')).toBe('bruv')
@@ -36,24 +41,29 @@ describe('UncliChat', () => {
     expect(el.newSession).not.toHaveBeenCalled()
   })
 
-  it('starts the chat a session of its own on the chosen CLI, recorded on this computer', async () => {
-    const { getLocalUncliChat, updateLocalUncliChat } = setup()
+  it('starts the chat a session of its own on the chosen CLI, and records it', async () => {
+    const { getChat, setChat } = setup()
     const el = await findUncliChat()
-    await vi.waitFor(() => expect(updateLocalUncliChat).toHaveBeenCalledWith('bruv/r1/card/c1', 'new-1'))
-    expect(getLocalUncliChat).toHaveBeenCalledWith('bruv/r1/card/c1')
+    await vi.waitFor(() => expect(setChat).toHaveBeenCalledWith('bruv/r1/card/c1', 'new-1'))
+    expect(getChat).toHaveBeenCalledWith('bruv/r1/card/c1')
     expect(el.newSession).toHaveBeenCalledWith('chat', '', '', { meta: 'bruv/r1/card/c1', title: 'Trip', provider: 'claude' })
   })
 
   it("says so when the chat's session can't be opened", async () => {
-    const backend = mockBackend({ shell: { getLocalUncliChat: () => Promise.reject(new Error('the record is broken')) } })
-    render(UncliChat, { vault: new VaultStore('r1', backend.repo('r1')), chat: { kind: 'project', id: 'p1' }, shell: backend.shell!, local, title: 'Trip', about: '', runsOn: null })
+    const at = { ...place(), getChat: () => Promise.reject(new Error('the record is broken')) }
+    render(UncliChat, { vault: new VaultStore('r1', mockBackend().repo('r1')), chat: { kind: 'project', id: 'p1' }, place: at, title: 'Trip', about: '', runsOn: null })
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't open the chat's session: the record is broken")
   })
 
-  it('closes from its own bar', async () => {
-    const { onclose } = setup('s1')
+  it('closes from its own bar, which says whose CLIs answer', async () => {
+    const { onclose } = setup(place('s1'))
     await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
     expect(onclose).toHaveBeenCalledOnce()
     expect(screen.getByText('Through UNCLI, on this computer')).toBeInTheDocument()
+  })
+
+  it("says when the CLIs are the server's", () => {
+    setup(place('s1', 'server'))
+    expect(screen.getByText('Through UNCLI, on the server')).toBeInTheDocument()
   })
 })

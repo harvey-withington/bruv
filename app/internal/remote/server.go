@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/harvey-withington/bruv/app/internal/app"
+	"github.com/harvey-withington/bruv/app/internal/devices"
 	"github.com/harvey-withington/bruv/app/internal/events"
 	"github.com/harvey-withington/bruv/app/internal/mcp"
 )
@@ -39,8 +40,12 @@ type Options struct {
 	// Now is the clock the rate limits run by; nil is time.Now.
 	Now func() time.Time
 	// Uncli is BRUV's UNCLI (internal/uncliengine), served under /uncli/;
-	// nil serves none.
+	// nil serves none. A device may use it when it is UncliOwner, or when
+	// the AI settings share it (app.Service.UncliShared).
 	Uncli http.Handler
+	// UncliOwner is the device whose computer's CLIs these are: the
+	// desktop window's; "" for a server, which has no window.
+	UncliOwner string
 }
 
 // DesktopOrigins are the origins Wails serves the desktop window from,
@@ -113,7 +118,9 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	mountPresent(mux, svc.PresentOutput)
 	// The chat engine that drives a CLI on this machine (uncli.go).
 	if opts.Uncli != nil {
-		mountUncli(mux, opts.Auth, used, opts.Uncli)
+		mountUncli(mux, opts.Auth, used, opts.Uncli, func(d devices.Device) bool {
+			return (opts.UncliOwner != "" && d.ID == opts.UncliOwner) || svc.UncliShared()
+		})
 	}
 	// Preflights: cors answers them before they reach a handler.
 	mux.Handle("OPTIONS /", guard(http.NotFoundHandler()))

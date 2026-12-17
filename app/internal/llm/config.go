@@ -72,6 +72,10 @@ type LLMConfig struct {
 	ChatBudgetMode   BudgetMode     `json:"chat_budget_mode"`
 	ChatBudgetTokens int            `json:"chat_budget_tokens"`
 	PromptCache      PromptCacheTTL `json:"prompt_cache"`
+	// ChatEngine is what chats run on for devices that have no UNCLI of
+	// their own (phones, browsers): BRUV's own engine, or this server's
+	// UNCLI, whose CLIs' one sign-in they then all share (decision 0011).
+	ChatEngine ChatEngine `json:"chat_engine"`
 }
 
 // LLMConfigEdit changes the AI's behaviour. Nil fields are left alone.
@@ -82,6 +86,7 @@ type LLMConfigEdit struct {
 	ChatBudgetMode   *BudgetMode     `json:"chat_budget_mode,omitempty"`
 	ChatBudgetTokens *int            `json:"chat_budget_tokens,omitempty"`
 	PromptCache      *PromptCacheTTL `json:"prompt_cache,omitempty"`
+	ChatEngine       *ChatEngine     `json:"chat_engine,omitempty"`
 }
 
 // DefaultConfig is the behaviour of an AI nobody has configured.
@@ -91,6 +96,7 @@ func DefaultConfig() LLMConfig {
 		ChatBudgetMode:   BudgetWarn,
 		ChatBudgetTokens: DefaultChatBudgetTokens,
 		PromptCache:      PromptCacheShort,
+		ChatEngine:       EngineBuiltin,
 	}
 }
 
@@ -112,6 +118,9 @@ func (c *LLMConfig) tidy() {
 	c.ChatBudgetTokens = min(c.ChatBudgetTokens, MaxChatOutputTokens)
 	if c.PromptCache != PromptCacheLong {
 		c.PromptCache = PromptCacheShort
+	}
+	if c.ChatEngine != EngineUncli {
+		c.ChatEngine = EngineBuiltin
 	}
 }
 
@@ -154,6 +163,14 @@ func (c *LLMConfig) apply(edit LLMConfigEdit) error {
 			c.PromptCache = *edit.PromptCache
 		default:
 			return core.Errorf(core.ErrInvalid, "%q is not a prompt cache time: use 5m or 1h", *edit.PromptCache)
+		}
+	}
+	if edit.ChatEngine != nil {
+		switch *edit.ChatEngine {
+		case EngineBuiltin, EngineUncli:
+			c.ChatEngine = *edit.ChatEngine
+		default:
+			return core.Errorf(core.ErrInvalid, "%q is not a chat engine: use builtin or uncli", *edit.ChatEngine)
 		}
 	}
 	return nil

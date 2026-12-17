@@ -38,6 +38,8 @@ export interface Backend {
   reconnect(): void
   /** Where the server is. */
   url: string
+  /** This device's token with the server, for what it serves beside the API (its UNCLI). */
+  token: string
   /** True when the server is the desktop app's own: its vaults are on this computer. */
   local: boolean
   /** What the saved server in use is called; '' for the app's own server and in a browser. */
@@ -137,6 +139,7 @@ export function httpBackend(connection: Connection, shell: ShellApi | null, opti
     version: () => getVersion(connection.url, { fetch: options.fetch }),
     reconnect: () => void wake.dispatchEvent(new Event('wake')),
     url: connection.url,
+    token: connection.token,
     local: connection.local ?? false,
     serverName: connection.name ?? '',
   }

@@ -24,6 +24,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/repocli"
 	"github.com/harvey-withington/bruv/app/internal/serve"
 	"github.com/harvey-withington/bruv/app/internal/servertray"
+	"github.com/harvey-withington/bruv/app/internal/uncliengine"
 	"github.com/harvey-withington/bruv/app/internal/update"
 )
 
@@ -97,6 +98,10 @@ type Assets struct {
 
 // Main runs the program and returns its exit code.
 func Main(args []string, assets Assets) int {
+	// A CLI that UNCLI runs may start this program to ask about a tool
+	// call (a hook): that is answered and the program ends, before
+	// anything else starts.
+	uncliengine.RunHook()
 	name := assets.Name
 	binary := serve.Binary{Name: name, Frontend: assets.Frontend}
 	chosen, rest := choose(args, os.Getenv, daemon.Managed(), assets.Desktop != nil)

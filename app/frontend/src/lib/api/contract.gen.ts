@@ -834,6 +834,15 @@ export interface LLMStatus {
   key_storage: KeyStorage
 }
 
+export interface LocalUncli {
+  url: string
+  token: string
+  ready: boolean
+  reason?: string
+  account?: string
+  detail?: string
+}
+
 export interface MCPServerSpec {
   name: string
   description?: string
@@ -2001,6 +2010,8 @@ export interface ShellApi {
   getActiveServer(): Promise<ActiveServer>
   /** GetFolderChoice asks the user for a folder on this computer, in the system's own dialog. It returns "" when the dialog is closed without choosing. */
   getFolderChoice(title: string): Promise<string>
+  /** GetLocalUncli returns where the window reaches this computer's own UNCLI (the chat engine that drives a CLI here), and whether it runs. */
+  getLocalUncli(): Promise<LocalUncli>
   /** GetSharing returns how this computer shares BRUV with its user's other devices. */
   getSharing(): Promise<Sharing>
   /** GetSharingStatus says whether other devices can connect now, and how Tailscale stands on this computer. */
@@ -2025,7 +2036,7 @@ export interface ShellApi {
 export const methods = {
   server: ['ApplyPairingRequest', 'ApplyUpdateCheck', 'ApplyUpdateInstall', 'CreateLLMAccount', 'CreatePairing', 'CreatePushSubscription', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeletePushSubscription', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'GetPushStatus', 'GetUpdateStatus', 'ListDeviceAddresses', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
-  shell: ['ApplyDataFolderOpen', 'ApplySharingTailscale', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceCheckoutReveal', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetSharing', 'GetSharingStatus', 'GetUIPreferences', 'GetWorkspaceCheckout', 'ListConnections', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateSharing', 'UpdateUIPreferences'],
+  shell: ['ApplyDataFolderOpen', 'ApplySharingTailscale', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceCheckoutReveal', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetLocalUncli', 'GetSharing', 'GetSharingStatus', 'GetUIPreferences', 'GetWorkspaceCheckout', 'ListConnections', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateSharing', 'UpdateUIPreferences'],
 } as const
 
 /** What each topic of the repo event feed carries. */

@@ -1,0 +1,24 @@
+# 0011. Chats drive a CLI through UNCLI, where the user is
+
+Status: accepted
+Date: 2026-12-17
+
+## Context
+
+BRUV's built-in chat engine needs an API key and pays per token. Most of its users already have an AI coding CLI (Claude Code and the like) signed in to a subscription, or pointed at a local model. UNCLI runs those CLIs behind a chat, and is published for other programs to embed: the `<uncli-chat>` element on npm, and its core as a Go package (`github.com/harvey-withington/uncli/app/uncli`), versioned together. BRUV 1.0's `feat/uncli-chat` branch embedded it from a local checkout.
+
+A CLI runs tools as the account that starts it, on that machine, with that machine's sign-in. So where UNCLI runs decides whose CLI it is. A server's UNCLI has one sign-in, shared by every device that reaches it; BRUV has devices, not users, so there is no per-person sign-in to give it. A desktop app's UNCLI is its user's own. A phone runs no CLI at all.
+
+Providers' terms differ on this, and change. When this was written, Anthropic's terms didn't allow Claude plans to be used by other products or shared.
+
+## Decision
+
+- **BRUV runs its own UNCLI** (`internal/uncliengine`, the only package that imports UNCLI), with everything it keeps, the CLIs' sign-in included, in BRUV's data folder's `uncli`. Its handler is served at `/uncli/` behind a paired device's token, except UNCLI's preflights and signed links, which it guards itself. A page reaches it only from an origin UNCLI admits: the desktop window's, or one the server served itself.
+- **Where the user is, both ways.** The desktop app's server runs one, for its window's chats on any server's cards: the window reaches it at the app's own server (`GetLocalUncli`), whichever server it shows. A server may run one too, so a phone can chat: off by default, said plainly to be one shared sign-in, and only where it runs as a person's account (UNCLI refuses Windows' service accounts).
+- **The chat element talks to UNCLI itself**, not through `src/lib/api`: an exception to that rule, because the engine is on the user's own machine and the element is UNCLI's, not ours. It gets its sign-in from the page (`host.headers`), like any other call.
+- **The built-in engine stays**, selectable everywhere, as the way that needs no CLI.
+- **Agents stay on API keys by default.** A setting runs them through a CLI instead, with a warning that unattended use through a subscription may break its provider's terms. A provider's own line is dated to the release it was checked for, never stated as lasting.
+
+## Consequences
+
+Chats use what the user already pays for, on their own machine, with no key to copy into BRUV. The desktop app carries UNCLI's core (a database, the CLIs it downloads) and its chat element. UNCLI is Windows only, so elsewhere the engine says it can't run and chats keep the built-in one. UNCLI's Go module and npm packages must be upgraded together. A server's UNCLI is one person's sign-in, which is why it is off by default.

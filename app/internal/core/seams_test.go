@@ -13,7 +13,8 @@ import (
 const module = "github.com/harvey-withington/bruv/app/"
 
 // The seams that keep the layers apart: core imports nothing from BRUV,
-// only the bridge imports Wails, and the service layer knows no transport.
+// only the bridge imports Wails, only uncliengine imports UNCLI, and the
+// service layer knows no transport.
 func TestSeams(t *testing.T) {
 	root := filepath.Join("..", "..")
 	fset := token.NewFileSet()
@@ -44,6 +45,9 @@ func TestSeams(t *testing.T) {
 			}
 			if strings.HasPrefix(p, "github.com/wailsapp/") && !strings.HasPrefix(rel, "internal/bridge/") {
 				t.Errorf("%s: only internal/bridge may import Wails (%s)", rel, p)
+			}
+			if strings.HasPrefix(p, "github.com/harvey-withington/uncli/") && !strings.HasPrefix(rel, "internal/uncliengine/") {
+				t.Errorf("%s: only internal/uncliengine may import UNCLI (%s)", rel, p)
 			}
 			if strings.HasPrefix(rel, "internal/app/") && (p == module+"internal/remote" || p == module+"internal/bridge") {
 				t.Errorf("%s: the service layer must not import a transport (%s)", rel, p)

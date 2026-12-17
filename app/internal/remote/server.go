@@ -38,6 +38,9 @@ type Options struct {
 	LocalPairOrigins []string
 	// Now is the clock the rate limits run by; nil is time.Now.
 	Now func() time.Time
+	// Uncli is BRUV's UNCLI (internal/uncliengine), served under /uncli/;
+	// nil serves none.
+	Uncli http.Handler
 }
 
 // DesktopOrigins are the origins Wails serves the desktop window from,
@@ -103,6 +106,10 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	// signed address instead of a token.
 	mountCapture(mux, guard, svc.Repo)
 	mountPresent(mux, svc.PresentOutput)
+	// The chat engine that drives a CLI on this machine (uncli.go).
+	if opts.Uncli != nil {
+		mountUncli(mux, opts.Auth, used, opts.Uncli)
+	}
 	// Preflights: cors answers them before they reach a handler.
 	mux.Handle("OPTIONS /", guard(http.NotFoundHandler()))
 	if opts.Frontend != nil {

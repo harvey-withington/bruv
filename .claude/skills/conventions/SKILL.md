@@ -28,7 +28,11 @@ The rules a change must not break. Tests hold the first five
   API method or type, run `npm run generate`. Never edit
   `contract.gen.ts`, and never write a type by hand that Go already has.
 - The frontend reaches the backend only through `src/lib/api`. Tests use
-  `mockBackend`, stubbing the methods they need.
+  `mockBackend`, stubbing the methods they need. The one exception is
+  UNCLI's `<uncli-chat>` element, which talks to the UNCLI served at
+  `/uncli/` itself (decision 0011).
+- Only `internal/uncliengine` imports UNCLI (its Go module, versioned
+  with the `@goodegg/uncli-*` npm packages: upgrade them together).
 - One frontend (decision 0001): `src/components` are shared; `src/desktop`
   and `src/mobile` hold only what differs by layout (the shells). A
   feature is built once and must work in both before it is done.

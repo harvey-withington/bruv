@@ -29,6 +29,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/logging"
 	"github.com/harvey-withington/bruv/app/internal/remote"
 	"github.com/harvey-withington/bruv/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/uncliengine"
 )
 
 // windowDevice is the name the desktop window is paired under.
@@ -72,10 +73,15 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	if err != nil {
 		return err
 	}
+	// The chat engine that drives this computer's CLIs, for the window's
+	// chats whichever server it shows (decision 0011).
+	engine := uncliengine.Start(uncliengine.Options{DataDir: filepath.Join(data.Root(), "uncli"), Origins: remote.DesktopOrigins})
+	defer engine.Close()
 	handler := remote.NewHandler(svc, remote.Options{
 		Origins:   remote.DesktopOrigins,
 		Frontend:  frontend,
 		LocalPair: true, // the clipper extension pairs itself
+		Uncli:     engine.Handler(),
 	})
 	sharing, err := newSharer(data, svc, handler)
 	if err != nil {
@@ -103,7 +109,7 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	if err != nil {
 		return err
 	}
-	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data, sharing: sharing}
+	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data, sharing: sharing, uncli: engine}
 	store, err := openBounds(data)
 	if err != nil {
 		return err

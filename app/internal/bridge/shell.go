@@ -7,6 +7,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/datadir"
 	"github.com/harvey-withington/bruv/app/internal/device"
 	"github.com/harvey-withington/bruv/app/internal/settings"
+	"github.com/harvey-withington/bruv/app/internal/uncliengine"
 )
 
 // Shell is what only the desktop app can do for its window: things that
@@ -30,6 +31,8 @@ type Shell struct {
 	run func(device.Command) error
 	// sharing is the app's server shared with this user's other devices.
 	sharing *sharer
+	// uncli is this computer's chat engine for CLIs (uncli.go).
+	uncli *uncliengine.Engine
 }
 
 // localServer is how the desktop window reaches the app's own server.

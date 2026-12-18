@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/harvey-withington/bruv/app/internal/pairwin"
 	"github.com/harvey-withington/bruv/app/internal/signin"
@@ -79,8 +80,14 @@ func (c *Command) Run(args []string) int {
 	return 0
 }
 
-// unregisterAll takes BRUV Server's icon and the desktop app out of the
-// signed-in user's Run key, as the program is uninstalled.
+// unregisterAll takes BRUV Server's icon out of the signed-in user's Run
+// key, as the program is uninstalled, and the desktop app where it starts
+// from BRUV Server's folder (an install from before each had an installer
+// of its own): a desktop app installed per user is its own installer's.
 func unregisterAll() error {
-	return errors.Join(signin.Unregister(runValue), signin.Unregister(signin.App))
+	program, err := os.Executable()
+	if err != nil {
+		return errors.Join(signin.Unregister(runValue), err)
+	}
+	return errors.Join(signin.Unregister(runValue), signin.UnregisterFrom(signin.App, filepath.Dir(program)))
 }

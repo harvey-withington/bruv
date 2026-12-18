@@ -6,16 +6,17 @@
 
 .DESCRIPTION
   A push deploy. It builds the release locally (npm run release: bruv.exe,
-  the desktop app; bruv-server.exe, BRUV Server alone; and the
-  installer), copies both programs to the server, then over SSH stops the
+  the desktop app; bruv-server.exe, BRUV Server alone; and their
+  installers), copies both programs to the server, then over SSH stops the
   service, replaces the program it runs with the one of the same name
   (keeping a .bak) and starts it again. A service installed before BRUV
   Server had a program of its own runs bruv.exe, and is given bruv.exe.
   Windows can't replace a program that is running, hence stop, swap,
   start. If the swap fails, the .bak is put back and the service started.
 
-  The installer is kept on the server too, in a folder in the SSH user's
-  home (bruv-2-builds), one file per deploy named
+  BRUV Server's installer (bruv-server-amd64-installer.exe) is kept on
+  the server too, in a folder in the SSH user's home (bruv-2-builds), one
+  file per deploy named
   bruv-2-setup-<yyyy-MM-dd>-<NNN>.exe, the number counting up, the newest
   -KeepBuilds (6) kept. So the server always holds an installer matching
   the service it runs, and a few to go back to. -SkipInstaller opts out.
@@ -71,7 +72,9 @@ $repoRoot = (Resolve-Path (Join-Path $scriptDir '..')).Path
 $binDir = Join-Path $repoRoot 'app\build\bin'
 $LocalExe = Join-Path $binDir 'bruv.exe'
 $LocalServerExe = Join-Path $repoRoot 'app\build\server\bruv-server.exe'
-$LocalInstaller = Join-Path $binDir 'bruv-amd64-installer.exe'
+# The server keeps BRUV Server's installer; the desktop app's is per user
+# and installs itself (decision 0012).
+$LocalInstaller = Join-Path $binDir 'bruv-server-amd64-installer.exe'
 
 if (-not $RemoteHost) {
   Die "No server to deploy to. Pass -RemoteHost <host>, or set `$env:BRUV_DEPLOY_HOST."

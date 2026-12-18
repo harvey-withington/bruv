@@ -24,6 +24,7 @@ func newApplier(t *testing.T, current string, installErr error) (*Applier, *appl
 		Current: current,
 		Client:  srv.Client(),
 		URL:     srv.URL + "/releases",
+		Setup:   DesktopSetup,
 		Install: func(_ context.Context, installer string) error {
 			got.installed = append(got.installed, installer)
 			return installErr

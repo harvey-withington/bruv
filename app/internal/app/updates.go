@@ -74,6 +74,8 @@ type Updater interface {
 	Start() error
 	// Progress is what the install last said.
 	Progress() (update.Progress, bool)
+	// Setup is the installer, in a release, that updates this install.
+	Setup() string
 }
 
 const (
@@ -165,6 +167,15 @@ func (s *Service) updateMode() string {
 	return prefs.Updates
 }
 
+// updateSetup is the installer this install updates from: the desktop
+// app's where there is no updater to say.
+func (s *Service) updateSetup() string {
+	if s.updates.updater == nil {
+		return update.DesktopSetup
+	}
+	return s.updates.updater.Setup()
+}
+
 // updateBlocked is why this computer can't install an update, or "".
 func (s *Service) updateBlocked() string {
 	if s.updates.updater == nil {
@@ -193,7 +204,7 @@ func (s *Service) checkForUpdates(ctx context.Context) (UpdateStatus, error) {
 		return cur, errDevBuild
 	}
 	s.setUpdate(func(u *UpdateStatus) { u.State, u.Error = UpdateChecking, "" })
-	rel, err := update.Latest(ctx, s.updates.http, s.updates.url)
+	rel, err := update.Latest(ctx, s.updates.http, s.updates.url, s.updateSetup())
 	checked := s.now().UTC().Format(time.RFC3339)
 	if err != nil {
 		st := s.setUpdate(func(u *UpdateStatus) { u.State, u.Error, u.CheckedAt = UpdateFailed, err.Error(), checked })

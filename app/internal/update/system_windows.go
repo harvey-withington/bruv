@@ -240,3 +240,33 @@ func relaunchIn(program string, session uint32, arg string) error {
 	}
 	return err
 }
+
+// ownSession is this process's session, where sessions has it: the only
+// one a per-user updater, running as its user, starts the app again in.
+func ownSession(sessions []uint32) []uint32 {
+	var own uint32
+	if windows.ProcessIdToSessionId(windows.GetCurrentProcessId(), &own) != nil || !contains(sessions, own) {
+		return nil
+	}
+	return []uint32{own}
+}
+
+// relaunchHere starts the desktop app beside program again, in the tray,
+// as this process's user: how a per-user install comes back from its
+// update.
+func relaunchHere(program string) error {
+	app, dir := filepath.Join(filepath.Dir(program), DesktopProgram), filepath.Dir(program)
+	start := func(flags uint32) error {
+		c := exec.Command(app, TrayFlag)
+		c.Dir = dir
+		c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: flags}
+		if err := c.Start(); err != nil {
+			return err
+		}
+		return c.Process.Release()
+	}
+	if err := start(windows.CREATE_NEW_PROCESS_GROUP | windows.CREATE_BREAKAWAY_FROM_JOB); err == nil {
+		return nil
+	}
+	return start(windows.CREATE_NEW_PROCESS_GROUP)
+}

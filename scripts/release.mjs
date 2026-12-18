@@ -1,13 +1,14 @@
 // Builds what a release ships and leaves it in dist/: the programs
 // (bruv.exe, the desktop app, which can do all BRUV Server does too; and
-// bruv-server.exe, BRUV Server alone, with no Wails or WebView2) and the
-// Windows installer, which carries both, with SHA256SUMS.txt beside them.
+// bruv-server.exe, BRUV Server alone, with no Wails or WebView2) and their
+// Windows installers (decision 0012: the desktop app's, per user; BRUV
+// Server's, for every user), with SHA256SUMS.txt beside them.
 // Run by `npm run release`; the release workflow publishes whatever is in
 // dist/.
 //
 //   RELEASE_VERSION   what the build calls itself, e.g. 2.0.0-alpha.1.
 //                     Without it the build is dev-<commit>.
-//   --no-installer    build the program alone (no NSIS needed).
+//   --no-installer    build the programs alone (no NSIS needed).
 //
 // The names in dist/ do not carry the version, so a link to the latest
 // release's installer stays the same from one release to the next.
@@ -25,6 +26,7 @@ const stamped = 'github.com/harvey-withington/bruv/app/internal/app'
 const PROGRAM = 'bruv.exe'
 const SERVER = 'bruv-server.exe'
 const INSTALLER = 'bruv-amd64-installer.exe'
+const SERVER_INSTALLER = 'bruv-server-amd64-installer.exe'
 // BRUV Server's program is built here, out of Wails' way (wails build
 // -clean empties build/bin); the installer takes it from here.
 const serverOut = join(app, 'build', 'server')
@@ -98,10 +100,25 @@ try {
   writeFileSync(wailsJson, original)
 }
 
+// Wails builds the desktop app's installer (project.nsi) and leaves its
+// wails_tools.nsh, which BRUV Server's (server.nsi) includes too.
+if (withInstaller && existsSync(join(bin, INSTALLER))) {
+  try {
+    console.log(`release: building BRUV Server's installer`)
+    execFileSync('makensis', ['-V2', `-DARG_WAILS_AMD64_BINARY=${join(bin, PROGRAM)}`, 'server.nsi'],
+      { cwd: join(app, 'build', 'windows', 'installer'), stdio: 'inherit' })
+  } catch (error) {
+    fail(`makensis failed on server.nsi: ${error.message}`)
+  }
+}
+
 // Wails does not fail when NSIS is missing: it skips the installer and
 // says so in passing. A release must never ship without one unnoticed.
 const ships = new Map([[PROGRAM, bin], [SERVER, serverOut]])
-if (withInstaller) ships.set(INSTALLER, bin)
+if (withInstaller) {
+  ships.set(INSTALLER, bin)
+  ships.set(SERVER_INSTALLER, bin)
+}
 for (const [name, folder] of ships) {
   if (!existsSync(join(folder, name))) {
     fail(name === INSTALLER ? `${INSTALLER} was not built: is NSIS (makensis) installed and on the PATH?` : `${name} was not built`)
@@ -118,6 +135,7 @@ for (const [name, folder] of ships) {
 }
 
 // The updater installs only an installer that matches its line here
-// (internal/update), and finds a release by this file being in it.
+// (internal/update), and finds a release by this file and its own
+// installer being in it.
 writeFileSync(join(dist, 'SHA256SUMS.txt'), sums.join(''))
 console.log('release: dist/SHA256SUMS.txt')

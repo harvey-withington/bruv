@@ -29,3 +29,7 @@ func runInstaller(context.Context, string) error { return ErrUnsupported }
 func runningSessions(string) ([]uint32, map[uint32]string) { return nil, nil }
 
 func relaunchIn(string, uint32, string) error { return ErrUnsupported }
+
+func ownSession([]uint32) []uint32 { return nil }
+
+func relaunchHere(string) error { return ErrUnsupported }

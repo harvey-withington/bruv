@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/harvey-withington/bruv/app/internal/app"
@@ -78,21 +77,19 @@ func TestLinkingPairsOnceAndUsesTheServer(t *testing.T) {
 	}
 }
 
-func TestTheAppLinksAtItsFirstStartAfterTheInstallerOnly(t *testing.T) {
+func TestTheAppLinksAtItsFirstStartWithAServerInstalledOnly(t *testing.T) {
 	_, url := serverRig(t)
 	data := datadir.At(t.TempDir())
-	program := t.TempDir()
 	l, store := linker(t, data)
 	ctx := context.Background()
-	start := Start{ProgramDir: program, Data: data, Locate: func() (string, error) { return url, nil }}
+	installed := ""
+	start := Start{Data: data, Locate: func() (string, error) { return installed, nil }}
 
-	// No marker: an app installed alone, or a developer's build.
+	// No server installed on the computer: nothing to link.
 	if linked, err := l.AtStart(ctx, start); linked || err != nil {
-		t.Fatalf("without the marker: %v, %v", linked, err)
+		t.Fatalf("with no server: %v, %v", linked, err)
 	}
-	if err := os.WriteFile(filepath.Join(program, InstallerMarker), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	installed = url
 	if linked, err := l.AtStart(ctx, start); !linked || err != nil {
 		t.Fatalf("first start: %v, %v", linked, err)
 	}
@@ -112,15 +109,29 @@ func TestTheAppLinksAtItsFirstStartAfterTheInstallerOnly(t *testing.T) {
 	}
 }
 
+func TestAnAppUsingAnotherServerKeepsUsingIt(t *testing.T) {
+	_, url := serverRig(t)
+	_, elsewhere := serverRig(t)
+	data := datadir.At(t.TempDir())
+	l, store := linker(t, data)
+	other, err := l.Link(context.Background(), elsewhere, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := Start{Data: data, Locate: func() (string, error) { return url, nil }}
+	if linked, err := l.AtStart(context.Background(), start); !linked || err != nil {
+		t.Fatalf("%v, %v", linked, err)
+	}
+	if active, _ := store.Active(); active == nil || active.ID != other.ID {
+		t.Errorf("in use: %+v; want the server it used before", active)
+	}
+}
+
 func TestAnAppWithVaultsOfItsOwnKeepsUsingThem(t *testing.T) {
 	_, url := serverRig(t)
 	data := datadir.At(t.TempDir())
-	program := t.TempDir()
-	if err := os.WriteFile(filepath.Join(program, InstallerMarker), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
 	l, store := linker(t, data)
-	start := Start{ProgramDir: program, Data: data, Locate: func() (string, error) { return url, nil }, HasOwnVaults: true}
+	start := Start{Data: data, Locate: func() (string, error) { return url, nil }, HasOwnVaults: true}
 	if linked, err := l.AtStart(context.Background(), start); !linked || err != nil {
 		t.Fatalf("%v, %v", linked, err)
 	}
@@ -132,15 +143,11 @@ func TestAnAppWithVaultsOfItsOwnKeepsUsingThem(t *testing.T) {
 
 func TestAServerNotRunningIsTriedAgainNextStart(t *testing.T) {
 	data := datadir.At(t.TempDir())
-	program := t.TempDir()
-	if err := os.WriteFile(filepath.Join(program, InstallerMarker), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
 	l, _ := linker(t, data)
 	stopped := httptest.NewServer(nil)
 	url := stopped.URL
 	stopped.Close()
-	start := Start{ProgramDir: program, Data: data, Locate: func() (string, error) { return url, nil }}
+	start := Start{Data: data, Locate: func() (string, error) { return url, nil }}
 	if linked, err := l.AtStart(context.Background(), start); linked || err != nil {
 		t.Fatalf("%v, %v", linked, err)
 	}

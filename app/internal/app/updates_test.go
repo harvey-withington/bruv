@@ -25,6 +25,8 @@ type fakeUpdater struct {
 
 func (f *fakeUpdater) Ready() error { return f.ready }
 
+func (f *fakeUpdater) Setup() string { return update.DesktopSetup }
+
 func (f *fakeUpdater) Start() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -65,7 +67,7 @@ func newUpdatingService(t *testing.T, version, latest string, updater Updater) (
 		}
 		_ = json.NewEncoder(w).Encode([]map[string]any{{
 			"tag_name": "v" + latest, "html_url": "https://example.invalid/v" + latest,
-			"assets": []map[string]any{asset(update.SetupName), asset(update.SumsName)},
+			"assets": []map[string]any{asset(update.DesktopSetup), asset(update.SumsName)},
 		}})
 	}))
 	t.Cleanup(gh.Close)

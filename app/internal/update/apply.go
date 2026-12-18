@@ -75,6 +75,8 @@ type Applier struct {
 	Current string
 	Client  *http.Client
 	URL     string
+	// Setup is the installer it installs (Kind.Setup).
+	Setup string
 	// Install runs the installer silently and waits for it.
 	Install func(ctx context.Context, installer string) error
 	// Sessions are those the desktop app is running in now.
@@ -90,7 +92,7 @@ type Applier struct {
 // how it went in Progress as it goes.
 func (a *Applier) Run(ctx context.Context) error {
 	a.say(Progress{State: ProgressChecking})
-	rel, err := Latest(ctx, a.Client, a.URL)
+	rel, err := Latest(ctx, a.Client, a.URL, a.Setup)
 	if err != nil {
 		return a.fail("", err)
 	}

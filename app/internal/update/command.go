@@ -55,9 +55,10 @@ const updaterName = "bruv-updater.exe"
 
 const commandUsage = `usage: bruv update <command>
 
-  register     register the scheduled task that installs updates (administrator)
+  register     register the scheduled task that installs BRUV Server's updates (administrator)
   unregister   remove it (administrator)
-  apply        install the newest release, if it is newer (what the task runs)
+  apply        install the newest release, if it is newer (what the task, or the
+               desktop app installed per user, runs)
 `
 
 // Command runs "bruv update ...": version is this build's. It returns the
@@ -138,23 +139,35 @@ func apply(program, version string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Minute)
 	defer cancel()
+	kind := KindOf(program, os.Getenv("LOCALAPPDATA"))
 	// How each session's program is started again: the desktop app, or
-	// BRUV Server's tray where that was all it ran.
+	// BRUV Server's tray where that was all it ran. Installed per user,
+	// the updater runs as that user, and starts the app again only in its
+	// own session; as SYSTEM, in every session it was running in.
 	var again map[uint32]string
 	a := &Applier{
 		Folder:  folder,
 		Current: version,
 		Client:  &http.Client{Timeout: 10 * time.Minute},
 		URL:     ReleasesURL,
+		Setup:   kind.Setup(),
 		Install: runInstaller,
 		Sessions: func() []uint32 {
 			var sessions []uint32
 			sessions, again = runningSessions(program)
+			if kind == PerUser {
+				sessions = ownSession(sessions)
+			}
 			return sessions
 		},
-		Relaunch: func(session uint32) error { return relaunchIn(program, session, again[session]) },
-		Now:      time.Now,
-		Log:      log,
+		Relaunch: func(session uint32) error {
+			if kind == PerUser {
+				return relaunchHere(program)
+			}
+			return relaunchIn(program, session, again[session])
+		},
+		Now: time.Now,
+		Log: log,
 	}
 	return a.Run(ctx)
 }

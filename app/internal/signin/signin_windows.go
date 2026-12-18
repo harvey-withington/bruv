@@ -4,6 +4,7 @@ package signin
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -29,6 +30,30 @@ func Register(name, program string, args ...string) error {
 		words = append(words, syscall.EscapeArg(arg))
 	}
 	return key.SetStringValue(name, strings.Join(words, " "))
+}
+
+// UnregisterFrom undoes Register only where name starts a program in
+// folder: another install's entry of the same name is left alone.
+func UnregisterFrom(name, folder string) error {
+	key, err := userRunKey()
+	if err != nil {
+		return err
+	}
+	defer key.Close()
+	line, _, err := key.GetStringValue(name)
+	if errors.Is(err, registry.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(filepath.Dir(programOf(line)), filepath.Clean(folder)) {
+		return nil
+	}
+	if err := key.DeleteValue(name); err != nil && !errors.Is(err, registry.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // Unregister undoes Register; with nothing there it does nothing.

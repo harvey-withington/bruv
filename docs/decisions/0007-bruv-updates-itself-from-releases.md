@@ -1,6 +1,6 @@
 # 0007. BRUV updates itself from its releases, unattended
 
-Status: accepted
+Status: accepted; how the desktop app installs its updates, superseded by 0012 (it installs per user and needs no task)
 Date: 2026-12-05
 
 ## Context

@@ -18,15 +18,21 @@ import (
 // point it at a server of their own.
 var ReleasesURL = "https://api.github.com/repos/harvey-withington/bruv/releases?per_page=20"
 
-// SetupName is a release's installer, as scripts/release.mjs names it:
-// the same in every release, so a link to the latest one stays good.
-const SetupName = "bruv-amd64-installer.exe"
+// A release's installers, as scripts/release.mjs names them: the same in
+// every release, so a link to the latest one stays good. Each install
+// updates from its own (Kind.Setup).
+const (
+	// DesktopSetup installs the desktop app for one user.
+	DesktopSetup = "bruv-amd64-installer.exe"
+	// ServerSetup installs BRUV Server for every user.
+	ServerSetup = "bruv-server-amd64-installer.exe"
+)
 
 // SumsName is the checksum file a release carries beside its installer.
 const SumsName = "SHA256SUMS.txt"
 
 // Release is a release that can be installed: its version, its page, and
-// its installer with the checksum file beside it.
+// one of its installers with the checksum file beside it.
 type Release struct {
 	// Version is without the v: 2.0.0-alpha.1.
 	Version string `json:"version"`
@@ -34,6 +40,7 @@ type Release struct {
 	URL string `json:"url"`
 	// Published is when it was published (RFC 3339).
 	Published string `json:"published"`
+	setup     string
 	setupURL  string
 	setupSize int64
 	sumsURL   string
@@ -55,9 +62,9 @@ type ghAsset struct {
 
 const userAgent = "BRUV-2-updater"
 
-// Latest is the newest release that has an installer and its checksums.
-// Pre-releases count (every release so far is one); drafts don't.
-func Latest(ctx context.Context, c *http.Client, url string) (Release, error) {
+// Latest is the newest release that has the installer called setup and
+// its checksums. Pre-releases count; drafts don't.
+func Latest(ctx context.Context, c *http.Client, url, setup string) (Release, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return Release{}, err
@@ -82,10 +89,10 @@ func Latest(ctx context.Context, c *http.Client, url string) (Release, error) {
 		if r.Draft || !Valid(v) || (best.Version != "" && Compare(v, best.Version) <= 0) {
 			continue
 		}
-		rel := Release{Version: v, URL: r.URL, Published: r.Published}
+		rel := Release{Version: v, URL: r.URL, Published: r.Published, setup: setup}
 		for _, a := range r.Assets {
 			switch a.Name {
-			case SetupName:
+			case setup:
 				rel.setupURL, rel.setupSize = a.URL, a.Size
 			case SumsName:
 				rel.sumsURL = a.URL
@@ -96,7 +103,7 @@ func Latest(ctx context.Context, c *http.Client, url string) (Release, error) {
 		}
 	}
 	if best.Version == "" {
-		return Release{}, errors.New("no release with an installer was found")
+		return Release{}, fmt.Errorf("no release with %s was found", setup)
 	}
 	return best, nil
 }
@@ -109,19 +116,19 @@ func Download(ctx context.Context, c *http.Client, r Release, dir string, progre
 	if err != nil {
 		return "", fmt.Errorf("couldn't get the checksums: %w", err)
 	}
-	want, ok := sumFor(string(sums), SetupName)
+	want, ok := sumFor(string(sums), r.setup)
 	if !ok {
-		return "", fmt.Errorf("%s doesn't list %s", SumsName, SetupName)
+		return "", fmt.Errorf("%s doesn't list %s", SumsName, r.setup)
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	path := filepath.Join(dir, SetupName)
+	path := filepath.Join(dir, r.setup)
 	tmp := path + ".part"
 	_ = os.Remove(tmp)
 	res, err := get(ctx, c, r.setupURL)
 	if err != nil {
-		return "", fmt.Errorf("couldn't download %s: %w", SetupName, err)
+		return "", fmt.Errorf("couldn't download %s: %w", r.setup, err)
 	}
 	defer res.Body.Close()
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
@@ -142,7 +149,7 @@ func Download(ctx context.Context, c *http.Client, r Release, dir string, progre
 		err = errors.New("the installer is far larger than expected")
 	}
 	if err == nil && hex.EncodeToString(h.Sum(nil)) != want {
-		err = fmt.Errorf("%s doesn't match its SHA-256 in %s, so it wasn't kept", SetupName, SumsName)
+		err = fmt.Errorf("%s doesn't match its SHA-256 in %s, so it wasn't kept", r.setup, SumsName)
 	}
 	if err != nil {
 		_ = os.Remove(tmp)

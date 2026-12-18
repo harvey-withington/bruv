@@ -10,7 +10,6 @@ import (
 	"encoding/hex"
 	"io/fs"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -217,19 +216,14 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 // start: it is on loopback, and answers at once or not at all.
 const linkLocalLimit = 10 * time.Second
 
-// linkLocalServer has the app use the BRUV Server installed beside it,
-// at the first start after an installer that installed both
-// (internal/locallink). Failing that, the app starts on its own server,
-// as it would have anyway, and tries again at the next start.
+// linkLocalServer has the app use the BRUV Server installed on its
+// computer, at its first start with one there (internal/locallink).
+// Failing that, the app starts on its own server, as it would have
+// anyway, and tries again at the next start.
 func linkLocalServer(data datadir.Dir, servers *connections.Store, hasOwnVaults bool) {
-	program, err := os.Executable()
-	if err != nil {
-		return
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), linkLocalLimit)
 	defer cancel()
 	linked, err := locallink.NewLinker(servers).AtStart(ctx, locallink.Start{
-		ProgramDir:   filepath.Dir(program),
 		Data:         data,
 		Locate:       locallink.InstalledURL,
 		HasOwnVaults: hasOwnVaults,

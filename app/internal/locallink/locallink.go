@@ -4,10 +4,9 @@
 // /auth/local-pair, as the computer's console pairs (internal/console),
 // and uses it.
 //
-// The installer, installing the app and the server together, leaves a
-// marker beside the program (InstallerMarker); each user's app links at
-// its first start after that (AtStart), once. `bruv link-local-server`
-// does it by hand.
+// Where BRUV Server is installed on the computer (its own installer,
+// decision 0012), each user's app links at its first start with it
+// (AtStart), once. `bruv link-local-server` does it by hand.
 package locallink
 
 import (
@@ -16,7 +15,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -26,10 +24,6 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/datadir"
 	"github.com/harvey-withington/bruv/app/internal/devices"
 )
-
-// InstallerMarker is the file the installer leaves beside the program
-// when it installs the desktop app and the server together.
-const InstallerMarker = "use-local-server"
 
 // linkedFile, in a user's client zone, says their app has linked once:
 // from then on which server it uses is theirs to choose.
@@ -114,9 +108,6 @@ func (l *Linker) Link(ctx context.Context, serverURL string, use bool) (connecti
 
 // Start is what the desktop app needs to link at its start.
 type Start struct {
-	// ProgramDir is the folder the program is in, where the installer's
-	// marker is.
-	ProgramDir string
 	// Data is the user's own data folder.
 	Data datadir.Dir
 	// Locate is the URL of the server installed on this computer, ""
@@ -128,14 +119,12 @@ type Start struct {
 	HasOwnVaults bool
 }
 
-// AtStart links the app with the server on its computer, the first time
-// it starts after an installer that installed both, for each user once.
-// It reports whether it linked. A server that isn't running is tried
-// again at the next start.
+// AtStart links the app with the server installed on its computer, the
+// first time it starts with one there, for each user once. The server is
+// used only where the app uses nothing else yet: neither vaults of its own
+// nor another server. It reports whether it linked. A server that isn't
+// running is tried again at the next start.
 func (l *Linker) AtStart(ctx context.Context, s Start) (bool, error) {
-	if _, err := os.Stat(filepath.Join(s.ProgramDir, InstallerMarker)); err != nil {
-		return false, nil
-	}
 	done, err := s.Data.Client(linkedFile)
 	if err != nil {
 		return false, err
@@ -152,7 +141,11 @@ func (l *Linker) AtStart(ctx context.Context, s Start) (bool, error) {
 	if err := console.Running(ctx, url); err != nil {
 		return false, nil
 	}
-	if _, err := l.Link(ctx, url, !s.HasOwnVaults); err != nil {
+	active, err := l.Store.Active()
+	if err != nil {
+		return false, err
+	}
+	if _, err := l.Link(ctx, url, !s.HasOwnVaults && active == nil); err != nil {
 		return false, err
 	}
 	return true, writeNote(done, url)

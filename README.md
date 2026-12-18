@@ -10,19 +10,27 @@ Your most organised best bud.
 Download the latest release from
 [GitHub Releases](https://github.com/harvey-withington/bruv/releases/latest).
 
-- `bruv-amd64-installer.exe` installs the desktop app and, if you tick
-  it, BRUV Server as a service started with the computer (it asks for
-  the folder of the server's first vault, and its last page offers to
-  pair a device there and then). With both, the desktop app uses that
-  server from its first start; with the server alone, only BRUV Server's
-  own program is installed (no desktop app, no WebView2) and its icon is
-  in the tray. Running a newer installer updates what is there.
-  Uninstalling leaves your data and your vaults alone.
+- `bruv-amd64-installer.exe` installs the desktop app, for you alone,
+  in your own folder (`%LOCALAPPDATA%\Programs\BRUV 2`): it never asks
+  for an administrator.
+- `bruv-server-amd64-installer.exe` installs BRUV Server for every user
+  of the computer, as a service started with it, which needs an
+  administrator. It asks for the folder of the server's first vault, and
+  its last page offers to pair a device there and then. Only BRUV
+  Server's own program is installed (no desktop app, no WebView2), and
+  its icon is in the tray. A desktop app on the same computer uses the
+  server from its first start.
+- Running a newer installer updates what is there. Uninstalling leaves
+  your data and your vaults alone.
+- An earlier installer put both in Program Files, for every user. The
+  desktop app's installer offers to remove such a copy; where it carries
+  BRUV Server, BRUV Server's installer takes it over, keeps the server,
+  and removes the desktop app from it.
 - `bruv.exe` is the desktop app on its own, and `bruv-server.exe` BRUV
   Server on its own: run either from anywhere.
 - Builds are not signed yet, so Windows SmartScreen warns the first time:
   More info, then Run anyway.
-- BRUV 2.0 installs beside BRUV 1.0 rather than over it: its own folder
+- BRUV 2.0 installs beside BRUV 1.0 rather than over it: its own folders
   (`BRUV 2`), shortcuts, service (`BRUV-Server-2`) and data folder
   (`bruv-2`). Both servers default to port 9870, so run one at a time.
   Moving over is done by hand: see below.
@@ -76,15 +84,19 @@ BRUV updates itself. Every few hours it looks for a new release, and by
 default installs it once nobody has used it for 10 minutes and no agent
 or chat is busy; BRUV then restarts on it, in the tray. Settings, General,
 Updates turns that into a notice only, or off; About checks now, and a
-paired phone can start the update too. The installer sets this up (a
-scheduled task, "BRUV 2 update", that installs as SYSTEM without asking);
-its log is `update\update.log` in BRUV's install folder.
+paired phone can start the update too. The app runs the new release's
+installer itself, as you, since it is installed in your own folder. BRUV
+Server, installed for every user, updates the same way through a
+scheduled task its installer sets up ("BRUV 2 update", which installs as
+SYSTEM without asking). The log is `update\update.log` in the install
+folder.
 
 Your other devices can use the app's own vaults while it runs, with no
 BRUV Server to install: Settings, Devices, This computer, Let other devices
 connect. The app's server then listens on the network too, on its own
 port (9870 unless that was taken), and devices are paired as with BRUV
-Server. The installer lets it in on networks Windows calls private. The
+Server. The first time, Windows asks whether to let BRUV through its
+firewall, which an administrator can allow. The
 same section keeps the computer awake meanwhile (while plugged in, by
 default), starts BRUV in the tray when you sign in, and, where Tailscale
 is installed and signed in, sets up an https address for phones with
@@ -93,11 +105,11 @@ through a proxy (Tailscale Serve included) is refused.
 
 With BRUV Server installed on the same computer, the tray's menu carries
 the server too: whether it is running, Start, Stop and Restart, Pair a
-phone…, and Allow or Deny for each device waiting to pair. Installed
-together by the installer, the app uses that server from its first start,
-paired with no code: it is in Settings, Servers as "BRUV Server on this
-computer" (an app that already had vaults of its own saves it there and
-keeps using its own). `bruv.exe link-local-server` does the same by hand.
+phone…, and Allow or Deny for each device waiting to pair. The app uses
+that server from its first start with it there, paired with no code: it
+is in Settings, Servers as "BRUV Server on this computer" (an app that
+already had vaults of its own, or used another server, saves it there and
+goes on as it was). `bruv.exe link-local-server` does the same by hand.
 
 ## Chatting through a CLI
 
@@ -166,10 +178,10 @@ bruv-server.exe version
   the install gave, no administrator), Open BRUV (the server's own page
   in your browser), Pair a phone…, a notification and Allow / Deny items
   for each device waiting, and the server's logs and data folders. The
-  installer starts it at sign-in when it installs the server without the
-  desktop app (`tray register` and `tray unregister` add and remove
-  that, for the user signed in), and puts it in the Start menu as "BRUV
-  Server 2".
+  installer starts it at sign-in, unless you untick it (`tray register`
+  and `tray unregister` add and remove that, for the user signed in),
+  and puts it in the Start menu as "BRUV Server 2". With the desktop app
+  on the same computer it isn't needed: the app's icon does the same.
 - Pair a phone… opens a pairing window, with no browser: the address
   the new device opens (those BRUV can see, or one typed; Remember saves
   it as "Address devices use"), then the code, its link and a QR code,
@@ -209,7 +221,7 @@ npm run build      # build it
 npm run check      # type checks and linters
 npm test           # tests
 npm run website    # landing page on http://localhost:5180
-npm run release    # bruv.exe, bruv-server.exe and the installer, into dist/ (needs NSIS)
+npm run release    # bruv.exe, bruv-server.exe and their installers, into dist/ (needs NSIS)
 ```
 
 A release is a `v*` tag: the Release workflow runs `npm run release` with

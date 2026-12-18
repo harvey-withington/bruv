@@ -62,6 +62,8 @@ github.com/harvey-withington/folder-templates-2.0/engine v0.0.0-20260928015548-f
 github.com/harvey-withington/folder-templates-2.0/engine v0.0.0-20260928015548-f2e17ab7bc71/go.mod h1:ruwmwahWKJmNA5CIZJ5Zoy4GQL4qrI2CR0fGXxEKoPo=
 github.com/harvey-withington/uncli/app v0.22.0-alpha h1:vc5FmAqh2YXgR/VO4X/3nr14nC+QhxBfO9ULf7EcS+E=
 github.com/harvey-withington/uncli/app v0.22.0-alpha/go.mod h1:2L2+JO3367upNLR5JUMbBWr/JoNtV7mWUa88JppsHys=
+github.com/harvey-withington/uncli/app v0.25.0-alpha h1:LmajJTxRmj5sFDd//ZrL1jFbF3II2GtEnXOWk7GZGDw=
+github.com/harvey-withington/uncli/app v0.25.0-alpha/go.mod h1:2L2+JO3367upNLR5JUMbBWr/JoNtV7mWUa88JppsHys=
 github.com/hashicorp/golang-lru v0.6.0 h1:uL2shRDx7RTrOrTCUZEGP/wJUFiUI8QT6E7z5o8jga4=
 github.com/hashicorp/golang-lru/v2 v2.0.7 h1:a+bsQ5rvGLjzHuww6tVxozPZFVghXaHOwFs4luLUK2k=
 github.com/hashicorp/golang-lru/v2 v2.0.7/go.mod h1:QeFd9opnmA6QUJc5vARoKUSoFhyfM2/ZepoAG6RGpeM=

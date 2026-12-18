@@ -7,7 +7,8 @@ beforeAll(defineFakeUncliChat)
 describe('boardTools', () => {
   it('knows which CLIs get the board tools', () => {
     expect(cliHasBoardTools('claude')).toBe(true)
-    expect(cliHasBoardTools('antigravity')).toBe(false)
+    expect(cliHasBoardTools('antigravity')).toBe(true)
+    expect(cliHasBoardTools('codex')).toBe(false)
   })
 
   it("follows the shown session's CLI until unsubscribed", () => {

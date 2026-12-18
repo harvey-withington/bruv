@@ -873,8 +873,8 @@ to know of the server's AI settings.
   (`GetUncliChat`). Its bar says whose CLIs answer. A session that can't
   start (its CLI not set up) is said above the element, which still shows
   UNCLI's setup steps, with Try again. When the shown session's CLI
-  can't use the board tools (UNCLI gives them only to Claude Code for
-  now; `lib/chat/boardTools`, from the element's `uncli-runs-on`), a
+  can't use the board tools (UNCLI gives them to Claude Code and
+  Antigravity; `lib/chat/boardTools`, from the element's `uncli-runs-on`), a
   line above the element says so. The AI's mode (Chat, Suggest, Edit, for
   every chat) is a drop-down in the element's message box
   (`modeControl`); in Suggest mode a change waits on UNCLI's approval

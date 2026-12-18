@@ -81,7 +81,7 @@ describe('UncliChat', () => {
     el.reportRunsOn('claude')
     await vi.waitFor(() => expect(el.session).toBe('s1'))
     expect(screen.queryByText(line)).toBeNull()
-    el.reportRunsOn('antigravity')
+    el.reportRunsOn('codex')
     expect(await screen.findByText(line)).toBeInTheDocument()
   })
 

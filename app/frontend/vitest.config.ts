@@ -9,9 +9,5 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
     setupFiles: ['src/test-setup.ts'],
-    // UNCLI's client is published with extensionless imports between its
-    // own files, which Vite resolves and Node's loader doesn't: it is run
-    // through Vite, as the app's build does.
-    server: { deps: { inline: ['@goodegg/uncli-client'] } },
   },
 })

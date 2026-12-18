@@ -33,6 +33,11 @@ describe('UncliCliList', () => {
     expect(screen.getByText('Save first.')).toBeInTheDocument()
   })
 
+  it("says which CLIs' chats can't use the board tools", () => {
+    render(UncliCliList, { providers, error: '', reach, onchanged: vi.fn() })
+    expect(screen.getAllByText(/can't use BRUV's board tools/)).toHaveLength(1)
+  })
+
   it('says while it reads, and when there are none', () => {
     const { unmount } = render(UncliCliList, { providers: null, error: '', reach, onchanged: vi.fn() })
     expect(screen.getByText(/Checking the CLIs/)).toBeInTheDocument()

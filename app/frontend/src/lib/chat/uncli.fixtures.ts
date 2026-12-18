@@ -8,6 +8,13 @@ export class FakeUncliChat extends HTMLElement {
   host: ChatHost | null = null
   session = ''
   newSession = vi.fn(async () => 'new-1')
+  runsOn: { provider: string; model: string } | null = null
+
+  /** As UNCLI does once it knows the shown session's CLI. */
+  reportRunsOn(provider: string, model = ''): void {
+    this.runsOn = { provider, model }
+    this.dispatchEvent(new CustomEvent('uncli-runs-on', { detail: { session: this.session, provider, model } }))
+  }
 }
 
 /** Registers the stand-in, once per test file. */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { CircleCheck, CircleAlert } from 'lucide-svelte'
   import type { UncliProvider } from '../../lib/api/contract.gen'
+  import { cliHasBoardTools } from '../../lib/chat/boardTools'
   import type { UncliReach } from '../../lib/chat/engine.svelte'
   import { t } from '../../lib/i18n'
   import UncliSetupDialog from './UncliSetupDialog.svelte'
@@ -45,6 +46,9 @@
         <span class="cli-text">
           <span class="cli-name">{provider.name}</span>
           <span class="cli-state">{provider.ready ? t('uncli.cli.ready') : provider.reason || t('uncli.cli.not_ready')}</span>
+          {#if !cliHasBoardTools(provider.id)}
+            <span class="cli-state">{t('uncli.cli.no_board_tools')}</span>
+          {/if}
         </span>
         {#if !provider.ready}
           <button class="btn" disabled={!reach} title={reach ? undefined : unavailable} onclick={() => (settingUp = provider)}>{t('uncli.cli.setup')}</button>

@@ -74,6 +74,17 @@ describe('UncliChat', () => {
     expect(screen.getByText('Through UNCLI, on this computer')).toBeInTheDocument()
   })
 
+  it("says when the shown session's CLI can't use the board tools", async () => {
+    setup(place('s1'))
+    const el = await findUncliChat()
+    const line = /can't use BRUV's board tools/
+    el.reportRunsOn('claude')
+    await vi.waitFor(() => expect(el.session).toBe('s1'))
+    expect(screen.queryByText(line)).toBeNull()
+    el.reportRunsOn('antigravity')
+    expect(await screen.findByText(line)).toBeInTheDocument()
+  })
+
   it("says when the CLIs are the server's", () => {
     setup(place('s1', 'server'))
     expect(screen.getByText('Through UNCLI, on the server')).toBeInTheDocument()

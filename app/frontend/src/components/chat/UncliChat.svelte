@@ -4,6 +4,7 @@
   import type { UncliChat } from '@goodegg/uncli-chat/element'
   import type { ChatRef, UncliRunsOn } from '../../lib/api/contract.gen'
   import { followBruv } from '../../lib/bruvLinks'
+  import { cliHasBoardTools, followRunsOn } from '../../lib/chat/boardTools'
   import type { UncliPlace } from '../../lib/chat/engine.svelte'
   import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
   import { t } from '../../lib/i18n'
@@ -44,7 +45,15 @@
   /** Counts Try again, which opens the session afresh. */
   let attempt = $state(0)
   let el = $state<UncliChat | null>(null)
+  /** The CLI the shown session runs on, once the element knows. */
+  let runningOn = $state<string | null>(null)
   const meta = $derived(chatMeta(vault.repoId, chat))
+
+  $effect(() => {
+    const target = el
+    if (!target) return
+    return untrack(() => followRunsOn(target, (provider) => (runningOn = provider)))
+  })
 
   // The element (a large module) loads when a chat first opens, not with the app.
   $effect(() => {
@@ -117,6 +126,9 @@
         {sessionError}
         <button class="btn subtle" onclick={() => attempt++}>{t('common.retry')}</button>
       </p>
+    {/if}
+    {#if runningOn && !cliHasBoardTools(runningOn)}
+      <p class="uncli-note">{t('uncli.no_board_tools')}</p>
     {/if}
     <uncli-chat bind:this={el} src={place.url} scheme={theme.current} link-schemes={UNCLI_LINK_SCHEMES} storage-key="bruv-chat"></uncli-chat>
   {:else}

@@ -455,7 +455,8 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
     page to open, then the code it shows pasted back; UNCLI's first CLI
     only), by device (a page and a code to enter there), or elsewhere (its
     own app or terminal on UNCLI's computer, which is said, with Check
-    again). Set up stays
+    again). A CLI whose chats can't use BRUV's board tools says so
+    (`lib/chat/boardTools`). Set up stays
     in sight, disabled with why, where UNCLI can't be reached (the server's
     lets a device in only once the choice is saved). `RunsOnSelect` is the
     one picker for the CLI and model new chats open on (a CLI that can't
@@ -871,7 +872,10 @@ to know of the server's AI settings.
   use, whose board tools its CLI then gets) or on the server
   (`GetUncliChat`). Its bar says whose CLIs answer. A session that can't
   start (its CLI not set up) is said above the element, which still shows
-  UNCLI's setup steps, with Try again. The AI's mode (Chat, Suggest, Edit, for
+  UNCLI's setup steps, with Try again. When the shown session's CLI
+  can't use the board tools (UNCLI gives them only to Claude Code for
+  now; `lib/chat/boardTools`, from the element's `uncli-runs-on`), a
+  line above the element says so. The AI's mode (Chat, Suggest, Edit, for
   every chat) is a drop-down in the element's message box
   (`modeControl`); in Suggest mode a change waits on UNCLI's approval
   card, worded by BRUV. Where there is a close button,

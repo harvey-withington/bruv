@@ -29,6 +29,22 @@ describe('layers', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
+  it("leaves Escape and Ctrl+Enter pressed in UNCLI's chat to the chat", () => {
+    const onEscape = vi.fn()
+    const onEnter = vi.fn()
+    push({ onEscape, onEnter })
+    document.body.innerHTML = '<uncli-chat><textarea></textarea></uncli-chat>'
+    const box = document.querySelector('textarea')!
+    for (const init of [{ key: 'Escape' }, { key: 'Enter', ctrlKey: true }]) {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, composed: true, ...init })
+      box.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    }
+    expect(onEscape).not.toHaveBeenCalled()
+    expect(onEnter).not.toHaveBeenCalled()
+    document.body.innerHTML = ''
+  })
+
   it('falls through to the layer below when the top one declines', () => {
     const below = vi.fn()
     push({ onEscape: below })

@@ -1103,3 +1103,10 @@ and a drag each push one, and Escape and Enter go to the top one only.
 
 Leaving an edit-in-place field commits it. Back on a phone is Escape: it
 closes the open card.
+
+"No field focused" is `typingIn` (`lib/keys`), which reads a key's own
+target through shadow roots (`composedPath`). Keys pressed inside an
+embedded app (UNCLI's `<uncli-chat>`) are the app's: single-key shortcuts
+stand down there, and the layers leave its Escape and Enter to it
+(`inEmbeddedApp`). It offers those to the host first, as `uncli-escape`
+and `uncli-submit`.

@@ -14,8 +14,12 @@
 // key then goes to the next layer down.
 //
 // Back is Escape (lib/back): while a layer is open, Back ends the top one.
+//
+// Keys pressed inside an embedded app (UNCLI's chat) are its own: it acts
+// on Escape and Enter itself (lib/keys).
 
 import { arm, installBack } from './back'
+import { inEmbeddedApp } from './keys'
 
 export interface LayerParams {
   /** Escape while this is the top layer. Return false to decline. */
@@ -71,6 +75,7 @@ function handle(layer: Layer, event: KeyboardEvent): boolean {
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return // choosing an IME candidate
   if (event.key !== 'Escape' && event.key !== 'Enter') return
+  if (inEmbeddedApp(event)) return
   for (let i = stack.length - 1; i >= 0; i--) {
     if (handle(stack[i]!, event)) return
   }

@@ -110,7 +110,7 @@
 
   function onkeydown(event: KeyboardEvent): void {
     const tab = PANEL_KEYS[event.key]
-    if (!tab || !onProject || !bare(event) || typingIn(event.target) || hasLayer()) return
+    if (!tab || !onProject || !bare(event) || typingIn(event) || hasLayer()) return
     event.preventDefault()
     sidePanel.toggle(tab)
   }

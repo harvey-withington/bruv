@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appScreens } from '../lib/appScreens.svelte'
+  import { typingIn } from '../lib/keys'
   import { hasLayer } from '../lib/layers'
   import { session } from '../lib/session.svelte'
   import AboutDialog from './AboutDialog.svelte'
@@ -16,13 +17,9 @@
   // is open over the page.
   const usable = $derived(session.repos.filter((repo) => !repo.disabled))
 
-  function typing(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select') !== null)
-  }
-
   function onkeydown(event: KeyboardEvent): void {
     if (event.key !== '?' || event.ctrlKey || event.metaKey || event.altKey) return
-    if (typing(event.target) || hasLayer()) return
+    if (typingIn(event) || hasLayer()) return
     event.preventDefault()
     appScreens.shortcuts = true
   }

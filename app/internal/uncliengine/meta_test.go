@@ -22,3 +22,26 @@ func TestAChatsToolsAreAtItsMetasPath(t *testing.T) {
 		}
 	}
 }
+
+func TestAChatsBoardToolsReplaceTheUsersOwnForItsVault(t *testing.T) {
+	m := ChatMeta{Repo: "280dd679-9eb6-483e-9be2-1184a0a401f4", Kind: "card", ID: "c1"}
+	for url, want := range map[string]bool{
+		"http://ripped.tail2ebd58.ts.net:9870/repos/280dd679-9eb6-483e-9be2-1184a0a401f4/mcp":  true,
+		"https://ripped.example.ts.net/repos/280dd679-9eb6-483e-9be2-1184a0a401f4/mcp/":        true,
+		"http://127.0.0.1:9870/repos/280dd679-9eb6-483e-9be2-1184a0a401f4/mcp/chat/card/c2":    true,
+		"http://100.64.0.7:9870/repos/280dd679-9eb6-483e-9be2-1184a0a401f4/mcp?x=1":            true,
+		"http://ripped.tail2ebd58.ts.net:9870/repos/another-vault/mcp":                         false,
+		"http://ripped.tail2ebd58.ts.net:9870/repos/280dd679-9eb6-483e-9be2-1184a0a401f4/mcpx": false,
+		"http://example.com/mcp": false,
+		"ftp://ripped/repos/280dd679-9eb6-483e-9be2-1184a0a401f4/mcp": false,
+		"::not a url": false,
+	} {
+		if got := m.Replaces(url); got != want {
+			t.Errorf("Replaces(%q) = %v, want %v", url, got, want)
+		}
+	}
+	board := m.Board("http://127.0.0.1:9870"+m.ToolsPath(), "tok")[BoardServer]
+	if board.Replaces == nil || board.ReplacedReason == "" || board.Headers["Authorization"] != "Bearer tok" {
+		t.Errorf("board = %+v", board)
+	}
+}

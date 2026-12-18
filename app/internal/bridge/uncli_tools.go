@@ -23,6 +23,7 @@ const decideTime = 10 * time.Second
 
 // chatTools is where one session's board tools are, and how to reach them.
 type chatTools struct {
+	meta  uncliengine.ChatMeta
 	url   string
 	token string
 }
@@ -53,7 +54,7 @@ func (s *Shell) uncliChatTools(session string) (chatTools, bool) {
 		}
 		base, token = c.URL, c.DeviceToken
 	}
-	return chatTools{url: base + path, token: token}, true
+	return chatTools{meta: chatMeta, url: base + path, token: token}, true
 }
 
 // uncliServers gives a session its chat's board tools; none for a session
@@ -63,7 +64,7 @@ func (s *Shell) uncliServers(session string) map[string]uncliengine.MCPServer {
 	if !ok {
 		return nil
 	}
-	return uncliengine.Board(tools.url, tools.token)
+	return tools.meta.Board(tools.url, tools.token)
 }
 
 // uncliDecide is BRUV's word on a call of the board tools, the server's

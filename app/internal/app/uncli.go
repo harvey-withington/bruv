@@ -93,7 +93,7 @@ func (s *Service) UncliServers(session string) map[string]uncliengine.MCPServer 
 	if err != nil {
 		return nil
 	}
-	return uncliengine.Board(base+meta.ToolsPath(), token)
+	return meta.Board(base+meta.ToolsPath(), token)
 }
 
 // UncliDecide is BRUV's word on a call of a session's board tools, given

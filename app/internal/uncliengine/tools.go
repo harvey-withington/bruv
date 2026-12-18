@@ -10,6 +10,11 @@ import "github.com/harvey-withington/uncli/app/uncli"
 type MCPServer struct {
 	URL     string
 	Headers map[string]string
+	// Replaces is whether one of the user's own MCP servers, at this URL,
+	// is this one too (their CLI's own copy of BRUV): it is left out of
+	// the session, saying ReplacedReason. nil: only one at URL itself.
+	Replaces       func(url string) bool
+	ReplacedReason string
 }
 
 // ToolCall is a call of one of those servers' tools.
@@ -44,10 +49,19 @@ func mcpServers(servers func(session string) map[string]MCPServer) func(string) 
 	return func(session string) map[string]uncli.MCPServer {
 		out := map[string]uncli.MCPServer{}
 		for name, s := range servers(session) {
-			out[name] = uncli.MCPServer{URL: s.URL, Headers: s.Headers}
+			out[name] = uncli.MCPServer{URL: s.URL, Headers: s.Headers, Replaces: replaces(s.Replaces), ReplacedReason: s.ReplacedReason}
 		}
 		return out
 	}
+}
+
+// replaces asks BRUV's rule of the user's servers that have a URL; a
+// command (stdio) is never BRUV's.
+func replaces(rule func(string) bool) func(uncli.UserMCPServer) bool {
+	if rule == nil {
+		return nil
+	}
+	return func(u uncli.UserMCPServer) bool { return u.URL != "" && rule(u.URL) }
 }
 
 func hostToolPolicy(decide func(ToolCall) Decision) uncli.HostToolPolicy {

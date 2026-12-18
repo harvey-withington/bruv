@@ -123,6 +123,10 @@ have no CLI, so they chat through the server's when its AI settings say
 from there: every paired device then shares the CLI sign-in of
 the server's computer, and an installed service has to log on as a
 person's account for it (UNCLI won't run as Windows' service accounts).
+Each chat gets BRUV's board tools for its card or project. A BRUV
+server you added to the CLI yourself, for the same vault, is left out of
+BRUV's chats (its MCP list says why), so the tools aren't there twice;
+your CLI keeps it everywhere else.
 A CLI's plan is usually one person's, so check its terms before anyone
 else chats through it. Agents stay on API keys: when this version was
 released (checked December 2026), Anthropic's terms didn't allow Claude

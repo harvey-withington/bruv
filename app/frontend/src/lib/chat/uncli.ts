@@ -25,8 +25,8 @@ export interface ChatSessions {
   /** The chat's name as a session starts: the new session's title, which the user can rename. */
   title(): string
   meta: string
-  /** The CLI and model new sessions open on; null: UNCLI's default. */
-  runsOn: UncliRunsOn | null
+  /** The CLI and model new sessions open on, as chosen now; null: UNCLI's default. */
+  runsOn(): UncliRunsOn | null
 }
 
 /** A chosen CLI and model, or null for UNCLI's default. */
@@ -48,7 +48,7 @@ export async function openChatSession(el: UncliChat, sessions: ChatSessions): Pr
  *  A chosen CLI that can't run now rejects with UNCLI's reason, and no
  *  session is made. */
 export async function startNewChat(el: UncliChat, sessions: ChatSessions): Promise<void> {
-  const { provider, model } = sessions.runsOn ?? { provider: '', model: '' }
+  const { provider, model } = sessions.runsOn() ?? { provider: '', model: '' }
   const created = await el.newSession('chat', '', model, { meta: sessions.meta, title: sessions.title(), ...(provider ? { provider } : {}) })
   await sessions.set(created)
 }

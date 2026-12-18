@@ -39,7 +39,8 @@
   const choice = $derived(chatEngine.choice)
 </script>
 
-{#if choice.engine === 'pending'}
+<!-- A chat on the server's UNCLI waits for the server's choice of CLI, or its first session opens on UNCLI's default. -->
+{#if choice.engine === 'pending' || (choice.engine === 'uncli' && choice.place.host === 'server' && !ai.known)}
   <p class="pending">{t('common.loading')}</p>
 {:else if choice.engine === 'uncli'}
   <UncliChat {vault} {chat} place={choice.place} {title} {about} runsOn={choice.place.host === 'device' ? (devicePreferences.value?.uncli_runs_on ?? null) : ai.uncliRunsOn} {onclose} {closeLabel} />

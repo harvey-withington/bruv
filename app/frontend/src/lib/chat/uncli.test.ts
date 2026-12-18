@@ -20,7 +20,7 @@ function sessions(recorded = ''): ChatSessions & { saved: string[] } {
     set: async (s) => void saved.push(s),
     title: () => 'Trip',
     meta: 'bruv/r1/card/c1',
-    runsOn: null,
+    runsOn: () => null,
   }
 }
 
@@ -39,7 +39,7 @@ describe('a chat on UNCLI', () => {
 
   it('starts one named after it, with its meta, on the chosen CLI and model, and records it', async () => {
     const el = fakeElement()
-    const s = { ...sessions(), runsOn: { provider: 'claude', model: 'sonnet' } }
+    const s = { ...sessions(), runsOn: () => ({ provider: 'claude', model: 'sonnet' }) }
     const saved: string[] = []
     s.set = async (x) => void saved.push(x)
     await openChatSession(el, s)

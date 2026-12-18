@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LocalUncli, ServerApi, ServerUncli, ShellApi, UIPreferences } from '../../lib/api/contract.gen'
 import { mockBackend } from '../../lib/api/mock'
 import { chatEngine } from '../../lib/chat/engine.svelte'
+import { llmConfig } from '../../lib/chat/fixtures'
 import { defineFakeUncliChat, findUncliChat } from '../../lib/chat/uncli.fixtures'
 import { devicePreferences } from '../../lib/devicePreferences.svelte'
 import { session } from '../../lib/session.svelte'
@@ -71,5 +72,17 @@ describe('ChatSurface', () => {
   it("keeps to BRUV's own in a browser, saying why, when the server's UNCLI can't run", async () => {
     await inBrowser({ offered: true, ready: false, reason: 'service_account', account: 'LocalSystem' })
     expect(await screen.findByRole('status')).toHaveTextContent("the server runs as Windows' LocalSystem account")
+  })
+
+  it("opens a browser's new chat on the CLI the server chose, once it has read it", async () => {
+    await inBrowser({ offered: true, ready: true }, {
+      getUncliChat: async () => '',
+      getLLMStatus: async () => ({ configured: true, key_storage: 'keychain' }),
+      getLLMConfig: async () => llmConfig({ uncli_runs_on: { provider: 'antigravity', model: '' } }),
+      getLLMRegistry: async () => ({ routing: { models: [], routers: [], default: '', tasks: {} }, providers: [] }),
+    })
+    const el = await findUncliChat()
+    await vi.waitFor(() => expect(el.newSession).toHaveBeenCalled())
+    expect(el.newSession).toHaveBeenCalledWith('chat', '', '', expect.objectContaining({ provider: 'antigravity' }))
   })
 })

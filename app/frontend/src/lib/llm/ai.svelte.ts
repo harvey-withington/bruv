@@ -37,6 +37,11 @@ class AIState {
     this.error = ''
   }
 
+  /** Whether the settings have been read, or failed to be. */
+  get known(): boolean {
+    return this.configured !== null || this.error !== ''
+  }
+
   /** Reads the settings unless they have been asked for already. */
   ensure(): Promise<void> {
     return this.#asked ? Promise.resolve() : this.load()

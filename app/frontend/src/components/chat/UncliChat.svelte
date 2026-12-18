@@ -92,7 +92,8 @@
         set: (session) => at.setChat(key, session),
         title: () => title,
         meta: key,
-        runsOn: chosenRunsOn(runsOn),
+        // Read as each session starts: the choice may change while the chat is open.
+        runsOn: () => chosenRunsOn(runsOn),
       }
       sessionError = ''
       openChatSession(target, sessions).catch((e: unknown) => (sessionError = t('uncli.error.session', { error: errorMessage(e) })))

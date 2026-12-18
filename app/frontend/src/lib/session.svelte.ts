@@ -53,6 +53,11 @@ class Session {
     return this.#backend?.serverName ?? ''
   }
 
+  /** The server in use by name, or by address where it has none (the app's own, a browser's). */
+  get serverLabel(): string {
+    return this.serverName || this.serverUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
+  }
+
   /** Where the server in use is; '' before there is one. */
   get serverUrl(): string {
     return this.#backend?.url ?? ''

@@ -21,8 +21,7 @@
 
   const total = $derived(offline.cards.reduce((sum, card) => sum + card.bytes, 0))
   const settled = $derived(offline.cards.every((card) => card.status === 'synced'))
-  /** The server by name, or by address where it has none (the app's own, a browser's). */
-  const server = $derived(session.serverName || session.serverUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''))
+  const server = $derived(session.serverLabel)
 
   function back(): void {
     if (offlineView.afterOutage) void session.restart()

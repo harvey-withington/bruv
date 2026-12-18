@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockBackend } from '../../lib/api/mock'
 import type { UncliHost, UncliPlace } from '../../lib/chat/engine.svelte'
 import { defineFakeUncliChat, findUncliChat } from '../../lib/chat/uncli.fixtures'
+import { session } from '../../lib/session.svelte'
 import { VaultStore } from '../../lib/vault.svelte'
 import UncliChat from './UncliChat.svelte'
 
@@ -27,6 +28,13 @@ function setup(at = place()) {
 }
 
 beforeAll(defineFakeUncliChat)
+afterEach(() => vi.restoreAllMocks())
+
+/** The window on its own server (null), or on another one, by name. */
+function using(server: string | null) {
+  vi.spyOn(session, 'local', 'get').mockReturnValue(server === null)
+  vi.spyOn(session, 'serverLabel', 'get').mockReturnValue(server ?? '')
+}
 
 describe('UncliChat', () => {
   it("shows UNCLI's chat at its place, signed in with its token", async () => {
@@ -68,10 +76,24 @@ describe('UncliChat', () => {
   })
 
   it('closes from its own bar, which says whose CLIs answer', async () => {
+    using(null)
     const { onclose } = setup(place('s1'))
     await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
     expect(onclose).toHaveBeenCalledOnce()
-    expect(screen.getByText('Through UNCLI, on this computer')).toBeInTheDocument()
+    expect(screen.getByText('CLIs on this computer, through UNCLI')).toBeInTheDocument()
+  })
+
+  it("says the CLIs are this computer's, not the server's it uses", () => {
+    using('RIPPED')
+    setup(place('s1'))
+    expect(screen.getByText('CLIs on this computer, not on RIPPED, through UNCLI')).toBeInTheDocument()
+  })
+
+  it('says whose CLIs answer with no close button too, as in the project chat', () => {
+    using(null)
+    render(UncliChat, { vault: new VaultStore('r1', mockBackend().repo('r1')), chat: { kind: 'project', id: 'p1' }, place: place('s1'), title: 'Trip', about: '', runsOn: null })
+    expect(screen.getByText('CLIs on this computer, through UNCLI')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /close/i })).toBeNull()
   })
 
   it("says when the shown session's CLI can't use the board tools", async () => {
@@ -86,7 +108,8 @@ describe('UncliChat', () => {
   })
 
   it("says when the CLIs are the server's", () => {
+    using('RIPPED')
     setup(place('s1', 'server'))
-    expect(screen.getByText('Through UNCLI, on the server')).toBeInTheDocument()
+    expect(screen.getByText('CLIs on RIPPED, the server, through UNCLI')).toBeInTheDocument()
   })
 })

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { X } from 'lucide-svelte'
+  import { Cpu, X } from 'lucide-svelte'
   import type { UncliChat } from '@goodegg/uncli-chat/element'
   import type { ChatRef, UncliRunsOn } from '../../lib/api/contract.gen'
   import { followBruv } from '../../lib/bruvLinks'
@@ -9,6 +9,7 @@
   import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
   import { t } from '../../lib/i18n'
   import { ai } from '../../lib/llm/ai.svelte'
+  import { session } from '../../lib/session.svelte'
   import { theme } from '../../lib/theme.svelte'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
@@ -48,6 +49,16 @@
   /** The CLI the shown session runs on, once the element knows. */
   let runningOn = $state<string | null>(null)
   const meta = $derived(chatMeta(vault.repoId, chat))
+  /** Whose computer the CLI runs on, said in the bar of every chat: its
+   *  setup steps (UNCLI's) don't say, and a desktop app on another server
+   *  still runs its own CLIs. */
+  const via = $derived(
+    place.host === 'server'
+      ? t('uncli.via_server', { server: session.serverLabel })
+      : session.local
+        ? t('uncli.via')
+        : t('uncli.via_here_not_server', { server: session.serverLabel }),
+  )
 
   $effect(() => {
     const target = el
@@ -112,12 +123,12 @@
 </script>
 
 <section class="uncli-chat" aria-label={t(chat.kind === 'project' ? 'chat.project_title' : 'chat.title')}>
-  {#if onclose}
-    <div class="uncli-bar">
-      <span class="uncli-via">{t(place.host === 'server' ? 'uncli.via_server' : 'uncli.via')}</span>
+  <div class="uncli-bar">
+    <span class="uncli-via"><Cpu size={14} />{via}</span>
+    {#if onclose}
       <button class="icon-btn" title={closeLabel ?? t('chat.close')} aria-label={closeLabel ?? t('chat.close')} onclick={onclose}><X size={16} /></button>
-    </div>
-  {/if}
+    {/if}
+  </div>
   {#if error}
     <p class="uncli-note error" role="alert">{error}</p>
   {:else if loaded}
@@ -154,6 +165,10 @@
     border-bottom: 1px solid var(--border-muted);
   }
   .uncli-via {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1.75rem;
     color: var(--text-muted);
     font-size: 0.75rem;
   }

@@ -870,7 +870,10 @@ to know of the server's AI settings.
   `UncliPlace`): where UNCLI is, the token, and where a chat's session is
   kept, on this computer (`Shell.GetLocalUncliChat`, with the server in
   use, whose board tools its CLI then gets) or on the server
-  (`GetUncliChat`). Its bar says whose CLIs answer. A session that can't
+  (`GetUncliChat`). Its bar, on every CLI chat (with or without a close button), says whose
+  computer's CLIs answer: this one's, this one's and not the server it
+  uses, or the server's by name (`session.serverLabel`), since UNCLI's
+  setup steps don't say. A session that can't
   start (its CLI not set up) is said above the element, which still shows
   UNCLI's setup steps, with Try again. When the shown session's CLI
   can't use the board tools (UNCLI gives them to Claude Code and

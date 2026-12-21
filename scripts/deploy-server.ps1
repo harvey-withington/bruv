@@ -15,7 +15,8 @@
   start. If the swap fails, the .bak is put back and the service started.
 
   BRUV Server's installer (bruv-server-amd64-installer.exe) is kept on
-  the server too, in a folder in the SSH user's home (bruv-2-builds), one
+  the server too, in a folder in the SSH user's home (installers\bruv-2.0, beside the
+  other apps' installers), one
   file per deploy named
   bruv-2-setup-<yyyy-MM-dd>-<NNN>.exe, the number counting up, the newest
   -KeepBuilds (6) kept. So the server always holds an installer matching
@@ -52,7 +53,7 @@ param(
   # no token). Give it for a server behind TLS (https, port 443).
   [string]$HealthUrl,
   # The folder, in the SSH user's home, that keeps the installers.
-  [string]$RemoteBuildsDir = $(if ($env:BRUV_DEPLOY_BUILDS_DIR) { $env:BRUV_DEPLOY_BUILDS_DIR } else { 'bruv-2-builds' }),
+  [string]$RemoteBuildsDir = $(if ($env:BRUV_DEPLOY_BUILDS_DIR) { $env:BRUV_DEPLOY_BUILDS_DIR } else { 'installers\bruv-2.0' }),
   # How many installers to keep there; older ones are deleted.
   [ValidateRange(1, 1000)][int]$KeepBuilds = 6,
   [switch]$SkipBuild,     # deploy what is in app\build\bin already

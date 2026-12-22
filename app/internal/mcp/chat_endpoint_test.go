@@ -157,7 +157,8 @@ func TestAProjectChatsEndpointAndOnesThatAreNotThere(t *testing.T) {
 	}{
 		{"card", "nope", http.StatusNotFound},
 		{"project", "nope", http.StatusNotFound},
-		{"agent", "x", http.StatusBadRequest},
+		{"agent", "x", http.StatusNotFound}, // no run of its agent under way
+		{"board", "x", http.StatusBadRequest},
 	} {
 		if rec := post(chatServed(f, c.kind, c.id), `{"jsonrpc":"2.0","id":1,"method":"ping"}`); rec.Code != c.status {
 			t.Errorf("%s/%s: status %d, want %d", c.kind, c.id, rec.Code, c.status)

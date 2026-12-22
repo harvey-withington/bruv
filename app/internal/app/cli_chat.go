@@ -5,6 +5,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/llm"
 	"github.com/harvey-withington/bruv/app/internal/notify"
+	"github.com/harvey-withington/bruv/app/internal/uncliengine"
 )
 
 // A chat a CLI answers, through UNCLI (decision 0011), reaches the board
@@ -29,12 +30,18 @@ type CLIChat struct {
 	// VaultName names the server to the CLI.
 	VaultName string
 	svc       *Service
+	// agent: the tools of an agent's run (agent_cli.go), which has no
+	// mode to follow: it was given only the tools it may use.
+	agent bool
 }
 
 // CLIChat is the tools of the chat about a card or a project (kind
 // "card" or "project", and its id), for a CLI. A card or project that
 // isn't there is ErrNotFound.
 func (s *Service) CLIChat(repoID, kind, id string) (*CLIChat, error) {
+	if kind == uncliengine.KindAgent {
+		return s.agentCLIChat(repoID, id)
+	}
 	ref := chat.ChatRef{Kind: chat.ChatKind(kind), ID: id}
 	api, err := s.Repo(repoID)
 	if err != nil {
@@ -91,7 +98,7 @@ const (
 // Suggest mode the user is asked first, with the change in BRUV's words;
 // in Edit mode it runs.
 func (c *CLIChat) Decide(call llm.ToolCall) Decision {
-	if !c.Tools.IsWrite(call.Name) {
+	if c.agent || !c.Tools.IsWrite(call.Name) {
 		return Decision{Decision: DecisionAllow}
 	}
 	config, err := c.svc.llm.Config()

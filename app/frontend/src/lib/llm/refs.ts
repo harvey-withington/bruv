@@ -34,6 +34,15 @@ export function parseRef(ref: ModelRef | undefined): { kind: RefKind; id: string
 
 export const refTo = (kind: RefKind, id: string): ModelRef => `${kind}:${id}`
 
+/** Choices a setting takes beyond the routing's, as one group of the picker: an agent's CLIs. */
+export interface MoreChoices {
+  label: string
+  options: readonly { value: ModelRef; label: string }[]
+}
+
+/** True for a choice of a CLI ("cli:<provider>[/<model>]"), which only an agent takes. */
+export const isCLIRef = (ref: ModelRef | undefined): boolean => !!ref?.startsWith('cli:')
+
 /** A model as a person reads it: its label, else the name its provider knows it by. */
 export const modelLabel = (model: Pick<LLMModel, 'label' | 'name'>): string => model.label || model.name
 

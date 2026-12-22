@@ -5,6 +5,7 @@
   import { downloadText, fileStem } from '../../lib/download'
   import { t } from '../../lib/i18n'
   import { ai } from '../../lib/llm/ai.svelte'
+  import { isCLIRef } from '../../lib/llm/refs'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
   import LoadError from '../LoadError.svelte'
@@ -60,7 +61,8 @@
 {:else}
   {@const exists = editor.agent.exists}
   <div class="agent-tab agent-form">
-    {#if ai.configured === false}
+    <!-- An agent on a CLI needs no API model. -->
+    {#if ai.configured === false && !isCLIRef(editor.draft.llm)}
       <p class="agent-banner" role="note">{t('agent.no_model')}</p>
     {/if}
     <AgentStatusBar {editor} />
@@ -76,7 +78,7 @@
 
     <div class="step-content" role="tabpanel" aria-label={t(`agent.tab.${step}`)}>
       {#if step === 'setup'}
-        <AgentSetup {editor} />
+        <AgentSetup {editor} clis={vault.agents.options?.clis ?? null} />
       {:else if step === 'schedule'}
         <AgentSchedule {editor} preview={(schedule) => vault.agents.preview(schedule)} />
       {:else}

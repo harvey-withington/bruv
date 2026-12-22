@@ -431,7 +431,9 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
   also the test of the address and key), which model serves each kind of
   work (`LLMTaskTable`), and routers (`LLMRouters`, `RouterEditor`,
   `RoutingRuleRow`, `RouteTryIt`). `ModelChoiceSelect` is the one picker
-  for "which model serves this".
+  for "which model serves this"; `more` adds a group of the setting's own
+  choices after the routing's (an agent's CLIs), and a choice that is in
+  neither shows as missing.
 - Save makes new providers first, then changes, deletes and orders them,
   then saves the routing (which names them) as one document. What each
   step saved is kept as saved, so a Save tried again after a failure picks

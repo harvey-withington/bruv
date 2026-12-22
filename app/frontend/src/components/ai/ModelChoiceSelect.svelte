@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { LLMProviderSummary, LLMRouting, ModelRef } from '../../lib/api/contract.gen'
   import { t } from '../../lib/i18n'
-  import { choiceGroups, isMissing, modelLabel, refTo, TIERS } from '../../lib/llm/refs'
+  import { choiceGroups, isMissing, modelLabel, parseRef, refTo, TIERS, type MoreChoices } from '../../lib/llm/refs'
 
   // The one picker for "which model serves this": a task, the default, a
   // rule's target, a router's fallback. Models sit under their providers;
-  // routers and tiers are offered where the setting takes them.
+  // routers and tiers are offered where the setting takes them, and more
+  // choices of the setting's own (an agent's CLIs) after them.
   interface Props {
     value: ModelRef
     routing: LLMRouting
@@ -20,11 +21,13 @@
     disabled?: boolean
     /** field: a form's select, as 1.0's; chip: the small rounded one in a chat's header. */
     variant?: 'field' | 'chip'
+    more?: MoreChoices
   }
-  let { value, routing, providers, label, onchange, inheritLabel, routers = true, tiers = false, disabled = false, variant = 'field' }: Props = $props()
+  let { value, routing, providers, label, onchange, inheritLabel, routers = true, tiers = false, disabled = false, variant = 'field', more }: Props = $props()
 
   const groups = $derived(choiceGroups(routing, providers, value))
-  const missing = $derived(isMissing(value, routing))
+  // A choice that is none of the routing's and none of the more is gone too.
+  const missing = $derived(isMissing(value, routing) || (!!value && !parseRef(value) && !more?.options.some((option) => option.value === value)))
 </script>
 
 <select class="model-choice {variant}" aria-label={label} title={variant === 'chip' ? label : undefined} {value} {disabled} onchange={(event) => onchange(event.currentTarget.value)}>
@@ -54,6 +57,13 @@
     <optgroup label={t('llm.choice.routers')}>
       {#each routing.routers as router (router.id)}
         <option value={refTo('router', router.id)}>{t('llm.choice.router', { name: router.name })}</option>
+      {/each}
+    </optgroup>
+  {/if}
+  {#if more && more.options.length > 0}
+    <optgroup label={more.label}>
+      {#each more.options as option (option.value)}
+        <option value={option.value}>{option.label}</option>
       {/each}
     </optgroup>
   {/if}

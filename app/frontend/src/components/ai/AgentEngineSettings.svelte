@@ -1,23 +1,29 @@
 <script lang="ts">
+  import type { LLMConfig } from '../../lib/api/contract.gen'
   import { t } from '../../lib/i18n'
   import { providerTermsKeys } from '../../lib/llm/terms'
 
-  // Settings, AI: what agents run on (decision 0011). They run on the AI
-  // accounts' API keys. Running them through a CLI instead, on its
-  // subscription, is shown but can't be chosen yet: UNCLI can't run a
-  // turn with no chat open. It stays in sight, with the warning it will
-  // carry, so the choice is known before it can be made.
+  // Settings, AI: whether agents may run on a CLI (decision 0011). Each
+  // agent chooses its model on its card; allowed here, the server's CLIs
+  // are among the choices, each run one unattended turn on the CLI's
+  // subscription, which is why the warning and the providers' terms stay
+  // beside the choice. The server's setting (LLMConfig.agents_on_cli).
+  interface Props {
+    llm: LLMConfig
+  }
+  let { llm }: Props = $props()
+
   const id = $props.id()
   const terms = providerTermsKeys()
 </script>
 
 <div class="settings-field">
   <label class="field-label" for="{id}-agents">{t('agents.engine.label')}</label>
-  <select id="{id}-agents" value="api" disabled>
+  <select id="{id}-agents" value={llm.agents_on_cli ? 'cli' : 'api'} onchange={(event) => (llm.agents_on_cli = event.currentTarget.value === 'cli')}>
     <option value="api">{t('agents.engine.api')}</option>
-    <option value="uncli" disabled>{t('agents.engine.uncli')}</option>
+    <option value="cli">{t('agents.engine.uncli')}</option>
   </select>
-  <span class="field-hint">{t('agents.engine.unavailable')}</span>
+  <span class="field-hint">{t(llm.agents_on_cli ? 'agents.engine.hint_cli' : 'agents.engine.hint_api')}</span>
   <span class="field-hint warning" role="note">{t('agents.engine.warning')}</span>
   {#each terms as key (key)}
     <span class="field-hint">{t(key)}</span>

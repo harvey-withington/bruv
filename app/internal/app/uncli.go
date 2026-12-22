@@ -53,15 +53,19 @@ func (s *Service) UncliShared() bool {
 }
 
 // UncliOwns says whether a session is one this service recorded, a chat
-// some device made through the server API (UpdateUncliChat); the desktop
-// window's own are the bridge's.
+// some device made through the server API (UpdateUncliChat), or one it
+// made itself for an agent's run (agent_cli.go); the desktop window's own
+// are the bridge's.
 func (s *Service) UncliOwns(session string) bool {
 	h := s.uncliHost()
 	if h == nil {
 		return false
 	}
-	_, _, ok := h.chats.Find(session)
-	return ok
+	if _, _, ok := h.chats.Find(session); ok {
+		return true
+	}
+	meta, ok := uncliengine.ParseSessionMeta(h.engine.SessionMeta(session))
+	return ok && meta.Kind == uncliengine.KindAgent
 }
 
 // uncliChat is the chat a session is: from the record, or, for one whose
@@ -75,7 +79,7 @@ func (s *Service) uncliChat(session string) (uncliengine.ChatMeta, bool) {
 	if !ok {
 		meta = h.engine.SessionMeta(session)
 	}
-	return uncliengine.ParseChatMeta(meta)
+	return uncliengine.ParseSessionMeta(meta)
 }
 
 // UncliServers gives a session its chat's board tools on this server;

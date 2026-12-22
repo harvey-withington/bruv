@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/harvey-withington/bruv/app/internal/core"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 // The tools only an agent has: about its own run, and the open web beyond
@@ -195,7 +196,7 @@ func Warnings(cfg core.AgentConfig, modelReady bool) []string {
 	if len(cfg.AllowedTools) == 0 {
 		out = append(out, "no tools are allowed, so the agent can only reply in text; grant the tools its goal needs in allowed_tools")
 	}
-	if !modelReady {
+	if _, _, onCLI := llm.ModelRef(cfg.LLM).CLI(); !modelReady && !onCLI {
 		out = append(out, "no AI model is set up in BRUV, so runs will fail until the user adds one in Settings")
 	}
 	switch {

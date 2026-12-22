@@ -43,9 +43,9 @@
   {/snippet}
 </AIModelsPanel>
 
-{#if visible('agent_engine')}
+{#if llm && visible('agent_engine')}
   <div class="field-section-label">{t('agents.engine.section')}</div>
-  <AgentEngineSettings />
+  <AgentEngineSettings {llm} />
 {/if}
 
 {#if llm}

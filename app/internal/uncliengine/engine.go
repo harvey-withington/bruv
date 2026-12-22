@@ -59,6 +59,8 @@ type Options struct {
 type Engine struct {
 	core   *uncli.Core
 	status Status
+	// idlers are the turns run with no page open (turn.go).
+	idlers idlers
 }
 
 // RunHook answers a CLI's hook and exits, when the program was started
@@ -83,6 +85,7 @@ func Start(o Options) *Engine {
 		MCPServers:      mcpServers(o.MCPServers),
 		HostToolPolicy:  hostToolPolicy(o.Decide),
 		OnNeedsApproval: waiting(o.Waiting),
+		OnIdle:          e.idlers.idle,
 	})
 	var account *uncli.ServiceAccountError
 	switch {

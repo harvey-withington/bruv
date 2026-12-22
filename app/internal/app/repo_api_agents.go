@@ -67,6 +67,9 @@ type AgentOptions struct {
 	Tools          []AgentTool `json:"tools"`
 	NotifyOn       []string    `json:"notify_on"`
 	NotifyChannels []string    `json:"notify_channels"`
+	// CLIs are the CLIs an agent may run on, through this server's UNCLI:
+	// none unless the AI settings allow it (agents_on_cli).
+	CLIs []AgentModelOption `json:"clis"`
 }
 
 // SchedulePreview asks when a schedule would next run.
@@ -341,10 +344,11 @@ func (a *RepoAPI) ListAgentScheduleRuns(preview SchedulePreview) ([]time.Time, e
 	return runs, nil
 }
 
-// GetAgentOptions returns what an agent's settings may be chosen from: the tools it may be given, and when and where it may notify.
+// GetAgentOptions returns what an agent's settings may be chosen from: the tools it may be given, when and where it may notify, and the CLIs it may run on.
 func (a *RepoAPI) GetAgentOptions() (AgentOptions, error) {
-	options := AgentOptions{Tools: []AgentTool{}, NotifyOn: agent.NotifyTriggers, NotifyChannels: agent.NotifyChannels}
+	options := AgentOptions{Tools: []AgentTool{}, NotifyOn: agent.NotifyTriggers, NotifyChannels: agent.NotifyChannels, CLIs: []AgentModelOption{}}
 	if host := a.v.agents; host != nil {
+		options.CLIs = append(options.CLIs, host.svc.agentCLIOptions()...)
 		if kit := host.toolkit(); kit != nil {
 			options.Tools = kit.Options(&Tools{RepoAPI: a})
 		}

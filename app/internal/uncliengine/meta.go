@@ -10,17 +10,36 @@ import (
 const BoardServer = "bruv"
 
 // ChatMeta is which chat a session is, as the page said when it made it:
-// "bruv/<vault>/<card|project>/<id>" (lib/chat/uncli's chatMeta).
+// "bruv/<vault>/<card|project>/<id>" (lib/chat/uncli's chatMeta). A run
+// of a card's agent on a CLI is "bruv/<vault>/agent/<card>" (AgentMeta):
+// a session the service made, with no page.
 type ChatMeta struct {
 	Repo string
 	Kind string
 	ID   string
 }
 
-// ParseChatMeta reads a session's meta; false for one that is no chat's.
+// The kinds of session.
+const (
+	KindCard    = "card"
+	KindProject = "project"
+	KindAgent   = "agent"
+)
+
+// AgentMeta is the meta of a run of a card's agent.
+func AgentMeta(repo, card string) string { return "bruv/" + repo + "/" + KindAgent + "/" + card }
+
+// ParseChatMeta reads the meta of a session a page made; false for one
+// that is no chat's, an agent's run included: a device can't record one.
 func ParseChatMeta(meta string) (ChatMeta, bool) {
+	m, ok := ParseSessionMeta(meta)
+	return m, ok && m.Kind != KindAgent
+}
+
+// ParseSessionMeta reads any session's meta: a chat's or an agent's run.
+func ParseSessionMeta(meta string) (ChatMeta, bool) {
 	parts := strings.Split(meta, "/")
-	if len(parts) != 4 || parts[0] != "bruv" || (parts[2] != "card" && parts[2] != "project") {
+	if len(parts) != 4 || parts[0] != "bruv" || (parts[2] != KindCard && parts[2] != KindProject && parts[2] != KindAgent) {
 		return ChatMeta{}, false
 	}
 	for _, p := range parts[1:] {

@@ -21,6 +21,7 @@ export const options = (): AgentOptions => ({
   tools: [tool('web_fetch', 'web'), tool('web_search', 'web', false, 'Search the web and return results. Use it sparingly.'), tool('http_request', 'web'), tool('notify', 'agent'), tool('update_self', 'agent', true), tool('get_card', 'board'), tool('search_cards', 'board'), tool('create_card', 'board', true)],
   notify_on: ['success', 'failure'],
   notify_channels: ['system', 'email', 'webhook'],
+  clis: [],
 })
 
 export const stats = (patch: Partial<AgentStats> = {}): AgentStats => ({ agents: 2, enabled: 1, runs: 4, succeeded: 3, failed: 1, tokens: 4800, cost_usd: 0.05, cost_today: 0.01, cost_week: 0.04, cost_by_model: [{ model: 'llama3', cost_usd: 0.05 }], ...patch })

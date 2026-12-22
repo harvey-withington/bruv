@@ -60,10 +60,19 @@ export interface AgentConfig {
   timezone?: string
 }
 
+export interface AgentModelOption {
+  ref: string
+  label: string
+  kind: string
+  tier?: string
+  supports_tools?: boolean | null
+}
+
 export interface AgentOptions {
   tools: AgentTool[]
   notify_on: string[]
   notify_channels: string[]
+  clis: AgentModelOption[]
 }
 
 export interface AgentRun {
@@ -782,6 +791,7 @@ export interface LLMConfig {
   prompt_cache: PromptCacheTTL
   chat_engine: ChatEngine
   uncli_runs_on: UncliRunsOn
+  agents_on_cli: boolean
 }
 
 export interface LLMConfigEdit {
@@ -793,6 +803,7 @@ export interface LLMConfigEdit {
   prompt_cache?: PromptCacheTTL | null
   chat_engine?: ChatEngine | null
   uncli_runs_on?: UncliRunsOn | null
+  agents_on_cli?: boolean | null
 }
 
 export interface LLMModel {
@@ -1860,7 +1871,7 @@ export interface RepoApi {
   exportCardTypes(): Promise<CardTypesExport>
   /** ExportProject returns a project as one document, for the client to save: its categories, tags, members and cards, with where each card is filed and its comments. Attachments are named, their bytes left out. */
   exportProject(projectID: string): Promise<ProjectExport>
-  /** GetAgentOptions returns what an agent's settings may be chosen from: the tools it may be given, and when and where it may notify. */
+  /** GetAgentOptions returns what an agent's settings may be chosen from: the tools it may be given, when and where it may notify, and the CLIs it may run on. */
   getAgentOptions(): Promise<AgentOptions>
   /** GetAgentScheduler returns whether the vault's scheduled runs are paused, and how many runs are waiting or under way. */
   getAgentScheduler(): Promise<AgentScheduler>

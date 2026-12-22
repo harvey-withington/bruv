@@ -6,7 +6,8 @@ func TestAChatsToolsAreAtItsMetasPath(t *testing.T) {
 	for meta, want := range map[string]string{
 		"bruv/r1/card/c1":    "/repos/r1/mcp/chat/card/c1",
 		"bruv/r1/project/p1": "/repos/r1/mcp/chat/project/p1",
-		"bruv/r1/agent/a1":   "",
+		"bruv/r1/agent/a1":   "", // an agent's run is no page's chat
+		"bruv/r1/other/a1":   "",
 		"bruv/../card/c1":    "",
 		"bruv/r1/card":       "",
 		"other/r1/card/c1":   "",
@@ -20,6 +21,16 @@ func TestAChatsToolsAreAtItsMetasPath(t *testing.T) {
 		if got != want || ok != (want != "") {
 			t.Errorf("%q: %q %v, want %q", meta, got, ok, want)
 		}
+	}
+}
+
+func TestAnAgentsMetaIsAChatMetaOfKindAgent(t *testing.T) {
+	m, ok := ParseSessionMeta(AgentMeta("r1", "c1"))
+	if !ok || m != (ChatMeta{Repo: "r1", Kind: KindAgent, ID: "c1"}) || m.ToolsPath() != "/repos/r1/mcp/chat/agent/c1" {
+		t.Errorf("AgentMeta reads as %+v %v", m, ok)
+	}
+	if _, ok := ParseSessionMeta("bruv/r1/card/c1"); !ok {
+		t.Error("a chat's meta is a session's too")
 	}
 }
 

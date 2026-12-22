@@ -1,15 +1,17 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { CardAgent } from '../../lib/api/contract.gen'
+import type { AgentModelOption, CardAgent } from '../../lib/api/contract.gen'
 import { ai } from '../../lib/llm/ai.svelte'
 import { claude, routing } from '../../lib/llm/fixtures'
 import AgentSetup from './AgentSetup.svelte'
 import { openEditor } from './testing'
 
-async function setup(agent?: CardAgent) {
+const antigravity: AgentModelOption[] = [{ ref: 'cli:antigravity', label: 'Antigravity (CLI)', kind: 'cli' }]
+
+async function setup(agent?: CardAgent, clis: AgentModelOption[] | null = []) {
   const made = await openEditor(agent)
-  render(AgentSetup, { editor: made.editor })
+  render(AgentSetup, { editor: made.editor, clis })
   return made
 }
 
@@ -34,5 +36,25 @@ describe('AgentSetup', () => {
     expect(model.querySelector('option[value=""]')?.textContent).toMatch(/^Default \(/)
     await userEvent.selectOptions(model, 'model:m-opus')
     expect(editor.draft.llm).toBe('model:m-opus')
+  })
+
+  it('says where to turn CLIs on while none is on offer', async () => {
+    await setup()
+    expect(screen.getByText(/choose CLIs for agents in Settings, AI/)).toBeInTheDocument()
+  })
+
+  it('offers the CLIs the settings allow, and says what a run on one is', async () => {
+    const { editor } = await setup(undefined, antigravity)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'AI Model' }), 'Antigravity (CLI)')
+    expect(editor.draft.llm).toBe('cli:antigravity')
+    expect(screen.getByText(/Runs one unattended turn on the CLI/)).toBeInTheDocument()
+  })
+
+  it("warns that an agent set to a CLI that isn't on offer won't run", async () => {
+    const made = await openEditor()
+    made.editor.draft.llm = 'cli:claude'
+    render(AgentSetup, { editor: made.editor, clis: antigravity })
+    expect(screen.getByRole('note')).toHaveTextContent("This CLI isn't available now, so the agent won't run")
+    expect(screen.getByRole('combobox', { name: 'AI Model' })).toHaveDisplayValue('Missing (deleted)')
   })
 })

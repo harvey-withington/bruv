@@ -35,6 +35,30 @@ func (r ModelRef) Parse() (RefKind, string) {
 	return RefNone, ""
 }
 
+// CLIRefPrefix starts a ref to a CLI run through UNCLI (decision 0011):
+// "cli:<provider>" for the CLI's own model, "cli:<provider>/<model>".
+// Only an agent takes one, and Parse reads it as RefNone: routing never
+// picks a CLI.
+const CLIRefPrefix = "cli:"
+
+// CLIRef is a ref to a CLI and, unless blank, one of its models.
+func CLIRef(provider, model string) ModelRef {
+	if model == "" {
+		return ModelRef(CLIRefPrefix + provider)
+	}
+	return ModelRef(CLIRefPrefix + provider + "/" + model)
+}
+
+// CLI reads a ref to a CLI; false for any other.
+func (r ModelRef) CLI() (provider, model string, ok bool) {
+	rest, ok := strings.CutPrefix(string(r), CLIRefPrefix)
+	if !ok {
+		return "", "", false
+	}
+	provider, model, _ = strings.Cut(rest, "/")
+	return provider, model, provider != ""
+}
+
 // RefTo builds a ref of the given kind.
 func RefTo(kind RefKind, id string) ModelRef { return ModelRef(string(kind) + ":" + id) }
 

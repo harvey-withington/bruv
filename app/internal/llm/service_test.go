@@ -165,6 +165,7 @@ func TestConfigReadsAnOlderFileAndKeepsWhatItDoesNotKnow(t *testing.T) {
 		"prompt_cache": "5m",
 		"chat_engine": "uncli",
 		"uncli_runs_on": {"provider": "", "model": ""},
+		"agents_on_cli": false,
 		"uncli_chats": {"card_chat": {"provider": "claude", "model": "opus"}}
 	}`)
 

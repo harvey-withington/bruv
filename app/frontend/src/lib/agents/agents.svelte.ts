@@ -121,17 +121,13 @@ export class Agents {
     const editor = new AgentEditor(this.#api, cardId)
     this.editor = editor
     void editor.load()
-    void this.loadOptions()
+    // Read again each time: the CLIs on offer follow the AI settings.
+    void this.#readOptions()
     return editor
   }
 
   close(): void {
     this.editor = null
-  }
-
-  async loadOptions(): Promise<void> {
-    if (this.options) return
-    await this.#readOptions()
   }
 
   /** The tools on offer changed (an MCP server started or stopped): they are read again if anybody has asked for them. */

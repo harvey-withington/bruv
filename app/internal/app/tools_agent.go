@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -64,7 +65,7 @@ type AgentToolOption struct {
 type AgentModelOption struct {
 	Ref           string `json:"ref"`
 	Label         string `json:"label"`
-	Kind          string `json:"kind"` // "model" | "router"
+	Kind          string `json:"kind"` // "model" | "router" | "cli"
 	Tier          string `json:"tier,omitempty"`
 	SupportsTools *bool  `json:"supports_tools,omitempty"`
 }
@@ -115,8 +116,33 @@ func (t *Tools) agentOptions() (AgentViewOptions, error) {
 	for _, router := range routing.Routers {
 		options.LLM = append(options.LLM, AgentModelOption{Ref: string(llm.RefTo(llm.RefRouter, router.ID)), Label: router.Name, Kind: string(llm.RefRouter)})
 	}
+	options.LLM = append(options.LLM, host.svc.agentCLIOptions()...)
 	return options, nil
 }
+
+// agentCLIOptions are the CLIs an agent may run on (agent_cli.go): none
+// unless the AI settings allow it and this server's UNCLI runs.
+func (s *Service) agentCLIOptions() []AgentModelOption {
+	config, err := s.llm.Config()
+	host := s.uncliHost()
+	if err != nil || !config.AgentsOnCLI || host == nil || !host.engine.Status().Ready {
+		return nil
+	}
+	var out []AgentModelOption
+	for _, p := range host.engine.Providers(context.Background()) {
+		if !p.Ready {
+			continue
+		}
+		out = append(out, AgentModelOption{Ref: string(llm.CLIRef(p.ID, "")), Label: p.Name + " (CLI)", Kind: agentModelCLI})
+		for _, m := range p.Models {
+			out = append(out, AgentModelOption{Ref: string(llm.CLIRef(p.ID, m.ID)), Label: p.Name + " (CLI) · " + m.Label, Kind: agentModelCLI})
+		}
+	}
+	return out
+}
+
+// agentModelCLI is AgentModelOption.Kind for a CLI.
+const agentModelCLI = "cli"
 
 // firstSentence cuts a tool's description to its first sentence. It ends
 // at ". " before a capital, so "e.g. one" doesn't cut it short.

@@ -18,6 +18,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/llm"
 	"github.com/harvey-withington/bruv/app/internal/notify"
 	"github.com/harvey-withington/bruv/app/internal/repo"
+	"github.com/harvey-withington/bruv/app/internal/uncliengine"
 	"github.com/harvey-withington/bruv/app/internal/webtool"
 )
 
@@ -131,6 +132,10 @@ type agentHost struct {
 	web         *webtool.Client
 	// price is what a call cost, in US dollars.
 	price func(selected *llm.Selection, usage llm.Usage) float64
+	// cliRuns are the runs under way on a CLI (agent_cli.go), and cliTurn
+	// runs one's turn: nil is this server's UNCLI.
+	cliRuns agentCLIRuns
+	cliTurn func(context.Context, uncliengine.Turn) (uncliengine.TurnResult, error)
 }
 
 // watchAgents starts the vault's agents: those due run now, and the rest
@@ -350,6 +355,10 @@ func (h *agentHost) execute(ctx context.Context, cardID string) {
 		run.FinishedAt = &finishedAt
 		h.finish(cardID, run, failure, afterStart)
 	}()
+	if provider, model, ok := llm.ModelRef(cfg.LLM).CLI(); ok {
+		failure = h.runCLI(ctx, *cfg, &run, provider, model)
+		return
+	}
 	failure = h.run(ctx, *cfg, &run)
 }
 

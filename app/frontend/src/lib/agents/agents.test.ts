@@ -108,11 +108,11 @@ describe('Agents', () => {
     expect(vault.agents.scheduler).toEqual({ paused: false, running: 2 })
   })
 
-  it('reads what an agent may be set to once', async () => {
+  it('reads what an agent may be set to each time one is edited, as the CLIs follow the AI settings', async () => {
     const { vault, getAgentOptions } = agentVault()
-    await vault.agents.loadOptions()
-    await vault.agents.loadOptions()
-    expect(getAgentOptions).toHaveBeenCalledOnce()
-    expect(vault.agents.options?.notify_channels).toEqual(['system', 'email', 'webhook'])
+    vault.agents.edit('c1')
+    await vi.waitFor(() => expect(vault.agents.options?.notify_channels).toEqual(['system', 'email', 'webhook']))
+    vault.agents.edit('c1')
+    await vi.waitFor(() => expect(getAgentOptions).toHaveBeenCalledTimes(2))
   })
 })

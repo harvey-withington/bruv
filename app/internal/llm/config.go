@@ -79,6 +79,10 @@ type LLMConfig struct {
 	// UncliRunsOn is the CLI and model those devices' new chats open on,
 	// on this server's UNCLI.
 	UncliRunsOn UncliRunsOn `json:"uncli_runs_on"`
+	// AgentsOnCLI lets an agent be set to run on one of this server's
+	// CLIs, through its UNCLI, instead of an API key: off, an agent set to
+	// one doesn't run.
+	AgentsOnCLI bool `json:"agents_on_cli"`
 }
 
 // LLMConfigEdit changes the AI's behaviour. Nil fields are left alone.
@@ -91,6 +95,7 @@ type LLMConfigEdit struct {
 	PromptCache      *PromptCacheTTL `json:"prompt_cache,omitempty"`
 	ChatEngine       *ChatEngine     `json:"chat_engine,omitempty"`
 	UncliRunsOn      *UncliRunsOn    `json:"uncli_runs_on,omitempty"`
+	AgentsOnCLI      *bool           `json:"agents_on_cli,omitempty"`
 }
 
 // DefaultConfig is the behaviour of an AI nobody has configured.
@@ -179,6 +184,9 @@ func (c *LLMConfig) apply(edit LLMConfigEdit) error {
 	}
 	if edit.UncliRunsOn != nil {
 		c.UncliRunsOn = UncliRunsOn{Provider: strings.TrimSpace(edit.UncliRunsOn.Provider), Model: strings.TrimSpace(edit.UncliRunsOn.Model)}
+	}
+	if edit.AgentsOnCLI != nil {
+		c.AgentsOnCLI = *edit.AgentsOnCLI
 	}
 	return nil
 }

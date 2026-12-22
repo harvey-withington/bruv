@@ -126,6 +126,8 @@ func TestConfigDefaultsAndChanges(t *testing.T) {
 		"too many":   {ChatBudgetTokens: ptr(MaxChatOutputTokens + 1)},
 		"cache":      {PromptCache: ptr(PromptCacheTTL("1d"))},
 		"engine":     {ChatEngine: ptr(ChatEngine("api"))},
+		// A device's choice, not a server's: a server's chats are on its own UNCLI.
+		"server": {ChatEngine: ptr(EngineServer)},
 	} {
 		_, err := s.UpdateConfig(edit)
 		if err == nil || core.CodeOf(err) != core.ErrInvalid {

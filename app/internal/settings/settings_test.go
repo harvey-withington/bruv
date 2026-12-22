@@ -428,7 +428,7 @@ func TestUIPreferencesRoundTripEveryKey(t *testing.T) {
 		ReopenLastRepo: false, Theme: "system", Locale: "fr", ConfirmBeforeDelete: false, SidebarWidth: 300,
 		TypeBadgeDisplay: "hidden", InboxRecentCardsLimit: 5, InboxActivityLimit: 9, SidebarCollapseDefault: true,
 		LLMNudgeShown: true, LocalServerPort: 9871, DocumentLayouts: map[string]string{"fountain": "preview"}, DocumentOutline: false,
-		ChatEngine: llm.EngineUncli, UncliRunsOn: llm.UncliRunsOn{Provider: "claude", Model: "sonnet"},
+		ChatEngine: llm.EngineServer, UncliRunsOn: llm.UncliRunsOn{Provider: "claude", Model: "sonnet"},
 	}
 	got := must(ui.Update(UIPreferencesEdit{
 		ReopenLastRepo: &want.ReopenLastRepo, Theme: &want.Theme, Locale: &want.Locale,

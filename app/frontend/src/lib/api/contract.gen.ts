@@ -454,7 +454,7 @@ export interface ChatEditDecision {
   reject: string[]
 }
 
-export type ChatEngine = 'builtin' | 'uncli'
+export type ChatEngine = 'builtin' | 'server' | 'uncli'
 
 export type ChatKind = 'card' | 'project'
 

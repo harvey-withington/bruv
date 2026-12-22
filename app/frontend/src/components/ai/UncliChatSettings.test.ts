@@ -11,10 +11,10 @@ const providers: UncliProvider[] = [
 ]
 const local: LocalUncli = { url: 'http://127.0.0.1:9871/uncli', token: 'tok', ready: true }
 
-async function setup(prefs: Partial<UIPreferences> = {}, list = vi.fn(async () => providers)) {
+async function setup(prefs: Partial<UIPreferences> = {}, list = vi.fn(async () => providers), serverShares: boolean | null = true) {
   const { form } = await loadedForm({ shell: { getUIPreferences: async () => ({ ...uiPreferences, ...prefs }), listLocalUncliProviders: list, getLocalUncli: async () => local } })
   const ui = form.ui.draft!
-  render(UncliChatSettings, { ui, shell: form.shell })
+  render(UncliChatSettings, { ui, shell: form.shell, serverShares })
   return { ui, list }
 }
 
@@ -52,8 +52,22 @@ describe('UncliChatSettings', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't list this computer's CLIs: no answer")
   })
 
+  it("chooses the server's CLIs, without reading this computer's", async () => {
+    const { ui, list } = await setup()
+    await userEvent.selectOptions(screen.getByLabelText('Chats run on'), 'A CLI on the server, through its UNCLI')
+    expect(ui.chat_engine).toBe('server')
+    expect(screen.getByText(/drive a CLI on the computer of the server this window shows/)).toBeInTheDocument()
+    expect(screen.queryByRole('note')).toBeNull()
+    expect(list).not.toHaveBeenCalled()
+  })
+
+  it("says where to share the server's CLIs when it doesn't yet", async () => {
+    await setup({ chat_engine: 'server' }, undefined, false)
+    expect(screen.getByRole('note')).toHaveTextContent("This server doesn't share its CLIs yet")
+  })
+
   it('says in a browser that its chats go through the server', () => {
-    render(UncliChatSettings, { ui: null, shell: null })
+    render(UncliChatSettings, { ui: null, shell: null, serverShares: null })
     expect(screen.queryByLabelText('Chats run on')).toBeNull()
     expect(screen.getByText(/This device has no CLI of its own/)).toBeInTheDocument()
   })

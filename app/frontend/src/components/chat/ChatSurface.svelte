@@ -10,10 +10,10 @@
   import UncliChat from './UncliChat.svelte'
 
   // A card's or a project's chat, on its engine (lib/chat/engine): BRUV's
-  // own (ChatPanel), or a CLI through UNCLI (UncliChat), this computer's
-  // in the desktop app, the server's in a browser when it offers it. A
-  // chat that should be on UNCLI but can't now has BRUV's own, with a
-  // line saying why.
+  // own (ChatPanel), or a CLI through UNCLI (UncliChat): in the desktop
+  // app this computer's or the server's, as the device chose; in a
+  // browser the server's, when it offers it. A chat that should be on
+  // UNCLI but can't now has BRUV's own, with a line saying why.
   interface Props {
     vault: VaultStore
     chat: ChatRef
@@ -29,18 +29,20 @@
   $effect(() => {
     const shell = session.shell
     const server = session.server
-    if (shell) void chatEngine.loadDevice(shell, devicePreferences.value)
-    else if (server) void chatEngine.loadServer(server, { url: session.serverUrl, token: session.token })
-  })
-  // The server's choice of CLI for new chats, for a browser's.
-  $effect(() => {
-    if (!session.shell) void ai.ensure()
+    const reach = { url: session.serverUrl, token: session.token }
+    if (shell) void chatEngine.loadDevice(shell, devicePreferences.value, server, reach)
+    else if (server) void chatEngine.loadServer(server, reach)
   })
   const choice = $derived(chatEngine.choice)
+  const onServer = $derived(choice.engine === 'uncli' && choice.place.host === 'server')
+  // The server's choice of CLI for new chats, for a chat on its UNCLI.
+  $effect(() => {
+    if (onServer) void ai.ensure()
+  })
 </script>
 
 <!-- A chat on the server's UNCLI waits for the server's choice of CLI, or its first session opens on UNCLI's default. -->
-{#if choice.engine === 'pending' || (choice.engine === 'uncli' && choice.place.host === 'server' && !ai.known)}
+{#if choice.engine === 'pending' || (onServer && !ai.known)}
   <p class="pending">{t('common.loading')}</p>
 {:else if choice.engine === 'uncli'}
   <UncliChat {vault} {chat} place={choice.place} {title} {about} runsOn={choice.place.host === 'device' ? (devicePreferences.value?.uncli_runs_on ?? null) : ai.uncliRunsOn} {onclose} {closeLabel} />

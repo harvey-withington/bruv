@@ -7,7 +7,7 @@ import { llmConfig } from '../../lib/chat/fixtures'
 import { defineFakeUncliChat, findUncliChat } from '../../lib/chat/uncli.fixtures'
 import { devicePreferences } from '../../lib/devicePreferences.svelte'
 import { session } from '../../lib/session.svelte'
-import { desktopSession } from '../../lib/thisComputer.fixtures'
+import { desktopSession, elsewhere } from '../../lib/thisComputer.fixtures'
 import { VaultStore } from '../../lib/vault.svelte'
 import { uiPreferences } from '../settingsFixtures'
 import ChatSurface from './ChatSurface.svelte'
@@ -17,9 +17,9 @@ vi.mock('@goodegg/uncli-chat/element', () => ({}))
 const ready: LocalUncli = { url: 'http://127.0.0.1:9871/uncli', token: 'tok', ready: true }
 const emptyChat = async () => ({ chat: { kind: 'card' as const, id: 'c1' }, messages: [], turn: null, model: '', engine: 'builtin' as const })
 
-async function setup(prefs: Partial<UIPreferences>, shell: Partial<ShellApi>) {
+async function setup(prefs: Partial<UIPreferences>, shell: Partial<ShellApi>, server: Partial<ServerApi> = {}) {
   const all: UIPreferences = { ...uiPreferences, ...prefs }
-  await desktopSession({ getUIPreferences: async () => all, getLocalUncliChat: async () => 's1', ...shell })
+  await desktopSession({ getUIPreferences: async () => all, getLocalUncliChat: async () => 's1', ...shell }, { ...elsewhere, server })
   devicePreferences.value = all
   const vault = new VaultStore('r1', mockBackend({ repo: { getChat: emptyChat } }).repo('r1'))
   render(ChatSurface, { vault, chat: { kind: 'card', id: 'c1' }, title: 'Trip', about: '' })
@@ -53,6 +53,26 @@ describe('ChatSurface', () => {
     await setup({ chat_engine: 'uncli' }, { getLocalUncli: async () => ({ ...ready, ready: false, reason: 'service_account', account: 'LocalSystem' }) })
     expect(await screen.findByRole('status')).toHaveTextContent("UNCLI won't run as Windows' LocalSystem account")
     expect(await screen.findByText('No messages yet. Start a conversation.')).toBeInTheDocument()
+  })
+
+  it("is the server's UNCLI in the desktop app when this device chose it, on the server's choice of CLI", async () => {
+    const getLocalUncli = vi.fn(async () => ready)
+    await setup({ chat_engine: 'server' }, { getLocalUncli }, {
+      getUncli: async () => ({ offered: true, ready: true }),
+      getUncliChat: async () => '',
+      getLLMStatus: async () => ({ configured: true, key_storage: 'keychain' }),
+      getLLMConfig: async () => llmConfig({ uncli_runs_on: { provider: 'antigravity', model: '' } }),
+      getLLMRegistry: async () => ({ routing: { models: [], routers: [], default: '', tasks: {} }, providers: [] }),
+    })
+    const el = await findUncliChat()
+    expect(el.getAttribute('src')).toBe('http://ripped:9870/uncli')
+    await vi.waitFor(() => expect(el.newSession).toHaveBeenCalledWith('chat', '', '', expect.objectContaining({ provider: 'antigravity' })))
+    expect(getLocalUncli).not.toHaveBeenCalled()
+  })
+
+  it("keeps to BRUV's own in the desktop app, saying where to share them, when the server it chose doesn't share its CLIs", async () => {
+    await setup({ chat_engine: 'server' }, {}, { getUncli: async () => ({ offered: false, ready: true }) })
+    expect(await screen.findByRole('status')).toHaveTextContent("the server doesn't share its CLIs")
   })
 
   it("is the server's UNCLI in a browser when the server offers it", async () => {

@@ -445,11 +445,15 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
 - CLI providers, through UNCLI, follow the API providers (`AIModelsPanel`'s
   `clis` snippet), as the other way to give chats a model. Two parts:
   - This device (`components/ai/UncliChatSettings`), the form's `ui`
-    section: what this device's chats run on, and with a CLI chosen, its
-    CLIs and which one and model new chats open on, read from this
-    computer's UNCLI only then. In a browser it is one line saying the
-    device has no CLI and chats through the server's.
-  - Phones and browsers (`components/ai/ServerUncliSettings`), the `llm`
+    section: what this device's chats run on (BRUV's own, a CLI on this
+    computer, or one on the server), and with this computer's CLI chosen,
+    its CLIs and which one and model new chats open on, read from this
+    computer's UNCLI only then. With the server's chosen, the server's
+    part below sets its CLIs, and while the dialog's server setting doesn't
+    share them a warning line says where to (`serverShares`). In a browser
+    it is one line saying the device has no CLI and chats through the
+    server's.
+  - Chats through the server (`components/ai/ServerUncliSettings`), the `llm`
     section's `chat_engine` and `uncli_runs_on`: BRUV's own engine, or the
     server's CLIs, with a warning that every paired device then shares the
     server's sign-in; once chosen, why the server's UNCLI can't run if it
@@ -875,8 +879,11 @@ to know of the server's AI settings.
   turn: the AI's changes are made at once, whatever the mode.
 - `ChatSurface` is what a card's and a project's chat mount: `ChatPanel`,
   or, where the device chose a CLI (Settings → AI, Chats run on; decision
-  0011), `UncliChat`, UNCLI's `<uncli-chat>` on this computer's UNCLI; in
-  a browser, where the server offers its UNCLI, on the server's.
+  0011), `UncliChat`, UNCLI's `<uncli-chat>` on this computer's UNCLI or,
+  where the desktop chose the server's, the server's; in a browser, where
+  the server offers its UNCLI, on the server's. A desktop that chose the
+  server's when the server doesn't share it gets `ChatPanel` with a line
+  saying where to turn it on; a browser, which chose nothing, gets no line.
   It is given the chat's name (a new session's title) and what it is
   about (`cardTurnContext`, `projectTurnContext`: model-facing, so not
   localized). Until the device's UNCLI is known it says Loading; one that

@@ -115,12 +115,13 @@ goes on as it was). `bruv.exe link-local-server` does the same by hand.
 
 Card and project chats can drive a CLI instead of an API key: Claude
 Code, say, signed in with its own plan, through UNCLI, which BRUV carries
-(Windows only). In the desktop app it is each computer's choice and its
-own CLIs: Settings, AI, CLI providers, under the API providers, where
-each CLI is set up (installed and signed in) too. Phones and browsers
-have no CLI, so they chat through the server's when its AI settings say
-(the same section's Phones and browsers), and set up the server's CLIs
-from there: every paired device then shares the CLI sign-in of
+(Windows only). In the desktop app it is each computer's choice: its
+own CLIs, or the server's, as a phone's (Settings, AI, CLI providers,
+under the API providers, where each CLI is set up, installed and signed
+in, too). Phones and browsers have no CLI, so they chat through the
+server's when its AI settings say (the same section's Chats through the
+server), and set up the server's CLIs from there: every device that
+chats through them then shares the CLI sign-in of
 the server's computer, and an installed service has to log on as a
 person's account for it (UNCLI won't run as Windows' service accounts).
 Each chat gets BRUV's board tools for its card or project. A BRUV

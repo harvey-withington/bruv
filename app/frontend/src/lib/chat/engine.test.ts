@@ -38,12 +38,31 @@ describe('the chat engine in the desktop app', () => {
   it("asks the shell how UNCLI stands once it's chosen", async () => {
     const getLocalUncli = vi.fn(async () => ready)
     const { shell } = mockBackend({ shell: { getLocalUncli } })
-    await chatEngine.loadDevice(shell!, { chat_engine: 'builtin' })
+    await chatEngine.loadDevice(shell!, { chat_engine: 'builtin' }, null, reach)
     expect(getLocalUncli).not.toHaveBeenCalled()
-    await chatEngine.loadDevice(shell!, { chat_engine: 'uncli' })
-    await chatEngine.loadDevice(shell!, { chat_engine: 'uncli' })
+    await chatEngine.loadDevice(shell!, { chat_engine: 'uncli' }, null, reach)
+    await chatEngine.loadDevice(shell!, { chat_engine: 'uncli' }, null, reach)
     expect(getLocalUncli).toHaveBeenCalledOnce()
     expect(chatEngine.choice).toMatchObject({ engine: 'uncli', place: { host: 'device' } })
+  })
+
+  it("chats on the server's UNCLI when the device chose it, as a phone does", async () => {
+    const getLocalUncli = vi.fn(async () => ready)
+    const getUncli = vi.fn(async (): Promise<ServerUncli> => ({ offered: true, ready: true }))
+    const { shell, server } = mockBackend({ shell: { getLocalUncli }, server: { getUncli } })
+    await chatEngine.loadDevice(shell!, { chat_engine: 'server' }, server, reach)
+    expect(getLocalUncli).not.toHaveBeenCalled()
+    expect(chatEngine.choice).toMatchObject({ engine: 'uncli', place: { host: 'server', url: 'http://ripped:9870/uncli', token: 'phone' } })
+    // Its AI settings stop sharing them: the device is told why it is on BRUV's own.
+    getUncli.mockResolvedValueOnce({ offered: false, ready: true })
+    chatEngine.settingsChanged('llm_config')
+    await vi.waitFor(() => expect(chatEngine.choice).toEqual({ engine: 'builtin', fallback: 'not_shared', host: 'server', detail: '' }))
+  })
+
+  it('says why when the server it chose is not to be had', () => {
+    const { server } = mockBackend()
+    expect(resolveServerEngine(server, reach, { offered: false, ready: true }, '', true)).toEqual({ engine: 'builtin', fallback: 'not_shared', host: 'server', detail: '' })
+    expect(resolveServerEngine(server, reach, null, 'no answer', true)).toEqual({ engine: 'builtin', fallback: 'failed', host: 'server', detail: 'no answer' })
   })
 })
 

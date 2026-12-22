@@ -33,7 +33,7 @@
         <div class="field-section-label" id="{id}-clis">{t('uncli.section')}</div>
         <p class="field-hint">{t('uncli.section_hint')}</p>
         <div class="field-subsection-label">{t('uncli.engine.section')}</div>
-        <UncliChatSettings ui={form.ui.draft} shell={form.shell} />
+        <UncliChatSettings ui={form.ui.draft} shell={form.shell} serverShares={llm ? llm.chat_engine === 'uncli' : null} />
         {#if llm}
           <div class="field-subsection-label">{t('uncli.server.section')}</div>
           <ServerUncliSettings {llm} saved={form.llm.loaded} server={form.server} reach={{ url: `${session.serverUrl}/uncli`, token: session.token }} />

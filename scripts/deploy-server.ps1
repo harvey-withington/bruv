@@ -14,13 +14,15 @@
   Windows can't replace a program that is running, hence stop, swap,
   start. If the swap fails, the .bak is put back and the service started.
 
-  BRUV Server's installer (bruv-server-amd64-installer.exe) is kept on
-  the server too, in a folder in the SSH user's home (installers\bruv-2.0, beside the
-  other apps' installers), one
-  file per deploy named
-  bruv-2-setup-<yyyy-MM-dd>-<NNN>.exe, the number counting up, the newest
-  -KeepBuilds (6) kept. So the server always holds an installer matching
-  the service it runs, and a few to go back to. -SkipInstaller opts out.
+  Both installers are kept on the server too, in a folder in the SSH
+  user's home (installers\bruv-2.0, beside the other apps' installers),
+  one of each per deploy: BRUV Server's (bruv-server-amd64-installer.exe)
+  as bruv-2-setup-<yyyy-MM-dd>-<NNN>.exe and the desktop app's
+  (bruv-amd64-installer.exe) as bruv-2-desktop-setup-<yyyy-MM-dd>-<NNN>.exe,
+  with the same number, counting up, the newest -KeepBuilds (6) of each
+  kept. So the server always holds installers matching the service it
+  runs, for its own computer and for the devices that use it, and a few
+  to go back to. -SkipInstaller opts out.
 
   Where the program is on the server is read from the service itself
   (Win32_Service.PathName); nothing about the install is assumed.
@@ -73,9 +75,10 @@ $repoRoot = (Resolve-Path (Join-Path $scriptDir '..')).Path
 $binDir = Join-Path $repoRoot 'app\build\bin'
 $LocalExe = Join-Path $binDir 'bruv.exe'
 $LocalServerExe = Join-Path $repoRoot 'app\build\server\bruv-server.exe'
-# The server keeps BRUV Server's installer; the desktop app's is per user
-# and installs itself (decision 0012).
+# The server keeps both installers: BRUV Server's, and the desktop app's
+# for the devices that use it (a per-user install, decision 0012).
 $LocalInstaller = Join-Path $binDir 'bruv-server-amd64-installer.exe'
+$LocalDesktopInstaller = Join-Path $binDir 'bruv-amd64-installer.exe'
 
 if (-not $RemoteHost) {
   Die "No server to deploy to. Pass -RemoteHost <host>, or set `$env:BRUV_DEPLOY_HOST."
@@ -135,6 +138,7 @@ function Invoke-RemotePS([string]$script) {
 }
 
 $installerPushed = $null
+$desktopPushed = $null
 $buildRecord = $null
 if ($SkipInstaller) {
   Info "Leaving the installer out (-SkipInstaller)."
@@ -162,12 +166,28 @@ Write-Output ($max + 1)
       Warn "Copying the installer failed (exit $LASTEXITCODE); going on with the service."
     } else {
       $installerPushed = "$RemoteBuildsDir/$buildName"
+      # The desktop app's, numbered as BRUV Server's.
+      $desktopName = $buildName -replace '^bruv-2-setup-', 'bruv-2-desktop-setup-'
+      if (-not (Test-Path $LocalDesktopInstaller)) {
+        Warn "No desktop installer at ${LocalDesktopInstaller}: only BRUV Server's was copied."
+      } else {
+        $dsize = [math]::Round((Get-Item $LocalDesktopInstaller).Length / 1MB, 1)
+        Info "Copying the desktop installer ($dsize MB) to ${Target}:$RemoteBuildsDir/$desktopName ..."
+        & scp -o BatchMode=yes $LocalDesktopInstaller "${Target}:$RemoteBuildsDir/$desktopName"
+        if ($LASTEXITCODE -ne 0) {
+          Warn "Copying the desktop installer failed (exit $LASTEXITCODE); going on with the service."
+        } else {
+          $desktopPushed = "$RemoteBuildsDir/$desktopName"
+        }
+      }
       $prune = @'
 $dir = Join-Path $env:USERPROFILE '__DIR__'
-$builds = Get-ChildItem -LiteralPath $dir -Filter 'bruv-2-setup-*.exe' |
+foreach ($kind in 'bruv-2-setup-', 'bruv-2-desktop-setup-') {
+$builds = Get-ChildItem -LiteralPath $dir -Filter ($kind + '*.exe') |
   Where-Object { $_.BaseName -match '-(\d+)$' } |
   Sort-Object { [int]($_.BaseName -replace '^.*-(\d+)$', '$1') } -Descending
 $builds | Select-Object -Skip __KEEP__ | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force; Write-Output "removed old build $($_.Name)" }
+}
 '@
       $pruned = @(Invoke-RemotePS $prune.Replace('__DIR__', $RemoteBuildsDir).Replace('__KEEP__', [string]$KeepBuilds))
       if ($LASTEXITCODE -ne 0) { Warn "Removing old builds failed (exit $LASTEXITCODE); they are left in place." }
@@ -181,6 +201,7 @@ $builds | Select-Object -Skip __KEEP__ | ForEach-Object { Remove-Item -LiteralPa
         sha256  = (Get-FileHash -Algorithm SHA256 -LiteralPath $LocalInstaller).Hash.ToLower()
         path    = "$RemoteBuildsDir/$buildName"
         version = $version
+        desktop = $desktopPushed
         removed = @($pruned | Where-Object { $_ -match '^removed old build (.+)$' } | ForEach-Object { $matches[1] })
       }
     }
@@ -280,7 +301,8 @@ if (-not $confirmed) {
   Warn "For a server behind TLS, pass -HealthUrl https://$RemoteHost/version"
 }
 if ($installerPushed) {
-  Ok "The installer is at ${Target}:$installerPushed (the newest $KeepBuilds are kept)"
+  Ok "BRUV Server's installer is at ${Target}:$installerPushed (the newest $KeepBuilds are kept)"
+  if ($desktopPushed) { Ok "The desktop app's installer is at ${Target}:$desktopPushed" }
   if ($buildRecord) { Write-Output ($buildRecord | ConvertTo-Json -Compress) }
 }
 Ok "Done."

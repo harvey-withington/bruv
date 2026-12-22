@@ -103,7 +103,13 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	// The vault as tools for an outside assistant (MCP): a paired device,
 	// or one signed in for this vault's tools alone (oauth.go). Each method
 	// is routed by name so a GET gets the handler's refusal, not the page.
-	assistant := open(toolsAuthenticated(opts.Auth, used(mcp.Handler(func(r *http.Request) (*app.Tools, error) { return svc.Tools(r.PathValue("repo")) }, svc.Server().GetBuildInfo().Version))))
+	assistant := open(toolsAuthenticated(opts.Auth, used(mcp.Handler(func(r *http.Request) (*app.Tools, error) {
+		tools, err := svc.Tools(r.PathValue("repo"))
+		if err == nil {
+			tools.Origin = baseURL(r)
+		}
+		return tools, err
+	}, svc.Server().GetBuildInfo().Version))))
 	// One chat's tools, for a CLI answering it through UNCLI (decision 0011).
 	chatTools := guard(used(mcp.ChatHandler(func(r *http.Request) (*app.CLIChat, error) {
 		return svc.CLIChat(r.PathValue("repo"), r.PathValue("kind"), r.PathValue("id"))

@@ -19,6 +19,10 @@ import (
 // by name.
 type Tools struct {
 	*RepoAPI
+	// Origin is the scheme://host the tools' client reached this server
+	// at, so an address a tool gives back (a large attachment's) is whole;
+	// "" when it isn't known, and the address is the server's path.
+	Origin string
 }
 
 // Tools is one vault for a model's tools, opening it on first use.

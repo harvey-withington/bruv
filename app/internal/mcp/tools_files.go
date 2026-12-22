@@ -93,8 +93,11 @@ func getCardAttachment(v *app.Tools, a args) (any, error) {
 	}
 	if len(file.Data) > maxInlineBytes {
 		if url, err := v.GetCardAttachmentURL(cardID, file.ID); err == nil {
-			details["download_url"] = url
-			details["download_url_note"] = "server-relative path, valid for 5 minutes; prepend the BRUV server's scheme://host"
+			details["download_url"] = v.Origin + url
+			details["download_url_note"] = "valid for 5 minutes, and needs no sign-in"
+			if v.Origin == "" {
+				details["download_url_note"] = "server-relative path, valid for 5 minutes; prepend the BRUV server's scheme://host"
+			}
 		}
 		return details, nil
 	}

@@ -162,7 +162,7 @@ func TestSummaryAndWarnings(t *testing.T) {
 	}
 	if got := Warnings(core.AgentConfig{Enabled: true, AllowedTools: []string{"notify"}}, true); len(got) != 1 || !strings.Contains(got[0], "no schedule") {
 		t.Errorf("got %v", got)
-	}	// An agent on a CLI needs no API model.
+	} // An agent on a CLI needs no API model.
 	if got := Warnings(core.AgentConfig{Enabled: true, AllowedTools: []string{"notify"}, LLM: "cli:antigravity"}, false); len(got) != 1 || !strings.Contains(got[0], "no schedule") {
 		t.Errorf("on a CLI: %v", got)
 	}

@@ -70,6 +70,14 @@ func TestALargeAttachmentComesBackAsAURL(t *testing.T) {
 	if _, err := f.svc.Attachment(f.repoID, id, att.ID, exp, sig); err != nil {
 		t.Errorf("the service refuses the URL: %v", err)
 	}
+
+	// Reached at an address, the URL is whole: a client needn't know where
+	// the server is to fetch it.
+	f.vault.Origin = "http://ripped.example:9870"
+	got = f.object("get_card_attachment", map[string]any{"card_id": id, "attachment_id": att.ID})
+	if url, _ := got["download_url"].(string); !strings.HasPrefix(url, "http://ripped.example:9870/repos/"+f.repoID+"/attachments/") || strings.Contains(got["download_url_note"].(string), "prepend") {
+		t.Errorf("reached at an address: %v", got)
+	}
 }
 
 func TestComments(t *testing.T) {

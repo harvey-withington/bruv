@@ -6,6 +6,7 @@
 
 /** Locale keys of the providers' dated lines, by UNCLI provider id. */
 export const PROVIDER_TERMS: Readonly<Record<string, string>> = {
+  antigravity: 'agents.engine.terms.antigravity',
   claude: 'agents.engine.terms.claude',
 }
 

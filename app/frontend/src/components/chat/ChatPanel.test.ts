@@ -33,7 +33,7 @@ describe('ChatPanel', () => {
     const panel = screen.getByRole('region', { name: 'Chat' })
     expect(await screen.findByText('Hi there.')).toBeInTheDocument()
     expect(within(panel).getByText('Chat (2)')).toBeInTheDocument()
-    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Add a checklist{Enter}')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Add a checklist{Control>}{Enter}{/Control}')
     await waitFor(() => expect(createChatMessage).toHaveBeenCalledExactlyOnceWith(CARD, { text: 'Add a checklist', context_level: undefined, populate: undefined }))
     // The answer is under way: it says so, and can be stopped.
     expect(await screen.findByRole('status', { name: 'Thinking…' })).toBeInTheDocument()
@@ -68,7 +68,7 @@ describe('ChatPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Titles' }))
     expect(chatPanel.contextLevel).toBe('metadata')
     expect(screen.getByRole('button', { name: 'Titles' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'What is left?{Enter}')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'What is left?{Control>}{Enter}{/Control}')
     await waitFor(() => expect(createChatMessage).toHaveBeenCalledExactlyOnceWith(PROJECT, { text: 'What is left?', context_level: 'metadata', populate: undefined }))
   })
 
@@ -92,7 +92,7 @@ describe('ChatPanel', () => {
     const { createChatMessage } = setup()
     createChatMessage.mockRejectedValueOnce(new Error('the provider is unreachable'))
     const field = screen.getByRole('textbox', { name: 'Message' })
-    await userEvent.type(field, 'Hello{Enter}')
+    await userEvent.type(field, 'Hello{Control>}{Enter}{/Control}')
     await waitFor(() => expect(messages()).toEqual(["Couldn't send the message: the provider is unreachable"]))
     expect(field).toHaveValue('Hello')
   })

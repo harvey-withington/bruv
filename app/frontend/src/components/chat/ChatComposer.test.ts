@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AIMode, ChatRef } from '../../lib/api/contract.gen'
+import { enterKey } from '../../lib/chat/enterKey.svelte'
 import { CARD, PROJECT, chatOf, chatVault, turn } from '../../lib/chat/fixtures'
 import { chatPanel } from '../../lib/chat/panel.svelte'
 import type { SendOptions } from '../../lib/chat/session.svelte'
@@ -20,15 +21,29 @@ async function setup(ref: ChatRef = CARD, options: { blocked?: boolean; running?
 
 beforeEach(() => {
   localStorage.clear()
+  enterKey.reload()
   chatPanel.reset()
   viewport.layout = 'wide'
 })
 
 describe('ChatComposer', () => {
-  it('sends on Enter, and keeps Shift+Enter for a new line', async () => {
+  it('starts a new line on Enter unless the device chose otherwise, and sends on Ctrl+Enter', async () => {
     const { session, onsend, field } = await setup()
-    expect(field).toHaveAttribute('placeholder', 'Type a message...')
+    expect(field).toHaveAttribute('placeholder', 'Type a message. Ctrl+Enter to send')
+    expect(field).toHaveAttribute('enterkeyhint', 'enter')
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+    await userEvent.type(field, 'First line{Enter}second')
+    expect(onsend).not.toHaveBeenCalled()
+    expect(session.draft).toBe('First line\nsecond')
+    await userEvent.type(field, '{Control>}{Enter}{/Control}')
+    expect(onsend).toHaveBeenCalledExactlyOnceWith({})
+  })
+
+  it('sends on Enter when the device chose that, keeping Shift+Enter for a new line', async () => {
+    enterKey.set('send')
+    const { session, onsend, field } = await setup()
+    expect(field).toHaveAttribute('placeholder', 'Type a message. Enter to send, Shift+Enter for a new line')
+    expect(field).toHaveAttribute('enterkeyhint', 'send')
     await userEvent.type(field, 'First line{Shift>}{Enter}{/Shift}second')
     expect(onsend).not.toHaveBeenCalled()
     expect(session.draft).toBe('First line\nsecond')
@@ -36,7 +51,7 @@ describe('ChatComposer', () => {
     expect(onsend).toHaveBeenCalledExactlyOnceWith({})
   })
 
-  it('leaves Enter for a new line on a phone, where the button sends', async () => {
+  it('does the same on a phone, where the button also sends', async () => {
     viewport.layout = 'phone'
     const { session, onsend, field } = await setup()
     await userEvent.type(field, 'Hello{Enter}')
@@ -67,7 +82,7 @@ describe('ChatComposer', () => {
     chatPanel.contextLevel = 'metadata'
     const { onsend, field } = await setup(PROJECT)
     expect(screen.queryByRole('button', { name: 'Create with AI' })).toBeNull()
-    await userEvent.type(field, 'What is left to do?{Enter}')
+    await userEvent.type(field, 'What is left to do?{Control>}{Enter}{/Control}')
     expect(onsend).toHaveBeenCalledExactlyOnceWith({ contextLevel: 'metadata' })
   })
 
@@ -80,7 +95,7 @@ describe('ChatComposer', () => {
 
   it('lets the next message be typed while the AI answers, but not sent', async () => {
     const { session, onsend, field } = await setup(CARD, { running: true })
-    await userEvent.type(field, 'And then{Enter}')
+    await userEvent.type(field, 'And then{Control>}{Enter}{/Control}')
     expect(session.draft).toBe('And then')
     expect(onsend).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()

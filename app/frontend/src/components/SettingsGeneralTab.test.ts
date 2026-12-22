@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { fireEvent } from '@testing-library/svelte'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { ENTER_KEY_KEY, enterKey } from '../lib/chat/enterKey.svelte'
 import { sidebarLayout } from '../lib/sidebarLayout.svelte'
 import { theme } from '../lib/theme.svelte'
 import { loadedForm } from './settingsFixtures'
@@ -10,6 +11,7 @@ import SettingsGeneralTab from './SettingsGeneralTab.svelte'
 beforeEach(() => {
   sidebarLayout.reset()
   theme.set('system')
+  enterKey.set('newline')
 })
 
 describe('SettingsGeneralTab', () => {
@@ -19,6 +21,17 @@ describe('SettingsGeneralTab', () => {
     await userEvent.selectOptions(screen.getByLabelText('Theme'), 'Light')
     expect(theme.choice).toBe('light')
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('chooses what Enter does in the message box, at once, on any device: a new line unless chosen otherwise', async () => {
+    const { form } = await loadedForm()
+    render(SettingsGeneralTab, { form })
+    const choice = screen.getByLabelText('Enter in the message box')
+    expect(choice).toHaveDisplayValue('Starts a new line (Ctrl+Enter sends)')
+    expect(choice).toBeEnabled()
+    await userEvent.selectOptions(choice, 'Sends (Shift+Enter for a new line)')
+    expect(enterKey.choice).toBe('send')
+    expect(localStorage.getItem(ENTER_KEY_KEY)).toBe('send')
   })
 
   it('edits the sidebar width and the default category in the working copy only', async () => {

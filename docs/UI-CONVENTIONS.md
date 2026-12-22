@@ -857,9 +857,14 @@ to know of the server's AI settings.
 - `ChatComposer`: the field, and beside it the AI's mode (Edit, Suggest,
   Chat; pressed, it moves to the next for every chat), Create with AI in
   a card's chat, and Send. What is typed is kept on the device per chat
-  until it is sent, and given back when sending fails. Enter sends and
-  Shift+Enter is a new line; on a phone Enter is a new line and the
-  button sends. `ChatNav` floats over its top edge: previous and next
+  until it is sent, and given back when sending fails. Enter does what
+  this device chose (Settings, General, Enter in the message box;
+  `lib/chat/enterKey`, kept by the browser like the theme), the same in
+  UNCLI's chats, which are given it as their host's `enter`: a new line
+  by default, with Ctrl+Enter (⌘+Enter) or the button sending, or it
+  sends, with Shift+Enter a new line. Desktop and phone alike; the
+  placeholder says which, and the touch keyboard's Enter key is labelled
+  to match (`enterkeyhint`). `ChatNav` floats over its top edge: previous and next
   question, previous and next bookmark (or first and last question),
   bookmark the question in view, and Clear when there is anything.
 - With no model set up, or when the settings can't be read, a banner
@@ -1121,6 +1126,8 @@ and a drag each push one, and Escape and Enter go to the top one only.
 | Back (button, gesture) | Anything open | As Escape, and the page stays where it is (`lib/back`, decision 0010); with nothing open it goes back. Closing a card goes back rather than adding an entry |
 | Enter | An edit | Commits it. Shift+Enter is a newline in a multiline edit |
 | Enter | A multiline edit on a phone | A newline; Done or tapping away commits |
+| Enter | A chat's message box | A newline, or sends where the device chose that (Shift+Enter is then a newline); the same in a CLI's chat |
+| Ctrl+Enter | A chat's message box | Sends |
 | Ctrl+Enter | An edit inside a card | Commits; again closes the card |
 | Enter | A confirm dialog | Activates the focused button, else confirms |
 | Tab | A dialog or drawer | Cycles within it |

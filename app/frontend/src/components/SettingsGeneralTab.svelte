@@ -4,13 +4,15 @@
   import type { SettingsForm } from '../lib/settingsForm.svelte'
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import { MAX_WIDTH, MIN_WIDTH } from '../lib/sidebarLayout.svelte'
+  import { ENTER_KEYS, enterKey } from '../lib/chat/enterKey.svelte'
   import { theme, type ThemeChoice } from '../lib/theme.svelte'
 
-  // Settings, General, as 1.0's: how the app looks on this device, the
-  // category a new project starts with, the Inbox's limits and the local
-  // port; then what the server does about a newer BRUV. The theme applies
-  // at once; the rest on Save. In a browser this device's own settings are
-  // shown disabled, saying why.
+  // Settings, General, as 1.0's: how the app looks on this device, what
+  // Enter does in a chat's message box, the category a new project starts
+  // with, the Inbox's limits and the local port; then what the server does
+  // about a newer BRUV. The theme and Enter apply at once and are this
+  // browser's or window's own; the rest on Save. In a browser the desktop
+  // app's own settings are shown disabled, saying why.
   interface Props {
     form: SettingsForm
     /** Which fields the dialog's search leaves on show. */
@@ -42,6 +44,18 @@
         <option value={choice}>{t(`settings.theme.${choice}`)}</option>
       {/each}
     </select>
+  </div>
+{/if}
+
+{#if visible('enter_key')}
+  <div class="settings-field">
+    <label class="field-label" for="{id}-enter">{t('settings.enter_key')}</label>
+    <select id="{id}-enter" value={enterKey.choice} onchange={(event) => enterKey.set(ENTER_KEYS.find((k) => k === event.currentTarget.value) ?? 'newline')}>
+      {#each ENTER_KEYS as choice (choice)}
+        <option value={choice}>{t(`settings.enter_key.${choice}`)}</option>
+      {/each}
+    </select>
+    <span class="field-hint">{t('settings.enter_key_hint')}</span>
   </div>
 {/if}
 

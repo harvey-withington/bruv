@@ -15,6 +15,7 @@ interface SettingsField {
 
 const FIELDS: readonly SettingsField[] = [
   { tab: 'general', key: 'theme', words: 'theme dark light system' },
+  { tab: 'general', key: 'enter_key', words: 'enter key return send new line message box chat composer ctrl shift keyboard' },
   { tab: 'general', key: 'sidebar_width', words: 'sidebar width' },
   { tab: 'general', key: 'type_badge_display', words: 'category type badges' },
   { tab: 'general', key: 'default_category_name', words: 'default category name' },

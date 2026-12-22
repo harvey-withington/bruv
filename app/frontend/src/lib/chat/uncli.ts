@@ -8,6 +8,7 @@
 import type { ChatHost, ComposerControl, Mention, Tone, UncliChat } from '@goodegg/uncli-chat/element'
 import type { AIMode, CardSearchResult, ChatRef, UncliRunsOn, UncliProvider } from '../api/contract.gen'
 import { cardLink } from '../mentions.svelte'
+import type { EnterKey } from './enterKey.svelte'
 
 /** Link schemes the chat keeps in answers, besides the web's. */
 export const UNCLI_LINK_SCHEMES = 'bruv'
@@ -170,6 +171,8 @@ export interface ChatHostOptions {
   context: () => string | null
   /** The message box's own controls (modeControl). */
   controls: ComposerControl[]
+  /** What Enter does in the message box, as in BRUV's own chat (lib/chat/enterKey). */
+  enter: EnterKey
 }
 
 const MENTION_LIMIT = 8
@@ -187,7 +190,7 @@ export function chatHost(o: ChatHostOptions): ChatHost {
       return hits.slice(0, MENTION_LIMIT).map((h) => ({ label: h.title, detail: h.project_context || undefined, insert: cardLink(h.title, h.card_id) }))
     },
     turnContext: o.context,
-    enter: 'send',
+    enter: o.enter,
     composerControls: o.controls,
   }
 }

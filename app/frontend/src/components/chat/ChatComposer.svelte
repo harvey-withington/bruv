@@ -2,17 +2,18 @@
   import { ListChecks, MessageCircle, PencilLine, Send, Sparkles } from 'lucide-svelte'
   import type { Snippet } from 'svelte'
   import type { AIMode } from '../../lib/api/contract.gen'
+  import { enterKey, sendsOn } from '../../lib/chat/enterKey.svelte'
   import { chatPanel } from '../../lib/chat/panel.svelte'
   import type { ChatSession, SendOptions } from '../../lib/chat/session.svelte'
   import { t } from '../../lib/i18n'
-  import { viewport } from '../../lib/viewport.svelte'
 
   // Where a message to the AI is typed, as 1.0's: the field, and beside it
   // the AI's mode (pressed, it moves to the next) over Send. A card's chat
-  // also has Create with AI. Enter sends and Shift+Enter is a new line; on
-  // a phone Enter is a new line and the button sends. What is typed is
-  // kept until it is sent. When the chat can't be used the field stays,
-  // off, described by the line saying what is missing.
+  // also has Create with AI. Enter does what this device chose, as in
+  // UNCLI's chats (lib/chat/enterKey): a new line, with Ctrl+Enter or the
+  // button sending, or it sends, with Shift+Enter a new line. What is
+  // typed is kept until it is sent. When the chat can't be used the field
+  // stays, off, described by the line saying what is missing.
   interface Props {
     session: ChatSession
     mode: AIMode
@@ -47,9 +48,7 @@
   }
 
   function onkeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter' || event.isComposing) return
-    const submit = event.ctrlKey || event.metaKey || (!event.shiftKey && viewport.layout !== 'phone')
-    if (!submit) return
+    if (!sendsOn(enterKey.choice, event)) return
     event.preventDefault()
     // The dialog or panel around the field has its own use for Enter.
     event.stopPropagation()
@@ -65,7 +64,8 @@
       rows="2"
       aria-label={t('chat.compose.label')}
       aria-describedby={blocked ? describedby : undefined}
-      placeholder={t('chat.compose.placeholder')}
+      placeholder={t(`chat.compose.placeholder.${enterKey.choice}`)}
+      enterkeyhint={enterKey.choice === 'send' ? 'send' : 'enter'}
       disabled={blocked}
       bind:value={session.draft}
       {onkeydown}

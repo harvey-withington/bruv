@@ -107,7 +107,9 @@ describe('the host', () => {
       searchCards: async () => [{ card_id: 'c2', title: 'Eggs [large]', type: '', project_context: 'Home / Shop' }],
       context: () => 'about',
       controls: [],
+      enter: 'newline',
     })
+    expect(host.enter).toBe('newline')
     expect(host.headers?.()).toEqual({ Authorization: 'Bearer tok' })
     expect(host.openLink?.('bruv:card:c2')).toBe(true)
     expect(follow).toHaveBeenCalledWith('card:c2')

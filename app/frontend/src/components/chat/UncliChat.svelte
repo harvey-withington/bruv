@@ -6,6 +6,7 @@
   import { followBruv } from '../../lib/bruvLinks'
   import { cliHasBoardTools, followRunsOn } from '../../lib/chat/boardTools'
   import type { UncliPlace } from '../../lib/chat/engine.svelte'
+  import { enterKey } from '../../lib/chat/enterKey.svelte'
   import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
   import { t } from '../../lib/i18n'
   import { ai } from '../../lib/llm/ai.svelte'
@@ -19,8 +20,9 @@
   // UNCLI's <uncli-chat> shows the chat's session. The element shows UNCLI's own steps until its CLI is
   // ready (download, sign-in), the approvals, and its own header (New
   // chat, delete, the model). BRUV gives it its sign-in, @mentions of
-  // cards, bruv: links, what the chat is about with each turn, and the
-  // AI's mode (Chat, Suggest, Edit) in its message box.
+  // cards, bruv: links, what the chat is about with each turn, the AI's
+  // mode (Chat, Suggest, Edit) in its message box, and what Enter does
+  // there, as in BRUV's own chat.
   interface Props {
     vault: VaultStore
     chat: ChatRef
@@ -82,10 +84,11 @@
 
   // The host is set as the element mounts, before it connects with its
   // src, so its first request carries BRUV's sign-in; and again when the
-  // mode changes, which UNCLI then shows.
+  // mode, or what Enter does, changes, which UNCLI then follows.
   $effect(() => {
     const target = el
     const mode = ai.mode
+    const enter = enterKey.choice
     if (!target) return
     untrack(() => {
       target.host = chatHost({
@@ -93,6 +96,7 @@
         follow: (to) => void followBruv(to),
         searchCards: (query) => vault.searchCards(query, 8),
         context: () => about,
+        enter,
         controls: [modeControl(mode, t, (next) => void ai.setMode(next).catch((e: unknown) => showToast(t('chat.error.mode', { error: errorMessage(e) }), 'error')))],
       })
     })

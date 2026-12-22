@@ -22,9 +22,9 @@
 
 {#if request}
   {@const id = request.id}
-  <Dialog title={t('pairing.prompt_title')} role="alertdialog" size="small" onclose={() => (later = [...later, id])}>
+  <Dialog title={t(request.for ? 'pairing.prompt_title_tools' : 'pairing.prompt_title')} role="alertdialog" size="small" onclose={() => (later = [...later, id])}>
     <PairingRequestInfo {request} onexpire={() => void access.loadRequests()} />
-    <p class="form-hint advice">{t('pairing.prompt_advice')}</p>
+    <p class="form-hint advice">{request.for ? t('pairing.prompt_advice_tools', { vault: request.for.vault_name }) : t('pairing.prompt_advice')}</p>
     {#snippet footer()}
       <button class="btn" disabled={answering} title={t('pairing.deny_hint')} onclick={() => void answer(id, false)}>{t('pairing.deny')}</button>
       <button class="btn primary" disabled={answering} title={t('pairing.allow_hint')} onclick={() => void answer(id, true)}>{t('pairing.allow')}</button>

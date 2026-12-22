@@ -642,6 +642,7 @@ export interface Device {
   created_at: string
   last_seen_at: string
   current?: boolean
+  vault?: string
 }
 
 export interface DeviceAddress {
@@ -737,6 +738,12 @@ export interface FolderTemplatePreviewEntry {
 }
 
 export interface FolderTemplatesChanged {
+}
+
+export interface GrantFor {
+  client: string
+  vault_id: string
+  vault_name: string
 }
 
 export type HealthStatus = 'disabled' | 'failed' | 'ready' | 'restarting' | 'starting' | 'unapproved'
@@ -971,6 +978,7 @@ export interface PairingRequest {
   address?: string
   local?: boolean
   expires_at: string
+  for?: GrantFor | null
 }
 
 export interface PendingCapture {

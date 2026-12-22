@@ -42,26 +42,28 @@ export interface PairOptions {
   signal?: AbortSignal
   /** Milliseconds to wait before asking again after the server could not be reached. */
   retryMs?: number
+  /** A paired device's token, for a route that needs one. */
+  token?: string
 }
 
-interface Reply {
+export interface Reply {
   status: number
   data: unknown
 }
 
 /** A string for each status a route is known to answer with. */
-type Refusals = Partial<Record<number, string>>
+export type Refusals = Partial<Record<number, string>>
 
 const DEFAULT_TIMEOUT_MS = 15_000
 /** The server holds a claim for up to 25 s before saying "still waiting". */
-const CLAIM_TIMEOUT_MS = 40_000
+export const CLAIM_TIMEOUT_MS = 40_000
 const CLAIM_RETRY_MS = 2000
 /** How many times in a row the server may be out of reach while waiting. */
 const CLAIM_MAX_FAILURES = 5
 
 const CODES: Partial<Record<number, ErrorCode>> = { 400: 'invalid', 401: 'unauthorized', 403: 'unauthorized', 404: 'not_found', 429: 'unavailable' }
 
-async function send(url: string, path: string, body: object | null, options: PairOptions): Promise<Reply> {
+export async function send(url: string, path: string, body: object | null, options: PairOptions): Promise<Reply> {
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
   const cancel = (): void => abort.abort()
@@ -69,7 +71,7 @@ async function send(url: string, path: string, body: object | null, options: Pai
   try {
     const response = await (options.fetch ?? fetch)(url + path, {
       method: body ? 'POST' : 'GET',
-      headers: body ? { 'Content-Type': 'application/json' } : {},
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store',
       signal: abort.signal,
@@ -84,14 +86,14 @@ async function send(url: string, path: string, body: object | null, options: Pai
   }
 }
 
-function field(data: unknown, name: string): string {
+export function field(data: unknown, name: string): string {
   if (typeof data !== 'object' || data === null) return ''
   const value = (data as Record<string, unknown>)[name]
   return typeof value === 'string' ? value : ''
 }
 
 /** Throws what a refusal means: the route's own sentence, else what the server said. */
-function refuse(reply: Reply, refusals: Refusals): never {
+export function refuse(reply: Reply, refusals: Refusals): never {
   const code = CODES[reply.status] ?? 'internal'
   const key = refusals[reply.status]
   if (key) throw new ApiError(t(key), code)
@@ -135,13 +137,18 @@ export async function claimPairing(url: string, ticket: PairingTicket, options: 
  * moment is not the end: the phone may only have changed networks.
  */
 export async function awaitPairing(url: string, ticket: PairingTicket, options: PairOptions = {}): Promise<Paired> {
+  return keepAsking(() => claimPairing(url, ticket, options), options)
+}
+
+/** Asks until the answer is in (null is "not yet"), as awaitPairing does. */
+export async function keepAsking<T>(ask: () => Promise<T | null>, options: PairOptions): Promise<T> {
   const retryMs = options.retryMs ?? CLAIM_RETRY_MS
   for (let failures = 0; ; ) {
     if (options.signal?.aborted) throw new Error('pairing cancelled')
     const asked = Date.now()
     try {
-      const device = await claimPairing(url, ticket, options)
-      if (device) return device
+      const answer = await ask()
+      if (answer !== null) return answer
       failures = 0
       // A server that answers at once instead of holding the call must not be hammered.
       if (Date.now() - asked >= retryMs) continue

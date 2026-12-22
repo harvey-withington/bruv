@@ -65,6 +65,28 @@ type PairingRequest struct {
 	Local bool `json:"local,omitempty"`
 	// ExpiresAt is when it stops waiting.
 	ExpiresAt time.Time `json:"expires_at"`
+	// For is set when what asks is an assistant signing in (OAuth) for
+	// one vault's board tools, not a whole device.
+	For *GrantFor `json:"for,omitempty"`
+}
+
+// Label is how a request is named where it is answered (the tray, bruv
+// pair): its name, and what it asks for when it is an assistant's
+// sign-in.
+func (r PairingRequest) Label() string {
+	if r.For == nil {
+		return r.Name
+	}
+	return r.Name + " (the board tools of " + r.For.VaultName + " only)"
+}
+
+// GrantFor is what an assistant signing in asks for: one vault's board
+// tools.
+type GrantFor struct {
+	// Client is what the assistant calls itself ("Claude Code").
+	Client    string `json:"client"`
+	VaultID   string `json:"vault_id"`
+	VaultName string `json:"vault_name"`
 }
 
 // What a pairing call can fail with. They are compared with errors.Is.
@@ -197,6 +219,16 @@ func (p *Pairer) Cancel() {
 // be. Wrong codes count against the caller only while a code is open:
 // with none open there is nothing to guess.
 func (p *Pairer) Request(from, code, name string, local bool) (id, claim string, err error) {
+	return p.request(from, code, name, local, nil)
+}
+
+// RequestGrant is Request for an assistant signing in: allowed, it is
+// paired with nothing, and ClaimGrant says so; the sign-in makes the grant.
+func (p *Pairer) RequestGrant(from, code, name string, local bool, grant GrantFor) (id, claim string, err error) {
+	return p.request(from, code, name, local, &grant)
+}
+
+func (p *Pairer) request(from, code, name string, local bool, grant *GrantFor) (id, claim string, err error) {
 	name = CleanName(name)
 	if name == "" {
 		return "", "", core.Errorf(core.ErrInvalid, "give this device a name")
@@ -228,7 +260,7 @@ func (p *Pairer) Request(from, code, name string, local bool) (id, claim string,
 	}
 	p.code = "" // one use
 	p.waiting[id] = &pending{
-		PairingRequest: PairingRequest{ID: id, Name: name, Address: from, Local: local, ExpiresAt: now.Add(answerLife)},
+		PairingRequest: PairingRequest{ID: id, Name: name, Address: from, Local: local, ExpiresAt: now.Add(answerLife), For: grant},
 		claim:          claim,
 		answer:         make(chan struct{}),
 	}
@@ -260,7 +292,7 @@ func (p *Pairer) forgetLocked(now time.Time) {
 			continue
 		}
 		delete(p.waiting, id)
-		if r.allowed {
+		if r.allowed && r.For == nil {
 			_ = p.devices.Revoke(r.device.ID)
 		}
 	}
@@ -298,7 +330,8 @@ func (r *pending) answered() bool {
 }
 
 // Answer allows or denies a waiting device. Allowed, it is paired there
-// and then; its token waits for its Claim.
+// and then; its token waits for its Claim. An assistant signing in is
+// paired with nothing here: its sign-in makes its grant.
 func (p *Pairer) Answer(id string, allow bool) (Device, error) {
 	p.mu.Lock()
 	now := p.now()
@@ -313,7 +346,10 @@ func (p *Pairer) Answer(id string, allow bool) (Device, error) {
 		return Device{}, ErrAnswered
 	}
 	var err error
-	if allow {
+	switch {
+	case allow && r.For != nil:
+		r.device, r.allowed = Device{Name: r.Name}, true
+	case allow:
 		r.device, r.token, err = p.devices.Add(r.Name)
 		r.allowed = err == nil
 	}
@@ -329,9 +365,22 @@ func (p *Pairer) Answer(id string, allow bool) (Device, error) {
 // on the way) before the request is forgotten; still unanswered, it
 // fails with ErrPending and the device asks again.
 func (p *Pairer) Claim(ctx context.Context, id, claim string) (Device, string, error) {
+	return p.claim(ctx, id, claim, false)
+}
+
+// ClaimGrant is Claim for a RequestGrant: it says whether the assistant
+// was allowed, and under what name. Neither claim collects the other's
+// kind of request.
+func (p *Pairer) ClaimGrant(ctx context.Context, id, claim string) (Device, error) {
+	device, _, err := p.claim(ctx, id, claim, true)
+	return device, err
+}
+
+func (p *Pairer) claim(ctx context.Context, id, claim string, grant bool) (Device, string, error) {
 	p.mu.Lock()
 	p.forgetLocked(p.now())
 	r, ok := p.waiting[id]
+	ok = ok && (r.For != nil) == grant
 	// Compared even when the request is unknown, so a wrong id and a
 	// wrong secret take the same time.
 	secret := ""

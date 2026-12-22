@@ -105,7 +105,11 @@ func New(opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	access, err := openAccess(opts.Data)
+	// An assistant may sign in for a vault this server has and opens.
+	access, err := openAccess(opts.Data, func(id string) (string, bool) {
+		info, ok := reg.get(id)
+		return info.Name, ok && !info.Disabled
+	})
 	if err != nil {
 		return nil, err
 	}

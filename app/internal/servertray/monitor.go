@@ -242,7 +242,7 @@ func (m *Monitor) describe(ctx context.Context, client server) {
 		s.Address, s.Version, s.Requests = displayAddress(address), version.Version, requests
 	})
 	for _, r := range arrivals(before, requests) {
-		m.say(fmt.Sprintf(notifyWaiting, r.Name), notifyWaitingBody)
+		m.say(fmt.Sprintf(notifyWaiting, r.Label()), notifyWaitingBody)
 	}
 }
 

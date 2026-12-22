@@ -5,7 +5,9 @@
   import Countdown from './Countdown.svelte'
 
   // A device that gave the pairing code and waits to be allowed: what it
-  // calls itself, where it is calling from, and how long it will wait.
+  // calls itself, what it asks for when it is an assistant signing in to
+  // one vault's board tools, where it is calling from, and how long it
+  // will wait.
   interface Props {
     request: PairingRequest
     /** The request ran out of time. */
@@ -20,6 +22,7 @@
   </span>
   <div class="about">
     <strong>{request.name}</strong>
+    {#if request.for}<span class="for">{t('pairing.for_tools', { client: request.for.client, vault: request.for.vault_name })}</span>{/if}
     <span class="from">{request.local ? t('pairing.from_local') : request.address ? t('pairing.from_address', { address: request.address }) : t('pairing.from_unknown')}</span>
     <span class="left">{t('pairing.waits')} <Countdown until={request.expires_at} {onexpire} /></span>
   </div>
@@ -44,6 +47,11 @@
   }
   strong {
     color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+  .for {
+    color: var(--text-primary);
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
   .from,

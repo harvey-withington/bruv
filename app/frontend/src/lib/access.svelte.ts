@@ -295,10 +295,12 @@ class Access {
   }
 
   async allow(id: string): Promise<void> {
+    const asked = this.requests.find((request) => request.id === id)?.for
     const done = await this.attempt('devices.error.allow', (api) => api.applyPairingRequest(id))
     if (!done.ok) return
     this.requests = this.requests.filter((request) => request.id !== id)
-    showToast(t('devices.allowed', { name: done.value.name }), 'success')
+    const name = done.value.name
+    showToast(asked ? t('devices.allowed_tools', { name, vault: asked.vault_name }) : t('devices.allowed', { name }), 'success')
   }
 
   async deny(id: string): Promise<void> {

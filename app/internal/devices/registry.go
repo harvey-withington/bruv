@@ -41,6 +41,7 @@ const (
 const (
 	scopeBootstrap = "bootstrap" // the connection token: may enrol, nothing else
 	scopeDevice    = "device"    // a paired device: everything else
+	scopeGrant     = "grant"     // an assistant's sign-in: one vault's board tools (grants.go)
 
 	// seenEvery is how often a device's last-seen time is saved.
 	seenEvery = time.Minute
@@ -60,6 +61,9 @@ type Device struct {
 	LastSeenAt time.Time `json:"last_seen_at"`
 	// Current is true for the device that asked for the list.
 	Current bool `json:"current,omitempty"`
+	// Vault is set for an assistant that signed in for one vault's board
+	// tools (an OAuth grant): it may use those and nothing else.
+	Vault string `json:"vault,omitempty"`
 }
 
 // record is a device as devices.json holds it. The token itself is never
@@ -71,11 +75,20 @@ type record struct {
 	Scope      string    `json:"scope"`
 	CreatedAt  time.Time `json:"created_at"`
 	LastSeenAt time.Time `json:"last_seen_at"`
+	// A grant's (grants.go): its vault, its refresh token's hash, and when
+	// its access token (TokenHash) runs out.
+	Vault         string    `json:"vault,omitempty"`
+	RefreshHash   string    `json:"refresh_hash,omitempty"`
+	AccessExpires time.Time `json:"access_expires,omitzero"`
 }
 
 func (r record) device() Device {
-	return Device{ID: r.ID, Name: r.Name, CreatedAt: r.CreatedAt, LastSeenAt: r.LastSeenAt}
+	return Device{ID: r.ID, Name: r.Name, CreatedAt: r.CreatedAt, LastSeenAt: r.LastSeenAt, Vault: r.Vault}
 }
+
+// listed is a record the device list shows: a paired device or a grant,
+// never the connection token.
+func (r record) listed() bool { return r.Scope == scopeDevice || r.Scope == scopeGrant }
 
 type registryFile struct {
 	Devices []record `json:"devices"`
@@ -250,7 +263,7 @@ func (r *Registry) Authenticate(token string) (Device, bool) {
 func (r *Registry) Revoked(id string) <-chan struct{} {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if !slices.ContainsFunc(r.records, func(rec record) bool { return rec.ID == id && rec.Scope == scopeDevice }) {
+	if !slices.ContainsFunc(r.records, func(rec record) bool { return rec.ID == id && rec.listed() }) {
 		closed := make(chan struct{})
 		close(closed)
 		return closed
@@ -344,7 +357,7 @@ func (r *Registry) List() []Device {
 	defer r.mu.Unlock()
 	out := []Device{}
 	for _, rec := range r.records {
-		if rec.Scope == scopeDevice {
+		if rec.listed() {
 			out = append(out, rec.device())
 		}
 	}
@@ -413,10 +426,10 @@ func (r *Registry) Revoke(id string) error {
 	return nil
 }
 
-// indexLocked finds a paired device; the connection token's entry is not
-// one, so it can be neither renamed nor revoked.
+// indexLocked finds a paired device or a grant; the connection token's
+// entry is neither, so it can be neither renamed nor revoked.
 func (r *Registry) indexLocked(id string) int {
-	return slices.IndexFunc(r.records, func(rec record) bool { return rec.ID == id && rec.Scope == scopeDevice })
+	return slices.IndexFunc(r.records, func(rec record) bool { return rec.ID == id && rec.listed() })
 }
 
 func errNoDevice(id string) error {

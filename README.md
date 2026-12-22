@@ -133,6 +133,31 @@ released (checked December 2026), Anthropic's terms didn't allow Claude
 plans to be used unattended from another program, and BRUV can't yet run
 an agent through a CLI anyway.
 
+## Board tools for other assistants
+
+Any MCP client (Claude Code, Antigravity, and others) can use a vault's
+board tools at `<server address>/repos/<vault id>/mcp`. Give it only the
+address: it signs in with OAuth (decision 0013). The first time, it opens
+a browser on BRUV, which names the assistant and the vault. A browser
+already paired with the server just chooses Allow; any other enters a
+pairing code from a paired device, and that device then asks Allow this
+assistant?. The assistant can then use that vault's board tools and
+nothing else, and is listed in Settings, Devices, where Unpair signs it
+out. For Claude Code:
+
+```
+claude mcp add --transport http bruv http://<server>:9870/repos/<vault id>/mcp
+```
+
+and for Antigravity, in its `mcp_config.json`:
+
+```json
+{ "mcpServers": { "bruv": { "serverUrl": "http://<server>:9870/repos/<vault id>/mcp" } } }
+```
+
+A paired device's token in an `Authorization: Bearer` header still works
+too, for a client that can't sign in.
+
 ## Running a server
 
 BRUV Server is `bruv-server.exe`: the same vaults, served to the

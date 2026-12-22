@@ -116,7 +116,11 @@ adds only layout.
 | `ImportConfirmDialog` | `typeName`, `categoryName`, `reason`, `choices`, `onanswer` | Asked before a card file is imported whose type cannot be used; see Card files below |
 | `TrelloImportDialog` | `vault`, `server`, `streamId`, `onimported(result)`, `onclose` | Makes a project of a Trello board's export; see Trello and project files below |
 | `ProjectExportButton` | `vault` | Project settings' Export project…: saves the project on show as `<slug>-export.json`; Loading… while it is read |
+| `ScreenCard` | `children` | A screen shown in place of the app, its content on one card in the middle (the whole screen on a phone); styles its `h1` and paragraphs. `ConnectScreen` and `SignInScreen` are on one |
 | `ConnectScreen` | `code?`, `onpaired` | What a browser that is not a paired device sees in place of the app; see Connecting below |
+| `SignInScreen` | `id`, `flow?` | An assistant's sign-in to a vault's board tools, approved in place of the app (`#/authorize/<id>`); see Connecting below |
+| `PairingCodeField` | `value` (bindable), `disabled?`, `hint` | The pairing code typed in, under Pairing code, with what it is for below. `ConnectForm` and `SignInScreen` |
+| `WaitingForApproval` | `hint` | "Waiting for approval on a paired device", turning, with what to allow there. `ConnectForm` and `SignInScreen` |
 | `ConnectForm` | `flow`, `oncancel?`, `children?` | The form that pairs with a server and the wait to be allowed: a pairing code first; the connection token only behind a quiet Other ways to connect… at the bottom. `children` is another way in shown between them (the connect screen's Pair this computer). `ConnectScreen` and `AddServerDialog` wrap it; `oncancel` adds Back |
 | `ServersPanel` | `visible?`; reads `session` | Settings, Servers: this computer's own server and the ones the desktop app is paired with. Use, rename, Forget, Add a server. See Connecting below |
 | `AddServerDialog` | `servers`, `onadded`, `onclose` | Adds a server to a `ServerList`: its address, checked, then `ConnectForm` |
@@ -125,8 +129,8 @@ adds only layout.
 | `PairingAddress` | `initial`, `remember?`, `oncancel`, `onchoose(address, remember)` | Which address a new device opens, before its code is shown: a line saying why, `DeviceAddressPicker`, Remember this address (saves Address devices use), Cancel and Show the code |
 | `DeviceAddressPicker` | `legend`, `addresses`, `value`, `onchange`, `empty?`, `disabled?` | The address a new device opens: the addresses found (`lib/deviceAddresses`), each saying what it is, and Another address… with a field to type one; `empty` adds a row for ''. Sits in a `.settings-field`. Used by `PairingAddress` and `SettingsDevicesTab` |
 | `SettingsDevicesTab` | `form`, `visible?` | Settings, Devices: Address devices use (a server preference, saved with Save; empty is the address the page was opened on), then `DevicesPanel` |
-| `PairingRequestInfo` | `request`, `onexpire?` | A device waiting to be allowed: its name, where it calls from, the time left |
-| `PairingPrompt` | none; reads `lib/access.svelte` | Mounted once in `App`. Asks, on a paired device, whether a waiting device may come in |
+| `PairingRequestInfo` | `request`, `onexpire?` | A device waiting to be allowed: its name, what it asks for when it is an assistant signing in, where it calls from, the time left |
+| `PairingPrompt` | none; reads `lib/access.svelte` | Mounted once in `App`. Asks, on a paired device, whether a waiting device may come in, or an assistant may sign in (Allow this assistant?, naming the vault) |
 | `ConnectionNotice` | none; reads `lib/access.svelte` | Mounted once in `App`. 1.0's overlay over the blurred app when the connection is lost (Try again, Work offline, and Use this computer in the desktop app on another server); 1.0's warning bottom left when the server speaks another protocol, or was updated since the page loaded (with Reload) |
 | `Countdown` | `until`, `onexpire?` | The time left until a moment, as `m:ss`, ticking |
 | `UpdateNotice` | `collapsed?` | A newer BRUV: Update now and What's new, then how the install is going, or why it can't. See Updates |
@@ -524,6 +528,19 @@ the one it has (any call or feed answered 401 calls `session.signOut()`).
   the connect screen), `LoadError` offers Use this computer.
 - A pairing link is `#/pair/<CODE>`. The code is read once at start and
   taken out of the address at once.
+- An assistant (an MCP client) signs in to one vault's board tools with
+  OAuth (decision 0013). The server sends its browser to
+  `#/authorize/<id>`, where `App` shows `SignInScreen` and starts nothing
+  else (`lib/signInFlow.svelte`, calls in `lib/api/signIn`). It names the
+  assistant, the vault and where the tab goes after, and asks for a name
+  for the devices list. A paired browser approves with Allow; any other
+  gives a pairing code and waits, and the paired device's
+  `PairingPrompt` asks Allow this assistant?. Deny is always there. The
+  page then sends the browser back to the assistant, and says it can be
+  closed. It never holds a token: the assistant collects its own.
+- An assistant signed in is a device in `DevicesPanel`, saying it has
+  the board tools of one vault only (`Device.vault`), renamed and
+  unpaired like the others.
 - `lib/access.svelte` is kept current by the server's own feed
   (`backend.subscribe`): who is waiting to be allowed, the paired devices
   once they have been asked for, whether the feed is live, and the

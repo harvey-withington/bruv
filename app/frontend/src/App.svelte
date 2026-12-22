@@ -4,6 +4,7 @@
   import ConnectScreen from './components/ConnectScreen.svelte'
   import LoadError, { type Way } from './components/LoadError.svelte'
   import PairingPrompt from './components/PairingPrompt.svelte'
+  import SignInScreen from './components/SignInScreen.svelte'
   import Toasts from './components/Toasts.svelte'
   import { access } from './lib/access.svelte'
   import type { Backend } from './lib/api/client'
@@ -14,6 +15,7 @@
   import { keepsCards } from './lib/offline.svelte'
   import { takeSettingsLink } from './lib/route.svelte'
   import { LAST_REPO_KEY, session } from './lib/session.svelte'
+  import { signInLink } from './lib/signInFlow.svelte'
   import { errorMessage } from './lib/toast.svelte'
   import Workspace from './Workspace.svelte'
 
@@ -27,6 +29,9 @@
   // offline.
   type Stage = 'loading' | 'ready' | 'failed'
 
+  // An assistant's sign-in (the server sent the browser here) is approved
+  // on a page of its own, in place of the app, which isn't started.
+  const signIn = signInLink()
   // A pairing link's code is read once and taken out of the address,
   // whether or not this browser turns out to need it.
   const code = takePairingCode()
@@ -107,10 +112,12 @@
   }
 
   session.restart = load
-  void load()
+  if (!signIn) void load()
 </script>
 
-{#if session.unpaired}
+{#if signIn}
+  <SignInScreen id={signIn} />
+{:else if session.unpaired}
   <ConnectScreen {code} onpaired={() => void load()} />
 {:else if stage === 'loading'}
   <p class="connecting">{t('connect.loading')}</p>

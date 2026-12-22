@@ -36,6 +36,16 @@ describe('PairingPrompt', () => {
     expect(dialog).toHaveTextContent('Time left:')
   })
 
+  it('asks about an assistant signing in as such, and says what it may do once allowed', async () => {
+    const assistant: PairingRequest = { id: 'q2', name: 'Claude Code', address: '100.64.0.9', expires_at: soon(), for: { client: 'Claude Code', vault_id: 'v1', vault_name: 'Home' } }
+    const applyPairingRequest = vi.fn(async () => ({ id: '', name: 'Claude Code', created_at: NOW, last_seen_at: NOW }))
+    start([assistant], { applyPairingRequest })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Allow this assistant?' })
+    expect(dialog).toHaveTextContent('read and change the cards in Home, and nothing else')
+    await userEvent.click(screen.getByRole('button', { name: 'Allow' }))
+    await waitFor(() => expect(toasts.items.map((toast) => toast.message)).toEqual(['Claude Code can sign in to the board tools of Home']))
+  })
+
   it('allows the device and says it is paired', async () => {
     const applyPairingRequest = vi.fn(async () => ({ id: 'd9', name: 'Tablet', created_at: NOW, last_seen_at: NOW }))
     start([tablet()], { applyPairingRequest })

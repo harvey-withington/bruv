@@ -49,6 +49,22 @@ func (e Either) Authenticate(token string) (devices.Device, bool) {
 	return devices.Device{}, false
 }
 
+// AuthenticateTools is Authenticate for a vault's board tools, where an
+// authenticator that knows grants (devices.Registry) is asked for those
+// too.
+func (e Either) AuthenticateTools(token, vault string) (devices.Device, bool) {
+	for _, auth := range e {
+		if tools, ok := auth.(toolsAuthenticator); ok {
+			if device, ok := tools.AuthenticateTools(token, vault); ok {
+				return device, true
+			}
+		} else if device, ok := auth.Authenticate(token); ok {
+			return device, true
+		}
+	}
+	return devices.Device{}, false
+}
+
 // Revoked asks the first authenticator: the one whose devices come and go.
 func (e Either) Revoked(deviceID string) <-chan struct{} {
 	if len(e) == 0 || deviceID == "static-token" {

@@ -7,17 +7,20 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/datadir"
 	"github.com/harvey-withington/bruv/app/internal/devices"
 	"github.com/harvey-withington/bruv/app/internal/events"
+	"github.com/harvey-withington/bruv/app/internal/oauth"
 )
 
 // access is who may connect to this server: the paired devices, pairing
-// by code, and the feed that says when either changes.
+// by code, assistants signing in (OAuth), and the feed that says when
+// any of them changes.
 type access struct {
 	devices *devices.Registry
 	pairer  *devices.Pairer
+	oauth   *oauth.Server
 	hub     *events.Hub
 }
 
-func openAccess(data datadir.Dir) (*access, error) {
+func openAccess(data datadir.Dir, vaults oauth.Vaults) (*access, error) {
 	// The registry's files sit in the server zone itself; asking for one
 	// makes sure the folder is there.
 	if _, err := data.Server(devices.BootstrapFile); err != nil {
@@ -28,6 +31,13 @@ func openAccess(data datadir.Dir) (*access, error) {
 		return nil, err
 	}
 	a := &access{devices: registry, pairer: devices.NewPairer(registry), hub: events.NewHub(0)}
+	keyPath, err := data.Server(oauth.KeyFile)
+	if err != nil {
+		return nil, err
+	}
+	if a.oauth, err = oauth.Open(keyPath, registry, a.pairer, vaults, oauth.Options{}); err != nil {
+		return nil, err
+	}
 	registry.OnChange(func() { a.hub.Publish(devices.TopicDevicesChanged, devices.DevicesChanged{}) })
 	a.pairer.OnChange(func() { a.hub.Publish(devices.TopicPairingChanged, devices.PairingChanged{}) })
 	return a, nil
@@ -42,6 +52,9 @@ func (s *Service) Devices() *devices.Registry { return s.access.devices }
 
 // Pairer runs pairing by code, for the transport's pairing routes.
 func (s *Service) Pairer() *devices.Pairer { return s.access.pairer }
+
+// OAuth runs assistants' sign-ins, for the transport's OAuth routes.
+func (s *Service) OAuth() *oauth.Server { return s.access.oauth }
 
 // ServerEvents is the feed of what changes on the machine rather than in
 // a vault: paired devices, pairing requests, notifications and settings.

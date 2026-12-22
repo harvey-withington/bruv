@@ -31,7 +31,7 @@ function sameOrigin(url: string | null): boolean {
  * This browser's token: its own, or one BRUV 1.0 gave it for this same
  * server, which is moved under 2.0's name the first time it is read.
  */
-function savedToken(): string {
+export function savedToken(): string {
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) return token
   const v1 = localStorage.getItem(V1_TOKEN_KEY)

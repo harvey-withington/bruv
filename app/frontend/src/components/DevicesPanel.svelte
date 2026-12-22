@@ -47,6 +47,8 @@
   // The desktop window's pairing with its own server is the app's
   // business: unpairing it would lock the window out until the next start.
   const fixed = (device: Device): boolean => Boolean(device.current) && session.local
+  /** The vault an assistant signed in for, by name while this server still has it. */
+  const vaultName = (id: string): string => session.repos.find((repo) => repo.id === id)?.name ?? id
 
   async function revoke(device: Device): Promise<void> {
     const confirmed = await askConfirm({
@@ -113,6 +115,7 @@
                 {#if device.current}<span class="mark">{t('devices.current')}</span>{/if}
               </span>
             {/if}
+            {#if device.vault}<span class="when">{t('devices.board_tools', { vault: vaultName(device.vault) })}</span>{/if}
             <span class="when">{t('devices.added', { when: formatWhen(device.created_at) })} · {seen ? t('devices.seen', { when: seen }) : t('devices.never_seen')}</span>
           </div>
           <button class="icon-btn" title={t('devices.rename')} aria-label={t('devices.rename_named', { name: device.name })} onclick={() => (renaming = device.id)}><Pencil size={16} /></button>

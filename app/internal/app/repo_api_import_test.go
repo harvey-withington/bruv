@@ -85,7 +85,7 @@ func (f *fixture) saveTrelloCredentials(t *testing.T, key, token string) {
 	must(f.svc.Server().UpdatePreferences(settings.PreferencesEdit{TrelloAPIKey: &key, TrelloAPIToken: &token}))(t)
 }
 
-func oauth(key, token string) string {
+func trelloAuth(key, token string) string {
 	return `OAuth oauth_consumer_key="` + key + `", oauth_token="` + token + `"`
 }
 
@@ -218,9 +218,9 @@ func TestTrelloCredentialsAreTheSavedOnesUnlessGiven(t *testing.T) {
 		// want is the Authorization Trello saw; "" means it was not asked.
 		want string
 	}{
-		{"none given: the saved ones", TrelloCredentials{}, oauth("saved-key", "saved-token")},
-		{"both given", TrelloCredentials{APIKey: ptr("new-key"), APIToken: ptr(" new-token ")}, oauth("new-key", "new-token")},
-		{"one given: the other is the saved one", TrelloCredentials{APIToken: ptr("new-token")}, oauth("saved-key", "new-token")},
+		{"none given: the saved ones", TrelloCredentials{}, trelloAuth("saved-key", "saved-token")},
+		{"both given", TrelloCredentials{APIKey: ptr("new-key"), APIToken: ptr(" new-token ")}, trelloAuth("new-key", "new-token")},
+		{"one given: the other is the saved one", TrelloCredentials{APIToken: ptr("new-token")}, trelloAuth("saved-key", "new-token")},
 		{"given as empty: none, whatever is saved", TrelloCredentials{APIKey: ptr(""), APIToken: ptr("")}, ""},
 	}
 	for _, c := range cases {
@@ -298,7 +298,7 @@ func TestCreateCardFromTrelloDownloadsWithTheSavedCredentials(t *testing.T) {
 	f.saveTrelloCredentials(t, "saved-key", "saved-token")
 	result := must(f.api.CreateCardFromTrello(f.todo, TrelloCardImport{JSON: trelloCard}))(t)
 	// Asked twice, for the card's attachments and for the one there is.
-	same(t, trello.authorizations, oauth("saved-key", "saved-token"), oauth("saved-key", "saved-token"))
+	same(t, trello.authorizations, trelloAuth("saved-key", "saved-token"), trelloAuth("saved-key", "saved-token"))
 	atts := result.Card.FileAttachments
 	if len(atts) != 1 || atts[0].Name != "booking.pdf" || atts[0].Mime != "application/pdf" || len(result.LinkedAttachments) != 0 {
 		t.Errorf("attachments = %+v, linked = %v", atts, result.LinkedAttachments)

@@ -336,7 +336,7 @@ func (f *flow) lookForRequest(ctx context.Context) {
 	}
 	// The code is spent: the question takes its place.
 	f.view.code(devices.Pairing{}, nil)
-	f.view.say(fmt.Sprintf(sayAsk, r.Name, from))
+	f.view.say(fmt.Sprintf(sayAsk, r.Label(), from))
 	f.view.asking(true)
 }
 

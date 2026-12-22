@@ -50,6 +50,14 @@ describe('DevicesPanel', () => {
     expect(row('Laptop')).toHaveTextContent('never seen')
   })
 
+  it('says an assistant signed in may use one vault\'s board tools only', async () => {
+    const assistant: Device = { id: 'd3', name: 'Claude Code', created_at: NOW, last_seen_at: NOW, vault: 'v1' }
+    await start({ listDevices: async () => [phone, assistant], listRepos: async () => [{ id: 'v1', name: 'Home', path: 'C:/vault' }] })
+    expect(await screen.findByText('Claude Code')).toBeInTheDocument()
+    expect(row('Claude Code')).toHaveTextContent('Board tools for Home only, signed in by an assistant')
+    expect(row('Phone')).not.toHaveTextContent('Board tools')
+  })
+
   it('says why the list could not be loaded, and loads it on Try again', async () => {
     const listDevices = vi.fn<() => Promise<Device[]>>().mockRejectedValueOnce(new Error('disk full')).mockResolvedValue([phone])
     await start({ listDevices })

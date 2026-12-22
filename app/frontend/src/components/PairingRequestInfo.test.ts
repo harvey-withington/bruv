@@ -18,6 +18,11 @@ describe('PairingRequestInfo', () => {
     expect(screen.queryByText('From 127.0.0.1')).not.toBeInTheDocument()
   })
 
+  it('says what an assistant signing in asks for', () => {
+    render(PairingRequestInfo, { request: { id: 'q1', name: 'Claude Code on TROPIX', address: '100.64.0.9', expires_at: soon(), for: { client: 'Claude Code', vault_id: 'v1', vault_name: 'Home' } } })
+    expect(screen.getByText('Claude Code, asking for the board tools of Home')).toBeInTheDocument()
+  })
+
   it('says so when the address is not known', () => {
     render(PairingRequestInfo, { request: { id: 'q1', name: 'Mystery', expires_at: soon() } })
     expect(screen.getByText('From an unknown address')).toBeInTheDocument()

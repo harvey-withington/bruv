@@ -154,7 +154,7 @@ func MenuFor(s Snapshot) Menu {
 				m.More = more(len(s.Requests) - requestSlots)
 				break
 			}
-			m.Requests = append(m.Requests, RequestItem{ID: r.ID, Name: r.Name, Allow: fmt.Sprintf(itemAllow, r.Name), Deny: fmt.Sprintf(itemDeny, r.Name)})
+			m.Requests = append(m.Requests, RequestItem{ID: r.ID, Name: r.Name, Allow: fmt.Sprintf(itemAllow, r.Label()), Deny: fmt.Sprintf(itemDeny, r.Label())})
 		}
 	}
 	return m

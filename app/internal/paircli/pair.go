@@ -190,7 +190,7 @@ func (c *Command) answer(ctx context.Context, client *console.Client, request de
 	if request.Local {
 		from = "this computer"
 	}
-	reply, _, err := c.ask(ctx, fmt.Sprintf("\nAllow %s (from %s)? [y/N] ", request.Name, from))
+	reply, _, err := c.ask(ctx, fmt.Sprintf("\nAllow %s (from %s)? [y/N] ", request.Label(), from))
 	if err != nil {
 		c.cancel(client, request.ID)
 		return c.fail(err)

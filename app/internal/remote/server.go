@@ -62,7 +62,8 @@ type Server struct {
 // NewHandler builds the routes for svc.
 //
 // Open to anyone who can reach the server: /healthz and /version, the
-// pairing routes (which each ask for a secret of their own), attachment
+// pairing routes and an assistant's sign-in (which each ask for a secret
+// of their own, or a person's approval), attachment
 // and presentation URLs (signed), the manifest and the built frontend. Everything else,
 // the MCP endpoint included, needs a paired device's token in the
 // Authorization header.
@@ -87,6 +88,7 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 	mux.Handle("GET /healthz", public(healthHandler()))
 	mux.Handle("GET /version", public(versionHandler(svc)))
 	newPairRoutes(svc, opts).mount(mux, open)
+	(&oauthRoutes{server: svc.OAuth()}).mount(mux, open, guard)
 
 	mux.Handle("POST /server/rpc", guard(used(rpcHandler(func(*http.Request) (any, error) { return svc.Server(), nil }))))
 	mux.Handle("GET /server/events", guard(eventsHandler(opts.Auth, func(*http.Request) (*events.Hub, error) { return svc.ServerEvents(), nil })))
@@ -98,9 +100,10 @@ func NewHandler(svc *app.Service, opts Options) http.Handler {
 		query := r.URL.Query()
 		return svc.Attachment(r.PathValue("repo"), r.PathValue("card"), r.PathValue("attachment"), query.Get("exp"), query.Get("sig"))
 	})))
-	// The vault as tools for an outside assistant (MCP). Each method is
-	// routed by name so a GET gets the handler's refusal, not the page.
-	assistant := guard(used(mcp.Handler(func(r *http.Request) (*app.Tools, error) { return svc.Tools(r.PathValue("repo")) }, svc.Server().GetBuildInfo().Version)))
+	// The vault as tools for an outside assistant (MCP): a paired device,
+	// or one signed in for this vault's tools alone (oauth.go). Each method
+	// is routed by name so a GET gets the handler's refusal, not the page.
+	assistant := open(toolsAuthenticated(opts.Auth, used(mcp.Handler(func(r *http.Request) (*app.Tools, error) { return svc.Tools(r.PathValue("repo")) }, svc.Server().GetBuildInfo().Version))))
 	// One chat's tools, for a CLI answering it through UNCLI (decision 0011).
 	chatTools := guard(used(mcp.ChatHandler(func(r *http.Request) (*app.CLIChat, error) {
 		return svc.CLIChat(r.PathValue("repo"), r.PathValue("kind"), r.PathValue("id"))

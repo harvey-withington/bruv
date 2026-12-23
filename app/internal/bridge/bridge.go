@@ -202,7 +202,10 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 			}))
 			go life.keeper.watch(running, rememberEvery)
 		},
-		OnDomReady:    func(ctx context.Context) { life.keeper.restore(wailsFrame{ctx: ctx}) },
+		OnDomReady: func(ctx context.Context) {
+			guardFocus()
+			life.keeper.restore(wailsFrame{ctx: ctx})
+		},
 		OnBeforeClose: func(context.Context) bool { return life.closing() },
 		OnShutdown: func(context.Context) {
 			if stop != nil {

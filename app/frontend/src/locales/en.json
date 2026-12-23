@@ -1628,7 +1628,7 @@
   "settings.enter_key": "Enter in the message box",
   "settings.enter_key.newline": "Starts a new line (Ctrl+Enter sends)",
   "settings.enter_key.send": "Sends (Shift+Enter for a new line)",
-  "settings.enter_key_hint": "In every card and project chat, BRUV's own and a CLI's, on this device. On a phone, the Send button sends.",
+  "settings.enter_key_hint": "In every card and project chat, BRUV's own and a CLI's, on this device only. Until you choose, Enter sends on a computer and starts a new line on a phone or tablet.",
   "settings.error.load": "Couldn't load {section}. Nothing here will be saved until it loads.",
   "settings.error.save": "Couldn't save {sections}: {error}. Everything else was saved.",
   "settings.local_port": "Local server port",

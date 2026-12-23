@@ -11,7 +11,8 @@ import SettingsGeneralTab from './SettingsGeneralTab.svelte'
 beforeEach(() => {
   sidebarLayout.reset()
   theme.set('system')
-  enterKey.set('newline')
+  localStorage.removeItem(ENTER_KEY_KEY)
+  enterKey.reload()
 })
 
 describe('SettingsGeneralTab', () => {
@@ -23,15 +24,15 @@ describe('SettingsGeneralTab', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
-  it('chooses what Enter does in the message box, at once, on any device: a new line unless chosen otherwise', async () => {
+  it('chooses what Enter does in the message box, at once, on this device: it sends unless chosen otherwise', async () => {
     const { form } = await loadedForm()
     render(SettingsGeneralTab, { form })
     const choice = screen.getByLabelText('Enter in the message box')
-    expect(choice).toHaveDisplayValue('Starts a new line (Ctrl+Enter sends)')
+    expect(choice).toHaveDisplayValue('Sends (Shift+Enter for a new line)')
     expect(choice).toBeEnabled()
-    await userEvent.selectOptions(choice, 'Sends (Shift+Enter for a new line)')
-    expect(enterKey.choice).toBe('send')
-    expect(localStorage.getItem(ENTER_KEY_KEY)).toBe('send')
+    await userEvent.selectOptions(choice, 'Starts a new line (Ctrl+Enter sends)')
+    expect(enterKey.choice).toBe('newline')
+    expect(localStorage.getItem(ENTER_KEY_KEY)).toBe('newline')
   })
 
   it('edits the sidebar width and the default category in the working copy only', async () => {

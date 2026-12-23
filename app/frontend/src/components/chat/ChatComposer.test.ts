@@ -27,7 +27,8 @@ beforeEach(() => {
 })
 
 describe('ChatComposer', () => {
-  it('starts a new line on Enter unless the device chose otherwise, and sends on Ctrl+Enter', async () => {
+  it('starts a new line on Enter when the device chose that, and sends on Ctrl+Enter', async () => {
+    enterKey.set('newline')
     const { session, onsend, field } = await setup()
     expect(field).toHaveAttribute('placeholder', 'Type a message. Ctrl+Enter to send')
     expect(field).toHaveAttribute('enterkeyhint', 'enter')
@@ -39,8 +40,7 @@ describe('ChatComposer', () => {
     expect(onsend).toHaveBeenCalledExactlyOnceWith({})
   })
 
-  it('sends on Enter when the device chose that, keeping Shift+Enter for a new line', async () => {
-    enterKey.set('send')
+  it('sends on Enter unless the device chose otherwise, keeping Shift+Enter for a new line', async () => {
     const { session, onsend, field } = await setup()
     expect(field).toHaveAttribute('placeholder', 'Type a message. Enter to send, Shift+Enter for a new line')
     expect(field).toHaveAttribute('enterkeyhint', 'send')
@@ -51,7 +51,10 @@ describe('ChatComposer', () => {
     expect(onsend).toHaveBeenCalledExactlyOnceWith({})
   })
 
-  it('does the same on a phone, where the button also sends', async () => {
+  it('starts a new line on a phone, where the button sends', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }))
+    enterKey.reload()
+    vi.unstubAllGlobals()
     viewport.layout = 'phone'
     const { session, onsend, field } = await setup()
     await userEvent.type(field, 'Hello{Enter}')

@@ -860,10 +860,11 @@ to know of the server's AI settings.
   until it is sent, and given back when sending fails. Enter does what
   this device chose (Settings, General, Enter in the message box;
   `lib/chat/enterKey`, kept by the browser like the theme), the same in
-  UNCLI's chats, which are given it as their host's `enter`: a new line
-  by default, with Ctrl+Enter (⌘+Enter) or the button sending, or it
-  sends, with Shift+Enter a new line. Desktop and phone alike; the
-  placeholder says which, and the touch keyboard's Enter key is labelled
+  UNCLI's chats, which are given it as their host's `enter`: it sends,
+  with Shift+Enter a new line, or it starts a new line, with Ctrl+Enter
+  (⌘+Enter) or the button sending. Until chosen, it sends, except on a
+  touch screen (`lib/touch`), where it is a new line. The placeholder
+  says which, and the touch keyboard's Enter key is labelled
   to match (`enterkeyhint`). `ChatNav` floats over its top edge: previous and next
   question, previous and next bookmark (or first and last question),
   bookmark the question in view, and Clear when there is anything.
@@ -1113,7 +1114,10 @@ with mouse, touch and pen. Nothing has a drag handle.
   `[data-resizing]` and `[data-moving]` turn selection off (app.css).
 - Files from outside the app (the desktop, a file manager) land through
   `use:fileDrop={{ onfiles, onover? }}` (`lib/actions`), which leaves a
-  drag within the app alone: card attachments and `MediaUpload`.
+  drag within the app alone: card attachments and `MediaUpload`. One
+  dropped where nothing takes files is refused (`lib/strayDrops`, set up in
+  `main.ts`), so the browser or web view doesn't open it; a target of its own
+  prevents the event's default to be left alone.
 
 ## Keyboard
 

@@ -50,7 +50,7 @@
 {#if visible('enter_key')}
   <div class="settings-field">
     <label class="field-label" for="{id}-enter">{t('settings.enter_key')}</label>
-    <select id="{id}-enter" value={enterKey.choice} onchange={(event) => enterKey.set(ENTER_KEYS.find((k) => k === event.currentTarget.value) ?? 'newline')}>
+    <select id="{id}-enter" value={enterKey.choice} onchange={(event) => enterKey.set(ENTER_KEYS.find((k) => k === event.currentTarget.value) ?? enterKey.choice)}>
       {#each ENTER_KEYS as choice (choice)}
         <option value={choice}>{t(`settings.enter_key.${choice}`)}</option>
       {/each}

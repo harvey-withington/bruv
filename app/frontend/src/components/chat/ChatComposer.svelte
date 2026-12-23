@@ -10,8 +10,8 @@
   // Where a message to the AI is typed, as 1.0's: the field, and beside it
   // the AI's mode (pressed, it moves to the next) over Send. A card's chat
   // also has Create with AI. Enter does what this device chose, as in
-  // UNCLI's chats (lib/chat/enterKey): a new line, with Ctrl+Enter or the
-  // button sending, or it sends, with Shift+Enter a new line. What is
+  // UNCLI's chats (lib/chat/enterKey): it sends, with Shift+Enter a new
+  // line, or a new line, with Ctrl+Enter or the button sending. What is
   // typed is kept until it is sent. When the chat can't be used the field
   // stays, off, described by the line saying what is missing.
   interface Props {

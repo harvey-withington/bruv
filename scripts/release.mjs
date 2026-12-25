@@ -7,7 +7,8 @@
 // dist/.
 //
 //   RELEASE_VERSION   what the build calls itself, e.g. 2.0.0-alpha.1.
-//                     Without it the build is dev-<commit>.
+//                     Without it the build is a test build, named after
+//                     the last release (scripts/version.mjs).
 //   --no-installer    build the programs alone (no NSIS needed).
 //
 // The names in dist/ do not carry the version, so a link to the latest
@@ -17,6 +18,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { testVersion } from './version.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const app = join(root, 'app')
@@ -41,7 +43,7 @@ function fail(message) {
 
 const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim()
 
-const version = (process.env.RELEASE_VERSION || `dev-${git('rev-parse', '--short', 'HEAD')}`).replace(/^v/, '')
+const version = (process.env.RELEASE_VERSION || testVersion()).replace(/^v/, '')
 if (!/^[0-9A-Za-z.+-]+$/.test(version)) fail(`"${version}" is no version: letters, digits, dots, + and - only`)
 
 // Windows wants a file version of numbers alone: 2.0.0-alpha.1 is 2.0.0.

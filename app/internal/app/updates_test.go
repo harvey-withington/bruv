@@ -125,6 +125,22 @@ func TestCheckFindsANewerRelease(t *testing.T) {
 	}
 }
 
+// A test build is named after the release it was built after
+// (scripts/version.mjs), so a server running one can be updated to the
+// next release, but isn't taken back to the one it is already past.
+func TestATestBuildIsOfferedTheNextRelease(t *testing.T) {
+	for release, offered := range map[string]bool{"2.0.0-alpha.4": true, "2.0.0-alpha.3": false} {
+		svc, _ := newUpdatingService(t, "2.0.0-alpha.3+dev.5.f0b11f1", release, &fakeUpdater{})
+		st := must(svc.Server().ApplyUpdateCheck())(t)
+		if st.Dev || st.Available != offered {
+			t.Errorf("%s: status = %+v", release, st)
+		}
+		if _, err := svc.Server().ApplyUpdateInstall(); (err == nil) != offered {
+			t.Errorf("%s: installing it: %v", release, err)
+		}
+	}
+}
+
 func TestCheckSaysWhyThisComputerCantInstall(t *testing.T) {
 	for _, c := range []struct {
 		updater Updater

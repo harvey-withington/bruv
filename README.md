@@ -261,7 +261,9 @@ A release is a `v*` tag: the Release workflow runs `npm run release` with
 the tag's version and publishes `dist/` as a draft release.
 `scripts/deploy-server.ps1 -RemoteHost <host>` builds and updates the
 BRUV Server service on another Windows machine over SSH, keeping the
-previous program to go back to.
+previous programs to go back to. What it builds is a test build, named
+after the last release (`2.0.0-alpha.3+dev.5.f0b11f1`): try it for a
+while, then update to the next release from any device, in About.
 
 The npm scripts are the only entry points; VS Code tasks and CI call the
 same ones. See the `//` note in `package.json` for wiring them to a stack.

@@ -229,6 +229,11 @@ func cardDefinitions(board, typeDesc string) []Tool {
 				"items": map[string]any{
 					"type":        "array",
 					"description": "Items to add: strings, or {text, done} objects.",
+					// Google refuses a whole request over one list with no items.
+					"items": map[string]any{"anyOf": []any{
+						map[string]any{"type": "string"},
+						object(map[string]any{"text": str("The item."), "done": map[string]any{"type": "boolean", "description": "Whether it is ticked."}}, "text"),
+					}},
 				},
 			}, "card_id", "checklist", "items"),
 		},

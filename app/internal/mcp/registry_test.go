@@ -5,6 +5,9 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/harvey-withington/bruv/app/internal/chat"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 )
 
 // v1Tools is every tool BRUV 1.0's MCP server offers. Each is either in
@@ -145,6 +148,44 @@ func TestInstructionsNameEveryToolOfferedAndNoOther(t *testing.T) {
 	for name := range unported {
 		if strings.Contains(text, name) {
 			t.Errorf("the instructions name %s, which isn't offered", name)
+		}
+	}
+}
+
+// untypedLists are the places in a JSON Schema where a list doesn't say
+// what it holds.
+func untypedLists(schema any, at string) []string {
+	var out []string
+	switch s := schema.(type) {
+	case map[string]any:
+		if items, _ := s["items"].(map[string]any); s["type"] == "array" && len(items) == 0 {
+			out = append(out, at)
+		}
+		for key, value := range s {
+			out = append(out, untypedLists(value, at+"."+key)...)
+		}
+	case []any:
+		for _, value := range s {
+			out = append(out, untypedLists(value, at)...)
+		}
+	}
+	return out
+}
+
+// One list with no items has Google's models refuse every message sent
+// with it, whichever tool the message needs.
+func TestEveryListAToolTakesSaysWhatItHolds(t *testing.T) {
+	f := newFixture(t)
+	for _, def := range Definitions(f.vault) {
+		for _, at := range untypedLists(def.InputSchema, def.Name) {
+			t.Errorf("%s is a list with no items", at)
+		}
+	}
+	for _, tools := range []chat.Toolset{f.cardChat(f.loose("Loose"), llm.AIModeEdit), f.projectChat(llm.AIModeEdit, "")} {
+		for _, def := range tools.Definitions() {
+			for _, at := range untypedLists(def.Parameters, "chat: "+def.Name) {
+				t.Errorf("%s is a list with no items", at)
+			}
 		}
 	}
 }

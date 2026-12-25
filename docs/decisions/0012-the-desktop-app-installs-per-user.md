@@ -32,3 +32,4 @@ A standard user's program can always connect out. Only incoming connections need
 - Two copies of the desktop app can exist on one computer, one per user. Each has its own data folder, as it always did.
 - Old updater tasks (from 2.0.0-alpha.1) download the desktop installer, which refuses to run as SYSTEM. So such an install says its update failed and offers the download. The move to two installers is made by hand, once.
 - A release carries both installers. One missing would leave its kind of install unable to update from that release.
+- Both installers end the running programs before replacing them, but not the updater, which a per-user app starts itself and which is running the installer. An installer that can't replace its program exits with 4, so the updater says the update failed. Up to 2.0.0-alpha.4 the running app was never found (the installer is 32-bit, the app 64-bit), so an update reported success and changed nothing.

@@ -57,17 +57,35 @@ ManifestDPIAware true
 ShowInstDetails show
 
 # StopPrograms ends whatever is running the programs NAMES (quoted and
-# comma separated, for PowerShell) in $INSTDIR, children too (the programs
-# of MCP servers), before the files are replaced: the desktop app hides to
-# the tray when its window is closed, so it stays open, as does BRUV
-# Server's own icon in the tray; and a file that is open is silently not
-# replaced. Only the programs in this folder: BRUV 1.0 is bruv.exe too,
-# and is none of this installer's business.
+# comma separated, for PowerShell) in $INSTDIR, and what they started (the
+# programs of MCP servers, the CLIs), before the files are replaced: the
+# desktop app hides to the tray when its window is closed, so it stays
+# open, as does BRUV Server's own icon in the tray; and a file that is open
+# can't be replaced. Only the programs in this folder: BRUV 1.0 is bruv.exe
+# too, and is none of this installer's business.
+#
+# The path is asked of Windows (CIM), not of Get-Process: this installer is
+# a 32-bit program, so its PowerShell is too, and that can't read where a
+# 64-bit process runs from. The updater (bruv-updater.exe, internal/update)
+# is spared: a desktop app installed per user starts it itself, and it is
+# what is running this installer.
 !macro StopPrograms NAMES
-    nsExec::ExecToLog `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process bruv, bruv-server -ErrorAction SilentlyContinue | Where-Object { $$_.Path -in @(${NAMES}) } | ForEach-Object { taskkill /F /T /PID $$_.Id }"`
+    nsExec::ExecToLog `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$a = Get-CimInstance Win32_Process; foreach ($$b in $$a) { if ($$b.ExecutablePath -in @(${NAMES})) { $$a | Where-Object { $$_.ParentProcessId -eq $$b.ProcessId -and $$_.CreationDate -ge $$b.CreationDate -and $$_.Name -ne 'bruv-updater.exe' } | ForEach-Object { taskkill /F /T /PID $$_.ProcessId }; taskkill /F /PID $$b.ProcessId } }"`
     Pop $0
     # Windows lets go of the file a moment after the process is gone.
-    Sleep 500
+    Sleep 1000
+!macroend
+
+# Installed stops the install, with an exit code the updater reports, when
+# the File before it couldn't replace its program: run silently, the
+# installer would otherwise go on and say it had worked. ClearErrors goes
+# before that File.
+!macro Installed PROGRAM
+    ${If} ${Errors}
+        DetailPrint "Couldn't replace ${PROGRAM}: is it still running?"
+        SetErrorLevel 4
+        Abort
+    ${EndIf}
 !macroend
 
 # RefreshIcons: the programs are replaced in place, and Explorer would go

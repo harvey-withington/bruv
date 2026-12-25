@@ -105,7 +105,15 @@ Section "BRUV Server" SecServer
     !insertmacro StopPrograms "'$INSTDIR\${PRODUCT_EXECUTABLE}', '$INSTDIR\${BRUV_SERVER_PROGRAM}'"
 
     SetOutPath $INSTDIR
+    ClearErrors
     File "/oname=${BRUV_SERVER_PROGRAM}" "${BRUV_SERVER_BUILT}"
+    ${If} ${Errors}
+        # The server that was there goes on running.
+        nsExec::ExecToLog 'sc start ${BRUV_SERVICE}'
+        Pop $0
+        SetErrors
+    ${EndIf}
+    !insertmacro Installed "${BRUV_SERVER_PROGRAM}"
 
     # Without this the service runs and the port is bound, but Windows
     # Firewall drops everything from another machine and nothing says so.

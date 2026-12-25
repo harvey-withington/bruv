@@ -82,7 +82,9 @@ Section "BRUV"
     !insertmacro wails.webview2runtime
 
     SetOutPath $INSTDIR
+    ClearErrors
     !insertmacro wails.files
+    !insertmacro Installed "${PRODUCT_EXECUTABLE}"
 
     CreateShortcut "$SMPROGRAMS\${BRUV_DISPLAY_NAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${BRUV_DISPLAY_NAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"

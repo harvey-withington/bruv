@@ -62,9 +62,9 @@
             <button class="btn" disabled={setup.busy !== null} onclick={() => void setup.recheck()}>{t('uncli.setup.check_again')}</button>
           {:else if setup.page}
             <a class="btn primary" href={setup.page.url} target="_blank" rel="noopener noreferrer">{t('uncli.setup.open_page')}</a>
-            {#if setup.way === 'device'}
-              <p>{t('uncli.setup.device_code')}</p>
-              <p class="code">{setup.page.code}</p>
+            {#if setup.page.approve}
+              <p>{t(setup.page.code ? 'uncli.setup.device_code' : 'uncli.setup.device_approve')}</p>
+              {#if setup.page.code}<p class="code">{setup.page.code}</p>{/if}
             {:else}
               <p>{t('uncli.setup.paste_code')}</p>
               <form class="code-row" onsubmit={(e) => { e.preventDefault(); void setup.submit(code) }}>

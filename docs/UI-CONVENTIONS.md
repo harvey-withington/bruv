@@ -462,10 +462,10 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
     for each that isn't, which opens `UncliSetupDialog`: BRUV's own two
     steps, Install (with the download's progress) and Sign in, over UNCLI's
     client (`lib/chat/uncliSetup`). A CLI signs in its own way: by link (a
-    page to open, then the code it shows pasted back; UNCLI's first CLI
-    only), by device (a page and a code to enter there), or elsewhere (its
-    own app or terminal on UNCLI's computer, which is said, with Check
-    again). A CLI whose chats can't use BRUV's board tools says so
+    page to open, then the code it shows pasted back), by device (a page to
+    approve, with a code to enter there if it has one, followed until it
+    is), or elsewhere (its own app or terminal on UNCLI's computer, which
+    is said, with Check again). A CLI whose chats can't use BRUV's board tools says so
     (`lib/chat/boardTools`). Set up stays
     in sight, disabled with why, where UNCLI can't be reached (the server's
     lets a device in only once the choice is saved). `RunsOnSelect` is the

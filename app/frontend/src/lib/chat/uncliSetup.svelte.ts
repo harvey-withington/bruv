@@ -5,22 +5,27 @@
 // computer whose CLIs they are.
 //
 // How a CLI signs in is its own (UNCLI's Provider.signIn). By link, the
-// CLI gives a page to sign in on, which then shows a code to paste back;
-// UNCLI does that for its first CLI only. By device, a page and a code to
-// approve there, the status following by itself. Elsewhere, the CLI
-// shares the sign-in of its own app or terminal, on the computer UNCLI
-// runs on, which a page can't do: it is said where, and checked again.
+// CLI gives a page to sign in on, which then shows a code to paste back.
+// By device, the page is approved, with a code to enter there if it has
+// one, and UNCLI is asked until it is. Elsewhere, the CLI signs in in its
+// own app or terminal, on the computer UNCLI runs on: it is said where,
+// and checked again.
 import { httpBackend, type Backend, type CLIStatus, type Handlers, type Progress, type Provider } from '@goodegg/uncli-client'
+import { t } from '../i18n'
 import type { UncliReach } from './engine.svelte'
 
 /** How this CLI is signed in from here. */
 export type SignInWay = 'link' | 'device' | 'elsewhere'
 
-/** A sign-in under way: the page to open, and with a device sign-in the code to enter there. */
+/** A sign-in under way: the page to open, and whether it is approved there (with the code to enter, if it has one) or shows a code to paste back. */
 export interface SignInPage {
   url: string
   code: string
+  approve: boolean
 }
+
+/** How often UNCLI is asked whether a page has been approved. */
+const APPROVE_POLL_MS = 2000
 
 /** UNCLI's client for a reach, allowed to set its CLIs up. */
 export function setupBackend(reach: UncliReach): Backend {
@@ -39,6 +44,7 @@ export class CliSetup {
   page = $state<SignInPage | null>(null)
   error = $state('')
   #first = false
+  #timer: ReturnType<typeof setTimeout> | undefined
   readonly #backend: Backend
   readonly #id: string
 
@@ -60,10 +66,7 @@ export class CliSetup {
   }
 
   get way(): SignInWay {
-    const way = this.provider?.signIn ?? 'link'
-    if (way === 'device') return 'device'
-    // UNCLI signs in by link for its first CLI only.
-    return way === 'link' && this.#first ? 'link' : 'elsewhere'
+    return this.provider?.signIn ?? 'link'
   }
 
   /** Reads the CLI and follows its status and download; the result stops following. */
@@ -72,7 +75,7 @@ export class CliSetup {
     const take = (s: CLIStatus) => {
       if (s.provider && s.provider !== this.#id) return
       this.status = s
-      if (s.loggedIn) this.page = null
+      if (s.loggedIn) this.#close()
     }
     const handlers: Handlers = {
       sessionEvent: () => {},
@@ -87,7 +90,10 @@ export class CliSetup {
     }
     const stop = this.#backend.subscribe(handlers)
     void this.#read()
-    return stop
+    return () => {
+      clearTimeout(this.#timer)
+      stop()
+    }
   }
 
   async #read(): Promise<void> {
@@ -119,25 +125,43 @@ export class CliSetup {
     this.progress = null
   }
 
-  /** Starts signing in: a page to open (and with a device sign-in, the code to enter there). */
+  /** Starts signing in: a page to open, followed until it is approved when no code comes back. */
   async signIn(): Promise<void> {
     await this.#run('signing', async () => {
-      if (this.way === 'device') {
-        const started = await this.#backend.startDeviceSignIn(this.#id)
-        this.page = { url: started.url, code: started.code }
+      const started = await this.#backend.signIn(this.#id)
+      if (started.signedIn) {
+        this.status = started.status
         return
       }
-      const started = await this.#backend.signIn()
-      if (started.signedIn) this.status = started.status
-      else this.page = { url: started.url ?? '', code: '' }
+      this.page = { url: started.url ?? '', code: started.code ?? '', approve: !!started.approve }
+      if (this.page.approve) this.#follow(this.page)
     })
+  }
+
+  /** Asks UNCLI until the page is approved or the sign-in ends without it. */
+  #follow(page: SignInPage): void {
+    clearTimeout(this.#timer)
+    this.#timer = setTimeout(async () => {
+      // Out of reach for now: asked again.
+      const now = await this.#backend.signInProgress(this.#id).catch(() => null)
+      if (this.page?.url !== page.url) return
+      if (!now || now.waiting) return this.#follow(page)
+      this.status = now.status
+      this.#close()
+      if (now.error || !now.status.loggedIn) this.error = now.error || t('uncli.setup.not_approved')
+    }, APPROVE_POLL_MS)
+  }
+
+  #close(): void {
+    clearTimeout(this.#timer)
+    this.page = null
   }
 
   /** The code the sign-in page showed, for a sign-in by link. */
   async submit(code: string): Promise<void> {
     if (!code.trim()) return
     await this.#run('verifying', async () => {
-      this.status = await this.#backend.submitLoginCode(code.trim())
+      this.status = await this.#backend.submitLoginCode(this.#id, code.trim())
       this.page = null
     })
     // The CLI ends the attempt after one code: trying again needs a new page.
@@ -145,9 +169,8 @@ export class CliSetup {
   }
 
   async cancel(): Promise<void> {
-    const way = this.way
-    this.page = null
-    await (way === 'device' ? this.#backend.cancelDeviceSignIn(this.#id) : this.#backend.cancelSignIn()).catch(() => {})
+    this.#close()
+    await this.#backend.cancelSignIn(this.#id).catch(() => {})
   }
 
   async #run(busy: NonNullable<CliSetup['busy']>, work: () => Promise<void>): Promise<void> {

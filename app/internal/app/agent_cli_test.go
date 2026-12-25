@@ -94,6 +94,25 @@ func TestACLITurnThatFailsIsAFailedRun(t *testing.T) {
 	}
 }
 
+func TestACLITurnWithNoReportIsAFailedRun(t *testing.T) {
+	f := newFixture(t)
+	f.withCLI(t, true, func(_ uncliengine.Turn, tools *CLIChat) (uncliengine.TurnResult, error) {
+		tools.Tools.Call(context.Background(), llm.ToolCall{Name: "retitle", Arguments: map[string]any{"title": "Watched"}})
+		return uncliengine.TurnResult{Answer: " \n"}, nil
+	})
+	id := f.agentCard(t, func(cfg *core.AgentConfig) { cfg.LLM = string(llm.CLIRef("antigravity", "")) })
+
+	ok(t, f.api.CreateAgentRun(id))
+	run := f.ran(t, id, 1).Runs[0]
+	if run.Status != agent.RunFailure || !strings.Contains(run.Error, "without a report") {
+		t.Errorf("the run = %+v", run)
+	}
+	// What it did do is still on record.
+	if len(run.ToolCalls) != 1 {
+		t.Errorf("tool calls = %+v", run.ToolCalls)
+	}
+}
+
 func TestAnAgentsToolsAreNotThereWithNoRun(t *testing.T) {
 	f := newFixture(t)
 	f.withAgents()

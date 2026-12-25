@@ -898,7 +898,8 @@ to know of the server's AI settings.
   UNCLI draws the chat, its header (New chat, delete, the model), its
   sign-in steps and approvals; BRUV gives it the window's token,
   @mentions of cards, `bruv:` links (`lib/bruvLinks`) and each turn's
-  context (`lib/chat/uncli`). It is given a place (`lib/chat/engine`'s
+  context (`lib/chat/uncli`), which in Chat mode says the board can't be
+  changed (`turnContext`). It is given a place (`lib/chat/engine`'s
   `UncliPlace`): where UNCLI is, the token, and where a chat's session is
   kept, on this computer (`Shell.GetLocalUncliChat`, with the server in
   use, whose board tools its CLI then gets) or on the server

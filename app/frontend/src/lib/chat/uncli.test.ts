@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { UncliChat } from '@goodegg/uncli-chat/element'
 import type { UncliProvider } from '../api/contract.gen'
 import { t } from '../i18n'
-import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, parseRunsOn, projectTurnContext, runsOnGroups, runsOnValue, type ChatSessions } from './uncli'
+import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, parseRunsOn, projectTurnContext, runsOnGroups, runsOnValue, turnContext, type ChatSessions } from './uncli'
 
 /** A stand-in for the element: its events, and the sessions it makes. */
 function fakeElement(made = 'new-1') {
@@ -133,6 +133,15 @@ describe('the host', () => {
       control.onChange('nonsense')
     }
     expect(onChange.mock.calls).toEqual([['edit']])
+  })
+
+  it("tells the model in Chat mode that the board can't be changed, before it tries", () => {
+    expect(turnContext('About the trip.', 'edit')).toBe('About the trip.')
+    expect(turnContext('About the trip.', 'suggest')).toBe('About the trip.')
+    const told = turnContext('About the trip.', 'chat')
+    expect(told).toMatch(/^About the trip\. /)
+    expect(told).toContain("the board can't be changed")
+    expect(told).toContain('switch to Suggest or Edit')
   })
 
   it('tells the model what the user has open', () => {

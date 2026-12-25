@@ -136,6 +136,14 @@ export function projectTurnContext(project: { label: string }): string {
   return `The user has the BRUV project "${project.label}" open beside this chat. Read and change its cards with the bruv board tools.`
 }
 
+/** What a turn is told: what is open and, in Chat mode, that the board
+ *  can't be changed. Told before it tries, since a CLI may end its turn
+ *  without a word when a call is refused. */
+export function turnContext(about: string, mode: AIMode): string {
+  if (mode !== 'chat') return about
+  return `${about} BRUV's AI is in Chat mode now, so the board can't be changed: don't call the tools that change it. Asked for a change, say what you would change, and that they can switch to Suggest or Edit mode to have it made.`
+}
+
 // --- The Chat / Suggest / Edit control, in the element's message box ---
 
 const MODES: readonly AIMode[] = ['chat', 'suggest', 'edit']

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 
 	"github.com/harvey-withington/bruv/app/internal/agent"
@@ -136,6 +137,9 @@ func (h *agentHost) runCLI(ctx context.Context, cfg core.AgentConfig, run *core.
 		run.Error = out.Failed
 	case guard.StopReason() != "":
 		run.Error = guard.StopReason()
+	case strings.TrimSpace(out.Answer) == "":
+		// Some CLIs end the turn without a word when a call is declined.
+		run.Error = "the CLI ended without a report, so the goal may not be finished"
 	default:
 		run.Status, run.Error = agent.RunSuccess, ""
 	}

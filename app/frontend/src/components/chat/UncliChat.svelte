@@ -7,7 +7,7 @@
   import { cliHasBoardTools, followRunsOn } from '../../lib/chat/boardTools'
   import type { UncliPlace } from '../../lib/chat/engine.svelte'
   import { enterKey } from '../../lib/chat/enterKey.svelte'
-  import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
+  import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, turnContext, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
   import { t } from '../../lib/i18n'
   import { ai } from '../../lib/llm/ai.svelte'
   import { session } from '../../lib/session.svelte'
@@ -95,7 +95,7 @@
         token: place.token,
         follow: (to) => void followBruv(to),
         searchCards: (query) => vault.searchCards(query, 8),
-        context: () => about,
+        context: () => turnContext(about, mode),
         enter,
         controls: [modeControl(mode, t, (next) => void ai.setMode(next).catch((e: unknown) => showToast(t('chat.error.mode', { error: errorMessage(e) }), 'error')))],
       })

@@ -96,13 +96,15 @@ adds only layout.
 | `PickerVaultRow` | `repo`, `onopened` | One vault: on/off dot, open, disable/enable, rename in place, remove from the list (confirmed; the folder stays) |
 | `SidebarFooter` | `collapsed?` | User Profile (opens `ProfileDialog`); offline cards, theme, About, Settings. Profile carries a dot while the server's profile has no name to sign activity with (`lib/profile.svelte`, read again on `settings.changed` `profile`) |
 | `AppScreens` | none; driven by `lib/appScreens.svelte` | Settings (on a tab), User Profile (`appScreens.profile`), MCP Servers (`appScreens.mcpServers`), Card types and About, opened from the top bar and the sidebar alike. Mounted once in `Workspace` |
-| `FoldToolbar` | `label`, `expandLabel`, `collapseLabel`, `single`, `modeLabel`, `modeHint`, `onexpand`, `oncollapse`, `ontogglemode` | 1.0's small boxed group on a dividing line: expand all, collapse all, one open at a time or many. It sits on the top edge of its container (position: relative), at the right. Used by `VaultTree` and `BlockList` |
+| `FoldToolbar` | `label`, `expandLabel`, `collapseLabel`, `single`, `modeLabel`, `modeHint`, `onexpand`, `oncollapse`, `ontogglemode` | 1.0's small boxed group on a dividing line: expand all, collapse all, one open at a time or many. It sits on the top edge of its container (position: relative), at the right. Used by `VaultTree`, `BlockList`, `ProjectBoard` and `SettingsDialog`. See Folding below |
 | `Splitter` | `label`, `value`, `min`, `max`, `step?`, `reversed?`, `at?`, `horizontal?`, `onresize(value)`, `ondrag(clientX or clientY)`, `onkeep()` | The edge between two panes, as a slider: dragged, or arrowed when focused. Nothing selects while it is dragged. `reversed` when it sizes the pane to its right; `horizontal` lies across the top of the pane below (dragging up grows it, `ondrag` gets clientY). Used by `DesktopShell`, `SidePanel`, `CardChat` and `AgentsPage` |
 | `SlideOutPanel` | `width` (px, or null to fill), `children` | 1.0's card chat slide: grows out of the edge beside it on open, shrinks back on close (width and opacity, 240ms); its content keeps its final width. No slide when filling, or with reduced motion |
 | `VaultWelcome` | none; reads `session` | What a first run shows with no vault open. It never makes a vault: it offers Add a vault… and Connect to a server… (off in a browser, saying why), each opening `VaultPicker` straight onto adding (`start`) |
 | `AddVaultDialog` | `local`, `oncreate`, `onclose` | Folder and name |
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
 | `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `importing?`, `accepts`, handlers | A category and its cards. `onimport` is its header's import button; `importing` shows it busy |
+| `CategoryStrip` | `category`, `accepts`, `ondropcard`, `ontogglefold` | A folded category where the columns are side by side: a slim strip with its name on end and its count. Opens on a press; a card dropped on it goes to the category's end |
+| `SettingsFold` | `id`, `title`, `summary?`, `startsOpen?`, `children` | One section of a settings tab: folded, its heading says how it is set. See Folding below |
 | `CardTile` | `card`, `categoryId`, `tags`, `onopen` | 1.0's card: type badge and due date, the title on one line, then `✓ done/total` and tags |
 | `CardDialog` | `vault`, `onclose`, `onpromoted` | The open card, laid out as 1.0's (see The open card below) |
 | `CardHeader` | `vault`, `detail`, `renaming`, `onstartrename`, `onrename`, `oncancelrename`, `onclose` | The open card's top strip: `CardTypePicker`, the title, the chat toggle and close |
@@ -1111,7 +1113,31 @@ layout from the window's width alone: `phone` up to 640 px, `wide` past it.
 as a drawer) or `desktop/DesktopShell` (sidebar alongside). Components in
 `components/` must work in both: no hover-only controls, hit targets sized
 with `--hit`, no floating action buttons. On a phone the board's categories
-stack and fold.
+stack, and a folded one is its header.
+
+## Folding
+
+What folds in a list does so the same way everywhere: `Accordion`
+(`lib/accordion.svelte`) keeps what is open and whether opening one folds
+the others, and `FoldToolbar` offers expand all, collapse all and one at a
+time or many, once there are two to fold. The mode is a preference of the
+device, one for each kind of list. (The vault's tree has levels, so its own
+`lib/treeFolding`.)
+
+- A card's blocks (`lib/blocks/folding`): one at a time unless changed;
+  forgotten when the card closes.
+- A project's categories (`ProjectBoard`): many at once unless changed.
+  What is folded is kept on the device. A folded one is a `CategoryStrip`,
+  or its header on a phone; either takes a dropped card, at its end. The
+  board's search opens them all.
+- The sections of a settings tab (`SettingsFold`, `lib/settingsFolds`): one
+  at a time unless changed. The dialog opens on every section folded to a
+  line saying how it is set (`lib/settingsSummary`, from the working copy,
+  in the fields' own words), but for the paired devices, whose Pair a
+  device stays in sight. A new section goes in a `SettingsFold` with a
+  summary. Fields are made when the section first opens, and only hidden
+  after that. The settings' search opens every section it leaves. Outside
+  the dialog a section is simply open.
 
 ## Drag and drop
 

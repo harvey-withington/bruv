@@ -2,7 +2,7 @@
   import { ChevronRight, Smile, Trash2, Upload } from 'lucide-svelte'
   import type { CardTypeInfo, CategoryView, ProjectTag } from '../lib/api/contract.gen'
   import { devicePreferences } from '../lib/devicePreferences.svelte'
-  import { draggable, dropZone, type DragItem } from '../lib/dnd.svelte'
+  import { drag, draggable, dropZone, type DragItem } from '../lib/dnd.svelte'
   import { t } from '../lib/i18n'
   import { DROP_END, type DropTarget } from '../lib/reorder'
   import AcceptedTypes from './AcceptedTypes.svelte'
@@ -64,7 +64,8 @@
 </script>
 
 <section class="column" aria-label={category.name} use:draggable={{ kind: 'category', id: category.id, zone: 'categories', disabled: renaming || describing }}>
-  <header>
+  <!-- Folded, the header takes the cards dropped on the category, at its end. -->
+  <header class:target={folded && drag.target?.zone === `${zone}:folded`} use:dropZone={{ id: `${zone}:folded`, accepts: (item) => folded === true && accepts(item), ondrop: (item, _before, copy) => ondropcard(item, DROP_END, copy) }}>
     {#if folded !== undefined}
       <button class="icon-btn" aria-expanded={!folded} title={t(folded ? 'category.unfold' : 'category.fold')} aria-label={t(folded ? 'category.unfold' : 'category.fold')} onclick={ontogglefold}>
         <span class="chevron" class:open={!folded}><ChevronRight size={14} /></span>
@@ -139,6 +140,10 @@
     gap: 0.4rem;
     padding: 0.6rem 0.75rem;
     color: var(--text-muted);
+  }
+  header.target {
+    box-shadow: inset 0 0 0 1px var(--accent);
+    border-radius: 10px;
   }
   .name {
     flex: 1;

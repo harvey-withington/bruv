@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { SvelteSet } from 'svelte/reactivity'
+  import { untrack } from 'svelte'
+  import { Accordion } from '../lib/accordion.svelte'
   import type { CategoryCardsFate, CategoryEdit, CategoryView } from '../lib/api/contract.gen'
   import { boardFilter } from '../lib/boardFilter.svelte'
   import { askConfirm } from '../lib/confirm.svelte'
@@ -11,15 +12,20 @@
   import type { VaultStore } from '../lib/vault.svelte'
   import { viewport } from '../lib/viewport.svelte'
   import CategoryColumn from './CategoryColumn.svelte'
+  import CategoryStrip from './CategoryStrip.svelte'
   import DeleteCategoryDialog from './DeleteCategoryDialog.svelte'
   import DropLine from './DropLine.svelte'
+  import FoldToolbar from './FoldToolbar.svelte'
   import IconPicker from './IconPicker.svelte'
   import ImportConfirmDialog from './ImportConfirmDialog.svelte'
   import LoadError from './LoadError.svelte'
 
-  // The project on show: its categories side by side (stacked and
-  // foldable on a phone), each with its cards; only the cards the top
-  // bar's search leaves, while there is one.
+  // The project on show: its categories side by side (stacked on a
+  // phone), each with its cards; only the cards the top bar's search
+  // leaves, while there is one. Categories fold, to a strip or, on a
+  // phone, their header: many at once, or one at a time. What is
+  // folded is kept on the device. A search opens them all, so nothing it
+  // found is out of sight.
   interface Props {
     vault: VaultStore
     onopencard: (cardId: string) => void
@@ -27,7 +33,8 @@
   let { vault, onopencard }: Props = $props()
 
   const phone = $derived(viewport.layout === 'phone')
-  const folded = new SvelteSet<string>()
+  const folds = new Accordion({ modeKey: 'bruv-board-fold-mode', mode: 'multi', startsOpen: true, foldedKey: 'bruv-board-folded' })
+  const ids = $derived(vault.view?.categories.map((category) => category.id) ?? [])
   let renaming = $state<{ id: string; fresh: boolean } | null>(null)
   /** The category being deleted, while its cards' fate is asked. */
   let deletingId = $state<string | null>(null)
@@ -39,10 +46,11 @@
 
   const update = (id: string, edit: CategoryEdit) => void vault.attempt('error.save', (api) => api.updateCategory(id, edit))
 
-  function toggleFold(id: string): void {
-    if (folded.has(id)) folded.delete(id)
-    else folded.add(id)
-  }
+  // One at a time holds for a project opened, or a category added elsewhere, since.
+  $effect(() => {
+    const shown = ids
+    untrack(() => folds.settle(shown))
+  })
 
   // A card may land in a category unless the category names the types it
   // takes and the card's isn't one. A card with no type goes anywhere.
@@ -63,6 +71,7 @@
     const created = await vault.attempt('error.create', (api) => api.createCategory(view.project.id, name))
     if (!created) return
     await vault.retryProject()
+    folds.open(created.id, ids)
     renaming = { id: created.id, fresh: true }
   }
 
@@ -124,38 +133,61 @@
 {:else}
   {@const view = vault.view}
   {@const context = { cardTypes: vault.cardTypes, tags: view.tags }}
-  <div class="board" class:phone use:dropZone={{ id: 'categories', axis: phone ? 'y' : 'x', accepts: (item) => item.kind === 'category', ondrop: (item, before) => void vault.placeCategory(item.id, before) }}>
-    {#each view.categories as category (category.id)}
-      <DropLine zone="categories" before={category.id} axis={phone ? 'y' : 'x'} />
-      <CategoryColumn
-        category={boardFilter.active ? { ...category, cards: category.cards.filter((card) => boardFilter.matches(card, context)) } : category}
-        total={category.cards.length}
-        tags={view.tags}
-        tagColors={vault.tagColors}
-        cardTypes={vault.cardTypes}
-        renaming={renaming?.id === category.id}
-        folded={phone ? folded.has(category.id) : undefined}
-        accepts={accepts(category)}
-        onstartrename={() => (renaming = { id: category.id, fresh: false })}
-        onrename={(name) => rename(category.id, name)}
-        oncancelrename={(escaped) => cancelRename(category.id, escaped)}
-        ondescribe={(description) => update(category.id, { description })}
-        onaccept={(accepted_types) => update(category.id, { accepted_types })}
-        onicon={() => (picking = { id: category.id, icon: category.icon ?? '' })}
-        ondelete={() => void remove(category)}
-        last={view.categories.length === 1}
-        importing={importer.busyCategoryId === category.id}
-        onimport={() => void importCard(category)}
-        onaddcard={() => void addCard(category)}
-        onopencard={(cardId) => openFrom(category.id, cardId)}
-        ondropcard={(item: DragItem, before: DropTarget, copy: boolean) => void vault.placeCard(item.id, item.zone ?? '', category.id, before, copy)}
-        ontogglefold={() => toggleFold(category.id)}
-      />
-    {/each}
-    <DropLine zone="categories" before={DROP_END} axis={phone ? 'y' : 'x'} />
-    <button class="add" title={t('board.add_category_hint')} onclick={() => void addCategory()}>
-      {t(view.categories.length === 0 ? 'board.add_first_category' : 'board.add_category')}
-    </button>
+  <div class="stage" class:phone>
+    {#if ids.length > 1}
+      <div class="tools">
+        <FoldToolbar
+          label={t('board.folds')}
+          expandLabel={t('tree.expand_all')}
+          collapseLabel={t('tree.collapse_all')}
+          single={folds.single}
+          modeLabel={t('tree.mode_single')}
+          modeHint={t(folds.single ? 'tree.mode_single_hint' : 'tree.mode_multi_hint')}
+          onexpand={() => folds.expandAll(ids)}
+          oncollapse={() => folds.collapseAll(ids)}
+          ontogglemode={() => folds.toggleMode(ids)}
+        />
+      </div>
+    {/if}
+    <div class="board" class:phone use:dropZone={{ id: 'categories', axis: phone ? 'y' : 'x', accepts: (item) => item.kind === 'category', ondrop: (item, before) => void vault.placeCategory(item.id, before) }}>
+      {#each view.categories as category (category.id)}
+        {@const open = boardFilter.active || folds.isOpen(category.id)}
+        {@const dropCard = (item: DragItem, before: DropTarget, copy: boolean) => void vault.placeCard(item.id, item.zone ?? '', category.id, before, copy)}
+        <DropLine zone="categories" before={category.id} axis={phone ? 'y' : 'x'} />
+        {#if !open && !phone}
+          <CategoryStrip {category} accepts={accepts(category)} ondropcard={dropCard} ontogglefold={() => folds.open(category.id, ids)} />
+        {:else}
+          <CategoryColumn
+            category={boardFilter.active ? { ...category, cards: category.cards.filter((card) => boardFilter.matches(card, context)) } : category}
+            total={category.cards.length}
+            tags={view.tags}
+            tagColors={vault.tagColors}
+            cardTypes={vault.cardTypes}
+            renaming={renaming?.id === category.id}
+            folded={boardFilter.active ? undefined : !open}
+            accepts={accepts(category)}
+            onstartrename={() => (renaming = { id: category.id, fresh: false })}
+            onrename={(name) => rename(category.id, name)}
+            oncancelrename={(escaped) => cancelRename(category.id, escaped)}
+            ondescribe={(description) => update(category.id, { description })}
+            onaccept={(accepted_types) => update(category.id, { accepted_types })}
+            onicon={() => (picking = { id: category.id, icon: category.icon ?? '' })}
+            ondelete={() => void remove(category)}
+            last={view.categories.length === 1}
+            importing={importer.busyCategoryId === category.id}
+            onimport={() => void importCard(category)}
+            onaddcard={() => void addCard(category)}
+            onopencard={(cardId) => openFrom(category.id, cardId)}
+            ondropcard={dropCard}
+            ontogglefold={() => folds.toggle(category.id, ids)}
+          />
+        {/if}
+      {/each}
+      <DropLine zone="categories" before={DROP_END} axis={phone ? 'y' : 'x'} />
+      <button class="add" title={t('board.add_category_hint')} onclick={() => void addCategory()}>
+        {t(view.categories.length === 0 ? 'board.add_first_category' : 'board.add_category')}
+      </button>
+    </div>
   </div>
 {/if}
 
@@ -182,12 +214,27 @@
     color: var(--text-muted);
     text-align: center;
   }
+  .stage {
+    position: relative;
+    height: 100%;
+  }
+  .stage.phone {
+    height: auto;
+  }
+  /* The fold controls, in the room above the columns. */
+  .tools {
+    position: absolute;
+    top: 0.75rem;
+    right: 0;
+    left: 0;
+    height: 0;
+  }
   .board {
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
     height: 100%;
-    padding: 1rem;
+    padding: 1.5rem 1rem 1rem;
     overflow-x: auto;
     overflow-y: hidden;
   }
@@ -196,7 +243,7 @@
     flex-direction: column;
     align-items: stretch;
     height: auto;
-    padding: var(--space-3);
+    padding: 2rem var(--space-3) var(--space-3);
     overflow-x: visible;
   }
   .add {

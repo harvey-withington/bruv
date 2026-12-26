@@ -8,7 +8,6 @@
   import { linkAddress, savedAddress } from '../lib/deviceAddresses'
   import { t } from '../lib/i18n'
   import { session } from '../lib/session.svelte'
-  import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import InlineEdit from './InlineEdit.svelte'
   import LoadError from './LoadError.svelte'
   import PairingAddress from './PairingAddress.svelte'
@@ -23,11 +22,6 @@
   // device asks for one first. Self-contained: it
   // reads and changes everything through the access store, so it can sit
   // in any dialog or tab.
-  interface Props {
-    /** Whether the settings dialog's search leaves the panel on show. */
-    visible?: FieldVisible
-  }
-  let { visible = allVisible }: Props = $props()
   let renaming = $state<string | null>(null)
   let opening = $state(false)
 
@@ -61,7 +55,6 @@
   }
 </script>
 
-{#if visible('devices')}
 <div class="devices">
   <div class="top">
     <p class="form-hint">{t('devices.intro')}</p>
@@ -125,7 +118,6 @@
     </ul>
   {/if}
 </div>
-{/if}
 
 <style>
   .devices {

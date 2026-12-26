@@ -37,7 +37,7 @@ describe('Folding', () => {
 
   it('expands and collapses everything, never folding a divider', () => {
     const folding = new Folding(blocks)
-    folding.expandAll()
+    folding.expandAll(blocks)
     expect(open(folding)).toBe('a line b c')
     folding.collapseAll(blocks)
     expect(open(folding)).toBe('line')
@@ -45,10 +45,10 @@ describe('Folding', () => {
 
   it('remembers the mode, and keeps the topmost open block on going to single', () => {
     const folding = new Folding(blocks)
-    folding.setMode('multi', blocks)
-    folding.expandAll()
-    expect(new Folding(blocks).mode).toBe('multi')
-    folding.setMode('single', blocks)
+    folding.toggleMode(blocks)
+    folding.expandAll(blocks)
+    expect(new Folding(blocks).single).toBe(false)
+    folding.toggleMode(blocks)
     expect(open(folding)).toBe('a line')
     expect(localStorage.getItem('bruv:blockAccordionMode')).toBe('single')
   })

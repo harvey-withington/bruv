@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/svelte'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockBackend, type Stubs } from '../lib/api/mock'
@@ -26,6 +26,7 @@ async function setup(repo: Stubs['repo'], project: string | null = 'p1') {
 beforeEach(() => {
   confirmState.answer(false)
   boardFilter.reset()
+  localStorage.clear()
 })
 afterEach(() => (viewport.layout = 'wide'))
 
@@ -143,6 +144,38 @@ describe('ProjectBoard', () => {
     expect(screen.queryByRole('button', { name: /Card a/ })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Show the cards' }))
     expect(screen.getByRole('button', { name: /Card a/ })).toBeInTheDocument()
+  })
+
+  it('folds a category to a strip where they are side by side, and remembers it on the device', async () => {
+    const repo = { getProjectView: async () => view([category('todo', 'To do', ['a']), category('done', 'Done', ['b'])]) }
+    await setup(repo)
+    await userEvent.click(within(screen.getByRole('region', { name: 'To do' })).getByRole('button', { name: 'Hide the cards' }))
+    expect(screen.queryByText('Card a')).toBeNull()
+    expect(screen.getByRole('region', { name: 'To do' })).toHaveTextContent('1')
+    cleanup()
+    await setup(repo)
+    expect(screen.queryByText('Card a')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Show the cards' }))
+    expect(screen.getByText('Card a')).toBeInTheDocument()
+    expect(screen.getByText('Card b')).toBeInTheDocument()
+  })
+
+  it('opens one category at a time when asked to', async () => {
+    await setup({ getProjectView: async () => view([category('todo', 'To do', ['a']), category('done', 'Done', ['b'])]) })
+    await userEvent.click(screen.getByRole('button', { name: 'One open at a time' }))
+    expect(screen.getByText('Card a')).toBeInTheDocument()
+    expect(screen.queryByText('Card b')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Show the cards' }))
+    expect(screen.queryByText('Card a')).toBeNull()
+    expect(screen.getByText('Card b')).toBeInTheDocument()
+  })
+
+  it('opens folded categories while the search is on, so what it finds is in sight', async () => {
+    await setup({ getProjectView: async () => view([category('todo', 'To do', ['a']), category('done', 'Done', ['b'])]) })
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(screen.queryByText('Card a')).toBeNull()
+    boardFilter.query = 'card a'
+    expect(await screen.findByText('Card a')).toBeInTheDocument()
   })
 
   it('shows only the cards the search leaves, with how many of each category', async () => {

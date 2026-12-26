@@ -3,6 +3,8 @@
   import { ASK_MODES, IMAGE_MODES, VIDEO_MODES } from '../../lib/capture/options'
   import { t } from '../../lib/i18n'
   import type { SettingsForm } from '../../lib/settingsForm.svelte'
+  import { captureAskSummary, captureSummary } from '../../lib/settingsSummary'
+  import SettingsFold from '../SettingsFold.svelte'
   import { allVisible, CAPTURE_KEYS, type FieldVisible } from '../../lib/settingsSearch'
 
   // Settings, Capture, as 1.0's: what a capture keeps when nobody is
@@ -40,78 +42,78 @@
   {:else if prefs}
     <p class="intro">{t('capture.settings.intro')}</p>
 
-    <div class="field-section-label">{t('capture.settings.section_defaults')}</div>
+    <SettingsFold id="capture_defaults" title={t('capture.settings.section_defaults')} summary={captureSummary(prefs)}>
+      <label class="field-row">
+        <span class="field-label">{t('capture.settings.video_mode')}</span>
+        <span class="field-value">
+          <select value={prefs.videoMode ?? 'fit'} onchange={(event) => (prefs.videoMode = event.currentTarget.value)}>
+            {#each VIDEO_MODES as mode (mode)}
+              <option value={mode}>{t(`capture.settings.video.${mode}`)}</option>
+            {/each}
+          </select>
+        </span>
+      </label>
 
-    <label class="field-row">
-      <span class="field-label">{t('capture.settings.video_mode')}</span>
-      <span class="field-value">
-        <select value={prefs.videoMode ?? 'fit'} onchange={(event) => (prefs.videoMode = event.currentTarget.value)}>
-          {#each VIDEO_MODES as mode (mode)}
-            <option value={mode}>{t(`capture.settings.video.${mode}`)}</option>
-          {/each}
-        </select>
-      </span>
-    </label>
+      <div class="field-row">
+        <label class="field-label" for="{id}-budget">{t('capture.settings.budget')}</label>
+        <span class="field-value">
+          <input id="{id}-budget" type="number" min="1" max="10000" class="field-input-short" disabled={!fitting} value={prefs.videoBudgetMB ?? 50} onchange={(event) => (prefs.videoBudgetMB = count(event.currentTarget.value, 1))} />
+          <span class="field-hint">{t(fitting ? 'capture.settings.budget_hint' : 'capture.settings.budget_off')}</span>
+        </span>
+      </div>
 
-    <div class="field-row">
-      <label class="field-label" for="{id}-budget">{t('capture.settings.budget')}</label>
-      <span class="field-value">
-        <input id="{id}-budget" type="number" min="1" max="10000" class="field-input-short" disabled={!fitting} value={prefs.videoBudgetMB ?? 50} onchange={(event) => (prefs.videoBudgetMB = count(event.currentTarget.value, 1))} />
-        <span class="field-hint">{t(fitting ? 'capture.settings.budget_hint' : 'capture.settings.budget_off')}</span>
-      </span>
-    </div>
+      <label class="field-row">
+        <span class="field-label">{t('capture.settings.image_mode')}</span>
+        <span class="field-value">
+          <select value={prefs.imageMode ?? 'all'} onchange={(event) => (prefs.imageMode = event.currentTarget.value)}>
+            {#each IMAGE_MODES as mode (mode)}
+              <option value={mode}>{t(`capture.settings.images.${mode}`)}</option>
+            {/each}
+          </select>
+        </span>
+      </label>
+    </SettingsFold>
 
-    <label class="field-row">
-      <span class="field-label">{t('capture.settings.image_mode')}</span>
-      <span class="field-value">
-        <select value={prefs.imageMode ?? 'all'} onchange={(event) => (prefs.imageMode = event.currentTarget.value)}>
-          {#each IMAGE_MODES as mode (mode)}
-            <option value={mode}>{t(`capture.settings.images.${mode}`)}</option>
-          {/each}
-        </select>
-      </span>
-    </label>
+    <SettingsFold id="capture_ask" title={t('capture.settings.section_ask')} summary={captureAskSummary(prefs)}>
+      <label class="field-row">
+        <span class="field-label">{t('capture.settings.ask_mode')}</span>
+        <span class="field-value">
+          <select value={prefs.askMode ?? 'triggers'} onchange={(event) => (prefs.askMode = event.currentTarget.value)}>
+            {#each ASK_MODES as mode (mode)}
+              <option value={mode}>{t(`capture.settings.ask.${mode}`)}</option>
+            {/each}
+          </select>
+        </span>
+      </label>
 
-    <div class="field-section-label">{t('capture.settings.section_ask')}</div>
+      <p class="intro triggers-hint">{t(asking ? 'capture.settings.triggers_hint' : 'capture.settings.triggers_off')}</p>
 
-    <label class="field-row">
-      <span class="field-label">{t('capture.settings.ask_mode')}</span>
-      <span class="field-value">
-        <select value={prefs.askMode ?? 'triggers'} onchange={(event) => (prefs.askMode = event.currentTarget.value)}>
-          {#each ASK_MODES as mode (mode)}
-            <option value={mode}>{t(`capture.settings.ask.${mode}`)}</option>
-          {/each}
-        </select>
-      </span>
-    </label>
+      <div class="field-row">
+        <label class="field-label" for="{id}-video-over">{t('capture.settings.trigger_video_size')}</label>
+        <span class="field-value">
+          <input id="{id}-video-over" type="number" min="0" max="10000" class="field-input-short" disabled={!asking} value={prefs.triggers.videoOverMB ?? 0} onchange={(event) => trigger({ videoOverMB: count(event.currentTarget.value, 0) })} />
+          <span class="field-hint">{t('capture.settings.trigger_video_size_hint')}</span>
+        </span>
+      </div>
 
-    <p class="intro triggers-hint">{t(asking ? 'capture.settings.triggers_hint' : 'capture.settings.triggers_off')}</p>
+      <div class="field-row">
+        <label class="field-label" for="{id}-gallery-over">{t('capture.settings.trigger_gallery_size')}</label>
+        <span class="field-value">
+          <input id="{id}-gallery-over" type="number" min="0" max="1000" class="field-input-short" disabled={!asking} value={prefs.triggers.galleryOverCount ?? 0} onchange={(event) => trigger({ galleryOverCount: count(event.currentTarget.value, 0) })} />
+          <span class="field-hint">{t('capture.settings.trigger_gallery_size_hint')}</span>
+        </span>
+      </div>
 
-    <div class="field-row">
-      <label class="field-label" for="{id}-video-over">{t('capture.settings.trigger_video_size')}</label>
-      <span class="field-value">
-        <input id="{id}-video-over" type="number" min="0" max="10000" class="field-input-short" disabled={!asking} value={prefs.triggers.videoOverMB ?? 0} onchange={(event) => trigger({ videoOverMB: count(event.currentTarget.value, 0) })} />
-        <span class="field-hint">{t('capture.settings.trigger_video_size_hint')}</span>
-      </span>
-    </div>
+      <label class="settings-field toggle-field">
+        <span class="field-label">{t('capture.settings.trigger_unsupported')}</span>
+        <input type="checkbox" disabled={!asking} checked={prefs.triggers.unsupportedUrl === true} onchange={(event) => trigger({ unsupportedUrl: event.currentTarget.checked })} />
+      </label>
 
-    <div class="field-row">
-      <label class="field-label" for="{id}-gallery-over">{t('capture.settings.trigger_gallery_size')}</label>
-      <span class="field-value">
-        <input id="{id}-gallery-over" type="number" min="0" max="1000" class="field-input-short" disabled={!asking} value={prefs.triggers.galleryOverCount ?? 0} onchange={(event) => trigger({ galleryOverCount: count(event.currentTarget.value, 0) })} />
-        <span class="field-hint">{t('capture.settings.trigger_gallery_size_hint')}</span>
-      </span>
-    </div>
-
-    <label class="settings-field toggle-field">
-      <span class="field-label">{t('capture.settings.trigger_unsupported')}</span>
-      <input type="checkbox" disabled={!asking} checked={prefs.triggers.unsupportedUrl === true} onchange={(event) => trigger({ unsupportedUrl: event.currentTarget.checked })} />
-    </label>
-
-    <label class="settings-field toggle-field">
-      <span class="field-label">{t('capture.settings.trigger_blocked')}</span>
-      <input type="checkbox" disabled={!asking} checked={prefs.triggers.blocked === true} onchange={(event) => trigger({ blocked: event.currentTarget.checked })} />
-    </label>
+      <label class="settings-field toggle-field">
+        <span class="field-label">{t('capture.settings.trigger_blocked')}</span>
+        <input type="checkbox" disabled={!asking} checked={prefs.triggers.blocked === true} onchange={(event) => trigger({ blocked: event.currentTarget.checked })} />
+      </label>
+    </SettingsFold>
   {/if}
 {/if}
 

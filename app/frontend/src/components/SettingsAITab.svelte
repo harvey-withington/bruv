@@ -4,6 +4,8 @@
   import type { SettingsForm } from '../lib/settingsForm.svelte'
   import { session } from '../lib/session.svelte'
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
+  import { agentsSummary, behaviourSummary, clisSummary } from '../lib/settingsSummary'
+  import SettingsFold from './SettingsFold.svelte'
   import AgentEngineSettings from './ai/AgentEngineSettings.svelte'
   import AIModelsPanel from './ai/AIModelsPanel.svelte'
   import ServerUncliSettings from './ai/ServerUncliSettings.svelte'
@@ -29,8 +31,7 @@
 <AIModelsPanel llm={form.ai} {visible}>
   {#snippet clis()}
     {#if visible('chat_engine')}
-      <section aria-labelledby="{id}-clis">
-        <div class="field-section-label" id="{id}-clis">{t('uncli.section')}</div>
+      <SettingsFold id="clis" title={t('uncli.section')} summary={clisSummary(form.ui.draft, llm, session.localPlace, session.serverPlace)}>
         <p class="field-hint">{t('uncli.section_hint')}</p>
         {#if form.shell && form.ui.draft}
           <UncliChatSettings ui={form.ui.draft} shell={form.shell} serverShares={llm ? llm.chat_engine === 'uncli' : null} />
@@ -39,86 +40,78 @@
           <div class="field-subsection-label">{t('uncli.server.section')}</div>
           <ServerUncliSettings {llm} saved={form.llm.loaded} server={form.server} reach={{ url: `${session.serverUrl}/uncli`, token: session.token }} />
         {/if}
-      </section>
+      </SettingsFold>
     {/if}
   {/snippet}
 </AIModelsPanel>
 
 {#if llm && visible('agent_engine')}
-  <div class="field-section-label">{t('agents.engine.section')}</div>
-  <AgentEngineSettings {llm} />
+  <SettingsFold id="agents" title={t('agents.engine.section')} summary={agentsSummary(llm)}>
+    <AgentEngineSettings {llm} />
+  </SettingsFold>
 {/if}
 
-{#if llm}
-  {#if BEHAVIOUR.some(visible)}
-    <div class="field-section-label">{t('llm.behaviour.title')}</div>
-  {/if}
+{#if llm && BEHAVIOUR.some(visible)}
+  <SettingsFold id="behaviour" title={t('llm.behaviour.title')} summary={behaviourSummary(llm)}>
+    {#if visible('ai_mode')}
+      <div class="settings-field">
+        <label class="field-label" for="{id}-mode">{t('llm.behaviour.mode')}</label>
+        <select id="{id}-mode" bind:value={llm.ai_mode}>
+          <option value="edit">{t('llm.behaviour.mode_edit')}</option>
+          <option value="suggest">{t('llm.behaviour.mode_suggest')}</option>
+          <option value="chat">{t('llm.behaviour.mode_chat')}</option>
+        </select>
+      </div>
+    {/if}
 
-  {#if visible('ai_mode')}
-    <div class="settings-field">
-      <label class="field-label" for="{id}-mode">{t('llm.behaviour.mode')}</label>
-      <select id="{id}-mode" bind:value={llm.ai_mode}>
-        <option value="edit">{t('llm.behaviour.mode_edit')}</option>
-        <option value="suggest">{t('llm.behaviour.mode_suggest')}</option>
-        <option value="chat">{t('llm.behaviour.mode_chat')}</option>
-      </select>
-    </div>
-  {/if}
+    {#if visible('min_confidence')}
+      <div class="settings-field">
+        <label class="field-label" for="{id}-confidence">{t('llm.behaviour.confidence')}</label>
+        <select id="{id}-confidence" bind:value={llm.min_confidence}>
+          <option value="">{t('llm.behaviour.confidence_any')}</option>
+          <option value="low">{t('llm.behaviour.confidence_low')}</option>
+          <option value="medium">{t('llm.behaviour.confidence_medium')}</option>
+          <option value="high">{t('llm.behaviour.confidence_high')}</option>
+        </select>
+        <span class="field-hint">{t('llm.behaviour.confidence_hint')}</span>
+      </div>
+    {/if}
 
-  {#if visible('min_confidence')}
-    <div class="settings-field">
-      <label class="field-label" for="{id}-confidence">{t('llm.behaviour.confidence')}</label>
-      <select id="{id}-confidence" bind:value={llm.min_confidence}>
-        <option value="">{t('llm.behaviour.confidence_any')}</option>
-        <option value="low">{t('llm.behaviour.confidence_low')}</option>
-        <option value="medium">{t('llm.behaviour.confidence_medium')}</option>
-        <option value="high">{t('llm.behaviour.confidence_high')}</option>
-      </select>
-      <span class="field-hint">{t('llm.behaviour.confidence_hint')}</span>
-    </div>
-  {/if}
+    {#if visible('chat_budget')}
+      <div class="settings-field">
+        <label class="field-label" for="{id}-budget">{t('llm.behaviour.budget')}</label>
+        <select id="{id}-budget" bind:value={llm.chat_budget_mode}>
+          <option value="warn">{t('llm.behaviour.budget_warn')}</option>
+          <option value="hard">{t('llm.behaviour.budget_hard')}</option>
+          <option value="off">{t('llm.behaviour.budget_off')}</option>
+        </select>
+      </div>
+      <!-- Shown while there is no budget, so it is plain what choosing one sets. -->
+      <div class="settings-field">
+        <label class="field-label" for="{id}-tokens">{t('llm.behaviour.budget_tokens')}</label>
+        <input id="{id}-tokens" type="number" min={BUDGET_MIN} max={BUDGET_MAX} step="1000" disabled={llm.chat_budget_mode === 'off'} bind:value={llm.chat_budget_tokens} />
+        {#if llm.chat_budget_mode === 'off'}<span class="field-hint">{t('llm.behaviour.budget_tokens_off')}</span>{/if}
+      </div>
+      <span class="field-hint">{t(`llm.behaviour.budget_hint.${llm.chat_budget_mode}`, { max })}</span>
+    {/if}
 
-  {#if visible('chat_budget')}
-    <div class="settings-field">
-      <label class="field-label" for="{id}-budget">{t('llm.behaviour.budget')}</label>
-      <select id="{id}-budget" bind:value={llm.chat_budget_mode}>
-        <option value="warn">{t('llm.behaviour.budget_warn')}</option>
-        <option value="hard">{t('llm.behaviour.budget_hard')}</option>
-        <option value="off">{t('llm.behaviour.budget_off')}</option>
-      </select>
-    </div>
-    <!-- Shown while there is no budget, so it is plain what choosing one sets. -->
-    <div class="settings-field">
-      <label class="field-label" for="{id}-tokens">{t('llm.behaviour.budget_tokens')}</label>
-      <input id="{id}-tokens" type="number" min={BUDGET_MIN} max={BUDGET_MAX} step="1000" disabled={llm.chat_budget_mode === 'off'} bind:value={llm.chat_budget_tokens} />
-      {#if llm.chat_budget_mode === 'off'}<span class="field-hint">{t('llm.behaviour.budget_tokens_off')}</span>{/if}
-    </div>
-    <span class="field-hint">{t(`llm.behaviour.budget_hint.${llm.chat_budget_mode}`, { max })}</span>
-  {/if}
+    {#if visible('prompt_cache')}
+      <div class="settings-field">
+        <label class="field-label" for="{id}-cache">{t('llm.behaviour.cache')}</label>
+        <select id="{id}-cache" bind:value={llm.prompt_cache}>
+          <option value="5m">{t('llm.behaviour.cache_short')}</option>
+          <option value="1h">{t('llm.behaviour.cache_long')}</option>
+        </select>
+        <span class="field-hint">{t(llm.prompt_cache === '1h' ? 'llm.behaviour.cache_long_hint' : 'llm.behaviour.cache_short_hint')}</span>
+        <span class="field-hint">{t('llm.behaviour.cache_scope')}</span>
+      </div>
+    {/if}
 
-  {#if visible('prompt_cache')}
-    <div class="settings-field">
-      <label class="field-label" for="{id}-cache">{t('llm.behaviour.cache')}</label>
-      <select id="{id}-cache" bind:value={llm.prompt_cache}>
-        <option value="5m">{t('llm.behaviour.cache_short')}</option>
-        <option value="1h">{t('llm.behaviour.cache_long')}</option>
-      </select>
-      <span class="field-hint">{t(llm.prompt_cache === '1h' ? 'llm.behaviour.cache_long_hint' : 'llm.behaviour.cache_short_hint')}</span>
-      <span class="field-hint">{t('llm.behaviour.cache_scope')}</span>
-    </div>
-  {/if}
-
-  {#if visible('context')}
-    <div class="settings-field">
-      <label class="field-label" for="{id}-context">{t('llm.behaviour.context')}</label>
-      <textarea id="{id}-context" rows="4" placeholder={t('llm.behaviour.context_placeholder')} bind:value={llm.context}></textarea>
-    </div>
-  {/if}
+    {#if visible('context')}
+      <div class="settings-field">
+        <label class="field-label" for="{id}-context">{t('llm.behaviour.context')}</label>
+        <textarea id="{id}-context" rows="4" placeholder={t('llm.behaviour.context_placeholder')} bind:value={llm.context}></textarea>
+      </div>
+    {/if}
+  </SettingsFold>
 {/if}
-
-<style>
-  /* A section is only a name for assistive tech, as AIModelsPanel's. */
-  section {
-    display: contents;
-  }
-</style>

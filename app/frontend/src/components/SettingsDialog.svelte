@@ -5,8 +5,10 @@
   import { t } from '../lib/i18n'
   import { session } from '../lib/session.svelte'
   import { SettingsForm } from '../lib/settingsForm.svelte'
+  import { provideSettingsFolds, SettingsFolds } from '../lib/settingsFolds.svelte'
   import { fieldVisibility, matchSettings, tabsMatching } from '../lib/settingsSearch'
   import { showToast } from '../lib/toast.svelte'
+  import FoldToolbar from './FoldToolbar.svelte'
   import FormDialog from './FormDialog.svelte'
   import SettingsSearchBox from './SettingsSearchBox.svelte'
   import { settingsTabs } from './settingsTabs'
@@ -46,6 +48,9 @@
     if (first) active = first.id
   })
 
+  // A tab's sections fold; their controls sit on the line under the tabs.
+  const folds = provideSettingsFolds(new SettingsFolds(() => matching !== null))
+
   const needed = $derived('needs' in tab ? tab.needs.map((id) => form.section(id)) : [])
   const failed = $derived(needed.filter((section) => section.state === 'error'))
   const loading = $derived(needed.some((section) => section.state === 'loading'))
@@ -77,6 +82,21 @@
         <button class="tab-btn" class:active={each.id === tab.id} class:dimmed={matchingTabs !== null && !matchingTabs.has(each.id)} role="tab" aria-selected={each.id === tab.id} onclick={() => (active = each.id)}>{t(each.labelKey)}</button>
       {/each}
     </div>
+    {#if folds.several}
+      <div class="fold-rule">
+        <FoldToolbar
+          label={t('settings.folds')}
+          expandLabel={t('tree.expand_all')}
+          collapseLabel={t('tree.collapse_all')}
+          single={folds.single}
+          modeLabel={t('tree.mode_single')}
+          modeHint={t(folds.single ? 'tree.mode_single_hint' : 'tree.mode_multi_hint')}
+          onexpand={() => folds.expandAll()}
+          oncollapse={() => folds.collapseAll()}
+          ontogglemode={() => folds.toggleMode()}
+        />
+      </div>
+    {/if}
   {/snippet}
 
   {#if failed.length > 0}
@@ -104,6 +124,11 @@
     padding: 0 1.25rem;
     overflow-x: auto;
     border-bottom: 1px solid var(--border-muted);
+  }
+  .fold-rule {
+    position: relative;
+    flex: none;
+    height: 0;
   }
   .tab-btn {
     flex: none;

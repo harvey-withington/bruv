@@ -7,6 +7,7 @@
   import type { SettingsForm } from '../lib/settingsForm.svelte'
   import { SharingState } from '../lib/sharing.svelte'
   import SharingHttps from './SharingHttps.svelte'
+  import SettingsFold from './SettingsFold.svelte'
 
   // Settings, Devices, in the desktop app: whether this computer's BRUV
   // lets the user's other devices connect while it runs, kept awake
@@ -39,41 +40,42 @@
 </script>
 
 {#if draft}
-  <div class="field-section-label">{t('sharing.title')}</div>
-  <div class="settings-field">
-    <label class="settings-field toggle-field">
-      <span class="field-label">{t('sharing.toggle')}</span>
-      <input type="checkbox" bind:checked={draft.enabled} disabled={!own} />
-    </label>
-    <span class="field-hint">{own ? t('sharing.hint') : t('sharing.hint_elsewhere', { server: session.serverLabel })}</span>
-    {#if status?.error}
-      <span class="field-hint failed" role="alert">{t('sharing.error', { error: status.error })}</span>
-    {:else if status?.listening}
-      <span class="field-hint">{t('sharing.listening', { port: status.port })}</span>
+  <SettingsFold id="sharing" title={t('sharing.title')} summary={t(draft.enabled ? 'settings.summary.sharing_on' : 'settings.summary.sharing_off')}>
+    <div class="settings-field">
+      <label class="settings-field toggle-field">
+        <span class="field-label">{t('sharing.toggle')}</span>
+        <input type="checkbox" bind:checked={draft.enabled} disabled={!own} />
+      </label>
+      <span class="field-hint">{own ? t('sharing.hint') : t('sharing.hint_elsewhere', { server: session.serverLabel })}</span>
+      {#if status?.error}
+        <span class="field-hint failed" role="alert">{t('sharing.error', { error: status.error })}</span>
+      {:else if status?.listening}
+        <span class="field-hint">{t('sharing.listening', { port: status.port })}</span>
+      {/if}
+    </div>
+
+    {#if state}
+      <SharingHttps {state} listening={status?.listening ?? false} />
     {/if}
-  </div>
 
-  {#if state}
-    <SharingHttps {state} listening={status?.listening ?? false} />
-  {/if}
+    <div class="settings-field">
+      <label class="field-label" for="{id}-awake">{t('sharing.awake')}</label>
+      <select id="{id}-awake" bind:value={draft.keep_awake} disabled={!own || !draft.enabled}>
+        {#each AWAKE as choice (choice)}
+          <option value={choice}>{t(`sharing.awake.${choice}`)}</option>
+        {/each}
+      </select>
+      <span class="field-hint">{t('sharing.awake_hint')}</span>
+    </div>
 
-  <div class="settings-field">
-    <label class="field-label" for="{id}-awake">{t('sharing.awake')}</label>
-    <select id="{id}-awake" bind:value={draft.keep_awake} disabled={!own || !draft.enabled}>
-      {#each AWAKE as choice (choice)}
-        <option value={choice}>{t(`sharing.awake.${choice}`)}</option>
-      {/each}
-    </select>
-    <span class="field-hint">{t('sharing.awake_hint')}</span>
-  </div>
-
-  <div class="settings-field">
-    <label class="settings-field toggle-field">
-      <span class="field-label">{t('sharing.sign_in')}</span>
-      <input type="checkbox" bind:checked={draft.start_at_sign_in} />
-    </label>
-    <span class="field-hint">{t('sharing.sign_in_hint')}</span>
-  </div>
+    <div class="settings-field">
+      <label class="settings-field toggle-field">
+        <span class="field-label">{t('sharing.sign_in')}</span>
+        <input type="checkbox" bind:checked={draft.start_at_sign_in} />
+      </label>
+      <span class="field-hint">{t('sharing.sign_in_hint')}</span>
+    </div>
+  </SettingsFold>
 {/if}
 
 <style>

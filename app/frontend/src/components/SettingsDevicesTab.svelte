@@ -6,6 +6,7 @@
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import DeviceAddressPicker from './DeviceAddressPicker.svelte'
   import DevicesPanel from './DevicesPanel.svelte'
+  import SettingsFold from './SettingsFold.svelte'
   import SharingSettings from './SharingSettings.svelte'
 
   // Settings, Devices: in the desktop app, whether this computer lets
@@ -31,22 +32,28 @@
 {/if}
 
 {#if visible('device_address') && preferences}
-  <div class="settings-field">
-    {#if access.addressesState === 'idle' || access.addressesState === 'loading'}
-      <span class="field-label">{t('devices.address')}</span>
-      <p class="field-hint">{t('common.loading')}</p>
-    {:else}
-      <DeviceAddressPicker
-        legend={t('devices.address')}
-        addresses={found}
-        value={preferences.device_address ?? ''}
-        onchange={(value) => (preferences.device_address = value)}
-        empty={{ label: t('devices.address_page'), hint: t('devices.address_page_hint') }}
-      />
-    {/if}
-    {#if access.addressesState === 'unsupported'}<span class="field-hint">{t('devices.address_older_server')}</span>{/if}
-    <span class="field-hint">{t('devices.address_hint')}</span>
-  </div>
+  <SettingsFold id="device_address" title={t('devices.address')} summary={preferences.device_address || t('devices.address_page')}>
+    <div class="settings-field">
+      {#if access.addressesState === 'idle' || access.addressesState === 'loading'}
+        <span class="field-label">{t('devices.address')}</span>
+        <p class="field-hint">{t('common.loading')}</p>
+      {:else}
+        <DeviceAddressPicker
+          legend={t('devices.address')}
+          addresses={found}
+          value={preferences.device_address ?? ''}
+          onchange={(value) => (preferences.device_address = value)}
+          empty={{ label: t('devices.address_page'), hint: t('devices.address_page_hint') }}
+        />
+      {/if}
+      {#if access.addressesState === 'unsupported'}<span class="field-hint">{t('devices.address_older_server')}</span>{/if}
+      <span class="field-hint">{t('devices.address_hint')}</span>
+    </div>
+  </SettingsFold>
 {/if}
 
-<DevicesPanel {visible} />
+{#if visible('devices')}
+  <SettingsFold id="devices" title={t('devices.title')} summary={access.devicesState === 'ready' ? t('settings.summary.devices', { count: access.devices.length }) : ''} startsOpen>
+    <DevicesPanel />
+  </SettingsFold>
+{/if}

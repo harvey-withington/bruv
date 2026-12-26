@@ -18,7 +18,10 @@ async function setup(stubs: Stubs = {}, initialTab?: string) {
   return { ...made, onclose }
 }
 
+const unfold = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+
 beforeEach(() => {
+  localStorage.removeItem('bruv-settings-fold-mode')
   sidebarLayout.reset()
   toasts.items = []
   session.vault = null
@@ -36,6 +39,7 @@ describe('SettingsDialog', () => {
     await userEvent.keyboard('{Enter}')
     expect(onclose).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Clear the search' }))
+    await unfold('Email (SMTP)')
     expect(screen.getByLabelText('SMTP Host')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'General' })).not.toHaveClass('dimmed')
   })
@@ -45,6 +49,7 @@ describe('SettingsDialog', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'AI', 'Notifications', 'Slide Templates', 'Capture', 'Devices', 'Servers'])
     expect(settingsTabs.map((tab) => tab.id)).toEqual(['general', 'ai', 'notifications', 'slide-templates', 'capture', 'devices', 'servers'])
     expect(screen.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
+    await unfold('Chats and new projects')
     expect(screen.getByLabelText('Default category name')).toHaveValue('Ideas')
   })
 
@@ -61,6 +66,7 @@ describe('SettingsDialog', () => {
     const made = captureVault(preview())
     session.vault = made.vault
     const { onclose } = await setup({}, 'capture')
+    await unfold('Defaults')
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Images' }), 'First only')
     expect(made.updateCapturePrefs).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -70,6 +76,7 @@ describe('SettingsDialog', () => {
 
   it('throws away a change to the AI providers on Cancel', async () => {
     const { onclose, updateLLMAccount, updateLLMRouting } = await setup({}, 'ai')
+    await unfold('Providers')
     await userEvent.click(screen.getByRole('button', { name: /^Work Claude/ }))
     await userEvent.type(screen.getByLabelText('API Key'), 'sk-new')
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -82,7 +89,8 @@ describe('SettingsDialog', () => {
     const { backend, updateLLMConfig } = settingsBackend()
     const onclose = vi.fn()
     render(SettingsDialog, { server: backend.server, shell: backend.shell, onclose, initialTab: 'ai' })
-    await userEvent.selectOptions(await screen.findByLabelText('Chat Mode'), 'Suggest — approve each edit')
+    await userEvent.click(await screen.findByRole('button', { name: 'AI Behavior' }))
+    await userEvent.selectOptions(screen.getByLabelText('Chat Mode'), 'Suggest — approve each edit')
     await userEvent.click(screen.getByRole('tab', { name: 'Servers' }))
     await userEvent.keyboard('{Enter}')
     expect(onclose).not.toHaveBeenCalled()
@@ -93,16 +101,18 @@ describe('SettingsDialog', () => {
 
   it('opens on the tab asked for, and keeps what was typed when the tab changes', async () => {
     await setup({}, 'notifications')
+    await unfold('Email (SMTP)')
     const host = screen.getByLabelText('SMTP Host')
     await userEvent.type(host, 'smtp.example.com')
     await userEvent.click(screen.getByRole('tab', { name: 'General' }))
-    expect(screen.getByLabelText('Default category name')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Appearance' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }))
     expect(screen.getByLabelText('SMTP Host')).toHaveValue('smtp.example.com')
   })
 
   it('saves what changed and closes; Enter in a field does the same', async () => {
     const { updateNotifyConfig, updatePreferences, onclose } = await setup({}, 'notifications')
+    await unfold('Email (SMTP)')
     await userEvent.type(screen.getByLabelText('SMTP Host'), 'smtp.example.com{Enter}')
     await waitFor(() => expect(onclose).toHaveBeenCalled())
     expect(updateNotifyConfig).toHaveBeenCalledWith({ smtp_host: 'smtp.example.com' })
@@ -111,6 +121,7 @@ describe('SettingsDialog', () => {
 
   it('throws the changes away on Cancel, without asking', async () => {
     const { updateNotifyConfig, onclose } = await setup({}, 'notifications')
+    await unfold('Email (SMTP)')
     await userEvent.type(screen.getByLabelText('SMTP Host'), 'smtp.example.com')
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onclose).toHaveBeenCalled()
@@ -119,6 +130,7 @@ describe('SettingsDialog', () => {
 
   it('stays open and says which settings could not be saved', async () => {
     const { onclose } = await setup({ server: { updateNotifyConfig: async () => Promise.reject(new Error('disk full')) } }, 'notifications')
+    await unfold('Email (SMTP)')
     await userEvent.type(screen.getByLabelText('SMTP Host'), 'smtp.example.com')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(toasts.items.at(-1)?.message).toBe("Couldn't save the notification delivery settings: disk full. Everything else was saved."))
@@ -133,6 +145,42 @@ describe('SettingsDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('offline')
     expect(screen.queryByLabelText('SMTP Host')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Email (SMTP)' }))
     expect(await screen.findByLabelText('SMTP Host')).toHaveValue('')
+  })
+
+  it('opens a tab as an overview: each section folded to how it is set, a change not saved yet among it', async () => {
+    await setup({}, 'notifications')
+    const webhook = screen.getByRole('button', { name: 'Webhook' })
+    expect(webhook).toHaveAccessibleDescription('Not set up')
+    expect(screen.queryByLabelText('Webhook URL')).toBeNull()
+    await userEvent.click(webhook)
+    await userEvent.type(screen.getByLabelText('Webhook URL'), 'https://x.test')
+    await userEvent.click(webhook)
+    expect(webhook).toHaveAccessibleDescription('https://x.test')
+  })
+
+  it('opens one section at a time, or any number, or all of them', async () => {
+    await setup({}, 'notifications')
+    const open = () => ['Email (SMTP)', 'Webhook', 'Due Date Notifications'].filter((name) => screen.getByRole('button', { name }).getAttribute('aria-expanded') === 'true')
+    await unfold('Email (SMTP)')
+    await unfold('Webhook')
+    expect(open()).toEqual(['Webhook'])
+    await userEvent.click(screen.getByRole('button', { name: 'One open at a time' }))
+    await unfold('Email (SMTP)')
+    expect(open()).toEqual(['Email (SMTP)', 'Webhook'])
+    await userEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(open()).toHaveLength(3)
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(open()).toEqual([])
+  })
+
+  it('has no fold controls where there is nothing to fold, or while searching', async () => {
+    await setup({}, 'servers')
+    expect(screen.queryByRole('toolbar', { name: 'All sections' })).toBeNull()
+    await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }))
+    expect(screen.getByRole('toolbar', { name: 'All sections' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search settings…' }), 'smtp')
+    expect(screen.queryByRole('toolbar', { name: 'All sections' })).toBeNull()
   })
 })

@@ -2,7 +2,8 @@
   import { ChevronsDownUp, ChevronsUpDown, ListCollapse, ListTree } from 'lucide-svelte'
 
   // Expand all, collapse all, and one-open-at-a-time or many, for a list of
-  // things that fold (the vault's tree, a card's blocks): 1.0's small boxed
+  // things that fold (the vault's tree, a card's blocks, a
+  // project's categories, the sections of a settings tab): 1.0's small boxed
   // group that sits on a dividing line. It sits on the top edge of its
   // container, at the right, so that container is position: relative and
   // draws the line along its top.
@@ -60,6 +61,11 @@
     transition:
       color var(--duration-fast),
       background var(--duration-fast);
+  }
+  @media (pointer: coarse) {
+    button {
+      padding: 0.35rem 0.45rem;
+    }
   }
   button:hover {
     background: var(--bg-elevated);

@@ -41,7 +41,7 @@ describe('ServersPanel', () => {
   })
 
   it('switches to a saved server and connects the window to it', async () => {
-    const updateActiveConnection = vi.fn(async () => ({ url: home.url, token: 't', local: false, connection_id: 'c1', name: 'Home' }))
+    const updateActiveConnection = vi.fn(async () => ({ url: home.url, token: 't', local: false, connection_id: 'c1', name: 'Home', local_name: 'DEVIANT' }))
     const { restart } = await start({ updateActiveConnection })
     await userEvent.click(screen.getByRole('button', { name: 'Use Home' }))
     expect(updateActiveConnection).toHaveBeenCalledExactlyOnceWith('c1')
@@ -51,7 +51,7 @@ describe('ServersPanel', () => {
   })
 
   it("goes back to this computer's own server", async () => {
-    const updateActiveConnection = vi.fn(async () => ({ url: 'http://127.0.0.1:9870', token: 't', local: true, connection_id: '', name: '' }))
+    const updateActiveConnection = vi.fn(async () => ({ url: 'http://127.0.0.1:9870', token: 't', local: true, connection_id: '', name: '', local_name: 'DEVIANT' }))
     await start({ updateActiveConnection }, 'c1')
     await userEvent.click(screen.getByRole('button', { name: 'Use Local' }))
     expect(updateActiveConnection).toHaveBeenCalledExactlyOnceWith('')

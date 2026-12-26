@@ -41,11 +41,14 @@ export class ServerList {
 
   readonly #shell: ShellApi | null
   readonly #restart: () => Promise<void>
+  readonly #renamed: (id: string, name: string) => void
   readonly #deps: ServersDeps
 
-  constructor(shell: ShellApi | null, restart: () => Promise<void>, deps: ServersDeps = { getVersion }) {
+  /** `renamed` is told of a server renamed here, so that the app calls it so at once. */
+  constructor(shell: ShellApi | null, restart: () => Promise<void>, deps: ServersDeps = { getVersion }, renamed: (id: string, name: string) => void = () => {}) {
     this.#shell = shell
     this.#restart = restart
+    this.#renamed = renamed
     this.#deps = deps
   }
 
@@ -91,6 +94,7 @@ export class ServerList {
     await this.#attempt('servers.error.rename', async (shell) => {
       const saved = await shell.updateConnection(id, { name })
       this.servers = this.servers.map((server) => (server.id === id ? saved : server))
+      this.#renamed(id, saved.name)
     })
   }
 

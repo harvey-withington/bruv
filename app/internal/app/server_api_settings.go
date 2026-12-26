@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/duedate"
@@ -44,6 +45,13 @@ func cleanPreferences(edit *settings.PreferencesEdit) error {
 	}
 	if edit.Updates != nil && !slices.Contains([]string{settings.UpdatesAuto, settings.UpdatesNotify, settings.UpdatesOff}, *edit.Updates) {
 		return core.Errorf(core.ErrInvalid, "%q is not what to do about updates: use auto, notify or off", *edit.Updates)
+	}
+	if edit.ServerName != nil {
+		name := strings.Join(strings.Fields(cleanLine(*edit.ServerName)), " ")
+		if utf8.RuneCountInString(name) > maxServerName {
+			return core.Errorf(core.ErrInvalid, "a server's name can be %d characters at most", maxServerName)
+		}
+		edit.ServerName = &name
 	}
 	trim(edit.TrelloAPIKey)
 	trim(edit.TrelloAPIToken)

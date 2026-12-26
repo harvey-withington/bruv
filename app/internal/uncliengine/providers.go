@@ -1,6 +1,9 @@
 package uncliengine
 
-import "context"
+import (
+	"context"
+	"strings"
+)
 
 // UncliProvider is a CLI the engine's sessions can run on, for the settings'
 // choice of what chats open on.
@@ -33,7 +36,7 @@ func (e *Engine) Providers(ctx context.Context) []UncliProvider {
 		return out
 	}
 	for _, p := range e.core.Providers(ctx) {
-		q := UncliProvider{ID: p.ID, Name: p.Name, Ready: p.Ready, Reason: p.Reason, DefaultModel: p.DefaultModel, Models: []UncliModel{}}
+		q := UncliProvider{ID: p.ID, Name: p.Name, Ready: p.Ready, Reason: plainReason(p.Reason), DefaultModel: p.DefaultModel, Models: []UncliModel{}}
 		for _, m := range p.Models {
 			q.Models = append(q.Models, UncliModel{ID: m.ID, Label: m.Label})
 		}
@@ -41,3 +44,7 @@ func (e *Engine) Providers(ctx context.Context) []UncliProvider {
 	}
 	return out
 }
+
+// plainReason is UNCLI's reason without its "in this UNCLI yet": the page
+// says which computer the CLI is missing from, and "this" wouldn't.
+func plainReason(reason string) string { return strings.TrimSuffix(reason, " in this UNCLI yet") }

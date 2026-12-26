@@ -122,6 +122,7 @@ adds only layout.
 | `PairingCodeField` | `value` (bindable), `disabled?`, `hint` | The pairing code typed in, under Pairing code, with what it is for below. `ConnectForm` and `SignInScreen` |
 | `WaitingForApproval` | `hint` | "Waiting for approval on a paired device", turning, with what to allow there. `ConnectForm` and `SignInScreen` |
 | `ConnectForm` | `flow`, `oncancel?`, `children?` | The form that pairs with a server and the wait to be allowed: a pairing code first; the connection token only behind a quiet Other ways to connect… at the bottom. `children` is another way in shown between them (the connect screen's Pair this computer). `ConnectScreen` and `AddServerDialog` wrap it; `oncancel` adds Back |
+| `ServerNameField` | `preferences` | Settings, General: what the server in use is called on every device, its computer's name as the placeholder. Off, saying why, with a server too old to have one. See Connecting below |
 | `ServersPanel` | `visible?`; reads `session` | Settings, Servers: this computer's own server and the ones the desktop app is paired with. Use, rename, Forget, Add a server. See Connecting below |
 | `AddServerDialog` | `servers`, `onadded`, `onclose` | Adds a server to a `ServerList`: its address, checked, then `ConnectForm` |
 | `DevicesPanel` | `visible?`; reads `lib/access.svelte` | The paired devices: pair another, answer the ones waiting, rename, unpair. Self-contained, so it sits in any dialog or tab. Pair a device asks for the address first (`PairingAddress`) on the server's own computer with no Address devices use set |
@@ -444,21 +445,23 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
   makes it. Cancel can't take back what they saved.
 - CLI providers, through UNCLI, follow the API providers (`AIModelsPanel`'s
   `clis` snippet), as the other way to give chats a model. Two parts:
-  - This device (`components/ai/UncliChatSettings`), the form's `ui`
-    section: what this device's chats run on (BRUV's own, a CLI on this
-    computer, or one on the server), and with this computer's CLI chosen,
-    its CLIs and which one and model new chats open on, read from this
-    computer's UNCLI only then. With the server's chosen, the server's
-    part below sets its CLIs, and while the dialog's server setting doesn't
-    share them a warning line says where to (`serverShares`). In a browser
-    it is one line saying the device has no CLI and chats through the
-    server's.
-  - Chats through the server (`components/ai/ServerUncliSettings`), the `llm`
-    section's `chat_engine` and `uncli_runs_on`: BRUV's own engine, or the
-    server's CLIs, with a warning that every paired device then shares the
-    server's sign-in; once chosen, why the server's UNCLI can't run if it
-    can't, else its CLIs and the CLI new chats open on.
-  - Both list CLIs with `UncliCliList`: each ready, or why not, and Set up
+  - Chats in this app (`components/ai/UncliChatSettings`), only in the
+    desktop app: the form's `ui` section, what its chats run on (BRUV's
+    own, a CLI on this PC, or one on the server in use, each by name), and
+    with this PC's CLI chosen, its CLIs and which one and model new chats
+    open on, read from its UNCLI only then. With the server's chosen, the
+    server's part below sets its CLIs, and while the dialog's server
+    setting doesn't share them a warning line says where to
+    (`serverShares`).
+  - Chats on RIPPED, for phones and browsers
+    (`components/ai/ServerUncliSettings`, titled with the server's name),
+    the `llm` section's `chat_engine` and `uncli_runs_on`: BRUV's own
+    engine, or the server's CLIs, with a warning that every paired device
+    then shares its sign-in; once chosen, why its UNCLI can't run if it
+    can't, else its CLIs and the CLI new chats open on. A phone or browser
+    has only this part.
+  - Both list CLIs with `UncliCliList`, which says whose they are
+    (`computer`), as its `UncliSetupDialog` does: each ready, or why not, and Set up
     for each that isn't, which opens `UncliSetupDialog`: BRUV's own two
     steps, Install (with the download's progress) and Sign in, over UNCLI's
     client (`lib/chat/uncliSetup`). A CLI signs in its own way: by link (a
@@ -528,7 +531,18 @@ the one it has (any call or feed answered 401 calls `session.signOut()`).
   window only names one by id. Adding one saves it and switches nothing;
   Use switches, then `session.restart()` connects the window again.
   `session.local` says whether the server in use is the app's own,
-  `session.serverName` and `session.serverUrl` which it is.
+  `session.serverUrl` where it is.
+- A computer is always said by its server's name, never "the server",
+  "this computer" or "here", which mean another one on each device. A
+  server says its name (`GetServerIdentity`: the one set in Settings,
+  General with `ServerNameField`, else its computer's), so every device
+  calls it the same, unless the desktop app was given its own name for it.
+  `session.serverPlace` is the server in use for a sentence ("RIPPED", or
+  "DEVIANT (this PC)" for the desktop app's own), `session.serverLabel` the
+  same unmarked, for a chip or a list, and `session.localPlace` the desktop
+  app's own computer. Any string can say `{server}` and `{this_pc}`
+  without being given them (`lib/i18n`). Tests name them with `usingServer`
+  (`lib/session.fixtures`).
 - The desktop app is never locked out by another server: when that one
   is out of reach, or has unpaired this device (said as such, not with
   the connect screen), `LoadError` offers Use this computer.
@@ -884,7 +898,7 @@ to know of the server's AI settings.
 - Create with AI, in a card's chat, sends what is typed as a fill-in
   turn: the AI's changes are made at once, whatever the mode.
 - `ChatSurface` is what a card's and a project's chat mount: `ChatPanel`,
-  or, where the device chose a CLI (Settings → AI, Chats run on; decision
+  or, where the device chose a CLI (Settings → AI, Chats in this app run on; decision
   0011), `UncliChat`, UNCLI's `<uncli-chat>` on this computer's UNCLI or,
   where the desktop chose the server's, the server's; in a browser, where
   the server offers its UNCLI, on the server's. A desktop that chose the
@@ -903,12 +917,14 @@ to know of the server's AI settings.
   `UncliPlace`): where UNCLI is, the token, and where a chat's session is
   kept, on this computer (`Shell.GetLocalUncliChat`, with the server in
   use, whose board tools its CLI then gets) or on the server
-  (`GetUncliChat`). Its bar, on every CLI chat (with or without a close button), says whose
-  computer's CLIs answer: this one's, this one's and not the server it
-  uses, or the server's by name (`session.serverLabel`), since UNCLI's
-  setup steps don't say. A session that can't
-  start (its CLI not set up) is said above the element, which still shows
-  UNCLI's setup steps, with Try again. When the shown session's CLI
+  (`GetUncliChat`). Its bar, on every CLI
+  chat (with or without a close button), says which CLI answers and on
+  which computer ("Antigravity CLI on RIPPED"), since UNCLI's setup steps
+  don't say. A session that can't start is said above the element with Try
+  again (`UncliSessionProblem`); where its CLI isn't ready (not installed,
+  too old for this BRUV, signed out), it says that and where, with Set up
+  right there, and the element, whose own setup steps may be another
+  CLI's, is hidden until the session opens. When the shown session's CLI
   can't use the board tools (UNCLI gives them to Claude Code and
   Antigravity; `lib/chat/boardTools`, from the element's `uncli-runs-on`), a
   line above the element says so. The AI's mode (Chat, Suggest, Edit, for

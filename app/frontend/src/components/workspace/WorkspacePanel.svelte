@@ -43,7 +43,7 @@
 
   /** Where the files are for this device: here, when it is the server or has its own copy. */
   const here = $derived(workspace ? new DeviceFiles(vault.repoId, workspace.project_id, workspace.id) : null)
-  const tier = $derived(local || here?.reachable ? t('workspace.tier_local') : t('workspace.tier_remote', { server: session.serverName }))
+  const tier = $derived(local || here?.reachable ? t('workspace.tier_local') : t('workspace.tier_remote', { server: session.serverLabel }))
 
   $effect(() => {
     const id = projectId

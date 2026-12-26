@@ -6,7 +6,7 @@
 // it chats through the server's UNCLI when the server's AI settings offer
 // it (LLMConfig.chat_engine). A chat that should run on UNCLI but can't
 // now keeps to BRUV's own engine and says why.
-import type { LocalUncli, ServerApi, ServerUncli, SettingsKind, ShellApi, UIPreferences } from '../api/contract.gen'
+import type { LocalUncli, ServerApi, ServerUncli, SettingsKind, ShellApi, UIPreferences, UncliProvider } from '../api/contract.gen'
 import { errorMessage } from '../toast.svelte'
 
 /** Why a chat that should be on UNCLI is on BRUV's own engine. */
@@ -30,6 +30,8 @@ export interface UncliPlace extends UncliReach {
   getChat(meta: string): Promise<string>
   /** Records a session as a chat's; '' forgets it. */
   setChat(meta: string, session: string): Promise<void>
+  /** The CLIs there, each ready or why not. */
+  listProviders(): Promise<UncliProvider[]>
 }
 
 export type ChatEngineChoice =
@@ -63,6 +65,7 @@ export function resolveDeviceEngine(prefs: DevicePrefs | null, shell: ShellApi, 
       token: local.token,
       getChat: (meta) => shell.getLocalUncliChat(meta),
       setChat: (meta, session) => shell.updateLocalUncliChat(meta, session),
+      listProviders: () => shell.listLocalUncliProviders(),
     },
   }
 }
@@ -94,6 +97,7 @@ export function resolveServerEngine(server: ServerApi, reach: ServerReach, statu
       token: reach.token,
       getChat: (meta) => server.getUncliChat(meta),
       setChat: (meta, session) => server.updateUncliChat(meta, session),
+      listProviders: () => server.listUncliProviders(),
     },
   }
 }

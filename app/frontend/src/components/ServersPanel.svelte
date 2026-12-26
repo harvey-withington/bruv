@@ -24,7 +24,7 @@
     visible?: FieldVisible
   }
   let { visible = allVisible }: Props = $props()
-  const servers = new ServerList(session.shell, () => session.restart())
+  const servers = new ServerList(session.shell, () => session.restart(), undefined, (id, name) => session.renamed(id, name))
   let adding = $state(false)
   let renaming = $state<string | null>(null)
 
@@ -75,10 +75,10 @@
       <li>
         <Monitor size={18} />
         <div class="grow">
-          <strong>{t('servers.this_computer')}</strong>
+          <strong>{session.localPlace}</strong>
           <span class="where">{t('servers.this_computer_hint')}</span>
         </div>
-        {@render useButton('', t('servers.this_computer'))}
+        {@render useButton('', session.localPlace)}
       </li>
       {#each servers.servers as server (server.id)}
         <li>

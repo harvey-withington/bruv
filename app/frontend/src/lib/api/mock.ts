@@ -22,6 +22,10 @@ export interface Stubs {
   local?: boolean
   /** What the saved server in use is called. */
   serverName?: string
+  /** Which saved server it is. */
+  connectionId?: string
+  /** What the desktop app's own server is called. */
+  localName?: string
 }
 
 export interface MockFeed<E = RepoEvents> {
@@ -83,6 +87,8 @@ export function mockBackend(stubs: Stubs = {}): MockBackend {
     token: 'test-token',
     local: stubs.local ?? stubs.shell != null,
     serverName: stubs.serverName ?? '',
+    connectionId: stubs.connectionId ?? '',
+    localName: stubs.localName ?? '',
     feed: repo.feed,
     serverFeed: server.feed,
     get reconnects() {

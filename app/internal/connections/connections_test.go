@@ -81,6 +81,27 @@ func TestCreateKeepsAServerAndItsTokenOutOfTheList(t *testing.T) {
 	}
 }
 
+func TestAServerIsCalledByItsOwnNameUntilTheUserNamesIt(t *testing.T) {
+	store, _ := open(t)
+	made := must(store.Create(ConnectionDraft{URL: "http://ripped.tail1234.ts.net:9870", DeviceToken: "t"}))(t)
+	if got := must(store.LearnName(made.ID, "RIPPED"))(t); got.Name != "RIPPED" {
+		t.Errorf("learnt = %+v", got)
+	}
+	// The server was renamed: so is the entry.
+	if got := must(store.LearnName(made.ID, "Home"))(t); got.Name != "Home" {
+		t.Errorf("learnt again = %+v", got)
+	}
+	if active := must(store.List())(t).Connections[0]; active.Name != "Home" {
+		t.Errorf("listed = %+v", active)
+	}
+	must(store.Rename(made.ID, "My server"))(t)
+	if got := must(store.LearnName(made.ID, "RIPPED"))(t); got.Name != "My server" {
+		t.Errorf("the user's name was replaced: %+v", got)
+	}
+	_, err := store.LearnName("nobody", "x")
+	wantCode(t, err, core.ErrNotFound)
+}
+
 func TestAServerWithNoNameIsCalledByItsHost(t *testing.T) {
 	store, _ := open(t)
 	if made := must(store.Create(ConnectionDraft{URL: "ripped.tail1234.ts.net:9870", DeviceToken: "t"}))(t); made.Name != "ripped.tail1234.ts.net" || made.URL != "http://ripped.tail1234.ts.net:9870" {

@@ -101,7 +101,7 @@ export async function connect(onUnauthorized?: () => void, shell: ShellApi | nul
   let backend: Backend
   if (shell) {
     const active = await shell.getActiveServer()
-    backend = httpBackend({ url: active.url, token: active.token, local: active.local, name: active.name, onUnauthorized: active.local ? undefined : onUnauthorized }, shell)
+    backend = httpBackend({ url: active.url, token: active.token, local: active.local, name: active.name, connectionId: active.connection_id, localName: active.local_name, onUnauthorized: active.local ? undefined : onUnauthorized }, shell)
   } else {
     const token = savedToken()
     if (!token) return null

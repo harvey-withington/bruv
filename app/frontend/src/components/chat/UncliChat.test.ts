@@ -2,13 +2,19 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockBackend } from '../../lib/api/mock'
+import type { UncliProvider } from '../../lib/api/contract.gen'
 import type { UncliHost, UncliPlace } from '../../lib/chat/engine.svelte'
 import { defineFakeUncliChat, findUncliChat } from '../../lib/chat/uncli.fixtures'
-import { session } from '../../lib/session.svelte'
+import { usingServer } from '../../lib/session.fixtures'
 import { VaultStore } from '../../lib/vault.svelte'
 import UncliChat from './UncliChat.svelte'
 
 vi.mock('@goodegg/uncli-chat/element', () => ({}))
+
+const providers: UncliProvider[] = [
+  { id: 'claude', name: 'Claude Code', ready: true, models: [] },
+  { id: 'codex', name: 'Codex', ready: true, models: [] },
+]
 
 function place(recorded = '', host: UncliHost = 'device') {
   return {
@@ -17,6 +23,7 @@ function place(recorded = '', host: UncliHost = 'device') {
     token: 'tok',
     getChat: vi.fn(async () => recorded),
     setChat: vi.fn(async () => {}),
+    listProviders: vi.fn(async () => providers),
   } satisfies UncliPlace
 }
 
@@ -29,12 +36,6 @@ function setup(at = place()) {
 
 beforeAll(defineFakeUncliChat)
 afterEach(() => vi.restoreAllMocks())
-
-/** The window on its own server (null), or on another one, by name. */
-function using(server: string | null) {
-  vi.spyOn(session, 'local', 'get').mockReturnValue(server === null)
-  vi.spyOn(session, 'serverLabel', 'get').mockReturnValue(server ?? '')
-}
 
 describe('UncliChat', () => {
   it("shows UNCLI's chat at its place, signed in with its token", async () => {
@@ -75,24 +76,37 @@ describe('UncliChat', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it("sets up the chat's own CLI, with UNCLI's steps, which may be another's, out of sight", async () => {
+    const at = place()
+    at.getChat.mockRejectedValueOnce(new Error("Claude Code isn't installed"))
+    at.listProviders.mockResolvedValueOnce([{ ...providers[0]!, ready: false, reason: "Claude Code isn't installed" }])
+    usingServer(null, 'DEVIANT')
+    setup(at)
+    const el = await findUncliChat()
+    expect(await screen.findByRole('button', { name: 'Set up' })).toBeInTheDocument()
+    expect(el).not.toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await vi.waitFor(() => expect(el).toBeVisible())
+  })
+
   it('closes from its own bar, which says whose CLIs answer', async () => {
-    using(null)
+    usingServer(null, 'DEVIANT')
     const { onclose } = setup(place('s1'))
     await userEvent.click(screen.getByRole('button', { name: 'Close card detail' }))
     expect(onclose).toHaveBeenCalledOnce()
-    expect(screen.getByText('CLIs on this computer, through UNCLI')).toBeInTheDocument()
+    expect(screen.getByText('Claude Code on DEVIANT (this PC)')).toBeInTheDocument()
   })
 
   it("says the CLIs are this computer's, not the server's it uses", () => {
-    using('RIPPED')
+    usingServer('RIPPED', 'DEVIANT')
     setup(place('s1'))
-    expect(screen.getByText('CLIs on this computer, not on RIPPED, through UNCLI')).toBeInTheDocument()
+    expect(screen.getByText('Claude Code on DEVIANT (this PC)')).toBeInTheDocument()
   })
 
   it('says whose CLIs answer with no close button too, as in the project chat', () => {
-    using(null)
+    usingServer(null, 'DEVIANT')
     render(UncliChat, { vault: new VaultStore('r1', mockBackend().repo('r1')), chat: { kind: 'project', id: 'p1' }, place: place('s1'), title: 'Trip', about: '', runsOn: null })
-    expect(screen.getByText('CLIs on this computer, through UNCLI')).toBeInTheDocument()
+    expect(screen.getByText('A CLI on DEVIANT (this PC)')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /close/i })).toBeNull()
   })
 
@@ -107,9 +121,13 @@ describe('UncliChat', () => {
     expect(await screen.findByText(line)).toBeInTheDocument()
   })
 
-  it("says when the CLIs are the server's", () => {
-    using('RIPPED')
+  it("says when the CLI is the server's, by what the shown session runs on", async () => {
+    usingServer('RIPPED', 'DEVIANT')
     setup(place('s1', 'server'))
-    expect(screen.getByText('CLIs on RIPPED, the server, through UNCLI')).toBeInTheDocument()
+    expect(screen.getByText('Claude Code on RIPPED')).toBeInTheDocument()
+    const el = await findUncliChat()
+    await vi.waitFor(() => expect(el.session).toBe('s1'))
+    el.reportRunsOn('codex')
+    expect(await screen.findByText('A CLI on RIPPED')).toBeInTheDocument()
   })
 })

@@ -29,7 +29,7 @@
 
   type Step = 'choose' | 'folder' | 'templates' | 'fill'
   const id = $props.id()
-  const server = $derived(session.serverName)
+  const server = $derived(session.serverLabel)
   let step = $state<Step>('choose')
   let path = $state('')
   let template = $state<FolderTemplate | null>(null)

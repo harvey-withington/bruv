@@ -36,7 +36,7 @@
   const launchHint = $derived.by(() => {
     // In a browser, why the folder can't be opened says it for both.
     if (!thisComputer.available) return ''
-    if (!thisComputer.local) return t('workspace.device.launch_own_server', { server: session.serverName })
+    if (!thisComputer.local) return t('workspace.device.launch_own_server', { server: session.serverLabel })
     return workspace.launch_command ? t('workspace.device.launch_runs', { command: workspace.launch_command }) : t('workspace.device.launch_needs_command')
   })
 
@@ -69,7 +69,7 @@
     <GitCommitHorizontal size={13} />
     <span>{t('workspace.settings.commit_text')}</span>
   </label>
-  <p class="hint">{published ? t('workspace.settings.commit_hint', { server: session.serverName }) : t('workspace.settings.commit_needs_publishing')}</p>
+  <p class="hint">{published ? t('workspace.settings.commit_hint', { server: session.serverLabel }) : t('workspace.settings.commit_needs_publishing')}</p>
 </div>
 
 <style>

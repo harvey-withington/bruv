@@ -29,7 +29,7 @@ describe('thisComputer', () => {
     await desktopSession({}, elsewhere)
     expect(thisComputer.available).toBe(true)
     expect(thisComputer.local).toBe(false)
-    expect(session.serverName).toBe('Home')
+    expect(session.serverLabel).toBe('Home')
     expect(session.serverUrl).toBe('http://ripped:9870')
   })
 

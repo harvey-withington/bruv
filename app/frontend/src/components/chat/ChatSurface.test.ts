@@ -72,7 +72,7 @@ describe('ChatSurface', () => {
 
   it("keeps to BRUV's own in the desktop app, saying where to share them, when the server it chose doesn't share its CLIs", async () => {
     await setup({ chat_engine: 'server' }, {}, { getUncli: async () => ({ offered: false, ready: true }) })
-    expect(await screen.findByRole('status')).toHaveTextContent("the server doesn't share its CLIs")
+    expect(await screen.findByRole('status')).toHaveTextContent("Home doesn't share its CLIs")
   })
 
   it("is the server's UNCLI in a browser when the server offers it", async () => {
@@ -91,7 +91,7 @@ describe('ChatSurface', () => {
 
   it("keeps to BRUV's own in a browser, saying why, when the server's UNCLI can't run", async () => {
     await inBrowser({ offered: true, ready: false, reason: 'service_account', account: 'LocalSystem' })
-    expect(await screen.findByRole('status')).toHaveTextContent("the server runs as Windows' LocalSystem account")
+    expect(await screen.findByRole('status')).toHaveTextContent("BRUV on ripped runs as Windows' LocalSystem account")
   })
 
   it("opens a browser's new chat on the CLI the server chose, once it has read it", async () => {

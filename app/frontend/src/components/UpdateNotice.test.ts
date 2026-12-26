@@ -56,7 +56,7 @@ describe('UpdateNotice', () => {
 
   it('offers the download where the computer can\'t install it itself', () => {
     setup(updateStatus({ blocked: 'no_task' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/Updates aren't set up on this computer/)
+    expect(screen.getByRole('status')).toHaveTextContent(/Updates aren't set up on the server/)
     expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', 'https://example.test/releases/2.1.0')
     expect(screen.queryByRole('button', { name: 'Update now' })).not.toBeInTheDocument()
   })

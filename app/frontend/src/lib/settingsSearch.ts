@@ -19,6 +19,7 @@ const FIELDS: readonly SettingsField[] = [
   { tab: 'general', key: 'sidebar_width', words: 'sidebar width' },
   { tab: 'general', key: 'type_badge_display', words: 'category type badges' },
   { tab: 'general', key: 'default_category_name', words: 'default category name' },
+  { tab: 'general', key: 'server_name', words: 'server name computer called rename' },
   { tab: 'general', key: 'updates', words: 'updates update newer version install' },
   { tab: 'general', key: 'inbox_recent_cards_limit', words: 'inbox recently updated card limit' },
   { tab: 'general', key: 'inbox_activity_limit', words: 'inbox activity limit' },

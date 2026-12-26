@@ -20,7 +20,7 @@ export class DeviceFiles {
     this.#repoId = repoId
     this.#projectId = projectId
     const shell = thisComputer.local ? null : session.shell
-    this.#copy = shell && workspaceId ? localCopyOf(shell, repoId, workspaceId, session.serverName) : null
+    this.#copy = shell && workspaceId ? localCopyOf(shell, repoId, workspaceId, session.serverLabel) : null
     if (this.#copy && !this.#copy.info) void this.#copy.refresh()
   }
 
@@ -33,7 +33,7 @@ export class DeviceFiles {
   /** Why they can't be, in a line; '' when they can. */
   get why(): string {
     if (this.reachable) return ''
-    return thisComputer.available ? t('workspace.device.needs_copy', { server: session.serverName }) : t('workspace.device.needs_desktop')
+    return thisComputer.available ? t('workspace.device.needs_copy', { server: session.serverLabel }) : t('workspace.device.needs_desktop')
   }
 
   /** Opens a file or folder in the program this computer uses for it; '' is the workspace's own folder. */

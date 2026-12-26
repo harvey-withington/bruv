@@ -2,9 +2,9 @@
   import { untrack } from 'svelte'
   import { Cpu, X } from 'lucide-svelte'
   import type { UncliChat } from '@goodegg/uncli-chat/element'
-  import type { ChatRef, UncliRunsOn } from '../../lib/api/contract.gen'
+  import type { ChatRef, UncliProvider, UncliRunsOn } from '../../lib/api/contract.gen'
   import { followBruv } from '../../lib/bruvLinks'
-  import { cliHasBoardTools, followRunsOn } from '../../lib/chat/boardTools'
+  import { cliHasBoardTools, cliName, followRunsOn } from '../../lib/chat/boardTools'
   import type { UncliPlace } from '../../lib/chat/engine.svelte'
   import { enterKey } from '../../lib/chat/enterKey.svelte'
   import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, turnContext, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
@@ -14,6 +14,7 @@
   import { theme } from '../../lib/theme.svelte'
   import { errorMessage, showToast } from '../../lib/toast.svelte'
   import type { VaultStore } from '../../lib/vault.svelte'
+  import UncliSessionProblem from './UncliSessionProblem.svelte'
 
   // A card's or a project's chat on a CLI, through UNCLI (decision 0011):
   // this computer's, in the desktop app, or the server's, for a browser.
@@ -42,25 +43,23 @@
   let loaded = $state(false)
   /** The element couldn't be loaded: nothing to show but why. */
   let error = $state('')
-  /** The chat's session couldn't be opened: said above the element, which
-   *  still shows UNCLI's setup steps where its CLI isn't ready yet. */
+  /** The chat's session couldn't be opened: said above the element. */
   let sessionError = $state('')
+  /** The CLI that has to be set up before it can be. UNCLI's own setup
+   *  steps, which may be another CLI's, are out of sight meanwhile. */
+  let missing = $state<UncliProvider | null>(null)
   /** Counts Try again, which opens the session afresh. */
   let attempt = $state(0)
   let el = $state<UncliChat | null>(null)
   /** The CLI the shown session runs on, once the element knows. */
   let runningOn = $state<string | null>(null)
   const meta = $derived(chatMeta(vault.repoId, chat))
-  /** Whose computer the CLI runs on, said in the bar of every chat: its
-   *  setup steps (UNCLI's) don't say, and a desktop app on another server
-   *  still runs its own CLIs. */
-  const via = $derived(
-    place.host === 'server'
-      ? t('uncli.via_server', { server: session.serverLabel })
-      : session.local
-        ? t('uncli.via')
-        : t('uncli.via_here_not_server', { server: session.serverLabel }),
-  )
+  /** The computer the CLI runs on, by name, said in the bar of every chat:
+   *  UNCLI's setup steps don't say, and a desktop app on another server
+   *  may still run its own CLIs. */
+  const computer = $derived(place.host === 'server' ? session.serverPlace : session.localPlace)
+  const cli = $derived(cliName(runningOn ?? runsOn?.provider ?? null))
+  const via = $derived(cli ? t('uncli.via', { cli, computer }) : t('uncli.on', { computer }))
 
   $effect(() => {
     const target = el
@@ -120,6 +119,7 @@
         runsOn: () => chosenRunsOn(runsOn),
       }
       sessionError = ''
+      missing = null
       openChatSession(target, sessions).catch((e: unknown) => (sessionError = t('uncli.error.session', { error: errorMessage(e) })))
       return followChatSessions(target, sessions, (e) => showToast(t('uncli.error.session', { error: errorMessage(e) }), 'error'))
     })
@@ -137,15 +137,12 @@
     <p class="uncli-note error" role="alert">{error}</p>
   {:else if loaded}
     {#if sessionError}
-      <p class="uncli-note error" role="alert">
-        {sessionError}
-        <button class="btn subtle" onclick={() => attempt++}>{t('common.retry')}</button>
-      </p>
+      <UncliSessionProblem error={sessionError} {place} {runsOn} {computer} bind:missing onretry={() => attempt++} />
     {/if}
     {#if runningOn && !cliHasBoardTools(runningOn)}
       <p class="uncli-note">{t('uncli.no_board_tools')}</p>
     {/if}
-    <uncli-chat bind:this={el} src={place.url} scheme={theme.current} link-schemes={UNCLI_LINK_SCHEMES} storage-key="bruv-chat"></uncli-chat>
+    <uncli-chat bind:this={el} hidden={missing !== null} src={place.url} scheme={theme.current} link-schemes={UNCLI_LINK_SCHEMES} storage-key="bruv-chat"></uncli-chat>
   {:else}
     <p class="uncli-note">{t('common.loading')}</p>
   {/if}
@@ -181,6 +178,9 @@
     flex: 1;
     min-height: 0;
     min-width: 0;
+  }
+  uncli-chat[hidden] {
+    display: none;
   }
   .uncli-note {
     margin: 1rem;

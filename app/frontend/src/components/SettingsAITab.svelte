@@ -10,8 +10,8 @@
   import UncliChatSettings from './ai/UncliChatSettings.svelte'
 
   // Settings, AI, as 1.0's: the API providers and their models, then the
-  // CLI providers (what this device's chats run on, and those of devices
-  // without a CLI), which model serves each task and the routers, what
+  // CLI providers (in the desktop app, what its own chats run on; then what
+  // phones and browsers chat on through the server), which model serves each task and the routers, what
   // agents run on, then how the AI behaves. All of it is saved with the dialog.
   interface Props {
     form: SettingsForm
@@ -32,8 +32,9 @@
       <section aria-labelledby="{id}-clis">
         <div class="field-section-label" id="{id}-clis">{t('uncli.section')}</div>
         <p class="field-hint">{t('uncli.section_hint')}</p>
-        <div class="field-subsection-label">{t('uncli.engine.section')}</div>
-        <UncliChatSettings ui={form.ui.draft} shell={form.shell} serverShares={llm ? llm.chat_engine === 'uncli' : null} />
+        {#if form.shell && form.ui.draft}
+          <UncliChatSettings ui={form.ui.draft} shell={form.shell} serverShares={llm ? llm.chat_engine === 'uncli' : null} />
+        {/if}
         {#if llm}
           <div class="field-subsection-label">{t('uncli.server.section')}</div>
           <ServerUncliSettings {llm} saved={form.llm.loaded} server={form.server} reach={{ url: `${session.serverUrl}/uncli`, token: session.token }} />

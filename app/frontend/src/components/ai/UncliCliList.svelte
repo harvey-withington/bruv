@@ -14,14 +14,17 @@
     /** Null while they are being read. */
     providers: UncliProvider[] | null
     error: string
+    /** The computer they are on, by name: a list always says whose it is. */
+    computer: string
     /** Where UNCLI is reached to set a CLI up; null: it can't be, for the reason in `unavailable`. */
     reach: UncliReach | null
     unavailable?: string
     /** After setting up: the CLIs are read again. */
     onchanged: () => void
   }
-  let { providers, error, reach, unavailable = '', onchanged }: Props = $props()
+  let { providers, error, computer, reach, unavailable = '', onchanged }: Props = $props()
 
+  const id = $props.id()
   let settingUp = $state<UncliProvider | null>(null)
 
   function closeSetup(): void {
@@ -35,9 +38,10 @@
 {:else if !providers}
   <p class="field-hint" aria-busy="true">{t('uncli.cli.checking')}</p>
 {:else if providers.length === 0}
-  <p class="field-hint">{t('uncli.runs_on.none')}</p>
+  <p class="field-hint">{t('uncli.runs_on.none', { computer })}</p>
 {:else}
-  <ul class="clis" aria-label={t('uncli.cli.list')}>
+  <span class="field-label" id="{id}-list">{t('uncli.cli.list', { computer })}</span>
+  <ul class="clis" aria-labelledby="{id}-list">
     {#each providers as provider (provider.id)}
       <li class="cli">
         <span class="cli-mark" class:ready={provider.ready}>
@@ -62,7 +66,7 @@
 {/if}
 
 {#if settingUp && reach}
-  <UncliSetupDialog {reach} provider={settingUp} onclose={closeSetup} />
+  <UncliSetupDialog {reach} {computer} provider={settingUp} onclose={closeSetup} />
 {/if}
 
 <style>

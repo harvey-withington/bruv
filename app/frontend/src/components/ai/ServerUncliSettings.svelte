@@ -3,6 +3,7 @@
   import type { LLMConfig, ServerApi, ServerUncli, UncliProvider } from '../../lib/api/contract.gen'
   import type { UncliReach } from '../../lib/chat/engine.svelte'
   import { t } from '../../lib/i18n'
+  import { session } from '../../lib/session.svelte'
   import { errorMessage } from '../../lib/toast.svelte'
   import RunsOnSelect from './RunsOnSelect.svelte'
   import UncliCliList from './UncliCliList.svelte'
@@ -46,7 +47,7 @@
       providers = await server.listUncliProviders()
       listError = ''
     } catch (e) {
-      listError = t('uncli.error.server_providers', { error: errorMessage(e) })
+      listError = t('uncli.error.providers', { computer: session.serverPlace, error: errorMessage(e) })
     }
   }
 
@@ -77,7 +78,7 @@
   <label class="field-label" for="{id}-server-engine">{t('uncli.server.label')}</label>
   <select id="{id}-server-engine" bind:value={llm.chat_engine}>
     <option value="builtin">{t('uncli.engine.builtin')}</option>
-    <option value="uncli">{t('uncli.server.uncli')}</option>
+    <option value="uncli">{t('uncli.on', { computer: session.serverPlace })}</option>
   </select>
   {#if uncli}
     <span class="field-hint warning" role="note">{t('uncli.server.warning')}</span>
@@ -90,7 +91,7 @@
 </div>
 
 {#if uncli && status?.ready}
-  <UncliCliList {providers} error={listError} reach={setupReach} unavailable={t('uncli.cli.save_first')} onchanged={() => void readProviders()} />
+  <UncliCliList {providers} computer={session.serverPlace} error={listError} reach={setupReach} unavailable={t('uncli.cli.save_first')} onchanged={() => void readProviders()} />
   {#if providers?.length}
     <RunsOnSelect {providers} value={llm.uncli_runs_on} onchange={(r) => (llm.uncli_runs_on = r)} />
   {/if}

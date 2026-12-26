@@ -78,7 +78,7 @@ describe('App', () => {
   })
 
   it('in the desktop app using another server that is out of reach, offers its own instead', async () => {
-    const updateActiveConnection = vi.fn(async () => ({ url: 'http://127.0.0.1:9870', token: 't', local: true, connection_id: '', name: '' }))
+    const updateActiveConnection = vi.fn(async () => ({ url: 'http://127.0.0.1:9870', token: 't', local: true, connection_id: '', name: '', local_name: 'DEVIANT' }))
     const remote = backend({ getBuildInfo: () => Promise.reject(new ApiError("BRUV isn't answering.", 'unavailable')) }, { shell: { updateActiveConnection }, local: false, serverName: 'Home' })
     vi.mocked(connect).mockResolvedValueOnce(remote)
     vi.mocked(connect).mockResolvedValue(backend({}, { shell: {} }))

@@ -18,7 +18,7 @@ describe('AgentSchedule', () => {
     const { preview } = await setup()
     const upcoming = await screen.findByRole('list', { name: 'Next runs' })
     expect(within(upcoming).getAllByRole('listitem').map((row) => row.textContent)).toEqual(['2026-03-01 12:00', '2026-03-01 18:00'])
-    expect(screen.getByText("Times are in the server's local time.")).toBeInTheDocument()
+    expect(screen.getByText("Times are in the local time of the server.")).toBeInTheDocument()
     expect(preview).toHaveBeenCalledExactlyOnceWith({ schedule: '6h', start_date: null, end_date: null, active_window_start: '', active_window_end: '', timezone: '' })
   })
 

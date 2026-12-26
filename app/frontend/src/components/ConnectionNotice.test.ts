@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { access, LOST_AFTER_MS } from '../lib/access.svelte'
 import { mockBackend } from '../lib/api/mock'
 import { PROTOCOL } from '../lib/api/pairing'
+import { usingServer } from '../lib/session.fixtures'
 import { offline, offlineView } from '../lib/offline.svelte'
 import { keptVault, offlineVault } from '../lib/offline.fixtures'
 import ConnectionNotice from './ConnectionNotice.svelte'
@@ -11,7 +12,10 @@ import ConnectionNotice from './ConnectionNotice.svelte'
 const speaking = (protocol: number) => mockBackend({ server: { listPairingRequests: async () => [] }, version: async () => ({ version: '2.0.0', desktop: false, protocol, capabilities: [] }) })
 
 beforeEach(() => access.detach())
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 describe('ConnectionNotice', () => {
   it('says nothing while the line is up and the versions agree', async () => {
@@ -40,9 +44,10 @@ describe('ConnectionNotice', () => {
   })
 
   it('warns of an older server until dismissed, and remembers that for this pair of versions', async () => {
+    usingServer('RIPPED')
     access.attach(speaking(PROTOCOL - 1))
     const first = render(ConnectionNotice)
-    expect(await screen.findByRole('status')).toHaveTextContent('This server runs an older BRUV than this app.')
+    expect(await screen.findByRole('status')).toHaveTextContent('RIPPED runs an older BRUV than this app.')
     expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
@@ -53,9 +58,10 @@ describe('ConnectionNotice', () => {
   })
 
   it('offers to reload a page the server has outgrown', async () => {
+    usingServer('RIPPED')
     access.attach(speaking(PROTOCOL + 1))
     render(ConnectionNotice)
-    expect(await screen.findByRole('status')).toHaveTextContent('The server has been updated since this page was loaded.')
+    expect(await screen.findByRole('status')).toHaveTextContent('RIPPED has been updated since this page was loaded.')
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
   })
 

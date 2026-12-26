@@ -9,6 +9,7 @@ export interface ActiveServer {
   local: boolean
   connection_id: string
   name: string
+  local_name: string
 }
 
 export interface Activity {
@@ -611,6 +612,7 @@ export interface ConnectionDraft {
 
 export interface ConnectionEdit {
   name?: string | null
+  server_name?: string | null
 }
 
 export interface ConnectionInfo {
@@ -1038,6 +1040,7 @@ export interface Preferences {
   due_date_channels: string
   updates: string
   device_address?: string
+  server_name?: string
 }
 
 export interface PreferencesEdit {
@@ -1049,6 +1052,7 @@ export interface PreferencesEdit {
   due_date_channels?: string | null
   updates?: string | null
   device_address?: string | null
+  server_name?: string | null
 }
 
 export interface PresentingChanged {
@@ -1291,6 +1295,11 @@ export interface ServerHealth {
   server_name?: string
   server_version?: string
   started_at?: string
+}
+
+export interface ServerIdentity {
+  name: string
+  computer: string
 }
 
 export interface ServerUncli {
@@ -1710,6 +1719,8 @@ export interface ServerApi {
   getProfile(): Promise<Profile>
   /** GetPushStatus returns the server's Web Push public key, which a browser subscribes against, and whether the device that asks is subscribed. */
   getPushStatus(): Promise<PushStatus>
+  /** GetServerIdentity returns what this server is called and the name of the computer it runs on. */
+  getServerIdentity(): Promise<ServerIdentity>
   /** GetUncli returns whether devices without a CLI of their own may chat through this server's UNCLI (the chat engine that drives a CLI on the server's computer), and whether it runs. */
   getUncli(): Promise<ServerUncli>
   /** GetUncliChat returns the session of this server's UNCLI that is a chat's, by the chat's meta; "" when it has none yet. */
@@ -2090,7 +2101,7 @@ export interface ShellApi {
   listLocalUncliProviders(): Promise<UncliProvider[]>
   /** UpdateActiveConnection chooses the server the window uses from its next load: a saved server by its id, or "" for the one inside this desktop app. */
   updateActiveConnection(id: string): Promise<ActiveServer>
-  /** UpdateConnection renames a saved server. */
+  /** UpdateConnection renames a saved server, or keeps what it says it is called. */
   updateConnection(id: string, edit: ConnectionEdit): Promise<ConnectionInfo>
   /** UpdateLocalUncliChat records a session of this computer's UNCLI as a chat's, by the chat's meta, on the server in use; "" forgets it. Its CLI gets the board tools of that server. */
   updateLocalUncliChat(meta: string, session: string): Promise<void>
@@ -2104,7 +2115,7 @@ export interface ShellApi {
 
 /** Each scope's methods, by the names they have on the wire. */
 export const methods = {
-  server: ['ApplyPairingRequest', 'ApplyUpdateCheck', 'ApplyUpdateInstall', 'CreateLLMAccount', 'CreatePairing', 'CreatePushSubscription', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeletePushSubscription', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'GetPushStatus', 'GetUncli', 'GetUncliChat', 'GetUpdateStatus', 'ListDeviceAddresses', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ListUncliProviders', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo', 'UpdateUncliChat'],
+  server: ['ApplyPairingRequest', 'ApplyUpdateCheck', 'ApplyUpdateInstall', 'CreateLLMAccount', 'CreatePairing', 'CreatePushSubscription', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeletePushSubscription', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'GetPushStatus', 'GetServerIdentity', 'GetUncli', 'GetUncliChat', 'GetUpdateStatus', 'ListDeviceAddresses', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ListUncliProviders', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo', 'UpdateUncliChat'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
   shell: ['ApplyDataFolderOpen', 'ApplySharingTailscale', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceCheckoutReveal', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetLocalUncli', 'GetLocalUncliChat', 'GetSharing', 'GetSharingStatus', 'GetUIPreferences', 'GetWorkspaceCheckout', 'ListConnections', 'ListLocalUncliProviders', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateLocalUncliChat', 'UpdateSharing', 'UpdateUIPreferences', 'UpdateWindowFocus'],
 } as const

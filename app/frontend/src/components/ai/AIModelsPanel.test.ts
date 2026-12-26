@@ -22,7 +22,7 @@ describe('AIModelsPanel', () => {
 
   it('says that keys are kept in the data folder, when that is so', async () => {
     await setup({ getLLMStatus: async () => ({ configured: false, key_storage: 'file' }) })
-    expect(screen.getByText('This server has no keychain it can use, so API keys are kept in its data folder.')).toBeInTheDocument()
+    expect(screen.getByText('the server has no keychain BRUV can use, so API keys are kept in its data folder.')).toBeInTheDocument()
   })
 
   it('shows only the sections the search leaves on show', async () => {

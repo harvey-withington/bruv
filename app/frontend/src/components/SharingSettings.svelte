@@ -45,7 +45,7 @@
       <span class="field-label">{t('sharing.toggle')}</span>
       <input type="checkbox" bind:checked={draft.enabled} disabled={!own} />
     </label>
-    <span class="field-hint">{own ? t('sharing.hint') : t('sharing.hint_elsewhere', { server: session.serverName })}</span>
+    <span class="field-hint">{own ? t('sharing.hint') : t('sharing.hint_elsewhere', { server: session.serverLabel })}</span>
     {#if status?.error}
       <span class="field-hint failed" role="alert">{t('sharing.error', { error: status.error })}</span>
     {:else if status?.listening}

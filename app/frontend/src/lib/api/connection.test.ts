@@ -62,14 +62,14 @@ describe('connect, in the desktop app', () => {
   const shellFor = (active: ActiveServer) => desktopShell({ go: { bridge: { Shell: { GetActiveServer: async () => active } } } })
 
   it("uses the app's own server, whose vaults are on this computer", async () => {
-    const backend = await connect(undefined, shellFor({ url: 'http://127.0.0.1:9870', token: 'own', local: true, connection_id: '', name: '' }))
-    expect(backend).toMatchObject({ url: 'http://127.0.0.1:9870', local: true, serverName: '' })
+    const backend = await connect(undefined, shellFor({ url: 'http://127.0.0.1:9870', token: 'own', local: true, connection_id: '', name: '', local_name: 'DEVIANT' }))
+    expect(backend).toMatchObject({ url: 'http://127.0.0.1:9870', local: true, serverName: '', localName: 'DEVIANT' })
     expect(backend?.shell).not.toBeNull()
   })
 
   it('uses the saved server that was chosen', async () => {
-    const backend = await connect(undefined, shellFor({ url: 'http://ripped:9870', token: 'theirs', local: false, connection_id: 'c1', name: 'Home' }))
-    expect(backend).toMatchObject({ url: 'http://ripped:9870', local: false, serverName: 'Home' })
+    const backend = await connect(undefined, shellFor({ url: 'http://ripped:9870', token: 'theirs', local: false, connection_id: 'c1', name: 'Home', local_name: 'DEVIANT' }))
+    expect(backend).toMatchObject({ url: 'http://ripped:9870', local: false, serverName: 'Home', connectionId: 'c1', localName: 'DEVIANT' })
     expect(backend?.shell).not.toBeNull()
   })
 })

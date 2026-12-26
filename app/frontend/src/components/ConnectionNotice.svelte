@@ -44,14 +44,14 @@
   <div class="overlay" role="alertdialog" aria-modal="true" aria-label={t('connection.lost_title')}>
     <div class="panel">
       <h2>{t('connection.lost_title')}</h2>
-      <p>{t(elsewhere ? 'connection.lost_body' : 'connection.lost_body_remote', { name: session.serverName })}</p>
+      <p>{t(elsewhere ? 'connection.lost_body' : 'connection.lost_body_remote', { name: session.serverLabel })}</p>
       <div class="actions">
         <button class="primary" title={t('connection.retry_hint')} onclick={() => access.retry()}>{t('common.retry')}</button>
         <button class="secondary" title={t('offline.work_hint')} disabled={offline.cards.length === 0} onclick={() => workOffline()}>
           {t('offline.work_offline', { count: offline.cards.length })}
         </button>
         {#if elsewhere}
-          <button class="secondary" onclick={() => void useThisComputer()}>{t('servers.use_this_computer')}</button>
+          <button class="secondary" onclick={() => void useThisComputer()}>{t('servers.use_this_computer', { name: session.localPlace })}</button>
         {/if}
       </div>
       {#if offline.cards.length === 0}

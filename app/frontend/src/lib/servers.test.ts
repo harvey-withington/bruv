@@ -79,7 +79,7 @@ describe('ServerList', () => {
   })
 
   it('uses a server, and connects the window to it', async () => {
-    const updateActiveConnection = vi.fn(async () => ({ url: home.url, token: 't', local: false, connection_id: 'c1', name: 'Home' }))
+    const updateActiveConnection = vi.fn(async () => ({ url: home.url, token: 't', local: false, connection_id: 'c1', name: 'Home', local_name: 'DEVIANT' }))
     const { list, restart } = setup({ updateActiveConnection })
     await list.load()
     await list.use('c1')

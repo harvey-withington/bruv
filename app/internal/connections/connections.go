@@ -31,8 +31,13 @@ const fileName = "connections.json"
 // stays in this package and the shell: what the window is told is a
 // ConnectionInfo, and the token of the one in use.
 type Connection struct {
-	ID   string `json:"id"`
+	ID string `json:"id"`
+	// Name is what this device calls it: the address's host until the
+	// user names it.
 	Name string `json:"name"`
+	// ServerName is what the server calls itself, as last told. It is
+	// shown while the user hasn't given a name of their own.
+	ServerName string `json:"server_name,omitempty"`
 	// URL is the server's address, with no slash at the end.
 	URL string `json:"url"`
 	// DeviceToken is what the server gave this device when it was paired.
@@ -118,7 +123,24 @@ func (f stored) find(id string) int {
 }
 
 func info(c Connection) ConnectionInfo {
-	return ConnectionInfo{ID: c.ID, Name: c.Name, URL: c.URL, AddedAt: c.AddedAt}
+	return ConnectionInfo{ID: c.ID, Name: c.Label(), URL: c.URL, AddedAt: c.AddedAt}
+}
+
+// Label is what to call the server: the name the user gave it here, else
+// the server's own, else its host.
+func (c Connection) Label() string {
+	if c.ServerName != "" && (c.Name == "" || c.Name == hostOf(c.URL)) {
+		return c.ServerName
+	}
+	return c.Name
+}
+
+func hostOf(address string) string {
+	parsed, err := url.Parse(address)
+	if err != nil {
+		return ""
+	}
+	return parsed.Hostname()
 }
 
 // List returns the servers this device knows, in the order they were
@@ -243,8 +265,7 @@ func (s *Store) Create(draft ConnectionDraft) (ConnectionInfo, error) {
 	i := slices.IndexFunc(file.Connections, func(c Connection) bool { return c.URL == address })
 	if i < 0 {
 		if name == "" {
-			parsed, _ := url.Parse(address)
-			name = parsed.Hostname()
+			name = hostOf(address)
 		}
 		file.Connections = append(file.Connections, Connection{ID: uuid.NewString(), Name: name, URL: address, AddedAt: s.now().UTC()})
 		i = len(file.Connections) - 1
@@ -272,6 +293,27 @@ func (s *Store) Rename(id, name string) (ConnectionInfo, error) {
 		return ConnectionInfo{}, noSuch(id)
 	}
 	file.Connections[i].Name = name
+	return info(file.Connections[i]), s.write(file)
+}
+
+// LearnName keeps what a server calls itself, and returns the server as it
+// is now called here: a name the user gave it stays.
+func (s *Store) LearnName(id, name string) (ConnectionInfo, error) {
+	name = strings.TrimSpace(name)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	file, err := s.read()
+	if err != nil {
+		return ConnectionInfo{}, err
+	}
+	i := file.find(id)
+	if i < 0 {
+		return ConnectionInfo{}, noSuch(id)
+	}
+	if file.Connections[i].ServerName == name {
+		return info(file.Connections[i]), nil
+	}
+	file.Connections[i].ServerName = name
 	return info(file.Connections[i]), s.write(file)
 }
 

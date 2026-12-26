@@ -16,14 +16,14 @@ const claude = { id: 'claude', name: 'Claude Code', ready: false, models: [] }
 function open(cli: Partial<CLIStatus>) {
   backend.current = mockBackend({ cli })
   const onclose = vi.fn()
-  render(UncliSetupDialog, { reach: { url: 'http://ripped:9870/uncli', token: 'phone' }, provider: claude, onclose })
+  render(UncliSetupDialog, { reach: { url: 'http://ripped:9870/uncli', token: 'phone' }, provider: claude, computer: 'RIPPED', onclose })
   return onclose
 }
 
 describe('UncliSetupDialog', () => {
   it('installs the CLI, then signs it in with the code the page shows', async () => {
     open({ installed: false, loggedIn: false })
-    expect(screen.getByRole('dialog', { name: 'Set up Claude Code' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Set up Claude Code on RIPPED' })).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'Install' }))
     expect(await screen.findByRole('progressbar')).toBeInTheDocument()
     expect(await screen.findByText(/Installed, version/, {}, { timeout: 5000 })).toBeInTheDocument()

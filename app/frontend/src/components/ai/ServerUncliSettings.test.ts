@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ServerUncli, UncliProvider } from '../../lib/api/contract.gen'
+import { usingServer } from '../../lib/session.fixtures'
 import { llmConfig, loadedForm } from '../settingsFixtures'
 import ServerUncliSettings from './ServerUncliSettings.svelte'
 
@@ -17,20 +18,23 @@ async function setup(engine: 'builtin' | 'uncli', status: ServerUncli = { offere
   return { llm, getUncli, listUncliProviders }
 }
 
+beforeEach(() => usingServer('RIPPED'))
+afterEach(() => vi.restoreAllMocks())
+
 describe('ServerUncliSettings', () => {
   it("chooses what phones and browsers chat through, warning that they share the server's sign-in", async () => {
     const { llm, getUncli } = await setup('builtin')
-    expect(screen.getByLabelText('Devices without a CLI chat through')).toHaveDisplayValue("BRUV's own engine")
+    expect(screen.getByLabelText('Phones and browsers chat on')).toHaveDisplayValue("BRUV's own engine")
     expect(getUncli).not.toHaveBeenCalled()
-    await userEvent.selectOptions(screen.getByLabelText('Devices without a CLI chat through'), "The server's CLIs, through UNCLI")
+    await userEvent.selectOptions(screen.getByLabelText('Phones and browsers chat on'), 'A CLI on RIPPED')
     expect(llm.chat_engine).toBe('uncli')
-    expect(screen.getByRole('note')).toHaveTextContent("signed in with that computer's accounts")
+    expect(screen.getByRole('note')).toHaveTextContent("signed in with the accounts there")
     await vi.waitFor(() => expect(getUncli).toHaveBeenCalledOnce())
   })
 
   it("lists the server's CLIs, set up from here once the choice is saved", async () => {
     await setup('uncli')
-    const clis = await screen.findByRole('list', { name: 'CLIs' })
+    const clis = await screen.findByRole('list', { name: 'CLIs on RIPPED' })
     expect(clis).toHaveTextContent("Claude Code isn't installed")
     expect(screen.getByRole('button', { name: 'Set up' })).toBeEnabled()
   })
@@ -50,11 +54,11 @@ describe('ServerUncliSettings', () => {
   it("says why the server's UNCLI can't run", async () => {
     await setup('uncli', { offered: true, ready: false, reason: 'service_account', account: 'LocalSystem' })
     expect(await screen.findByRole('alert')).toHaveTextContent("UNCLI won't run as Windows' LocalSystem account")
-    expect(screen.queryByRole('list', { name: 'CLIs' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'CLIs on RIPPED' })).toBeNull()
   })
 
   it('says when it failed to start', async () => {
     await setup('uncli', { offered: true, ready: false, reason: 'failed', detail: 'folder locked' })
-    expect(await screen.findByRole('alert')).toHaveTextContent("The server's UNCLI couldn't start (folder locked).")
+    expect(await screen.findByRole('alert')).toHaveTextContent("UNCLI couldn't start on RIPPED (folder locked).")
   })
 })

@@ -41,7 +41,7 @@
   }
 
   async function stop(): Promise<void> {
-    const sure = await askConfirm({ message: t('workspace.publish.stop_confirm', { server: session.serverName }) })
+    const sure = await askConfirm({ message: t('workspace.publish.stop_confirm', { server: session.serverLabel }) })
     if (sure) await vault.workspaces.update({ published: false }, 'workspace.publish.stop_error')
   }
 
@@ -52,7 +52,7 @@
 <section class="publishing" aria-label={t('workspace.publish.section')}>
   <span class="label">{t('workspace.publish.section')}</span>
   {#if stage === 'initializing'}
-    <p class="busy" role="status"><Spinner />{t('workspace.publish.preparing', { server: session.serverName })}</p>
+    <p class="busy" role="status"><Spinner />{t('workspace.publish.preparing', { server: session.serverLabel })}</p>
     <!-- A host that restarted while preparing leaves this behind with nothing running; preparing twice is harmless. -->
     <button class="link-btn" onclick={restart}>{t('workspace.publish.restart')}</button>
   {:else if stage === 'ready'}

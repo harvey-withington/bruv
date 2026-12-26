@@ -16,8 +16,8 @@ describe('deviceAddresses', () => {
   })
 
   it('says what each address is', () => {
-    expect(found.map(addressHint)).toEqual(['Saved in Settings, Devices', "This computer's name", 'On Ethernet'])
-    expect(addressHint({ url: 'http://10.0.0.2:9870', kind: 'network' })).toBe('A network address of this computer')
+    expect(found.map(addressHint)).toEqual(['Saved in Settings, Devices', "The computer's name", 'On Ethernet'])
+    expect(addressHint({ url: 'http://10.0.0.2:9870', kind: 'network' })).toBe('A network address of the server')
     expect(addressHint({ url: 'https://x', kind: 'page' })).toBe('The address this page is open on')
   })
 

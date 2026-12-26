@@ -1,7 +1,6 @@
 <script lang="ts">
   import { ChevronLeft, Monitor, Server } from 'lucide-svelte'
   import { t } from '../lib/i18n'
-  import { serverLabel } from '../lib/serverLabel'
   import { session } from '../lib/session.svelte'
   import VaultPicker from './VaultPicker.svelte'
 
@@ -15,7 +14,7 @@
   let { compact = false }: Props = $props()
 
   let picking = $state(false)
-  const server = $derived(serverLabel())
+  const server = $derived(session.serverLabel)
 </script>
 
 <div class="row" class:compact>

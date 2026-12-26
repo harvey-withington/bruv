@@ -18,7 +18,7 @@ describe('AgentEngineSettings', () => {
     const llm = await setup()
     const select = screen.getByLabelText('Agents run on')
     expect(select).toHaveDisplayValue('API keys, on the AI accounts above')
-    expect(screen.getByText(/Choose CLIs here to add this server's CLIs/)).toBeInTheDocument()
+    expect(screen.getByText(/Choose CLIs here to add the CLIs on the server/)).toBeInTheDocument()
 
     await userEvent.selectOptions(select, 'API keys, or a CLI where an agent is set to one')
     expect(llm.agents_on_cli).toBe(true)

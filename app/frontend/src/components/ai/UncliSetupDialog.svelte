@@ -14,9 +14,11 @@
   interface Props {
     reach: UncliReach
     provider: UncliProvider
+    /** The computer it is set up on, by name. */
+    computer: string
     onclose: () => void
   }
-  let { reach, provider, onclose }: Props = $props()
+  let { reach, provider, computer, onclose }: Props = $props()
 
   const setup = untrack(() => new CliSetup(setupBackend(reach), provider.id))
   let code = $state('')
@@ -26,7 +28,7 @@
   $effect(() => untrack(() => setup.start()))
 </script>
 
-<Dialog title={t('uncli.cli.setup_title', { cli })} {onclose} size="small">
+<Dialog title={t('uncli.cli.setup_title', { cli, computer })} {onclose} size="small">
   {#if setup.busy === 'reading' && !setup.status}
     <p class="field-hint">{t('uncli.setup.checking', { cli })}</p>
   {:else}
@@ -43,7 +45,7 @@
             </div>
             <p>{setup.progress ? t('uncli.setup.progress', { done: formatSize(setup.progress.done), total: formatSize(setup.progress.total) }) : t('uncli.setup.starting')}</p>
           {:else}
-            <p>{t('uncli.setup.install_hint')}</p>
+            <p>{t('uncli.setup.install_hint', { computer })}</p>
             <button class="btn primary" onclick={() => void setup.install()}>{t('uncli.setup.install_button')}</button>
           {/if}
         </div>
@@ -58,7 +60,7 @@
           {:else if !setup.installed}
             <p>{t('uncli.setup.sign_in_after')}</p>
           {:else if setup.way === 'elsewhere'}
-            <p>{t('uncli.setup.elsewhere', { cli })}</p>
+            <p>{t('uncli.setup.elsewhere', { cli, computer })}</p>
             <button class="btn" disabled={setup.busy !== null} onclick={() => void setup.recheck()}>{t('uncli.setup.check_again')}</button>
           {:else if setup.page}
             <a class="btn primary" href={setup.page.url} target="_blank" rel="noopener noreferrer">{t('uncli.setup.open_page')}</a>

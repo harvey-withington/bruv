@@ -21,7 +21,7 @@
   let { repoId, workspace, name }: Props = $props()
 
   const shell = $derived(thisComputer.available && !thisComputer.local ? session.shell : null)
-  const copy = $derived(shell ? localCopyOf(shell, repoId, workspace.id, session.serverName) : null)
+  const copy = $derived(shell ? localCopyOf(shell, repoId, workspace.id, session.serverLabel) : null)
   const info = $derived(copy?.info ?? null)
   const published = $derived(publishState(workspace.git_serve) === 'ready')
   const inSync = $derived(info != null && !info.dirty && info.ahead === 0 && info.behind === 0)

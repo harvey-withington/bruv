@@ -5,12 +5,14 @@ import { access, type MachineEvent } from './access.svelte'
 import type { Backend } from './api/client'
 import { forgetDevice } from './api/connection'
 import { chatEngine } from './chat/engine.svelte'
-import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo, ServerApi, SettingsKind, ShellApi } from './api/contract.gen'
+import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo, ServerApi, ServerIdentity, SettingsKind, ShellApi } from './api/contract.gen'
 import { devicePreferences } from './devicePreferences.svelte'
+import { nameComputers, t } from './i18n'
 import { ai } from './llm/ai.svelte'
 import { notifications } from './notifications.svelte'
 import { offline, offlineView, withOffline, workingOffline } from './offline.svelte'
 import { profile } from './profile.svelte'
+import { hostOf, thisPC } from './serverNames'
 import { updates } from './updates.svelte'
 import { VaultStore } from './vault.svelte'
 import { reportWindowFocus } from './windowFocus'
@@ -33,6 +35,10 @@ class Session {
   readonly #settingsListeners = new Set<(kind: SettingsKind) => void>()
 
   build = $state<BuildInfo | null>(null)
+  /** What the server says it is called; null until it has, and on one too old to say. */
+  identity = $state<ServerIdentity | null>(null)
+  /** What this device calls the saved server in use. */
+  #savedName = $state('')
   repos = $state<RepoInfo[]>([])
   vault = $state<VaultStore | null>(null)
   /** This browser is not a paired device: the connect screen stands in for the app. */
@@ -48,14 +54,26 @@ class Session {
     return this.#backend?.local ?? false
   }
 
-  /** What the saved server in use is called; '' on the app's own server and in a browser. */
-  get serverName(): string {
-    return this.#backend?.serverName ?? ''
+  /** The server in use by name: what this device calls it, else what it calls itself, else its host. */
+  get serverLabel(): string {
+    if (this.local) return this.localName || t('servers.local')
+    return this.#savedName || this.identity?.name || hostOf(this.serverUrl)
   }
 
-  /** The server in use by name, or by address where it has none (the app's own, a browser's). */
-  get serverLabel(): string {
-    return this.serverName || this.serverUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
+  /** The same for a sentence, marking the desktop app's own as this PC. */
+  get serverPlace(): string {
+    if (!this.#backend) return t('servers.unnamed')
+    return this.local ? this.localPlace : this.serverLabel
+  }
+
+  /** What the desktop app's own server is called, whichever is in use; '' in a browser. */
+  get localName(): string {
+    return (this.local && this.identity?.name) || (this.#backend?.localName ?? '')
+  }
+
+  /** This computer, in the desktop app: "DEVIANT (this PC)". */
+  get localPlace(): string {
+    return thisPC(this.localName)
   }
 
   /** Where the server in use is; '' before there is one. */
@@ -104,6 +122,7 @@ class Session {
     ai.settingsChanged(kind)
     chatEngine.settingsChanged(kind)
     if (kind === 'profile') void profile.load()
+    if (kind === 'preferences') void this.#loadIdentity()
     for (const listener of this.#settingsListeners) listener(kind)
   }
 
@@ -114,10 +133,35 @@ class Session {
     for (const kind of SETTINGS_KINDS) this.#settingsChanged(kind)
   }
 
+  // What the server is called. One too old to say, or that doesn't answer,
+  // keeps the name it had: its host, or this device's own for it. The
+  // desktop app remembers it with the saved server.
+  async #loadIdentity(): Promise<void> {
+    const backend = this.#backend
+    if (!backend) return
+    try {
+      const identity = await backend.server.getServerIdentity()
+      if (backend !== this.#backend) return
+      this.identity = identity
+      if (!backend.shell || !backend.connectionId || !identity.name) return
+      const saved = await backend.shell.updateConnection(backend.connectionId, { server_name: identity.name })
+      if (backend === this.#backend) this.#savedName = saved.name
+    } catch {
+      // Nothing is lost but a nicer name.
+    }
+  }
+
+  /** The saved server in use was renamed on this device. */
+  renamed(connectionId: string, name: string): void {
+    if (connectionId && connectionId === this.#backend?.connectionId) this.#savedName = name
+  }
+
   /** Connects the session to a backend and opens the vault used last. */
   async start(backend: Backend): Promise<void> {
     this.close()
     this.#backend = backend
+    this.#savedName = backend.serverName
+    void this.#loadIdentity()
     notifications.connect(backend.server)
     updates.connect(backend.server)
     profile.connect(backend.server)
@@ -142,6 +186,7 @@ class Session {
   async startOffline(backend: Backend, repoId: string): Promise<void> {
     this.close()
     this.#backend = backend
+    this.#savedName = backend.serverName
     this.vault = new VaultStore(repoId, await workingOffline(backend, repoId))
     void this.vault.loadTree()
     void this.vault.loadCatalog()
@@ -211,6 +256,8 @@ class Session {
     this.vault = null
     this.repos = []
     this.build = null
+    this.identity = null
+    this.#savedName = ''
     this.#backend = null
     this.unpaired = false
     offline.detach()
@@ -234,3 +281,4 @@ class Session {
 }
 
 export const session = new Session()
+nameComputers(() => ({ server: session.serverPlace, this_pc: session.localPlace }))

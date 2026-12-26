@@ -1,6 +1,8 @@
 package bridge
 
 import (
+	"log/slog"
+
 	"github.com/harvey-withington/bruv/app/internal/connections"
 )
 
@@ -19,11 +21,17 @@ type ActiveServer struct {
 	ConnectionID string `json:"connection_id"`
 	// Name is what the saved server is called; "" for the app's own.
 	Name string `json:"name"`
+	// LocalName is what the app's own server is called, whichever is in
+	// use: this computer's name, unless it was given another.
+	LocalName string `json:"local_name"`
 }
 
 // ConnectionEdit changes a saved server. Nil fields are left alone.
 type ConnectionEdit struct {
 	Name *string `json:"name,omitempty"`
+	// ServerName is what the server says it is called, shown for one the
+	// user hasn't named.
+	ServerName *string `json:"server_name,omitempty"`
 }
 
 // GetActiveServer returns the address and token of the server the window is to use: the saved server that was chosen, else the one inside this desktop app.
@@ -33,9 +41,22 @@ func (s *Shell) GetActiveServer() (ActiveServer, error) {
 		return ActiveServer{}, err
 	}
 	if active == nil {
-		return ActiveServer{URL: s.local.URL, Token: s.local.Token, Local: true}, nil
+		return ActiveServer{URL: s.local.URL, Token: s.local.Token, Local: true, LocalName: s.localName()}, nil
 	}
-	return ActiveServer{URL: active.URL, Token: active.DeviceToken, ConnectionID: active.ID, Name: active.Name}, nil
+	return ActiveServer{URL: active.URL, Token: active.DeviceToken, ConnectionID: active.ID, Name: active.Label(), LocalName: s.localName()}, nil
+}
+
+// localName is what the app's own server is called; "" when that can't be
+// read, which must not keep the window from its server.
+func (s *Shell) localName() string {
+	if s.svc == nil {
+		return ""
+	}
+	identity, err := s.svc.Identity()
+	if err != nil {
+		slog.Warn("couldn't read what this server is called", "error", err)
+	}
+	return identity.Name
 }
 
 // ListConnections lists the other BRUV Servers this desktop app has been paired with, and which is in use. The app's own server is not in the list: it is in use when none is.
@@ -48,8 +69,13 @@ func (s *Shell) CreateConnection(draft connections.ConnectionDraft) (connections
 	return s.servers.Create(draft)
 }
 
-// UpdateConnection renames a saved server.
+// UpdateConnection renames a saved server, or keeps what it says it is called.
 func (s *Shell) UpdateConnection(id string, edit ConnectionEdit) (connections.ConnectionInfo, error) {
+	if edit.ServerName != nil {
+		if _, err := s.servers.LearnName(id, *edit.ServerName); err != nil {
+			return connections.ConnectionInfo{}, err
+		}
+	}
 	if edit.Name == nil {
 		return s.servers.Get(id)
 	}

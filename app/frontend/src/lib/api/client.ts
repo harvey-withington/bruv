@@ -44,6 +44,10 @@ export interface Backend {
   local: boolean
   /** What the saved server in use is called; '' for the app's own server and in a browser. */
   serverName: string
+  /** Which of the desktop app's saved servers it is; '' for the app's own and in a browser. */
+  connectionId: string
+  /** What the desktop app's own server is called, whichever is in use; '' in a browser. */
+  localName: string
 }
 
 /** Sends one call by its wire name and resolves with its result. */
@@ -67,6 +71,8 @@ export interface Connection {
   local?: boolean
   /** What the saved server is called. */
   name?: string
+  connectionId?: string
+  localName?: string
 }
 
 export interface RpcOptions {
@@ -142,5 +148,7 @@ export function httpBackend(connection: Connection, shell: ShellApi | null, opti
     token: connection.token,
     local: connection.local ?? false,
     serverName: connection.name ?? '',
+    connectionId: connection.connectionId ?? '',
+    localName: connection.localName ?? '',
   }
 }

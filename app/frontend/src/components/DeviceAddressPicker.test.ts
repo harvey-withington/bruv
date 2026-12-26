@@ -13,7 +13,7 @@ describe('DeviceAddressPicker', () => {
   it('lists the addresses found, each saying what it is, and Another address', () => {
     render(DeviceAddressPicker, { legend: 'Address devices use', addresses, value: 'http://ripped:9870', onchange: vi.fn() })
     expect(screen.getByRole('group', { name: 'Address devices use' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: "http://ripped:9870 This computer's name" })).toBeChecked()
+    expect(screen.getByRole('radio', { name: "http://ripped:9870 The computer's name" })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'http://192.168.1.20:9870 On Ethernet' })).not.toBeChecked()
     expect(screen.getByRole('radio', { name: 'Another address…' })).not.toBeChecked()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()

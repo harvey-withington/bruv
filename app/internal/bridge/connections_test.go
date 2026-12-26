@@ -64,6 +64,11 @@ func TestSavedServersAreRenamedAndForgotten(t *testing.T) {
 	if got, err := shell.UpdateConnection(home.ID, ConnectionEdit{Name: &name}); err != nil || got.Name != "Ripped" {
 		t.Errorf("renamed = %+v, %v", got, err)
 	}
+	// What the server calls itself doesn't replace the user's name for it.
+	own := "RIPPED"
+	if got, err := shell.UpdateConnection(home.ID, ConnectionEdit{ServerName: &own}); err != nil || got.Name != "Ripped" {
+		t.Errorf("told its name = %+v, %v", got, err)
+	}
 	// An edit that changes nothing answers with the server as it is.
 	if got, err := shell.UpdateConnection(home.ID, ConnectionEdit{}); err != nil || got.Name != "Ripped" {
 		t.Errorf("unchanged = %+v, %v", got, err)

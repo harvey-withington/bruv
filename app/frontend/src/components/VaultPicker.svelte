@@ -5,7 +5,6 @@
   import { askConfirm } from '../lib/confirm.svelte'
   import { t } from '../lib/i18n'
   import { ServerList } from '../lib/servers.svelte'
-  import { serverLabel } from '../lib/serverLabel'
   import { session } from '../lib/session.svelte'
   import { showToast } from '../lib/toast.svelte'
   import AddServerDialog from './AddServerDialog.svelte'
@@ -27,13 +26,11 @@
   }
   let { onclose, start }: Props = $props()
 
-  const servers = new ServerList(session.shell, () => session.restart())
+  const servers = new ServerList(session.shell, () => session.restart(), undefined, (id, name) => session.renamed(id, name))
   let addingVault = $state(untrack(() => start === 'vault'))
   let addingServer = $state(untrack(() => start === 'server') && servers.available)
 
   onMount(() => void servers.load())
-
-  const here = $derived(serverLabel())
 
   async function forget(server: ConnectionInfo): Promise<void> {
     const sure = await askConfirm({
@@ -60,7 +57,7 @@
 <Dialog title={t('picker.title')} size="small" {onclose}>
   <div class="tree">
     {#if servers.available}
-      <PickerServer name={t('servers.local')} local active={servers.active === ''} count={servers.active === '' ? session.repos.length : null} onadd={servers.active === '' ? () => (addingVault = true) : undefined} onuse={() => void servers.use('')} switching={servers.switching === ''}>
+      <PickerServer name={session.localPlace} local active={servers.active === ''} count={servers.active === '' ? session.repos.length : null} onadd={servers.active === '' ? () => (addingVault = true) : undefined} onuse={() => void servers.use('')} switching={servers.switching === ''}>
         {@render (servers.active === '' ? vaults : elsewhere)()}
       </PickerServer>
       {#each servers.servers as server (server.id)}
@@ -80,7 +77,7 @@
         </PickerServer>
       {/each}
     {:else}
-      <PickerServer name={here} local={false} active count={session.repos.length} onadd={() => (addingVault = true)}>
+      <PickerServer name={session.serverLabel} local={false} active count={session.repos.length} onadd={() => (addingVault = true)}>
         {@render vaults()}
       </PickerServer>
     {/if}

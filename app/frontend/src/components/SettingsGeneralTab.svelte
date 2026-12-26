@@ -5,12 +5,13 @@
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
   import { MAX_WIDTH, MIN_WIDTH } from '../lib/sidebarLayout.svelte'
   import { ENTER_KEYS, enterKey } from '../lib/chat/enterKey.svelte'
+  import ServerNameField from './ServerNameField.svelte'
   import { theme, type ThemeChoice } from '../lib/theme.svelte'
 
   // Settings, General, as 1.0's: how the app looks on this device, what
   // Enter does in a chat's message box, the category a new project starts
-  // with, the Inbox's limits and the local port; then what the server does
-  // about a newer BRUV. The theme and Enter apply at once and are this
+  // with, the Inbox's limits and the local port; then what the server is
+  // called and what it does about a newer BRUV. The theme and Enter apply at once and are this
   // browser's or window's own; the rest on Save. In a browser the desktop
   // app's own settings are shown disabled, saying why.
   interface Props {
@@ -130,6 +131,10 @@
     <span class="field-hint">{t('settings.local_port_hint')}</span>
     {@render desktopOnly()}
   </div>
+{/if}
+
+{#if visible('server_name') && preferences}
+  <ServerNameField {preferences} />
 {/if}
 
 {#if visible('updates') && preferences}

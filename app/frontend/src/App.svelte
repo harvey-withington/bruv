@@ -12,6 +12,7 @@
   import { appScreens } from './lib/appScreens.svelte'
   import { takePairingCode } from './lib/connectFlow.svelte'
   import { t } from './lib/i18n'
+  import { thisPC } from './lib/serverNames'
   import { keepsCards } from './lib/offline.svelte'
   import { takeSettingsLink } from './lib/route.svelte'
   import { LAST_REPO_KEY, session } from './lib/session.svelte'
@@ -48,7 +49,7 @@
   /** The vault used last, when this device keeps cards of it to work on with the server out of reach. */
   let keptVault = $state<string | null>(null)
   const ways = $derived<Way[]>([
-    ...(elsewhere ? [{ label: t('servers.use_this_computer'), run: () => void useThisComputer() }] : []),
+    ...(elsewhere ? [{ label: t('servers.use_this_computer', { name: thisPC(backend?.localName ?? '') }), run: () => void useThisComputer() }] : []),
     ...(keptVault ? [{ label: t('offline.work'), run: () => void workOffline() }] : []),
   ])
 
@@ -61,7 +62,7 @@
   function unpaired(): void {
     if (!backend?.shell) return session.signOut()
     session.close()
-    fail(t('servers.error.unpaired', { name: backend.serverName }))
+    fail(t('servers.error.unpaired', { name: backend.serverName, local: thisPC(backend.localName) }))
   }
 
   async function load(): Promise<void> {

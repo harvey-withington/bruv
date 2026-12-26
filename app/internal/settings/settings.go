@@ -38,6 +38,9 @@ type Preferences struct {
 	// pairing code's link and QR code are built on when the device
 	// showing the code doesn't give one. Empty until someone sets it.
 	DeviceAddress string `json:"device_address,omitempty"`
+	// ServerName is what this server is called on every device that uses
+	// it ("RIPPED"). Empty, it is called by its computer's name.
+	ServerName string `json:"server_name,omitempty"`
 }
 
 // What Preferences.Updates may be.
@@ -59,6 +62,8 @@ type PreferencesEdit struct {
 	Updates             *string   `json:"updates,omitempty"`
 	// DeviceAddress set to "" forgets the address.
 	DeviceAddress *string `json:"device_address,omitempty"`
+	// ServerName set to "" goes back to the computer's name.
+	ServerName *string `json:"server_name,omitempty"`
 }
 
 // DefaultPreferences is what a new install starts with.
@@ -195,6 +200,7 @@ func (s *Store) UpdatePreferences(edit PreferencesEdit) (Preferences, error) {
 		set(&p.DueDateChannels, edit.DueDateChannels)
 		set(&p.Updates, edit.Updates)
 		set(&p.DeviceAddress, edit.DeviceAddress)
+		set(&p.ServerName, edit.ServerName)
 		return nil
 	})
 }

@@ -119,8 +119,8 @@ Code, say, signed in with its own plan, through UNCLI, which BRUV carries
 own CLIs, or the server's, as a phone's (Settings, AI, CLI providers,
 under the API providers, where each CLI is set up, installed and signed
 in, too). Phones and browsers have no CLI, so they chat through the
-server's when its AI settings say (the same section's Chats through the
-server), and set up the server's CLIs from there: every device that
+server's when its AI settings say (the same section's Chats on the
+server, by its name), and set up the server's CLIs from there: every device that
 chats through them then shares the CLI sign-in of
 the server's computer, and an installed service has to log on as a
 person's account for it (UNCLI won't run as Windows' service accounts).

@@ -9,10 +9,10 @@
   import SettingsFold from './SettingsFold.svelte'
   import SharingSettings from './SharingSettings.svelte'
 
-  // Settings, Devices: in the desktop app, whether this computer lets
-  // other devices connect; the address a new device opens (the server's
-  // "Address devices use"), both saved with the dialog's Save; then the
-  // paired devices, which act at once.
+  // Settings, Devices: the paired devices, which act at once, first, as the
+  // tab opens on them; in the desktop app, whether this computer lets other
+  // devices connect; and the address a new device opens (the server's
+  // "Address devices use"), both saved with the dialog's Save.
   interface Props {
     form: SettingsForm
     /** Which fields the dialog's search leaves on show. */
@@ -26,6 +26,12 @@
 
   onMount(() => void access.loadAddresses())
 </script>
+
+{#if visible('devices')}
+  <SettingsFold id="devices" title={t('devices.title')} summary={access.devicesState === 'ready' ? t('settings.summary.devices', { count: access.devices.length }) : ''}>
+    <DevicesPanel />
+  </SettingsFold>
+{/if}
 
 {#if visible('sharing')}
   <SharingSettings {form} />
@@ -49,11 +55,5 @@
       {#if access.addressesState === 'unsupported'}<span class="field-hint">{t('devices.address_older_server')}</span>{/if}
       <span class="field-hint">{t('devices.address_hint')}</span>
     </div>
-  </SettingsFold>
-{/if}
-
-{#if visible('devices')}
-  <SettingsFold id="devices" title={t('devices.title')} summary={access.devicesState === 'ready' ? t('settings.summary.devices', { count: access.devices.length }) : ''} startsOpen>
-    <DevicesPanel />
   </SettingsFold>
 {/if}

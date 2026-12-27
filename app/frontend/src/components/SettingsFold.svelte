@@ -13,25 +13,24 @@
     title: string
     /** How the section is set now, in a few words. */
     summary?: string
-    /** Open when the dialog opens. */
-    startsOpen?: boolean
     children: Snippet
   }
-  let { id, title, summary = '', startsOpen = false, children }: Props = $props()
+  let { id, title, summary = '', children }: Props = $props()
 
   const uid = $props.id()
   const folds = settingsFolds()
   const open = $derived(folds?.isOpen(id) ?? true)
   const folding = $derived(folds !== undefined && !folds.searching)
   let made = $state(false)
+  let section: HTMLElement
 
-  $effect(() => untrack(() => folds?.add(id, startsOpen)))
+  $effect(() => untrack(() => folds?.add(id, section)))
   $effect(() => {
     if (open) made = true
   })
 </script>
 
-<section class="settings-fold" class:folds={folding} aria-labelledby="{uid}-title">
+<section bind:this={section} class="settings-fold" class:folds={folding} aria-labelledby="{uid}-title">
   <div class="head">
     <h3 id="{uid}-title">
       {#if folding}

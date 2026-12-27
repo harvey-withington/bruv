@@ -45,7 +45,6 @@ describe('Folding', () => {
 
   it('remembers the mode, and keeps the topmost open block on going to single', () => {
     const folding = new Folding(blocks)
-    folding.toggleMode(blocks)
     folding.expandAll(blocks)
     expect(new Folding(blocks).single).toBe(false)
     folding.toggleMode(blocks)

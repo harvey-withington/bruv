@@ -175,9 +175,10 @@ describe('VaultTree', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Expand all' }))
     expect(screen.getByRole('button', { name: 'BRUV' })).toBeInTheDocument()
     const mode = screen.getByRole('button', { name: 'One open at a time' })
-    expect(mode.getAttribute('aria-pressed')).toBe('true')
-    await userEvent.click(mode)
+    expect(mode.getAttribute('aria-pressed')).toBe('false')
     expect(localStorage.getItem('bruv:accordionMode')).toBe('multi')
+    await userEvent.click(mode)
+    expect(localStorage.getItem('bruv:accordionMode')).toBe('single')
   })
 
   it('offers to import a Trello board into a stream, beside its Add project', async () => {

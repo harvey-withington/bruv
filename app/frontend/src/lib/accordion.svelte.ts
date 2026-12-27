@@ -63,8 +63,9 @@ export class Accordion {
     this.#set([...(this.single ? all.map((other) => [other, false] as const) : []), [id, true]])
   }
 
-  /** Opens every one, whatever the mode. */
+  /** Opens every one, and so lets any number be open from then on. */
   expandAll(all: readonly string[]): void {
+    this.#setMode('multi')
     this.#set(all.map((id) => [id, true]))
   }
 
@@ -80,8 +81,12 @@ export class Accordion {
 
   /** Switches mode and remembers it; going to single keeps the topmost open one. */
   toggleMode(all: readonly string[]): void {
-    this.mode = this.single ? 'multi' : 'single'
-    localStorage.setItem(this.#options.modeKey, this.mode)
+    this.#setMode(this.single ? 'multi' : 'single')
     this.settle(all)
+  }
+
+  #setMode(mode: FoldMode): void {
+    this.mode = mode
+    localStorage.setItem(this.#options.modeKey, mode)
   }
 }

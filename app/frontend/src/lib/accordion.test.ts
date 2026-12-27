@@ -24,10 +24,12 @@ describe('Accordion', () => {
     expect(open(folds)).toBe('ab')
   })
 
-  it('opens and folds everything, whatever the mode', () => {
+  it('opens everything, from then on any number at once, and folds everything', () => {
     const folds = make({ startsOpen: false })
     folds.expandAll(all)
     expect(open(folds)).toBe('abc')
+    expect(folds.single).toBe(false)
+    expect(make().single).toBe(false)
     folds.collapseAll(all)
     expect(open(folds)).toBe('')
   })

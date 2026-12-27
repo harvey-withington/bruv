@@ -1123,7 +1123,8 @@ stack, and a folded one is its header.
 What folds in a list does so the same way everywhere: `Accordion`
 (`lib/accordion.svelte`) keeps what is open and whether opening one folds
 the others, and `FoldToolbar` offers expand all, collapse all and one at a
-time or many, once there are two to fold. The mode is a preference of the
+time or many, once there are two to fold. Expand all also lets any number be
+open from then on. The mode is a preference of the
 device, one for each kind of list. (The vault's tree has levels, so its own
 `lib/treeFolding`.)
 
@@ -1134,10 +1135,10 @@ device, one for each kind of list. (The vault's tree has levels, so its own
   or its header on a phone; either takes a dropped card, at its end. The
   board's search opens them all.
 - The sections of a settings tab (`SettingsFold`, `lib/settingsFolds`): one
-  at a time unless changed. The dialog opens on every section folded to a
-  line saying how it is set (`lib/settingsSummary`, from the working copy,
-  in the fields' own words), but for the paired devices, whose Pair a
-  device stays in sight. A new section goes in a `SettingsFold` with a
+  at a time unless changed. A tab opens on its first section, the others
+  folded to a line saying how they are set (`lib/settingsSummary`, from the
+  working copy, in the fields' own words), so put first what a tab is opened
+  for. A new section goes in a `SettingsFold` with a
   summary. Fields are made when the section first opens, and only hidden
   after that. The settings' search opens every section it leaves. Outside
   the dialog a section is simply open.

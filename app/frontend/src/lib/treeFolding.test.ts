@@ -45,12 +45,13 @@ describe('TreeFolding', () => {
     expect(open(folding)).toEqual(['b1', 's1', 's2', 'b2', 's3'])
   })
 
-  it('expands everything whatever the mode, and collapses everything', () => {
+  it('expands everything, from then on any number at once, and collapses everything', () => {
     const folding = new TreeFolding()
     folding.collapseAll(tree)
     expect(open(folding)).toEqual([])
     folding.expandAll()
     expect(open(folding)).toHaveLength(5)
+    expect(new TreeFolding().mode).toBe('multi')
   })
 
   it('remembers the mode, and going to single keeps the path asked for', () => {

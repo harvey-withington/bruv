@@ -46,8 +46,9 @@ export class TreeFolding {
     this.#folded = next
   }
 
-  /** Opens everything, whatever the mode. */
+  /** Opens everything, and so lets any number be open from then on. */
   expandAll(): void {
+    this.#remember('multi')
     this.#folded = new Set()
   }
 
@@ -61,12 +62,16 @@ export class TreeFolding {
    * and its first open stream.
    */
   setMode(mode: TreeFoldMode, tree: Tree | null, keep: { brandId: string; streamId: string } | null = null): void {
-    this.mode = mode
-    localStorage.setItem(MODE_KEY, mode)
+    this.#remember(mode)
     if (mode !== 'single') return
     const brands = tree?.brands ?? []
     const brand = brands.find((candidate) => candidate.id === keep?.brandId) ?? brands.find((candidate) => this.isOpen(candidate.id))
     const stream = brand?.streams.find((candidate) => candidate.id === keep?.streamId) ?? brand?.streams.find((candidate) => this.isOpen(candidate.id))
     this.#folded = new Set(everyBranch(tree).filter((id) => id !== brand?.id && id !== stream?.id))
+  }
+
+  #remember(mode: TreeFoldMode): void {
+    this.mode = mode
+    localStorage.setItem(MODE_KEY, mode)
   }
 }

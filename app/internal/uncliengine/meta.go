@@ -19,6 +19,9 @@ type ChatMeta struct {
 	ID   string
 }
 
+// String is the meta as the page gives it.
+func (m ChatMeta) String() string { return "bruv/" + m.Repo + "/" + m.Kind + "/" + m.ID }
+
 // The kinds of session.
 const (
 	KindCard    = "card"
@@ -27,7 +30,9 @@ const (
 )
 
 // AgentMeta is the meta of a run of a card's agent.
-func AgentMeta(repo, card string) string { return "bruv/" + repo + "/" + KindAgent + "/" + card }
+func AgentMeta(repo, card string) string {
+	return ChatMeta{Repo: repo, Kind: KindAgent, ID: card}.String()
+}
 
 // ParseChatMeta reads the meta of a session a page made; false for one
 // that is no chat's, an agent's run included: a device can't record one.

@@ -59,3 +59,20 @@ func TestProvidersOfAnEngineNotRunning(t *testing.T) {
 		t.Errorf("nil engine: %#v", got)
 	}
 }
+
+func TestAChatThatCantBeDeletedKeepsItsRecord(t *testing.T) {
+	chats := OpenChats(filepath.Join(t.TempDir(), "uncli_chats.json"))
+	var e *Engine
+	if err := e.DeleteChat(chats, "bruv/r/card/c1"); err != nil {
+		t.Errorf("a card with no chat: %v", err)
+	}
+	if err := chats.Set("bruv/r/card/c1", Chat{Session: "s1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.DeleteChat(chats, "bruv/r/card/c1"); err == nil {
+		t.Error("deleted with no engine running")
+	}
+	if got, _ := chats.Get("bruv/r/card/c1"); got != "s1" {
+		t.Errorf("record: %q", got)
+	}
+}

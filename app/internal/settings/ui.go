@@ -52,6 +52,9 @@ type UIPreferences struct {
 	ChatEngine llm.ChatEngine `json:"chat_engine"`
 	// UncliRunsOn is the CLI and model its new UNCLI chats open on.
 	UncliRunsOn llm.UncliRunsOn `json:"uncli_runs_on"`
+	// UncliProjectRunsOn is the same for project chats, when they have a
+	// choice of their own; blank: as card chats, UncliRunsOn.
+	UncliProjectRunsOn llm.UncliRunsOn `json:"uncli_project_runs_on"`
 }
 
 // UIPreferencesEdit changes a device's UI preferences. Nil fields are
@@ -72,6 +75,7 @@ type UIPreferencesEdit struct {
 	DocumentOutline        *bool              `json:"document_outline,omitempty"`
 	ChatEngine             *llm.ChatEngine    `json:"chat_engine,omitempty"`
 	UncliRunsOn            *llm.UncliRunsOn   `json:"uncli_runs_on,omitempty"`
+	UncliProjectRunsOn     *llm.UncliRunsOn   `json:"uncli_project_runs_on,omitempty"`
 }
 
 // DefaultUIPreferences is what a device starts with.
@@ -144,6 +148,7 @@ func (s *UIStore) Update(edit UIPreferencesEdit) (UIPreferences, error) {
 		set(&p.DocumentOutline, edit.DocumentOutline)
 		set(&p.ChatEngine, edit.ChatEngine)
 		set(&p.UncliRunsOn, edit.UncliRunsOn)
+		set(&p.UncliProjectRunsOn, edit.UncliProjectRunsOn)
 		return nil
 	})
 }

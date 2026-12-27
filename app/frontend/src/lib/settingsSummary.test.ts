@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { llmConfig, notifyConfig, preferences, uiPreferences } from '../components/settingsFixtures'
-import { agentsSummary, appearanceSummary, behaviourSummary, captureAskSummary, captureSummary, clisSummary, dueSummary, emailSummary, inboxSummary, serverSummary, webhookSummary, writingSummary } from './settingsSummary'
+import { agentsSummary, anyOnCli, appearanceSummary, behaviourSummary, captureAskSummary, captureSummary, clisSummary, dueSummary, emailSummary, inboxSummary, serverSummary, webhookSummary, writingSummary } from './settingsSummary'
 
 describe('settingsSummary', () => {
   it('says how General is set', () => {
@@ -16,6 +16,9 @@ describe('settingsSummary', () => {
     const server = { ...llmConfig, chat_engine: 'uncli' as const }
     expect(clisSummary({ ...uiPreferences, chat_engine: 'uncli' }, server, 'DEVIANT (this PC)', 'RIPPED')).toBe('This app: A CLI on DEVIANT (this PC) · Phones and browsers: A CLI on RIPPED')
     expect(clisSummary(null, llmConfig, '', 'RIPPED')).toBe("Phones and browsers: BRUV's own engine")
+    expect(anyOnCli(null, server)).toBe(true)
+    expect(anyOnCli({ ...uiPreferences, chat_engine: 'server' }, llmConfig)).toBe(true)
+    expect(anyOnCli({ ...uiPreferences, chat_engine: 'builtin' }, llmConfig)).toBe(false)
     expect(agentsSummary(llmConfig)).toBe('API keys')
     expect(behaviourSummary(llmConfig)).toBe('Edit — AI fills in card fields · Warn when budget exceeded')
   })

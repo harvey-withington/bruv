@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/harvey-withington/bruv/app/internal/chat"
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/repo"
 )
@@ -313,6 +314,7 @@ func (a *RepoAPI) removeCard(id string) ([]string, error) {
 		return nil, err
 	}
 	a.v.hub.Publish(TopicCardDeleted, CardDeleted{CardID: id})
+	a.v.chatsDeleted(chat.ChatRef{Kind: chat.KindCard, ID: id})
 	return categoryIDs(pins), nil
 }
 

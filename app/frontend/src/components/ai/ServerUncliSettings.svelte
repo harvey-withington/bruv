@@ -14,7 +14,7 @@
   // signed in with that computer's accounts, which every paired device
   // then uses: then those CLIs, each ready or set up from here, and which
   // one and model new chats open on. The server's settings
-  // (LLMConfig.chat_engine, uncli_runs_on), saved with the dialog.
+  // (LLMConfig.chat_engine, uncli_runs_on, uncli_project_runs_on), saved with the dialog.
   interface Props {
     /** The server's AI settings as the dialog has them. */
     llm: LLMConfig
@@ -24,7 +24,7 @@
     /** Where this device reaches the server's UNCLI. */
     reach: UncliReach
   }
-  let { llm, saved, server, reach }: Props = $props()
+  let { llm = $bindable(), saved, server, reach }: Props = $props()
 
   const id = $props.id()
   let status = $state<ServerUncli | null>(null)
@@ -93,7 +93,7 @@
 {#if uncli && status?.ready}
   <UncliCliList {providers} computer={session.serverPlace} error={listError} reach={setupReach} unavailable={t('uncli.cli.save_first')} onchanged={() => void readProviders()} />
   {#if providers?.length}
-    <RunsOnSelect {providers} value={llm.uncli_runs_on} onchange={(r) => (llm.uncli_runs_on = r)} />
+    <RunsOnSelect {providers} bind:choice={llm} />
   {/if}
 {/if}
 

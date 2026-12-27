@@ -41,7 +41,7 @@ describe('ServerUncliSettings', () => {
 
   it("chooses the CLI and model the server's new chats open on", async () => {
     const { llm } = await setup('uncli', { offered: true, ready: true }, [{ ...providers[0]!, ready: true, reason: undefined }])
-    await userEvent.selectOptions(await screen.findByLabelText('New chats open on'), 'Claude Code · Opus')
+    await userEvent.selectOptions(await screen.findByLabelText('New card chats open on'), 'Claude Code · Opus')
     expect(llm.uncli_runs_on).toEqual({ provider: 'claude', model: 'opus' })
   })
 

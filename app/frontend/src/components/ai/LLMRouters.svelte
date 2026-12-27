@@ -10,8 +10,10 @@
   // it looks. One is open at a time. Adding one needs a model to route to.
   interface Props {
     llm: LLMSettings
+    /** What chats run on, in words, when any run on a CLI. */
+    cliChats?: string
   }
-  let { llm }: Props = $props()
+  let { llm, cliChats = '' }: Props = $props()
 
   let open = $state<string | null>(null)
   let adding = $state(false)
@@ -53,7 +55,7 @@
     </div>
   {/each}
   <button class="add-btn" disabled={noModels || adding} onclick={() => void add()}><Plus size={14} /> {t('llm.router.add')}</button>
-  {#if noModels}<p class="routers-empty">{t('llm.router.needs_model')}</p>{/if}
+  {#if noModels}<p class="routers-empty">{cliChats ? t('llm.router.needs_model_cli', { chats: cliChats }) : t('llm.router.needs_model')}</p>{/if}
 </div>
 
 <style>

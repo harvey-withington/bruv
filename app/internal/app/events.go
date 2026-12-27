@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/harvey-withington/bruv/app/internal/chat"
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/notify"
 )
@@ -18,6 +19,10 @@ const (
 	TopicCardUpdated = "card.updated"
 	// TopicCardDeleted: a card is gone.
 	TopicCardDeleted = "card.deleted"
+	// TopicChatsDeleted: cards or projects were deleted in BRUV, so their
+	// chats are too: a desktop app deletes those its own CLIs have. Files
+	// that only went missing outside BRUV (a git checkout) don't say so.
+	TopicChatsDeleted = "chats.deleted"
 	// TopicCardTypesChanged: a card type or a card template was added,
 	// changed or deleted. Reload both lists.
 	TopicCardTypesChanged = "cardtypes.changed"
@@ -47,6 +52,11 @@ type CardUpdated struct {
 // CardDeleted is TopicCardDeleted's payload.
 type CardDeleted struct {
 	CardID string `json:"card_id"`
+}
+
+// ChatsDeleted is TopicChatsDeleted's payload.
+type ChatsDeleted struct {
+	Chats []chat.ChatRef `json:"chats"`
 }
 
 // CardTypesChanged is TopicCardTypesChanged's payload: nothing but the

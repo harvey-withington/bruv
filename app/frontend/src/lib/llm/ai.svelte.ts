@@ -2,7 +2,8 @@
 // at all, how the AI is allowed to act, and the models a chat may choose
 // from. Read the first time a chat asks, and again when the settings
 // change, here or on another device.
-import type { AIMode, LLMProviderSummary, LLMRouting, ServerApi, SettingsKind, UncliRunsOn } from '../api/contract.gen'
+import type { AIMode, LLMProviderSummary, LLMRouting, ServerApi, SettingsKind } from '../api/contract.gen'
+import type { UncliChoice } from '../chat/uncli'
 import { errorMessage } from '../toast.svelte'
 
 const emptyRouting = (): LLMRouting => ({ models: [], routers: [], default: '', tasks: {} })
@@ -12,8 +13,8 @@ class AIState {
   /** Null until it is known. */
   configured = $state<boolean | null>(null)
   mode = $state<AIMode>('edit')
-  /** The CLI and model new chats on the server's UNCLI open on. */
-  uncliRunsOn = $state<UncliRunsOn | null>(null)
+  /** The CLI and model new chats on the server's UNCLI open on (lib/chat/uncli's runsOnFor). */
+  uncliChoice = $state<UncliChoice | null>(null)
   routing = $state<LLMRouting>(emptyRouting())
   providers = $state<LLMProviderSummary[]>([])
   /** Why the settings could not be read; '' when they were. */
@@ -31,7 +32,7 @@ class AIState {
     this.#asked = false
     this.configured = null
     this.mode = 'edit'
-    this.uncliRunsOn = null
+    this.uncliChoice = null
     this.routing = emptyRouting()
     this.providers = []
     this.error = ''
@@ -56,7 +57,7 @@ class AIState {
       if (server !== this.#server) return
       this.configured = status.configured
       this.mode = config.ai_mode
-      this.uncliRunsOn = config.uncli_runs_on
+      this.uncliChoice = config
       this.routing = registry.routing
       this.providers = registry.providers
       this.error = ''

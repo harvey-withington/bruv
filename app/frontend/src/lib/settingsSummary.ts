@@ -28,8 +28,8 @@ export const providersSummary = (llm: LLMSettings): string => names(llm.accounts
 
 export const routersSummary = (llm: LLMSettings): string => names(llm.routing.routers.map((router) => router.name))
 
-export const useForSummary = (llm: LLMSettings): string =>
-  llm.routing.models.length === 0 ? t('settings.summary.no_models') : t('settings.summary.default_model', { model: refLabel(llm.routing.default, llm.routing, t('llm.use.first_model')) })
+export const useForSummary = (llm: LLMSettings, onCli = false): string =>
+  llm.routing.models.length === 0 ? t(onCli ? 'settings.summary.api_models_only' : 'settings.summary.no_models') : t('settings.summary.default_model', { model: refLabel(llm.routing.default, llm.routing, t('llm.use.first_model')) })
 
 /** What chats run on: this app's, in the desktop app, then phones' and browsers'. */
 export function clisSummary(ui: UIPreferences | null, llm: LLMConfig | null, thisPlace: string, serverPlace: string): string {
@@ -37,6 +37,9 @@ export function clisSummary(ui: UIPreferences | null, llm: LLMConfig | null, thi
   const others = llm && (llm.chat_engine === 'uncli' ? t('uncli.on', { computer: serverPlace }) : t('uncli.engine.builtin'))
   return line(app ? t('settings.summary.app_chats', { engine: app }) : '', others ? t('settings.summary.phone_chats', { engine: others }) : '')
 }
+
+/** Whether any chats run on a CLI: this app's, or phones' and browsers'. */
+export const anyOnCli = (ui: UIPreferences | null, llm: LLMConfig | null): boolean => (ui !== null && ui.chat_engine !== 'builtin') || llm?.chat_engine === 'uncli'
 
 export const agentsSummary = (llm: LLMConfig): string => t(llm.agents_on_cli ? 'settings.summary.agents_cli' : 'settings.summary.agents_api')
 

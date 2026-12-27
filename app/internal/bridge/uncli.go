@@ -60,3 +60,8 @@ func (s *Shell) UpdateLocalUncliChat(meta, session string) error {
 	}
 	return s.uncliChats.Set(meta, uncliengine.Chat{Session: session, Connection: active.ConnectionID})
 }
+
+// DeleteLocalUncliChat deletes a chat's session of this computer's UNCLI, by the chat's meta, once its card or project is deleted; nothing for a chat that has none.
+func (s *Shell) DeleteLocalUncliChat(meta string) error {
+	return s.uncli.DeleteChat(s.uncliChats, meta)
+}

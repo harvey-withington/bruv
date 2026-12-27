@@ -96,19 +96,20 @@ func TestConfigDefaultsAndChanges(t *testing.T) {
 	}
 
 	got := must(s.UpdateConfig(LLMConfigEdit{
-		Context:          ptr("  I run a small studio. "),
-		AIMode:           ptr(AIModeSuggest),
-		MinConfidence:    ptr(ConfidenceMedium),
-		ChatBudgetMode:   ptr(BudgetHard),
-		ChatBudgetTokens: ptr(32000),
-		PromptCache:      ptr(PromptCacheLong),
-		ChatEngine:       ptr(EngineUncli),
-		UncliRunsOn:      ptr(UncliRunsOn{Provider: " claude ", Model: "sonnet"}),
+		Context:            ptr("  I run a small studio. "),
+		AIMode:             ptr(AIModeSuggest),
+		MinConfidence:      ptr(ConfidenceMedium),
+		ChatBudgetMode:     ptr(BudgetHard),
+		ChatBudgetTokens:   ptr(32000),
+		PromptCache:        ptr(PromptCacheLong),
+		ChatEngine:         ptr(EngineUncli),
+		UncliRunsOn:        ptr(UncliRunsOn{Provider: " claude ", Model: "sonnet"}),
+		UncliProjectRunsOn: ptr(UncliRunsOn{Provider: "antigravity ", Model: " flash"}),
 	}))(t)
 	want := LLMConfig{
 		Context: "I run a small studio.", AIMode: AIModeSuggest, MinConfidence: ConfidenceMedium,
 		ChatBudgetMode: BudgetHard, ChatBudgetTokens: 32000, PromptCache: PromptCacheLong, ChatEngine: EngineUncli,
-		UncliRunsOn: UncliRunsOn{Provider: "claude", Model: "sonnet"},
+		UncliRunsOn: UncliRunsOn{Provider: "claude", Model: "sonnet"}, UncliProjectRunsOn: UncliRunsOn{Provider: "antigravity", Model: "flash"},
 	}
 	wantEqual(t, "saved", got, want)
 	wantEqual(t, "reread", must(s.Config())(t), want)
@@ -167,6 +168,7 @@ func TestConfigReadsAnOlderFileAndKeepsWhatItDoesNotKnow(t *testing.T) {
 		"prompt_cache": "5m",
 		"chat_engine": "uncli",
 		"uncli_runs_on": {"provider": "", "model": ""},
+		"uncli_project_runs_on": {"provider": "", "model": ""},
 		"agents_on_cli": false,
 		"uncli_chats": {"card_chat": {"provider": "claude", "model": "opus"}}
 	}`)

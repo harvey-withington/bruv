@@ -1,5 +1,7 @@
 package llm
 
+import "strings"
+
 // ChatEngine names what answers a chat.
 type ChatEngine string
 
@@ -34,4 +36,8 @@ func (s *Service) ChatEngine() ChatEngine {
 type UncliRunsOn struct {
 	Provider string `json:"provider"`
 	Model    string `json:"model"`
+}
+
+func (r UncliRunsOn) tidy() UncliRunsOn {
+	return UncliRunsOn{Provider: strings.TrimSpace(r.Provider), Model: strings.TrimSpace(r.Model)}
 }

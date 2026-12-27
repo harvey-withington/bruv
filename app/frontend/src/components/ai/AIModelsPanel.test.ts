@@ -13,7 +13,7 @@ async function setup(server: Partial<ServerApi> = {}, visible?: (key: string) =>
 describe('AIModelsPanel', () => {
   it('shows the providers, what each kind of work uses, and the routers', async () => {
     await setup()
-    expect(screen.getByRole('region', { name: 'Providers' })).toHaveTextContent('Work Claude')
+    expect(screen.getByRole('region', { name: 'API providers' })).toHaveTextContent('Work Claude')
     expect(screen.getByRole('region', { name: 'Use For' })).toHaveTextContent('Card chat')
     expect(screen.getByRole('region', { name: 'Routers' })).toHaveTextContent('Everyday')
     expect(screen.getByText('A router picks a model for each request by how complex it looks. Choose one anywhere you choose a model.')).toBeInTheDocument()
@@ -28,7 +28,7 @@ describe('AIModelsPanel', () => {
   it('shows only the sections the search leaves on show', async () => {
     await setup({}, (key) => key === 'routers')
     expect(screen.getByRole('region', { name: 'Routers' })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Providers' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'API providers' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Use For' })).toBeNull()
   })
 })

@@ -3,6 +3,7 @@ package app
 import (
 	"strings"
 
+	"github.com/harvey-withington/bruv/app/internal/chat"
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/repo"
 )
@@ -150,9 +151,11 @@ func (a *RepoAPI) DeleteBrand(id string) error {
 	if err != nil {
 		return err
 	}
+	projects := a.v.projectChats(func(p projectAt) bool { return p.brand == brand.Slug })
 	if err := a.v.repo.DeleteBrand(brand.Slug); err != nil {
 		return err
 	}
+	a.v.chatsDeleted(projects...)
 	a.treeChanged()
 	return a.v.refreshIndex()
 }
@@ -238,9 +241,11 @@ func (a *RepoAPI) DeleteStream(id string) error {
 	if err != nil {
 		return err
 	}
+	projects := a.v.projectChats(func(p projectAt) bool { return p.brand == stream.brand && p.stream == stream.Slug })
 	if err := a.v.repo.DeleteStream(stream.brand, stream.Slug); err != nil {
 		return err
 	}
+	a.v.chatsDeleted(projects...)
 	a.treeChanged()
 	return a.v.refreshIndex()
 }
@@ -364,6 +369,7 @@ func (a *RepoAPI) DeleteProject(id string) error {
 	if err := a.v.repo.DeleteProject(project.brand, project.stream, project.Slug); err != nil {
 		return err
 	}
+	a.v.chatsDeleted(chat.ChatRef{Kind: chat.KindProject, ID: id})
 	a.treeChanged()
 	return a.v.refreshIndex()
 }

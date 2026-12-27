@@ -21,7 +21,7 @@
     /** Whether the server shares its CLIs, as the dialog has its settings; null when they can't be read. */
     serverShares: boolean | null
   }
-  let { ui, shell, serverShares }: Props = $props()
+  let { ui = $bindable(), shell, serverShares }: Props = $props()
 
   const id = $props.id()
   let providers = $state<UncliProvider[] | null>(null)
@@ -61,7 +61,7 @@
 {#if engine === 'uncli'}
   <UncliCliList {providers} computer={session.localPlace} {error} reach={local?.ready ? local : null} unavailable={t('uncli.cli.not_running', { computer: session.localPlace })} onchanged={() => void read(shell)} />
   {#if providers?.length}
-    <RunsOnSelect {providers} value={ui.uncli_runs_on} onchange={(r) => (ui.uncli_runs_on = r)} />
+    <RunsOnSelect {providers} bind:choice={ui} />
   {/if}
 {/if}
 

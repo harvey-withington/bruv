@@ -4,17 +4,19 @@
   import type { SettingsForm } from '../lib/settingsForm.svelte'
   import { session } from '../lib/session.svelte'
   import { allVisible, type FieldVisible } from '../lib/settingsSearch'
-  import { agentsSummary, behaviourSummary, clisSummary } from '../lib/settingsSummary'
+  import { agentsSummary, anyOnCli, behaviourSummary, clisSummary } from '../lib/settingsSummary'
   import SettingsFold from './SettingsFold.svelte'
   import AgentEngineSettings from './ai/AgentEngineSettings.svelte'
   import AIModelsPanel from './ai/AIModelsPanel.svelte'
   import ServerUncliSettings from './ai/ServerUncliSettings.svelte'
   import UncliChatSettings from './ai/UncliChatSettings.svelte'
 
-  // Settings, AI, as 1.0's: the API providers and their models, then the
-  // CLI providers (in the desktop app, what its own chats run on; then what
-  // phones and browsers chat on through the server), which model serves each task and the routers, what
-  // agents run on, then how the AI behaves. All of it is saved with the dialog.
+  // Settings, AI: what API keys give (1.0's providers and their models,
+  // which model serves each task, the routers), and the CLI providers (in
+  // the desktop app, what its own chats run on; then what phones and
+  // browsers chat on through the server), which come first once chats run
+  // on one; then what agents run on, and how the AI behaves. All of it is
+  // saved with the dialog.
   interface Props {
     form: SettingsForm
     /** Which fields the dialog's search leaves on show. */
@@ -25,25 +27,31 @@
   const id = $props.id()
   const llm = $derived(form.llm.draft)
   const max = BUDGET_MAX.toLocaleString()
+  const chats = $derived(clisSummary(form.ui.draft, llm, session.localPlace, session.serverPlace))
+  const cliChats = $derived(anyOnCli(form.ui.draft, llm) ? chats : '')
+  // As saved, so the section being changed stays where it is.
+  const clisFirst = $derived(anyOnCli(form.ui.loaded, form.llm.loaded))
   const BEHAVIOUR = ['ai_mode', 'min_confidence', 'chat_budget', 'prompt_cache', 'context']
 </script>
 
-<AIModelsPanel llm={form.ai} {visible}>
-  {#snippet clis()}
-    {#if visible('chat_engine')}
-      <SettingsFold id="clis" title={t('uncli.section')} summary={clisSummary(form.ui.draft, llm, session.localPlace, session.serverPlace)}>
-        <p class="field-hint">{t('uncli.section_hint')}</p>
-        {#if form.shell && form.ui.draft}
-          <UncliChatSettings ui={form.ui.draft} shell={form.shell} serverShares={llm ? llm.chat_engine === 'uncli' : null} />
-        {/if}
-        {#if llm}
-          <div class="field-subsection-label">{t('uncli.server.section')}</div>
-          <ServerUncliSettings {llm} saved={form.llm.loaded} server={form.server} reach={{ url: `${session.serverUrl}/uncli`, token: session.token }} />
-        {/if}
-      </SettingsFold>
-    {/if}
-  {/snippet}
-</AIModelsPanel>
+{#snippet clis()}
+  {#if visible('chat_engine')}
+    <SettingsFold id="clis" title={t('uncli.section')} summary={chats}>
+      <p class="field-hint">{t('uncli.section_hint')}</p>
+      {#if form.shell && form.ui.draft}
+        <UncliChatSettings bind:ui={form.ui.draft} shell={form.shell} serverShares={llm ? llm.chat_engine === 'uncli' : null} />
+      {/if}
+      {#if form.llm.draft}
+        <div class="field-subsection-label">{t('uncli.server.section')}</div>
+        <ServerUncliSettings bind:llm={form.llm.draft} saved={form.llm.loaded} server={form.server} reach={{ url: `${session.serverUrl}/uncli`, token: session.token }} />
+      {/if}
+    </SettingsFold>
+  {/if}
+{/snippet}
+
+{#if clisFirst}{@render clis()}{/if}
+<AIModelsPanel llm={form.ai} {visible} {cliChats} />
+{#if !clisFirst}{@render clis()}{/if}
 
 {#if llm && visible('agent_engine')}
   <SettingsFold id="agents" title={t('agents.engine.section')} summary={agentsSummary(llm)}>
@@ -93,6 +101,7 @@
         {#if llm.chat_budget_mode === 'off'}<span class="field-hint">{t('llm.behaviour.budget_tokens_off')}</span>{/if}
       </div>
       <span class="field-hint">{t(`llm.behaviour.budget_hint.${llm.chat_budget_mode}`, { max })}</span>
+      {#if cliChats}<span class="field-hint">{t('llm.behaviour.not_cli')}</span>{/if}
     {/if}
 
     {#if visible('prompt_cache')}
@@ -104,6 +113,7 @@
         </select>
         <span class="field-hint">{t(llm.prompt_cache === '1h' ? 'llm.behaviour.cache_long_hint' : 'llm.behaviour.cache_short_hint')}</span>
         <span class="field-hint">{t('llm.behaviour.cache_scope')}</span>
+        {#if cliChats}<span class="field-hint">{t('llm.behaviour.not_cli')}</span>{/if}
       </div>
     {/if}
 

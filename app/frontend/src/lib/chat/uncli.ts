@@ -6,7 +6,7 @@
 // it runs. UncliChat mounts the element; this is the logic, without
 // Svelte, so it is tested as plain functions.
 import type { ChatHost, ComposerControl, Mention, Tone, UncliChat } from '@goodegg/uncli-chat/element'
-import type { AIMode, CardSearchResult, ChatRef, UncliRunsOn, UncliProvider } from '../api/contract.gen'
+import type { AIMode, CardSearchResult, ChatRef, LLMConfig, UncliRunsOn, UncliProvider } from '../api/contract.gen'
 import { cardLink } from '../mentions.svelte'
 import type { EnterKey } from './enterKey.svelte'
 
@@ -75,6 +75,14 @@ export function followChatSessions(el: UncliChat, sessions: ChatSessions, onErro
     el.removeEventListener('uncli-missing', replace)
     el.removeEventListener('uncli-new-session', onNewSession)
   }
+}
+
+/** The CLI and model new chats open on, as a device's or a server's settings have them. */
+export type UncliChoice = Pick<LLMConfig, 'uncli_runs_on' | 'uncli_project_runs_on'>
+
+/** What a card's or a project's new chat opens on: a project's own choice, else the same as a card's. */
+export function runsOnFor(kind: ChatRef['kind'], choice: UncliChoice | null): UncliRunsOn | null {
+  return (kind === 'project' ? chosenRunsOn(choice?.uncli_project_runs_on) : null) ?? choice?.uncli_runs_on ?? null
 }
 
 // --- Choosing what chats open on (Settings → AI) ---

@@ -71,8 +71,10 @@ describe('CardBlocks', () => {
     expect(screen.getByRole('checkbox')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Expand all' }))
     expect(screen.getByText('Some notes')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Single-expand mode' }))
+    // Expand all also lets any number be open from then on.
     expect(localStorage.getItem('bruv:blockAccordionMode')).toBe('multi')
+    await userEvent.click(screen.getByRole('button', { name: 'Multi-expand mode' }))
+    expect(localStorage.getItem('bruv:blockAccordionMode')).toBe('single')
   })
 
   it('has no toolbar for a single block', async () => {

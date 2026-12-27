@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ChatRef } from '../../lib/api/contract.gen'
   import { chatEngine } from '../../lib/chat/engine.svelte'
+  import { runsOnFor } from '../../lib/chat/uncli'
   import { devicePreferences } from '../../lib/devicePreferences.svelte'
   import { t } from '../../lib/i18n'
   import { ai } from '../../lib/llm/ai.svelte'
@@ -45,7 +46,7 @@
 {#if choice.engine === 'pending' || (onServer && !ai.known)}
   <p class="pending">{t('common.loading')}</p>
 {:else if choice.engine === 'uncli'}
-  <UncliChat {vault} {chat} place={choice.place} {title} {about} runsOn={choice.place.host === 'device' ? (devicePreferences.value?.uncli_runs_on ?? null) : ai.uncliRunsOn} {onclose} {closeLabel} />
+  <UncliChat {vault} {chat} place={choice.place} {title} {about} runsOn={runsOnFor(chat.kind, choice.place.host === 'device' ? devicePreferences.value : ai.uncliChoice)} {onclose} {closeLabel} />
 {:else}
   <div class="chat-surface">
     {#if choice.engine === 'builtin' && choice.fallback}

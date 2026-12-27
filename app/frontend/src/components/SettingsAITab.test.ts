@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import SettingsAITab from './SettingsAITab.svelte'
-import { loadedForm } from './settingsFixtures'
+import { llmConfig, loadedForm } from './settingsFixtures'
 
 describe('SettingsAITab', () => {
   it('shows how the AI behaves', async () => {
@@ -42,7 +42,7 @@ describe('SettingsAITab', () => {
   it('shows the providers, models and routers, and saves their changes with the rest', async () => {
     const { form, updateLLMRouting } = await loadedForm()
     render(SettingsAITab, { form })
-    expect(screen.getByRole('region', { name: 'Providers' })).toHaveTextContent('Work Claude')
+    expect(screen.getByRole('region', { name: 'API providers' })).toHaveTextContent('Work Claude')
     form.ai.setDefault('model:m-llama')
     expect(updateLLMRouting).not.toHaveBeenCalled()
     expect(await form.save()).toEqual([])
@@ -55,7 +55,21 @@ describe('SettingsAITab', () => {
     expect(screen.getByLabelText('Conversation cache')).toBeInTheDocument()
     expect(screen.getByText('AI Behavior')).toBeInTheDocument()
     expect(screen.queryByLabelText('Chat Mode')).toBeNull()
-    expect(screen.queryByText('Providers')).toBeNull()
+    expect(screen.queryByText('API providers')).toBeNull()
+  })
+
+  it('puts the CLI providers first once chats run on one, and says what is only for API models', async () => {
+    const order = () => screen.getAllByRole('region').map((region) => region.querySelector('h3')?.textContent?.trim())
+    const api = await loadedForm()
+    const { unmount } = render(SettingsAITab, { form: api.form })
+    expect(order()).toEqual(['API providers', 'Use For', 'Routers', 'CLI providers, through UNCLI', 'Agents', 'AI Behavior'])
+    expect(screen.queryByText(/Chats on a CLI don't use this/)).toBeNull()
+    unmount()
+    const cli = await loadedForm({ server: { getLLMConfig: async () => ({ ...llmConfig, chat_engine: 'uncli' }) } })
+    render(SettingsAITab, { form: cli.form })
+    expect(order()).toEqual(['CLI providers, through UNCLI', 'API providers', 'Use For', 'Routers', 'Agents', 'AI Behavior'])
+    expect(screen.getAllByText(/Chats on a CLI don't use this/)).toHaveLength(2)
+    expect(screen.getByText(/^For API models only/)).toBeInTheDocument()
   })
 
   it('saves a budget put within the limits', async () => {

@@ -79,6 +79,9 @@ type LLMConfig struct {
 	// UncliRunsOn is the CLI and model those devices' new chats open on,
 	// on this server's UNCLI.
 	UncliRunsOn UncliRunsOn `json:"uncli_runs_on"`
+	// UncliProjectRunsOn is the same for project chats, when they have a
+	// choice of their own; blank: as card chats, UncliRunsOn.
+	UncliProjectRunsOn UncliRunsOn `json:"uncli_project_runs_on"`
 	// AgentsOnCLI lets an agent be set to run on one of this server's
 	// CLIs, through its UNCLI, instead of an API key: off, an agent set to
 	// one doesn't run.
@@ -87,15 +90,16 @@ type LLMConfig struct {
 
 // LLMConfigEdit changes the AI's behaviour. Nil fields are left alone.
 type LLMConfigEdit struct {
-	Context          *string         `json:"context,omitempty"`
-	AIMode           *AIMode         `json:"ai_mode,omitempty"`
-	MinConfidence    *Confidence     `json:"min_confidence,omitempty"`
-	ChatBudgetMode   *BudgetMode     `json:"chat_budget_mode,omitempty"`
-	ChatBudgetTokens *int            `json:"chat_budget_tokens,omitempty"`
-	PromptCache      *PromptCacheTTL `json:"prompt_cache,omitempty"`
-	ChatEngine       *ChatEngine     `json:"chat_engine,omitempty"`
-	UncliRunsOn      *UncliRunsOn    `json:"uncli_runs_on,omitempty"`
-	AgentsOnCLI      *bool           `json:"agents_on_cli,omitempty"`
+	Context            *string         `json:"context,omitempty"`
+	AIMode             *AIMode         `json:"ai_mode,omitempty"`
+	MinConfidence      *Confidence     `json:"min_confidence,omitempty"`
+	ChatBudgetMode     *BudgetMode     `json:"chat_budget_mode,omitempty"`
+	ChatBudgetTokens   *int            `json:"chat_budget_tokens,omitempty"`
+	PromptCache        *PromptCacheTTL `json:"prompt_cache,omitempty"`
+	ChatEngine         *ChatEngine     `json:"chat_engine,omitempty"`
+	UncliRunsOn        *UncliRunsOn    `json:"uncli_runs_on,omitempty"`
+	UncliProjectRunsOn *UncliRunsOn    `json:"uncli_project_runs_on,omitempty"`
+	AgentsOnCLI        *bool           `json:"agents_on_cli,omitempty"`
 }
 
 // DefaultConfig is the behaviour of an AI nobody has configured.
@@ -183,7 +187,10 @@ func (c *LLMConfig) apply(edit LLMConfigEdit) error {
 		}
 	}
 	if edit.UncliRunsOn != nil {
-		c.UncliRunsOn = UncliRunsOn{Provider: strings.TrimSpace(edit.UncliRunsOn.Provider), Model: strings.TrimSpace(edit.UncliRunsOn.Model)}
+		c.UncliRunsOn = edit.UncliRunsOn.tidy()
+	}
+	if edit.UncliProjectRunsOn != nil {
+		c.UncliProjectRunsOn = edit.UncliProjectRunsOn.tidy()
 	}
 	if edit.AgentsOnCLI != nil {
 		c.AgentsOnCLI = *edit.AgentsOnCLI

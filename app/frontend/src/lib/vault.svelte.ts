@@ -9,7 +9,7 @@ import { t } from './i18n'
 import { MCPServerList } from './mcp/servers.svelte'
 import { Stage } from './slides/stage.svelte'
 import type { RepoBackend } from './api/client'
-import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, Category, CategoryView, Comment, Project, ProjectExport, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree, TrelloBoardImport, TrelloCardImportResult, TrelloImportResult } from './api/contract.gen'
+import type { Activity, Block, Brand, Card, CardDetail, CardEdit, CardSearchResult, CardSummary, CardTemplate, CardTypeInfo, ChatRef, Category, CategoryView, Comment, Project, ProjectExport, ProjectFromCard, ProjectTag, ProjectView, PromotedProject, RecentCard, RepoApi, RepoEvents, Stream, Tree, TrelloBoardImport, TrelloCardImportResult, TrelloImportResult } from './api/contract.gen'
 import type { FeedState } from './api/events'
 import { readBase64 } from './files'
 import { DROP_END, reorder, type DropTarget } from './reorder'
@@ -104,6 +104,9 @@ export class VaultStore {
   tagColors = $state<Record<string, string>>({})
 
   feed = $state<FeedState>('connecting')
+
+  /** Told which cards' and projects' chats went with them: the session deletes this computer's CLIs' own. */
+  onChatsDeleted: (chats: readonly ChatRef[]) => void = () => {}
 
   constructor(repoId: string, backend: RepoBackend) {
     this.repoId = repoId
@@ -645,6 +648,9 @@ export class VaultStore {
         this.stage.cardDeleted((payload as RepoEvents['card.deleted']).card_id)
         this.labels.forget((payload as RepoEvents['card.deleted']).card_id)
         this.#cardDeleted((payload as RepoEvents['card.deleted']).card_id)
+        break
+      case 'chats.deleted':
+        this.onChatsDeleted((payload as RepoEvents['chats.deleted']).chats)
         break
       case 'comments.changed':
         this.#refreshInbox()

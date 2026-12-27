@@ -29,7 +29,7 @@ describe('UncliChatSettings', () => {
     expect(list).not.toHaveBeenCalled()
     await userEvent.selectOptions(screen.getByLabelText('Chats in this app run on'), 'A CLI on DEVIANT (this PC)')
     expect(ui.chat_engine).toBe('uncli')
-    expect(await screen.findByLabelText('New chats open on')).toHaveDisplayValue("UNCLI's default")
+    expect(await screen.findByLabelText('New card chats open on')).toHaveDisplayValue("UNCLI's default")
     expect(list).toHaveBeenCalledOnce()
   })
 
@@ -43,8 +43,8 @@ describe('UncliChatSettings', () => {
 
   it('offers each CLI and its models, one that cannot run now listed but not chosen', async () => {
     const { ui } = await setup({ chat_engine: 'uncli' })
-    const pick = await screen.findByLabelText('New chats open on')
-    expect(screen.getByRole('option', { name: 'Codex · its own choice of model' })).toBeDisabled()
+    const pick = await screen.findByLabelText('New card chats open on')
+    for (const option of screen.getAllByRole('option', { name: 'Codex · its own choice of model' })) expect(option).toBeDisabled()
     await userEvent.selectOptions(pick, 'Claude Code · Opus')
     expect(ui.uncli_runs_on).toEqual({ provider: 'claude', model: 'opus' })
     await userEvent.selectOptions(pick, 'Claude Code · its default (Opus)')

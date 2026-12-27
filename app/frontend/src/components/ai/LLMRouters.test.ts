@@ -61,4 +61,10 @@ describe('LLMRouters', () => {
     expect(screen.getByRole('button', { name: 'Add router' })).toBeDisabled()
     expect(screen.getByText(/Add a model to a provider first/)).toBeInTheDocument()
   })
+
+  it("says chats on a CLI don't need one", async () => {
+    const { llm } = await loadedLLM({ getLLMRouting: async () => ({ models: [], routers: [], tasks: {} }) })
+    render(LLMRouters, { llm, cliChats: 'This app: A CLI on DEVIANT' })
+    expect(screen.getByText(/Chats on a CLI don't need one \(This app: A CLI on DEVIANT\)/)).toBeInTheDocument()
+  })
 })

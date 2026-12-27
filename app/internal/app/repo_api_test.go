@@ -429,7 +429,7 @@ func TestDeleteCard(t *testing.T) {
 
 	ok(t, f.api.DeleteCard(a))
 	same(t, f.titles(t, f.todo), "B")
-	same(t, f.topics(), TopicCardDeleted, TopicProjectChanged)
+	same(t, f.topics(), TopicCardDeleted, TopicChatsDeleted, TopicProjectChanged)
 	_, err := f.api.GetCard(a)
 	wantCode(t, err, core.ErrNotFound)
 }

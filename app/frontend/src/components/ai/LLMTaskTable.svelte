@@ -7,18 +7,22 @@
   // Use for, as 1.0's: which model or router serves each AI task. A task
   // left on Default follows the Default row; that row left empty means the
   // first model there is. With no model yet there is nothing to choose.
+  // Chats on a CLI aren't chosen here, which is said while any run on one.
   interface Props {
     llm: LLMSettings
+    /** What chats run on, in words, when any run on a CLI. */
+    cliChats?: string
   }
-  let { llm }: Props = $props()
+  let { llm, cliChats = '' }: Props = $props()
 
   const none = $derived(llm.routing.models.length === 0)
   const defaultLabel = $derived(refLabel(llm.routing.default, llm.routing, t('llm.use.first_model')))
 </script>
 
 {#if none}
-  <p class="use-for-empty">{t('llm.use.empty')}</p>
+  <p class="use-for-empty">{cliChats ? t('llm.use.empty_cli', { chats: cliChats }) : t('llm.use.empty')}</p>
 {:else}
+  {#if cliChats}<p class="field-hint">{t('llm.use.cli_hint', { chats: cliChats })}</p>{/if}
   <div class="use-for">
     <span class="use-for-label">{t('llm.use.default')}</span>
     <ModelChoiceSelect value={llm.routing.default ?? ''} routing={llm.routing} providers={llm.providers} label={t('llm.use.default')} inheritLabel={t('llm.use.first_model')} onchange={(ref) => llm.setDefault(ref)} />

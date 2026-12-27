@@ -32,4 +32,14 @@ describe('LLMTaskTable', () => {
     expect(screen.getByText(/Add a model to a provider above/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Default')).toBeNull()
   })
+
+  it('says where chats on a CLI are set, with API models or none', async () => {
+    const { llm } = await loadedLLM({ getLLMRouting: async () => ({ models: [], routers: [], tasks: {} }) })
+    const { unmount } = render(LLMTaskTable, { llm, cliChats: 'This app: A CLI on DEVIANT' })
+    expect(screen.getByText(/only for API models, and there are none.*under CLI providers \(This app: A CLI on DEVIANT\)/)).toBeInTheDocument()
+    unmount()
+    render(LLMTaskTable, { llm: (await loadedLLM()).llm, cliChats: 'This app: A CLI on DEVIANT' })
+    expect(screen.getByText(/^For API models only/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Default')).toBeInTheDocument()
+  })
 })

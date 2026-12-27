@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { UncliChat } from '@goodegg/uncli-chat/element'
 import type { UncliProvider } from '../api/contract.gen'
 import { t } from '../i18n'
-import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, parseRunsOn, projectTurnContext, runsOnGroups, runsOnValue, turnContext, type ChatSessions } from './uncli'
+import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, parseRunsOn, projectTurnContext, runsOnFor, runsOnGroups, runsOnValue, turnContext, type ChatSessions } from './uncli'
 
 /** A stand-in for the element: its events, and the sessions it makes. */
 function fakeElement(made = 'new-1') {
@@ -151,5 +151,17 @@ describe('the host', () => {
     expect(projectTurnContext({ label: 'Home / Life / Trip' })).toBe(
       'The user has the BRUV project "Home / Life / Trip" open beside this chat. Read and change its cards with the bruv board tools.',
     )
+  })
+})
+
+describe('runsOnFor', () => {
+  it("opens a project's chat as a card's unless it has its own choice", () => {
+    const card = { provider: 'claude', model: 'opus' }
+    const own = { provider: 'antigravity', model: '' }
+    const same = { uncli_runs_on: card, uncli_project_runs_on: { provider: '', model: '' } }
+    expect(runsOnFor('project', same)).toEqual(card)
+    expect(runsOnFor('project', { ...same, uncli_project_runs_on: own })).toEqual(own)
+    expect(runsOnFor('card', { ...same, uncli_project_runs_on: own })).toEqual(card)
+    expect(runsOnFor('project', null)).toBeNull()
   })
 })

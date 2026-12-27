@@ -448,8 +448,14 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
   in 1.0, they save the providers and models being edited first (their
   tooltips say so); a provider just added opens on Find models, which
   makes it. Cancel can't take back what they saved.
-- CLI providers, through UNCLI, follow the API providers (`AIModelsPanel`'s
-  `clis` snippet), as the other way to give chats a model. Two parts:
+- Providers, Use For and Routers are for API keys and stay together. While
+  any chats run on a CLI (`anyOnCli`), CLI providers come before them, by
+  the saved settings so nothing moves mid-edit; Use For, Routers, the
+  response budget and the conversation cache then say they don't apply to
+  those chats, and where theirs are set (`cliChats`, in the words of
+  `clisSummary`).
+- CLI providers, through UNCLI, are the other way to give chats a model.
+  Two parts:
   - Chats in this app (`components/ai/UncliChatSettings`), only in the
     desktop app: the form's `ui` section, what its chats run on (BRUV's
     own, a CLI on this PC, or one on the server in use, each by name), and
@@ -460,7 +466,8 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
     (`serverShares`).
   - Chats on RIPPED, for phones and browsers
     (`components/ai/ServerUncliSettings`, titled with the server's name),
-    the `llm` section's `chat_engine` and `uncli_runs_on`: BRUV's own
+    the `llm` section's `chat_engine`, `uncli_runs_on` and
+    `uncli_project_runs_on`: BRUV's own
     engine, or the server's CLIs, with a warning that every paired device
     then shares its sign-in; once chosen, why its UNCLI can't run if it
     can't, else its CLIs and the CLI new chats open on. A phone or browser
@@ -477,8 +484,9 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
     (`lib/chat/boardTools`). Set up stays
     in sight, disabled with why, where UNCLI can't be reached (the server's
     lets a device in only once the choice is saved). `RunsOnSelect` is the
-    one picker for the CLI and model new chats open on (a CLI that can't
-    run now is listed, disabled, with why).
+    one place to choose the CLI and model new chats open on, for card chats
+    and for project chats, which are the same as card chats unless chosen
+    (`runsOnFor`). A CLI that can't run now is listed, disabled, with why.
 - Agents (`components/ai/AgentEngineSettings`): what agents run on. API
   keys, for now the only choice; a CLI's subscription is listed, disabled,
   with the warning it will carry and each provider's line from

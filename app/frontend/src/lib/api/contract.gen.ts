@@ -525,6 +525,10 @@ export interface ChatUsage {
   cost_usd: number
 }
 
+export interface ChatsDeleted {
+  chats: ChatRef[]
+}
+
 export interface Clip {
   platform: string
   canonicalUrl: string
@@ -793,6 +797,7 @@ export interface LLMConfig {
   prompt_cache: PromptCacheTTL
   chat_engine: ChatEngine
   uncli_runs_on: UncliRunsOn
+  uncli_project_runs_on: UncliRunsOn
   agents_on_cli: boolean
 }
 
@@ -805,6 +810,7 @@ export interface LLMConfigEdit {
   prompt_cache?: PromptCacheTTL | null
   chat_engine?: ChatEngine | null
   uncli_runs_on?: UncliRunsOn | null
+  uncli_project_runs_on?: UncliRunsOn | null
   agents_on_cli?: boolean | null
 }
 
@@ -1452,6 +1458,7 @@ export interface UIPreferences {
   document_outline: boolean
   chat_engine: ChatEngine
   uncli_runs_on: UncliRunsOn
+  uncli_project_runs_on: UncliRunsOn
 }
 
 export interface UIPreferencesEdit {
@@ -1470,6 +1477,7 @@ export interface UIPreferencesEdit {
   document_outline?: boolean | null
   chat_engine?: ChatEngine | null
   uncli_runs_on?: UncliRunsOn | null
+  uncli_project_runs_on?: UncliRunsOn | null
 }
 
 export interface UncliModel {
@@ -2077,6 +2085,8 @@ export interface ShellApi {
   createWorkspaceCheckout(draft: WorkspaceCheckoutDraft): Promise<WorkspaceCheckout>
   /** DeleteConnection forgets a saved server and the token it gave. The server still lists this device until it is unpaired there. If it was the server in use, the app's own is. */
   deleteConnection(id: string): Promise<void>
+  /** DeleteLocalUncliChat deletes a chat's session of this computer's UNCLI, by the chat's meta, once its card or project is deleted; nothing for a chat that has none. */
+  deleteLocalUncliChat(meta: string): Promise<void>
   /** DeleteWorkspaceCheckout forgets this computer's copy of a workspace. The folder and everything in it stay where they are. */
   deleteWorkspaceCheckout(repoID: string, workspaceID: string): Promise<void>
   /** GetActiveServer returns the address and token of the server the window is to use: the saved server that was chosen, else the one inside this desktop app. */
@@ -2117,7 +2127,7 @@ export interface ShellApi {
 export const methods = {
   server: ['ApplyPairingRequest', 'ApplyUpdateCheck', 'ApplyUpdateInstall', 'CreateLLMAccount', 'CreatePairing', 'CreatePushSubscription', 'CreateRepo', 'DeleteDevice', 'DeleteLLMAccount', 'DeleteNotification', 'DeleteNotifications', 'DeletePairing', 'DeletePairingRequest', 'DeletePushSubscription', 'DeleteRepo', 'GetBuildInfo', 'GetLLMConfig', 'GetLLMModelTest', 'GetLLMRegistry', 'GetLLMRoutePreview', 'GetLLMRouterDraft', 'GetLLMRouting', 'GetLLMStatus', 'GetNotificationSummary', 'GetNotifyConfig', 'GetPreferences', 'GetProfile', 'GetPushStatus', 'GetServerIdentity', 'GetUncli', 'GetUncliChat', 'GetUpdateStatus', 'ListDeviceAddresses', 'ListDevices', 'ListLLMAccounts', 'ListLLMProviderKinds', 'ListLLMProviderModels', 'ListNotifications', 'ListPairingRequests', 'ListRepos', 'ListUncliProviders', 'ReorderLLMAccounts', 'ReorderRepos', 'UpdateDevice', 'UpdateLLMAccount', 'UpdateLLMConfig', 'UpdateLLMRouting', 'UpdateNotification', 'UpdateNotifications', 'UpdateNotifyConfig', 'UpdatePreferences', 'UpdateProfile', 'UpdateRepo', 'UpdateUncliChat'],
   repo: ['ApplyCardType', 'ApplyChatEdits', 'ApplyMCPServerApproval', 'ApplyMCPServerRestart', 'CopyBrand', 'CopyCard', 'CopyProject', 'CopyStream', 'CreateAgentRun', 'CreateBrand', 'CreateCapture', 'CreateCaptureFromClip', 'CreateCard', 'CreateCardAttachment', 'CreateCardComment', 'CreateCardFromTrello', 'CreateCardTemplate', 'CreateCardType', 'CreateCardTypeFromCard', 'CreateCategory', 'CreateChatMessage', 'CreateDeckSlide', 'CreateMCPServer', 'CreateProject', 'CreateProjectFromCard', 'CreateProjectFromTrello', 'CreateProjectTag', 'CreateStream', 'CreateWorkspace', 'CreateWorkspaceDir', 'CreateWorkspaceFile', 'CreateWorkspaceFolderFromTemplate', 'CreateWorkspaceFromTemplate', 'DeleteAgentHistory', 'DeleteAgentRun', 'DeleteBrand', 'DeleteCard', 'DeleteCardAgent', 'DeleteCardAttachment', 'DeleteCardComment', 'DeleteCardTemplate', 'DeleteCardType', 'DeleteCategory', 'DeleteChatMessages', 'DeleteChatTurn', 'DeleteFolderTemplate', 'DeleteMCPServer', 'DeleteProject', 'DeleteProjectTag', 'DeleteStream', 'DeleteTagColor', 'DeleteWorkspace', 'ExportCardTypes', 'ExportProject', 'GetAgentOptions', 'GetAgentScheduler', 'GetAgentStats', 'GetCapturePlatform', 'GetCapturePrefs', 'GetCapturePreview', 'GetCard', 'GetCardAgent', 'GetCardAttachmentStamp', 'GetCardAttachmentText', 'GetCardAttachmentURL', 'GetChat', 'GetDeckLiveState', 'GetFolderTemplateInspection', 'GetFolderTemplateParams', 'GetFolderTemplatePreview', 'GetPresentURL', 'GetProjectView', 'GetSlideTemplatePrefs', 'GetTagColors', 'GetTree', 'GetWorkspace', 'GetWorkspaceFile', 'GetWorkspaceFileStamp', 'GetWorkspaceIndex', 'GetWorkspaceLocation', 'GetWorkspacePublishReport', 'ImportCardTypes', 'ImportCardTypesFromRepo', 'ImportFolderTemplate', 'ListActivity', 'ListAgentRuns', 'ListAgentScheduleRuns', 'ListAgents', 'ListCardComments', 'ListCardTemplates', 'ListCardTypes', 'ListFolderTemplates', 'ListMCPServers', 'ListPendingCaptures', 'ListPresentingCards', 'ListProjectFolderTemplates', 'ListRecentCards', 'ListUnfiledCards', 'ListWorkspaceDir', 'MoveCard', 'MoveProject', 'MoveStream', 'PinCard', 'ReorderBrands', 'ReorderCategories', 'ReorderProjects', 'ReorderStreams', 'SearchCards', 'SearchUnfiledCards', 'UnpinCard', 'UpdateAgentScheduler', 'UpdateBrand', 'UpdateCaptureFromClip', 'UpdateCaptureFromSource', 'UpdateCapturePrefs', 'UpdateCard', 'UpdateCardAgent', 'UpdateCardAttachmentText', 'UpdateCardComment', 'UpdateCardTemplate', 'UpdateCardType', 'UpdateCategory', 'UpdateChatMessage', 'UpdateChatModel', 'UpdateDeckLiveState', 'UpdateFolderTemplate', 'UpdateMCPServer', 'UpdateMCPServerSecret', 'UpdatePresenting', 'UpdateProject', 'UpdateProjectTag', 'UpdateSlideTemplatePrefs', 'UpdateStream', 'UpdateTagColor', 'UpdateWorkspace', 'UpdateWorkspaceFile', 'UpdateWorkspaceIndex'],
-  shell: ['ApplyDataFolderOpen', 'ApplySharingTailscale', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceCheckoutReveal', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetLocalUncli', 'GetLocalUncliChat', 'GetSharing', 'GetSharingStatus', 'GetUIPreferences', 'GetWorkspaceCheckout', 'ListConnections', 'ListLocalUncliProviders', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateLocalUncliChat', 'UpdateSharing', 'UpdateUIPreferences', 'UpdateWindowFocus'],
+  shell: ['ApplyDataFolderOpen', 'ApplySharingTailscale', 'ApplyWorkspaceCheckoutMerge', 'ApplyWorkspaceCheckoutOpen', 'ApplyWorkspaceCheckoutPull', 'ApplyWorkspaceCheckoutPush', 'ApplyWorkspaceCheckoutReveal', 'ApplyWorkspaceLaunch', 'ApplyWorkspaceOpen', 'ApplyWorkspaceReveal', 'CreateConnection', 'CreateWorkspaceCheckout', 'DeleteConnection', 'DeleteLocalUncliChat', 'DeleteWorkspaceCheckout', 'GetActiveServer', 'GetFolderChoice', 'GetLocalUncli', 'GetLocalUncliChat', 'GetSharing', 'GetSharingStatus', 'GetUIPreferences', 'GetWorkspaceCheckout', 'ListConnections', 'ListLocalUncliProviders', 'UpdateActiveConnection', 'UpdateConnection', 'UpdateLocalUncliChat', 'UpdateSharing', 'UpdateUIPreferences', 'UpdateWindowFocus'],
 } as const
 
 /** What each topic of the repo event feed carries. */
@@ -2129,6 +2139,7 @@ export interface RepoEvents {
   'cardtypes.changed': CardTypesChanged
   'chat.changed': ChatChanged
   'chat.progress': ChatProgress
+  'chats.deleted': ChatsDeleted
   'comments.changed': CommentsChanged
   'deck.live': DeckLive
   'foldertemplates.changed': FolderTemplatesChanged

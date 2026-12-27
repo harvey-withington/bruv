@@ -6,6 +6,7 @@ import type { Backend } from './api/client'
 import { forgetDevice } from './api/connection'
 import { chatEngine } from './chat/engine.svelte'
 import type { BuildInfo, RepoDraft, RepoEdit, RepoInfo, ServerApi, ServerIdentity, SettingsKind, ShellApi } from './api/contract.gen'
+import { deleteLocalChats } from './chat/localChats'
 import { devicePreferences } from './devicePreferences.svelte'
 import { nameComputers, t } from './i18n'
 import { ai } from './llm/ai.svelte'
@@ -201,6 +202,8 @@ class Session {
     void this.vault.loadTree()
     void this.vault.loadCatalog()
     void this.vault.unfiled.refresh()
+    const shell = this.shell
+    if (shell) this.vault.onChatsDeleted = (chats) => void deleteLocalChats(shell, repoId, chats)
   }
 
   /** Adds a vault (a new one, or the one already in the folder) and opens it. */

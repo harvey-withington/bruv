@@ -91,3 +91,20 @@ func (c *Chats) read() (map[string]Chat, error) {
 	}
 	return all, nil
 }
+
+// DeleteChat deletes a chat's session and its record; nothing for a chat
+// that has none. The record is kept when the session can't be deleted, so
+// it can still be found.
+func (e *Engine) DeleteChat(chats *Chats, meta string) error {
+	session, err := chats.Get(meta)
+	if err != nil || session == "" {
+		return err
+	}
+	if e == nil || e.core == nil {
+		return errors.New("BRUV's UNCLI isn't running")
+	}
+	if err := e.call(nil, "Delete", session); err != nil {
+		return err
+	}
+	return chats.Set(meta, Chat{})
+}

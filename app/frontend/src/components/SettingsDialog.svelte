@@ -11,10 +11,12 @@
   import FoldToolbar from './FoldToolbar.svelte'
   import FormDialog from './FormDialog.svelte'
   import SettingsSearchBox from './SettingsSearchBox.svelte'
+  import SettingsTabs from './SettingsTabs.svelte'
   import { settingsTabs } from './settingsTabs'
 
-  // The settings, in tabs (see settingsTabs.ts), laid out as 1.0's: a
-  // header with the search, the tab bar, the tab, and Cancel and Save.
+  // The settings, in tabs (see settingsTabs.ts), laid out as UNCLI's: the
+  // tabs down the left, the tab's sections beside them, one size whatever
+  // they hold; with 1.0's search in the header, and Cancel and Save.
   // Nothing is saved until Save, which saves every tab's changes and
   // closes; Cancel, Escape and the X throw the changes away without
   // asking, as 1.0's did. The settings are read afresh each time the
@@ -48,7 +50,7 @@
     if (first) active = first.id
   })
 
-  // A tab's sections fold; their controls sit on the line under the tabs.
+  // A tab's sections fold; their controls sit above them.
   const folds = provideSettingsFolds(new SettingsFolds(() => matching !== null))
 
   const needed = $derived('needs' in tab ? tab.needs.map((id) => form.section(id)) : [])
@@ -77,25 +79,22 @@
     <SettingsSearchBox bind:value={query} />
   {/snippet}
   {#snippet tabs()}
-    <div class="tab-bar" role="tablist" aria-label={t('settings.title')}>
-      {#each settingsTabs as each (each.id)}
-        <button class="tab-btn" class:active={each.id === tab.id} class:dimmed={matchingTabs !== null && !matchingTabs.has(each.id)} role="tab" aria-selected={each.id === tab.id} onclick={() => (active = each.id)}>{t(each.labelKey)}</button>
-      {/each}
-    </div>
+    <SettingsTabs tabs={settingsTabs} active={tab.id} matching={matchingTabs} onselect={(id) => (active = id)} />
+  {/snippet}
+  {#snippet toolbar()}
     {#if folds.several}
-      <div class="fold-rule">
-        <FoldToolbar
-          label={t('settings.folds')}
-          expandLabel={t('tree.expand_all')}
-          collapseLabel={t('tree.collapse_all')}
-          single={folds.single}
-          modeLabel={t('tree.mode_single')}
-          modeHint={t(folds.single ? 'tree.mode_single_hint' : 'tree.mode_multi_hint')}
-          onexpand={() => folds.expandAll()}
-          oncollapse={() => folds.collapseAll()}
-          ontogglemode={() => folds.toggleMode()}
-        />
-      </div>
+      <FoldToolbar
+        plain
+        label={t('settings.folds')}
+        expandLabel={t('tree.expand_all')}
+        collapseLabel={t('tree.collapse_all')}
+        single={folds.single}
+        modeLabel={t('tree.mode_single')}
+        modeHint={t(folds.single ? 'tree.mode_single_hint' : 'tree.mode_multi_hint')}
+        onexpand={() => folds.expandAll()}
+        oncollapse={() => folds.collapseAll()}
+        ontogglemode={() => folds.toggleMode()}
+      />
     {/if}
   {/snippet}
 
@@ -118,41 +117,6 @@
 </FormDialog>
 
 <style>
-  .tab-bar {
-    display: flex;
-    flex-shrink: 0;
-    padding: 0 1.25rem;
-    overflow-x: auto;
-    border-bottom: 1px solid var(--border-muted);
-  }
-  .fold-rule {
-    position: relative;
-    flex: none;
-    height: 0;
-  }
-  .tab-btn {
-    flex: none;
-    padding: 0.6rem 1rem;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: var(--text-secondary);
-    font-size: 0.82rem;
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: color var(--duration-normal), border-color var(--duration-normal);
-  }
-  .tab-btn:hover {
-    color: var(--text-primary);
-  }
-  .tab-btn.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
-  }
-  .tab-btn.dimmed {
-    opacity: 0.35;
-  }
   .section-error {
     display: flex;
     flex-direction: column;

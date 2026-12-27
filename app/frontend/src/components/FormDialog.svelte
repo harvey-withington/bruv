@@ -6,8 +6,7 @@
 
   // 1.0's app dialogs (Settings, User Profile, MCP Servers): a header with
   // the title, whatever the dialog adds beside it (Settings' search, MCP's
-  // add button) and the X; anything under the header (Settings' tabs);
-  // the body; and, for a dialog that saves, Cancel and Save. Focus trap,
+  // add button) and the X; the body; and, for a dialog that saves, Cancel and Save. Focus trap,
   // Escape and moving by the header come from Dialog.
   interface Props {
     title: string
@@ -15,8 +14,10 @@
     children: Snippet
     /** Beside the title, before the X. */
     actions?: Snippet
-    /** Between the header and the body. */
+    /** Down the left of the body, or above it on a phone (Settings' tabs). The dialog is then one size, whatever is in it. */
     tabs?: Snippet
+    /** Above the body, and still there when it scrolls. */
+    toolbar?: Snippet
     /** Footer with Cancel (onclose) and Save; no footer when absent. */
     onsave?: () => void
     saveDisabled?: boolean
@@ -29,18 +30,23 @@
     bodyRole?: 'tabpanel'
     bodyLabel?: string
   }
-  let { title, onclose, children, actions, tabs, onsave, saveDisabled = false, onenter, size = 'medium', compact = false, bodyClass = '', bodyRole, bodyLabel }: Props = $props()
+  let { title, onclose, children, actions, tabs, toolbar, onsave, saveDisabled = false, onenter, size = 'medium', compact = false, bodyClass = '', bodyRole, bodyLabel }: Props = $props()
 </script>
 
-<Dialog {title} {onclose} {onenter} {size} bare>
-  <header class="dialog-header" class:compact>
+<Dialog {title} {onclose} {onenter} size={tabs ? 'tabbed' : size} bare>
+  <header class="dialog-header" class:compact class:tabbed={tabs}>
     <h2>{title}</h2>
     {@render actions?.()}
     <button class="close-btn" title={t('common.close')} aria-label={t('common.close')} onclick={onclose}><X size={18} /></button>
   </header>
-  {@render tabs?.()}
-  <div class="dialog-body {bodyClass}" class:compact role={bodyRole} aria-label={bodyLabel}>
-    {@render children()}
+  <div class="main" class:tabbed={tabs}>
+    {@render tabs?.()}
+    <div class="content">
+      {@render toolbar?.()}
+      <div class="dialog-body {bodyClass}" class:compact role={bodyRole} aria-label={bodyLabel}>
+        {@render children()}
+      </div>
+    </div>
   </div>
   {#if onsave}
     <footer class="dialog-footer">
@@ -62,6 +68,10 @@
   .dialog-header.compact {
     gap: 4px;
     padding: 0.9rem 1.1rem;
+  }
+  .dialog-header.tabbed {
+    padding-bottom: 0.75rem;
+    border-bottom: none;
   }
   h2 {
     flex: 1;
@@ -93,6 +103,19 @@
     color: var(--text-primary);
   }
 
+  .main,
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .main.tabbed {
+    flex-direction: row;
+    gap: 1.25rem;
+    padding: 0 0.5rem 0 1.25rem;
+  }
   .dialog-body {
     display: flex;
     flex: 1;
@@ -102,6 +125,10 @@
     padding: 1.25rem;
     overflow-y: auto;
     color: var(--text-body);
+  }
+  .tabbed .dialog-body {
+    padding: 0 0.75rem 1.25rem 0;
+    scrollbar-gutter: stable;
   }
   .dialog-body.compact {
     gap: 14px;
@@ -145,5 +172,18 @@
   }
   .ghost:hover {
     color: var(--text-primary);
+  }
+  @media (max-width: 640px) {
+    .dialog-header.tabbed {
+      padding-bottom: 0.5rem;
+    }
+    .main.tabbed {
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0;
+    }
+    .tabbed .content {
+      padding: 0 0.5rem 0 1rem;
+    }
   }
 </style>

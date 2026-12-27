@@ -14,7 +14,7 @@ async function setup(visible?: FieldVisible) {
 describe('SettingsNotificationsTab', () => {
   it('shows this device, the email settings, the webhook and the reminders, as 1.0 did', async () => {
     await setup()
-    const sections = [...document.querySelectorAll('.field-section-label')].map((label) => label.textContent)
+    const sections = screen.getAllByRole('heading', { level: 3 }).map((label) => label.textContent)
     expect(sections).toEqual(['Email (SMTP)', 'Webhook', 'Due Date Notifications'])
     expect(screen.getByLabelText('Notify this device when BRUV is closed')).toBeInTheDocument()
     expect(screen.getByLabelText('Port')).toHaveValue(587)

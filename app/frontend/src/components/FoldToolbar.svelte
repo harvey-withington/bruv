@@ -6,8 +6,10 @@
   // project's categories, the sections of a settings tab): 1.0's small boxed
   // group that sits on a dividing line. It sits on the top edge of its
   // container, at the right, so that container is position: relative and
-  // draws the line along its top.
+  // draws the line along its top. Plain, it is a row of its own instead,
+  // unboxed, at the right above what it folds (the settings).
   interface Props {
+    plain?: boolean
     /** What the group is, for assistive tech. */
     label: string
     expandLabel: string
@@ -22,14 +24,15 @@
     oncollapse: () => void
     ontogglemode: () => void
   }
-  let { label, expandLabel, collapseLabel, single, modeLabel, modeHint, onexpand, oncollapse, ontogglemode }: Props = $props()
+  let { plain = false, label, expandLabel, collapseLabel, single, modeLabel, modeHint, onexpand, oncollapse, ontogglemode }: Props = $props()
+  const size = $derived(plain ? 15 : 12)
 </script>
 
-<div class="group" role="toolbar" aria-label={label}>
-  <button title={expandLabel} aria-label={expandLabel} onclick={onexpand}><ChevronsUpDown size={12} /></button>
-  <button title={collapseLabel} aria-label={collapseLabel} onclick={oncollapse}><ChevronsDownUp size={12} /></button>
+<div class="group" class:plain role="toolbar" aria-label={label}>
+  <button title={expandLabel} aria-label={expandLabel} onclick={onexpand}><ChevronsUpDown {size} /></button>
+  <button title={collapseLabel} aria-label={collapseLabel} onclick={oncollapse}><ChevronsDownUp {size} /></button>
   <button title={modeHint} aria-label={modeLabel} aria-pressed={single} onclick={ontogglemode}>
-    {#if single}<ListCollapse size={12} />{:else}<ListTree size={12} />{/if}
+    {#if single}<ListCollapse {size} />{:else}<ListTree {size} />{/if}
   </button>
 </div>
 
@@ -47,6 +50,15 @@
     border: 1px solid var(--border-muted);
     border-radius: 4px;
     transform: translateY(-50%);
+  }
+  .plain {
+    position: static;
+    flex: none;
+    justify-content: flex-end;
+    padding: 0 0.75rem 0 0;
+    background: none;
+    border: none;
+    transform: none;
   }
   button {
     display: flex;
@@ -66,6 +78,12 @@
     button {
       padding: 0.35rem 0.45rem;
     }
+  }
+  .plain button {
+    width: var(--hit);
+    height: var(--hit);
+    padding: 0;
+    border-radius: 6px;
   }
   button:hover {
     background: var(--bg-elevated);

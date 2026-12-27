@@ -75,7 +75,7 @@
   {/if}
 
   {#if access.requests.length > 0}
-    <h3>{t('devices.waiting')}</h3>
+    <h4>{t('devices.waiting')}</h4>
     <ul>
       {#each access.requests as request (request.id)}
         <li>
@@ -87,7 +87,7 @@
     </ul>
   {/if}
 
-  <h3>{t('devices.paired')}</h3>
+  <h4>{t('devices.paired')}</h4>
   {#if access.devicesState === 'failed'}
     <LoadError message={t('devices.error.load', { error: access.devicesError })} onretry={() => void access.loadDevices()} />
   {:else if access.devicesState !== 'ready'}
@@ -135,16 +135,12 @@
     flex: 1;
     min-width: 200px;
   }
-  /* 1.0's settings section label (.field-section-label). */
-  h3 {
-    margin: 0.5rem 0 0;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--border-muted);
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+  /* A part of a settings section (.field-subsection-label). */
+  h4 {
+    margin: 0.25rem 0 0;
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    font-weight: 700;
   }
   ul {
     display: grid;

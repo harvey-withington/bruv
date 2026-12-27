@@ -20,8 +20,8 @@
     footer?: Snippet
     /** Enter while nothing in the dialog handles it. Return false to decline. */
     onenter?: (event: KeyboardEvent) => void | boolean
-    /** card: 1.0's card dialog, most of the window tall, near the top, as wide as its content (the card, and the chat when it slides out beside it). */
-    size?: 'small' | 'medium' | 'large' | 'wide' | 'card' | 'picker'
+    /** card: 1.0's card dialog, most of the window tall, near the top, as wide as its content (the card, and the chat when it slides out beside it). tabbed: one size whatever tab is on show (Settings). */
+    size?: 'small' | 'medium' | 'large' | 'wide' | 'tabbed' | 'card' | 'picker'
     /** The content lays out the whole dialog, header and close button included (the open card does). */
     bare?: boolean
     /** alertdialog for a question that must be answered. */
@@ -119,6 +119,11 @@
   }
   .wide {
     max-width: 1320px;
+  }
+  .tabbed {
+    max-width: 820px;
+    height: 710px;
+    border-radius: 12px;
   }
   /* picker: 1.0's icon and colour pickers, as wide as their own content, with 1.0's corners and shadow. */
   .picker {

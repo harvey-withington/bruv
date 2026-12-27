@@ -96,7 +96,7 @@ adds only layout.
 | `PickerVaultRow` | `repo`, `onopened` | One vault: on/off dot, open, disable/enable, rename in place, remove from the list (confirmed; the folder stays) |
 | `SidebarFooter` | `collapsed?` | User Profile (opens `ProfileDialog`); offline cards, theme, About, Settings. Profile carries a dot while the server's profile has no name to sign activity with (`lib/profile.svelte`, read again on `settings.changed` `profile`) |
 | `AppScreens` | none; driven by `lib/appScreens.svelte` | Settings (on a tab), User Profile (`appScreens.profile`), MCP Servers (`appScreens.mcpServers`), Card types and About, opened from the top bar and the sidebar alike. Mounted once in `Workspace` |
-| `FoldToolbar` | `label`, `expandLabel`, `collapseLabel`, `single`, `modeLabel`, `modeHint`, `onexpand`, `oncollapse`, `ontogglemode` | 1.0's small boxed group on a dividing line: expand all, collapse all, one open at a time or many. It sits on the top edge of its container (position: relative), at the right. Used by `VaultTree`, `BlockList`, `ProjectBoard` and `SettingsDialog`. See Folding below |
+| `FoldToolbar` | `plain?`, `label`, `expandLabel`, `collapseLabel`, `single`, `modeLabel`, `modeHint`, `onexpand`, `oncollapse`, `ontogglemode` | 1.0's small boxed group on a dividing line: expand all, collapse all, one open at a time or many. It sits on the top edge of its container (position: relative), at the right. `plain` makes it an unboxed row of its own above what it folds (`SettingsDialog`). Used by `VaultTree`, `BlockList`, `ProjectBoard` and `SettingsDialog`. See Folding below |
 | `Splitter` | `label`, `value`, `min`, `max`, `step?`, `reversed?`, `at?`, `horizontal?`, `onresize(value)`, `ondrag(clientX or clientY)`, `onkeep()` | The edge between two panes, as a slider: dragged, or arrowed when focused. Nothing selects while it is dragged. `reversed` when it sizes the pane to its right; `horizontal` lies across the top of the pane below (dragging up grows it, `ondrag` gets clientY). Used by `DesktopShell`, `SidePanel`, `CardChat` and `AgentsPage` |
 | `SlideOutPanel` | `width` (px, or null to fill), `children` | 1.0's card chat slide: grows out of the edge beside it on open, shrinks back on close (width and opacity, 240ms); its content keeps its final width. No slide when filling, or with reduced motion |
 | `VaultWelcome` | none; reads `session` | What a first run shows with no vault open. It never makes a vault: it offers Add a vault… and Connect to a server… (off in a browser, saying why), each opening `VaultPicker` straight onto adding (`start`) |
@@ -104,7 +104,8 @@ adds only layout.
 | `ProjectBoard` | `vault`, `onopencard` | The project on show: loading, none, failed, or its categories |
 | `CategoryColumn` | `category`, `tags`, `renaming?`, `folded?`, `importing?`, `accepts`, handlers | A category and its cards. `onimport` is its header's import button; `importing` shows it busy |
 | `CategoryStrip` | `category`, `accepts`, `ondropcard`, `ontogglefold` | A folded category where the columns are side by side: a slim strip with its name on end and its count. Opens on a press; a card dropped on it goes to the category's end |
-| `SettingsFold` | `id`, `title`, `summary?`, `startsOpen?`, `children` | One section of a settings tab: folded, its heading says how it is set. See Folding below |
+| `SettingsFold` | `id`, `title`, `summary?`, `startsOpen?`, `children` | One section of a settings tab, UNCLI's look: a bold heading, a line between sections; folded, its heading says how it is set, at the right (under it on a phone). See Folding below |
+| `SettingsTabs` | `tabs`, `active`, `matching`, `onselect(id)` | The settings' tabs, down the left of the dialog and along its top on a phone. One tab stop: arrows, Home and End move between them. `matching` dims the tabs a search found nothing in |
 | `CardTile` | `card`, `categoryId`, `tags`, `onopen` | 1.0's card: type badge and due date, the title on one line, then `✓ done/total` and tags |
 | `CardDialog` | `vault`, `onclose`, `onpromoted` | The open card, laid out as 1.0's (see The open card below) |
 | `CardHeader` | `vault`, `detail`, `renaming`, `onstartrename`, `onrename`, `oncancelrename`, `onclose` | The open card's top strip: `CardTypePicker`, the title, the chat toggle and close |
@@ -164,7 +165,7 @@ adds only layout.
 | `InboxColumn` | `title`, `tools?`, `failure`, `onretry`, `loading`, `empty`, `faint?`, `onclear?`, `children` | One Inbox column, as 1.0's: a sticky uppercase heading, then a failed load, loading, an empty line (with Clear search when `onclear` is given), or its content |
 | `PlaceLink` | `place`, `onshow?` | Where a card is filed, 1.0's small "Brand / Stream / Project / Category" line; a link to the project when `onshow` is given |
 | `NotificationBell` | `onopencard` | The top bar's bell with its unread count; opens `NotificationPanel` in a `Popover`, or a `Dialog` on a phone. State in `lib/notifications.svelte` |
-| `FormDialog` | `title`, `onclose`, `children`, `actions?`, `tabs?`, `onsave?`, `saveDisabled?`, `onenter?`, `size?`, `compact?`, `bodyClass?`, `bodyRole?`, `bodyLabel?` | 1.0's app dialogs (Settings, User Profile, MCP Servers): a header with the title, `actions` beside it and the X; `tabs` under the header; the body; with `onsave`, a footer of Cancel (closes) and Save. `compact` is MCP Servers' slimmer header |
+| `FormDialog` | `title`, `onclose`, `children`, `actions?`, `tabs?`, `toolbar?`, `onsave?`, `saveDisabled?`, `onenter?`, `size?`, `compact?`, `bodyClass?`, `bodyRole?`, `bodyLabel?` | 1.0's app dialogs (Settings, User Profile, MCP Servers): a header with the title, `actions` beside it and the X; `tabs` down the left of the body (above it on a phone), which also makes the dialog one size (`Dialog`'s `tabbed`) whatever tab is on show; `toolbar` above the body, still there when it scrolls; the body; with `onsave`, a footer of Cancel (closes) and Save. `compact` is MCP Servers' slimmer header |
 | `SettingsDialog` | `server`, `shell`, `onclose`, `initialTab?` | The settings, in tabs, with 1.0's search in the header (`SettingsSearchBox`); see Settings below |
 | `ProfileDialog` | `server`, `onclose` | 1.0's User Profile, from the sidebar's footer: display name, role, bio, areas of expertise (Enter in that field adds one). A draft (`SettingsSection`) until Save, which sends what changed and closes; a failed save keeps it open with a toast |
 | `SettingsSearchBox` | `value` (bindable) | The Settings dialog's search field, with an X to clear it. Enter in it neither saves nor closes |
@@ -373,8 +374,10 @@ devices; a component that shows settings hears of a change through
 ## Settings
 
 `SettingsDialog`, opened from the gear in the sidebar's footer, laid out as
-1.0's (`FormDialog`): a header with the title, the search and the X; the
-tab bar; the tab; Cancel and Save. Its tabs are the `settingsTabs` array in
+UNCLI's (`FormDialog`): the tabs down the left (`SettingsTabs`), the tab's
+sections beside them under their fold controls, and one size whatever the
+tab holds (the whole screen on a phone, the tabs along the top). From 1.0 it
+keeps the search in the header, and Cancel and Save. Its tabs are the `settingsTabs` array in
 `components/settingsTabs.ts`, 1.0's five first in 1.0's order (General, AI,
 Notifications, Slide Templates, Capture), then 2.0's (Devices, Servers):
 to add a tab, write its component (it is given `form` and `visible`), name
@@ -390,7 +393,7 @@ Slide Templates) says a vault must be open when none is.
 - The fields are 1.0's `.settings-form` vocabulary, global in `app.css`:
   `.settings-field` (1.0's `.field`, renamed because `.field` is the shared
   input) or `.field-row` with `.field-label` and `.field-value`,
-  `.field-hint`, `.field-section-label`, `.toggle`, `.checkbox-group`,
+  `.field-hint`, `.field-subsection-label`, `.toggle`, `.checkbox-group`,
   `.range-row`, `.number-input`. Native inputs inside them take 1.0's look;
   don't put `.field` on them. A label with a hint under it is a
   `<label for>`, not a wrapper, so the hint isn't part of the field's name.

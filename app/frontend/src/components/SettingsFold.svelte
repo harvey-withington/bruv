@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronDown, ChevronRight } from 'lucide-svelte'
+  import { ChevronRight } from 'lucide-svelte'
   import { untrack, type Snippet } from 'svelte'
   import { settingsFolds } from '../lib/settingsFolds.svelte'
 
@@ -22,6 +22,7 @@
   const uid = $props.id()
   const folds = settingsFolds()
   const open = $derived(folds?.isOpen(id) ?? true)
+  const folding = $derived(folds !== undefined && !folds.searching)
   let made = $state(false)
 
   $effect(() => untrack(() => folds?.add(id, startsOpen)))
@@ -30,90 +31,136 @@
   })
 </script>
 
-<section aria-labelledby="{uid}-title">
-  {#if folds && !folds.searching}
-    <button class="field-section-label head" aria-expanded={open} aria-labelledby="{uid}-title" aria-describedby={open || !summary ? undefined : `${uid}-summary`} onclick={() => folds.toggle(id)}>
-      {#if open}<ChevronDown size={14} />{:else}<ChevronRight size={14} />{/if}
-      <span class="title" id="{uid}-title">{title}</span>
-      {#if !open && summary}<span class="summary" id="{uid}-summary" title={summary}>{summary}</span>{/if}
-    </button>
-  {:else}
-    <div class="field-section-label" id="{uid}-title">{title}</div>
-  {/if}
+<section class="settings-fold" class:folds={folding} aria-labelledby="{uid}-title">
+  <div class="head">
+    <h3 id="{uid}-title">
+      {#if folding}
+        <button aria-expanded={open} aria-describedby={open || !summary ? undefined : `${uid}-summary`} onclick={() => folds?.toggle(id)}>
+          <span class="chevron" class:open><ChevronRight size={15} /></span>{title}
+        </button>
+      {:else}{title}{/if}
+    </h3>
+    {#if !open && summary}<span class="summary" id="{uid}-summary" title={summary}>{summary}</span>{/if}
+  </div>
   {#if open || made}
     <div class="body" hidden={!open}>{@render children()}</div>
   {/if}
 </section>
 
 <style>
-  section,
+  section {
+    min-width: 0;
+  }
+  /* Sections follow on from one another, a line between them, whatever the gap where they are. */
+  :global(.settings-fold) + section {
+    margin-top: calc(-1 * var(--settings-gap, 0px));
+    border-top: 1px solid var(--border-muted);
+  }
+  .head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    border-radius: 6px;
+  }
+  .folds .head:hover {
+    background: var(--bg-subtle);
+  }
+  h3 {
+    flex: none;
+    max-width: 60%;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--text-md);
+    font-weight: 700;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* The whole row is the button's. */
+  button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  button:focus-visible {
+    outline: none;
+  }
+  button:focus-visible::after {
+    border-radius: 6px;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .chevron {
+    display: flex;
+    flex: none;
+    color: var(--text-muted);
+    transition: transform var(--duration-fast);
+  }
+  .chevron.open {
+    transform: rotate(90deg);
+  }
+  .summary {
+    flex: 1;
+    min-width: 0;
+    padding-right: var(--space-2);
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .body {
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
     min-width: 0;
+    padding: var(--space-1) 0 var(--space-4);
+  }
+  /* Under the title, past the chevron. */
+  .folds .body {
+    padding-left: calc(15px + var(--space-2));
   }
   .body[hidden] {
     display: none;
   }
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    width: 100%;
-    margin: 0;
-    padding: 0.35rem 0;
-    background: none;
-    border-width: 0 0 1px;
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: color var(--duration-fast);
-  }
-  .head:hover,
-  .head:focus-visible {
-    color: var(--text-primary);
-  }
-  .head :global(svg) {
-    flex: none;
-  }
-  .title {
-    flex: none;
-    max-width: 60%;
-  }
-  .summary {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    font-weight: 400;
-    letter-spacing: normal;
-    text-align: right;
-    text-overflow: ellipsis;
-    text-transform: none;
-    white-space: nowrap;
-  }
-  /* No room beside the title on a phone: the summary goes under it. */
+  /* On a phone the summary goes under the title, and the fields have the full width. */
   @media (max-width: 640px) {
     .head {
-      flex-wrap: wrap;
-      row-gap: 0.15rem;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 2px;
+      padding: var(--space-2) 0;
     }
-    .title {
-      flex: 1;
+    h3 {
       max-width: none;
     }
     .summary {
-      flex: 0 0 100%;
-      padding-left: calc(14px + 0.35rem);
+      flex: none;
+      padding-left: calc(15px + var(--space-2));
       text-align: left;
       white-space: normal;
     }
+    .folds .body {
+      padding-left: 0;
+    }
   }
-  @media (pointer: coarse) {
-    .head {
-      min-height: var(--hit);
+  @media (prefers-reduced-motion: reduce) {
+    .chevron {
+      transition: none;
     }
   }
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AgentEditor } from '../../lib/agents/agents.svelte'
+  import { hasWebTool } from '../../lib/agents/tools'
   import type { AgentModelOption } from '../../lib/api/contract.gen'
   import { t } from '../../lib/i18n'
   import { ai } from '../../lib/llm/ai.svelte'
@@ -20,7 +21,10 @@
   const more = $derived<MoreChoices>({ label: t('agent.model_clis'), options: (clis ?? []).map((cli) => ({ value: cli.ref, label: cli.label })) })
   const onCLI = $derived(isCLIRef(editor.draft.llm))
   // Until the CLIs are read, a CLI chosen isn't called gone.
-  const cliGone = $derived(onCLI && clis !== null && !clis.some((cli) => cli.ref === editor.draft.llm))
+  const cli = $derived(onCLI ? (clis?.find((c) => c.ref === editor.draft.llm) ?? null) : null)
+  const cliGone = $derived(onCLI && clis !== null && !cli)
+  // It wouldn't start: the CLI has web tools of its own that can't be taken away.
+  const needsWeb = $derived(!!cli?.needs_web && !hasWebTool(editor.draft.allowed_tools))
 </script>
 
 <div class="config-card">
@@ -34,6 +38,8 @@
   {#if cliGone}
     <span class="model-hint warning" role="note">{t('agent.model_cli_gone')}</span>
   {:else if onCLI}
+    {#if needsWeb}<span class="model-hint warning" role="note">{t('agent.model_cli_needs_web')}</span>{/if}
+    {#if cli?.supports_tools === false}<span class="model-hint warning" role="note">{t('agent.model_cli_no_tools')}</span>{/if}
     <span class="model-hint">{t('agent.model_cli_hint')}</span>
   {:else if clis?.length === 0}
     <span class="model-hint">{t('agent.model_clis_off')}</span>

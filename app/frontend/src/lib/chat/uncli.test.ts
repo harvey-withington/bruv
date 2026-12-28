@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UncliChat } from '@goodegg/uncli-chat/element'
 import type { UncliProvider } from '../api/contract.gen'
 import { t } from '../i18n'
-import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, parseRunsOn, projectTurnContext, runsOnFor, runsOnGroups, runsOnValue, turnContext, type ChatSessions } from './uncli'
+import { cardTurnContext, chatHost, chatMeta, chosenRunsOn, DELETED_ELSEWHERE_MS, followChatSessions, modeControl, openChatSession, parseRunsOn, projectTurnContext, runsOnFor, runsOnGroups, runsOnValue, turnContext, type ChatSessions } from './uncli'
 
 /** A stand-in for the element: its events, and the sessions it makes. */
 function fakeElement(made = 'new-1') {
@@ -53,7 +53,14 @@ describe('a chat on UNCLI', () => {
     expect(el.newSession).toHaveBeenCalledWith('chat', '', '', { meta: 'bruv/r1/card/c1', title: 'Trip' })
   })
 
+  const gone = (type: 'uncli-deleted' | 'uncli-missing', session: string) => new CustomEvent(type, { detail: { session } })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
   it('makes its New chat itself, replaces a deleted or missing one, and records one the element started', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true)
     const el = fakeElement()
     const s = sessions('s1')
     const onError = vi.fn()
@@ -61,20 +68,53 @@ describe('a chat on UNCLI', () => {
     const newChat = new CustomEvent('uncli-new-chat', { cancelable: true })
     el.dispatchEvent(newChat)
     expect(newChat.defaultPrevented).toBe(true)
-    el.dispatchEvent(new CustomEvent('uncli-deleted'))
+    el.dispatchEvent(gone('uncli-deleted', 's1'))
     el.dispatchEvent(new CustomEvent('uncli-new-session', { detail: { session: 's9', previous: 's1' } }))
     await vi.waitFor(() => expect(s.saved).toEqual(['s9', 'new-1', 'new-1']))
+    el.dispatchEvent(gone('uncli-missing', 's1'))
+    await vi.waitFor(() => expect(el.newSession).toHaveBeenCalledTimes(3))
     stop()
-    el.dispatchEvent(new CustomEvent('uncli-missing'))
-    expect(el.newSession).toHaveBeenCalledTimes(2)
+    el.dispatchEvent(gone('uncli-missing', 's1'))
+    await Promise.resolve()
+    expect(el.newSession).toHaveBeenCalledTimes(3)
     expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('starts no chat for a card or project that was deleted with its chat', async () => {
+    const el = fakeElement()
+    const s = { ...sessions(), get: vi.fn(async () => '') }
+    followChatSessions(el, s, vi.fn())
+    el.dispatchEvent(gone('uncli-deleted', 's1'))
+    await vi.waitFor(() => expect(s.get).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(el.newSession).not.toHaveBeenCalled()
+  })
+
+  it('shows the chat another page started when it was deleted there, and starts one if none did', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    const el = fakeElement()
+    let recorded = 's1'
+    const s = { ...sessions(), get: async () => recorded }
+    followChatSessions(el, s, vi.fn())
+    el.dispatchEvent(gone('uncli-deleted', 's1'))
+    await vi.advanceTimersByTimeAsync(DELETED_ELSEWHERE_MS / 2)
+    expect(el.newSession).not.toHaveBeenCalled()
+    recorded = 's2'
+    await vi.advanceTimersByTimeAsync(DELETED_ELSEWHERE_MS)
+    expect(el.session).toBe('s2')
+    expect(el.newSession).not.toHaveBeenCalled()
+
+    el.dispatchEvent(gone('uncli-deleted', 's2'))
+    await vi.advanceTimersByTimeAsync(DELETED_ELSEWHERE_MS)
+    expect(el.newSession).toHaveBeenCalledOnce()
   })
 })
 
 describe('what new chats open on', () => {
   const providers: UncliProvider[] = [
-    { id: 'claude', name: 'Claude Code', ready: true, models: [{ id: 'sonnet', label: 'Sonnet' }], default_model: 'sonnet' },
-    { id: 'codex', name: 'Codex', ready: false, reason: "Codex isn't installed", models: [] },
+    { id: 'claude', name: 'Claude Code', ready: true, models: [{ id: 'sonnet', label: 'Sonnet' }], board_tools: true, default_model: 'sonnet' },
+    { id: 'codex', name: 'Codex', ready: false, reason: "Codex isn't installed", models: [], board_tools: false },
   ]
 
   it('is a group per CLI, a CLI that cannot run now listed but not chosen', () => {

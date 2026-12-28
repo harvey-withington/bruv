@@ -11,7 +11,7 @@ import type { VaultStore } from '../lib/vault.svelte'
 export const preferences: Preferences = { default_category_name: 'Ideas', trello_api_key: '', trello_api_token: '', due_date_notify: true, due_date_thresholds: ['24h', '1h', '0'], due_date_channels: 'in-app,system', updates: 'auto' }
 export const notifyConfig: NotifyConfig = { system_enabled: true, smtp_port: 587, smtp_tls: true }
 export const profile: Profile = { display_name: 'Harvey', role: '', bio: '', expertise: ['Go'], avatar_url: '' }
-export const llmConfig: LLMConfig = { context: '', ai_mode: 'edit', min_confidence: '', chat_budget_mode: 'warn', chat_budget_tokens: 16000, prompt_cache: '5m', chat_engine: 'builtin', uncli_runs_on: { provider: '', model: '' }, uncli_project_runs_on: { provider: '', model: '' }, agents_on_cli: false }
+export const llmConfig: LLMConfig = { context: '', ai_mode: 'edit', min_confidence: '', chat_budget_mode: 'warn', chat_budget_tokens: 16000, prompt_cache: '5m', chat_engine: 'builtin', uncli_runs_on: { provider: '', model: '' }, uncli_project_runs_on: { provider: '', model: '' }, uncli_carry_on: false, agents_on_cli: false }
 export const uiPreferences: UIPreferences = {
   reopen_last_repo: true,
   theme: 'dark',
@@ -27,7 +27,7 @@ export const uiPreferences: UIPreferences = {
   document_layouts: {},
   document_outline: false,
   chat_engine: 'builtin',
-  uncli_runs_on: { provider: '', model: '' }, uncli_project_runs_on: { provider: '', model: '' },
+  uncli_runs_on: { provider: '', model: '' }, uncli_project_runs_on: { provider: '', model: '' }, uncli_carry_on: false,
 }
 
 export const sharing: Sharing = { enabled: false, keep_awake: 'plugged_in', start_at_sign_in: false }

@@ -132,10 +132,10 @@ type agentHost struct {
 	web         *webtool.Client
 	// price is what a call cost, in US dollars.
 	price func(selected *llm.Selection, usage llm.Usage) float64
-	// cliRuns are the runs under way on a CLI (agent_cli.go), and cliTurn
-	// runs one's turn: nil is this server's UNCLI.
+	// cliRuns are the runs under way on a CLI (agent_cli.go), and cliTask
+	// has one's CLI do it: nil is this server's UNCLI.
 	cliRuns agentCLIRuns
-	cliTurn func(context.Context, uncliengine.Turn) (uncliengine.TurnResult, error)
+	cliTask func(context.Context, uncliengine.Task) (uncliengine.TaskResult, error)
 }
 
 // watchAgents starts the vault's agents: those due run now, and the rest

@@ -68,6 +68,9 @@ type AgentModelOption struct {
 	Kind          string `json:"kind"` // "model" | "router" | "cli"
 	Tier          string `json:"tier,omitempty"`
 	SupportsTools *bool  `json:"supports_tools,omitempty"`
+	// NeedsWeb is a CLI that can't be kept off the web, so an agent given
+	// no web tool doesn't run on it.
+	NeedsWeb bool `json:"needs_web,omitempty"`
 }
 
 // AgentConfigured is what configuring an agent came to: the settings as
@@ -133,9 +136,13 @@ func (s *Service) agentCLIOptions() []AgentModelOption {
 		if !p.Ready {
 			continue
 		}
-		out = append(out, AgentModelOption{Ref: string(llm.CLIRef(p.ID, "")), Label: p.Name + " (CLI)", Kind: agentModelCLI})
+		tools := p.BoardTools
+		option := func(model, label string) AgentModelOption {
+			return AgentModelOption{Ref: string(llm.CLIRef(p.ID, model)), Label: label, Kind: agentModelCLI, SupportsTools: &tools, NeedsWeb: !p.WebLimit}
+		}
+		out = append(out, option("", p.Name+" (CLI)"))
 		for _, m := range p.Models {
-			out = append(out, AgentModelOption{Ref: string(llm.CLIRef(p.ID, m.ID)), Label: p.Name + " (CLI) · " + m.Label, Kind: agentModelCLI})
+			out = append(out, option(m.ID, p.Name+" (CLI) · "+m.Label))
 		}
 	}
 	return out

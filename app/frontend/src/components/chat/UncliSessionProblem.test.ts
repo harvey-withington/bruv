@@ -10,8 +10,8 @@ vi.mock('../../lib/chat/uncliSetup.svelte', async (original) => {
   return { ...(await original<typeof import('../../lib/chat/uncliSetup.svelte')>()), setupBackend: () => mockBackend() }
 })
 
-const claude: UncliProvider = { id: 'claude', name: 'Claude Code', ready: true, models: [] }
-const antigravity: UncliProvider = { id: 'antigravity', name: 'Antigravity CLI', ready: false, reason: "Antigravity CLI isn't installed", models: [] }
+const claude: UncliProvider = { id: 'claude', name: 'Claude Code', ready: true, models: [], board_tools: true }
+const antigravity: UncliProvider = { id: 'antigravity', name: 'Antigravity CLI', ready: false, reason: "Antigravity CLI isn't installed", models: [], board_tools: true }
 
 function setup(listProviders: () => Promise<UncliProvider[]>, provider = 'antigravity') {
   const place: UncliPlace = { host: 'server', url: 'http://ripped:9870/uncli', token: 'phone', getChat: async () => '', setChat: async () => {}, listProviders }

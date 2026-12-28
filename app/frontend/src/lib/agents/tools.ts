@@ -41,6 +41,10 @@ const KNOWN: Readonly<Record<Exclude<OwnGroupId, 'other'>, readonly string[]>> =
   filing: ['pin_card', 'unpin_card', 'create_category'],
   board: ['list_brands', 'list_streams', 'list_projects', 'create_brand', 'create_stream', 'create_project'],
 }
+
+/** Whether an agent's tools include a way to the web (the server's hasWeb). */
+export const hasWebTool = (allowed: readonly string[]): boolean => allowed.some((id) => KNOWN.web.includes(id))
+
 const OWN: readonly OwnGroupId[] = ['web', 'self', 'read', 'write', 'filing', 'board', 'other']
 /** The built-in tools 1.0 described under their names. */
 const DESCRIBED: readonly string[] = ['web_fetch', 'web_search', 'http_request', 'update_self', 'notify']

@@ -10,8 +10,8 @@ vi.mock('../../lib/chat/uncliSetup.svelte', async (original) => {
 })
 
 const providers: UncliProvider[] = [
-  { id: 'claude', name: 'Claude Code', ready: false, reason: "Claude Code isn't signed in", models: [] },
-  { id: 'codex', name: 'Codex', ready: false, reason: "Codex isn't installed", models: [] },
+  { id: 'claude', name: 'Claude Code', ready: false, reason: "Claude Code isn't signed in", models: [], board_tools: true },
+  { id: 'codex', name: 'Codex', ready: false, reason: "Codex isn't installed", models: [], board_tools: false },
 ]
 const reach = { url: 'http://ripped:9870/uncli', token: 'phone' }
 

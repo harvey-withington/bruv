@@ -2,8 +2,8 @@ package app
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -12,20 +12,22 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/core"
 	"github.com/harvey-withington/bruv/app/internal/llm"
 	"github.com/harvey-withington/bruv/app/internal/uncliengine"
+	"github.com/harvey-withington/bruv/app/internal/webtool"
 )
 
 // A card's agent can run on one of this server's CLIs, through its UNCLI
 // (decision 0011), when its model is one ("cli:<provider>[/<model>]")
 // and the AI settings allow it (LLMConfig.AgentsOnCLI). The run is one
-// unattended turn in a session of its own: the agent's prompt is the
-// question, and its tools are the session's board tools, served while the
-// run lasts at the chat tools' path with kind "agent" (CLIChat). The CLI
-// keeps to its own turns and spending: the agent's turn and token limits
-// can't stop it part-way, only the run's time limit.
+// unattended task of UNCLI's, and its tools are the task's board tools,
+// served while the run lasts at the chat tools' path with kind "agent"
+// (CLIChat). An agent given no way to the web has the CLI's own taken away
+// too. The CLI keeps to its own turns: the agent's turn and token limits
+// can't stop it part-way, only the run's time limit and, on a CLI that
+// can keep to it, what is left of the agent's cost budget.
 
-// cliRunPrompt ends the question a CLI is asked: its tools are on BRUV's
-// MCP server, whatever names the CLI gives them.
-const cliRunPrompt = "\n\n---\n\nThe tools named above are on the `" + uncliengine.BoardServer +
+// cliRunPrompt ends what a CLI is asked: its tools are on BRUV's MCP
+// server, whatever names the CLI gives them.
+const cliRunPrompt = "\n\n---\n\nYour tools are on the `" + uncliengine.BoardServer +
 	"` MCP server. Work through the goal with them now, then end with your report as your answer."
 
 // agentCLIRuns are the runs under way on a CLI, by card: what their
@@ -85,13 +87,13 @@ func (h *agentHost) runCLI(ctx context.Context, cfg core.AgentConfig, run *core.
 	if !config.AgentsOnCLI {
 		return fail("this agent is set to run on a CLI, which the AI settings don't let agents do: allow it in Settings, AI, or choose a model")
 	}
-	turn := h.cliTurn
-	if turn == nil {
+	task := h.cliTask
+	if task == nil {
 		host := h.svc.uncliHost()
 		if host == nil || !host.engine.Status().Ready {
 			return fail("this agent is set to run on a CLI, and this server's UNCLI isn't running")
 		}
-		turn = host.engine.RunTurn
+		task = host.engine.RunTask
 	}
 	card, err := h.v.repo.GetCard(run.CardID)
 	if err != nil {
@@ -115,11 +117,10 @@ func (h *agentHost) runCLI(ctx context.Context, cfg core.AgentConfig, run *core.
 	h.cliRuns.set(run.CardID, &CLIChat{Tools: tools, Brief: "The tools of BRUV Agent's run on the card " + card.Title + ".", VaultName: acting.VaultName(), svc: h.svc, agent: true})
 	defer h.cliRuns.set(run.CardID, nil)
 
-	runCtx, cancel := context.WithTimeout(ctx, agentRunTimeout)
-	defer cancel()
-	out, err := turn(runCtx, uncliengine.Turn{
+	out, err := task(ctx, uncliengine.Task{
 		Provider: provider, Model: model, Meta: uncliengine.AgentMeta(h.v.repo.Manifest.ID, run.CardID),
-		Title: "Agent: " + card.Title, Prompt: system + cliRunPrompt,
+		Title: "Agent: " + card.Title, System: system, Prompt: cfg.Goal + cliRunPrompt,
+		NoWeb: !hasWeb(cfg.AllowedTools), Time: agentRunTimeout, CostUSD: agent.BudgetLeft(cfg.CostSpentUSD, cfg.CostBudgetUSD),
 	})
 	run.ToolCalls = tools.actions()
 	if out.Model != "" {
@@ -129,21 +130,24 @@ func (h *agentHost) runCLI(ctx context.Context, cfg core.AgentConfig, run *core.
 	switch {
 	case ctx.Err() != nil:
 		run.Status, run.Error = agent.RunCancelled, "cancelled"
-	case errors.Is(err, context.DeadlineExceeded):
-		run.Error = fmt.Sprintf("took longer than %s and was stopped", agentRunTimeout)
 	case err != nil:
-		run.Error = err.Error()
+		run.Error = "the CLI couldn't start: " + err.Error()
 	case out.Failed != "":
 		run.Error = out.Failed
 	case guard.StopReason() != "":
 		run.Error = guard.StopReason()
 	case strings.TrimSpace(out.Answer) == "":
-		// Some CLIs end the turn without a word when a call is declined.
+		// Some CLIs end without a word when a call is declined.
 		run.Error = "the CLI ended without a report, so the goal may not be finished"
 	default:
 		run.Status, run.Error = agent.RunSuccess, ""
 	}
 	return agent.Failure{}
+}
+
+// hasWeb is whether an agent's tools include a way to the web.
+func hasWeb(allowed []string) bool {
+	return slices.ContainsFunc(allowed, func(id string) bool { return webtool.Is(id) || id == agent.ToolHTTPRequest })
 }
 
 // recordedTools keeps what a CLI's calls of an agent's tools did, for the

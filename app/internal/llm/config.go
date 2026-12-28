@@ -82,6 +82,9 @@ type LLMConfig struct {
 	// UncliProjectRunsOn is the same for project chats, when they have a
 	// choice of their own; blank: as card chats, UncliRunsOn.
 	UncliProjectRunsOn UncliRunsOn `json:"uncli_project_runs_on"`
+	// UncliCarryOn has those devices' chats that a restart cut off carry on
+	// by themselves, each a turn of its CLI's.
+	UncliCarryOn bool `json:"uncli_carry_on"`
 	// AgentsOnCLI lets an agent be set to run on one of this server's
 	// CLIs, through its UNCLI, instead of an API key: off, an agent set to
 	// one doesn't run.
@@ -99,6 +102,7 @@ type LLMConfigEdit struct {
 	ChatEngine         *ChatEngine     `json:"chat_engine,omitempty"`
 	UncliRunsOn        *UncliRunsOn    `json:"uncli_runs_on,omitempty"`
 	UncliProjectRunsOn *UncliRunsOn    `json:"uncli_project_runs_on,omitempty"`
+	UncliCarryOn       *bool           `json:"uncli_carry_on,omitempty"`
 	AgentsOnCLI        *bool           `json:"agents_on_cli,omitempty"`
 }
 
@@ -191,6 +195,9 @@ func (c *LLMConfig) apply(edit LLMConfigEdit) error {
 	}
 	if edit.UncliProjectRunsOn != nil {
 		c.UncliProjectRunsOn = edit.UncliProjectRunsOn.tidy()
+	}
+	if edit.UncliCarryOn != nil {
+		c.UncliCarryOn = *edit.UncliCarryOn
 	}
 	if edit.AgentsOnCLI != nil {
 		c.AgentsOnCLI = *edit.AgentsOnCLI

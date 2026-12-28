@@ -1,14 +1,20 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { cliHasBoardTools, followRunsOn } from './boardTools'
+import type { UncliProvider } from '../api/contract.gen'
+import { findCli, followRunsOn, knownCli } from './boardTools'
 import { defineFakeUncliChat, FakeUncliChat } from './uncli.fixtures'
 
 beforeAll(defineFakeUncliChat)
 
 describe('boardTools', () => {
-  it('knows which CLIs get the board tools', () => {
-    expect(cliHasBoardTools('claude')).toBe(true)
-    expect(cliHasBoardTools('antigravity')).toBe(true)
-    expect(cliHasBoardTools('codex')).toBe(false)
+  it('knows the usual CLIs at once, and asks UNCLI about another', async () => {
+    const codex: UncliProvider = { id: 'codex', name: 'Codex', ready: true, models: [], board_tools: false }
+    const list = vi.fn(async () => [codex])
+    expect(await findCli('claude', list)).toEqual({ name: 'Claude Code', board_tools: true })
+    expect(list).not.toHaveBeenCalled()
+    expect(knownCli('codex')).toBeNull()
+    expect(await findCli('codex', list)).toBe(codex)
+    expect(await findCli('gone', list)).toBeNull()
+    expect(await findCli('codex', () => Promise.reject(new Error('offline')))).toBeNull()
   })
 
   it("follows the shown session's CLI until unsubscribed", () => {

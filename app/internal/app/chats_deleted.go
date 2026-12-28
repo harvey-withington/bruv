@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"log/slog"
 
 	"github.com/harvey-withington/bruv/app/internal/chat"
@@ -49,7 +50,7 @@ func (s *Service) deleteUncliChat(meta uncliengine.ChatMeta) {
 		return
 	}
 	go func() {
-		if err := h.engine.DeleteChat(h.chats, meta.String()); err != nil {
+		if err := h.engine.DeleteChat(context.Background(), h.chats, meta.String()); err != nil {
 			slog.Warn("uncli: a deleted card's or project's chat is left", "chat", meta.String(), "error", err)
 		}
 	}()

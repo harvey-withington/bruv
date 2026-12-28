@@ -1,6 +1,7 @@
 package app
 
 import (
+	"log/slog"
 	"net"
 	"sync"
 
@@ -50,6 +51,25 @@ func (s *Service) uncliHost() *uncliHost { return s.uncli.Load() }
 func (s *Service) UncliShared() bool {
 	h := s.uncliHost()
 	return h != nil && h.engine.Status().Ready && s.llm.ChatEngine() == llm.EngineUncli
+}
+
+// CarryOnUncliChats carries on the CLI chats that the last restart cut
+// off, when the AI settings say so for this server's, or window does for
+// the desktop window's own: UNCLI carries on all of them or none. Called
+// once the server is reached, since their CLIs connect to its board tools.
+func (s *Service) CarryOnUncliChats(window bool) {
+	h := s.uncliHost()
+	if h == nil {
+		return
+	}
+	config, err := s.llm.Config()
+	if err != nil {
+		slog.Warn("uncli: chats cut off by the restart aren't carried on", "error", err)
+		return
+	}
+	if window || (config.ChatEngine == llm.EngineUncli && config.UncliCarryOn) {
+		h.engine.ResumeCutOff()
+	}
 }
 
 // UncliOwns says whether a session is one this service recorded, a chat

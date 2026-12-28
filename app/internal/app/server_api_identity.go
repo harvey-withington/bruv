@@ -38,3 +38,12 @@ func (s *Service) Identity() (ServerIdentity, error) {
 	}
 	return ServerIdentity{Name: name, Computer: host}, nil
 }
+
+// Name is what this server is called; "" when that can't be read.
+func (s *Service) Name() string {
+	identity, err := s.Identity()
+	if err != nil {
+		return ""
+	}
+	return identity.Name
+}

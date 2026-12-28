@@ -60,6 +60,16 @@ func BudgetSpent(spent, budget float64) bool {
 	return budget > 0 && spent >= budget
 }
 
+// BudgetLeft is what of the budget a run may still spend; 0 is no limit.
+// With the budget already spent it is 0 too: such a run, by hand, goes
+// ahead, and its end switches the agent off (Finish).
+func BudgetLeft(spent, budget float64) float64 {
+	if budget <= 0 {
+		return 0
+	}
+	return max(budget-spent, 0)
+}
+
 // ShouldNotify reports whether a run that ended with status is one the
 // agent was asked to tell the user about.
 func ShouldNotify(status string, notifyOn []string) bool {

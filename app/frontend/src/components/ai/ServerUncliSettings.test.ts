@@ -6,7 +6,7 @@ import { usingServer } from '../../lib/session.fixtures'
 import { llmConfig, loadedForm } from '../settingsFixtures'
 import ServerUncliSettings from './ServerUncliSettings.svelte'
 
-const providers: UncliProvider[] = [{ id: 'claude', name: 'Claude Code', ready: false, reason: "Claude Code isn't installed", models: [{ id: 'opus', label: 'Opus' }] }]
+const providers: UncliProvider[] = [{ id: 'claude', name: 'Claude Code', ready: false, reason: "Claude Code isn't installed", models: [{ id: 'opus', label: 'Opus' }], board_tools: true }]
 const reach = { url: 'http://ripped:9870/uncli', token: 'phone' }
 
 async function setup(engine: 'builtin' | 'uncli', status: ServerUncli = { offered: true, ready: true }, clis = providers) {

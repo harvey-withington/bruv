@@ -41,6 +41,9 @@ type Options struct {
 	// DataDir holds everything it keeps, the CLIs' own sign-in included:
 	// BRUV's data folder's uncli, never the user's own UNCLI's.
 	DataDir string
+	// Computer is what UNCLI's setup steps call the computer it runs on: a
+	// page may be open on another.
+	Computer string
 	// Origins are the pages, other than the server's own, that may use it:
 	// the desktop window's.
 	Origins []string
@@ -59,8 +62,6 @@ type Options struct {
 type Engine struct {
 	core   *uncli.Core
 	status Status
-	// idlers are the turns run with no page open (turn.go).
-	idlers idlers
 }
 
 // RunHook answers a CLI's hook and exits, when the program was started
@@ -81,11 +82,11 @@ func Start(o Options) *Engine {
 		Origins:         o.Origins,
 		AllowOrigin:     sameHost,
 		Name:            "BRUV",
+		ComputerName:    o.Computer,
 		Hooks:           true,
 		MCPServers:      mcpServers(o.MCPServers),
 		HostToolPolicy:  hostToolPolicy(o.Decide),
 		OnNeedsApproval: waiting(o.Waiting),
-		OnIdle:          e.idlers.idle,
 	})
 	var account *uncli.ServiceAccountError
 	switch {

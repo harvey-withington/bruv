@@ -1,9 +1,9 @@
 // A chat on UNCLI's engine (decision 0011): what BRUV does for the
 // <uncli-chat> element. That covers its sign-in, @mentions of cards,
 // bruv: links and what the chat is about with each turn. It also covers
-// which of UNCLI's sessions is the chat's, recorded on this computer
-// (Shell.GetLocalUncliChat), since UNCLI keeps a session's meta only while
-// it runs. UncliChat mounts the element; this is the logic, without
+// which of UNCLI's sessions is the chat's now, recorded beside that UNCLI
+// (Shell.GetLocalUncliChat): its earlier ones, before its New chat, have
+// the same meta. UncliChat mounts the element; this is the logic, without
 // Svelte, so it is tested as plain functions.
 import type { ChatHost, ComposerControl, Mention, Tone, UncliChat } from '@goodegg/uncli-chat/element'
 import type { AIMode, CardSearchResult, ChatRef, LLMConfig, UncliRunsOn, UncliProvider } from '../api/contract.gen'
@@ -54,31 +54,58 @@ export async function startNewChat(el: UncliChat, sessions: ChatSessions): Promi
   await sessions.set(created)
 }
 
+/** How long a page nobody is at waits, after its chat was deleted, for the
+ *  page it was deleted on to start the next one. */
+export const DELETED_ELSEWHERE_MS = 3000
+
 /** Keeps the chat's recorded session right as the element changes it.
- *  Its New chat is made here, with the meta. A chat deleted from its
- *  header, or one UNCLI no longer has, is replaced. A session it started
- *  itself is recorded. Returns the cleanup. */
+ *  Its New chat is made here, with the meta. A session it started itself
+ *  is recorded, and one UNCLI no longer has is replaced. So is a deleted
+ *  one, once: UNCLI doesn't say who deleted it, and every page showing the
+ *  chat hears. Another page's replacement is shown instead of making a
+ *  second, and a chat no longer on record went with its card or project.
+ *  Returns the cleanup. */
 export function followChatSessions(el: UncliChat, sessions: ChatSessions, onError: (e: unknown) => void): () => void {
-  const replace = () => void startNewChat(el, sessions).catch(onError)
+  let stopped = false
   const onNewChat = (e: Event) => {
     e.preventDefault()
-    replace()
+    void startNewChat(el, sessions).catch(onError)
   }
+  const replace = async (gone: string, recorded: string) => {
+    if (stopped) return
+    if (recorded && recorded !== gone) el.session = recorded
+    else await startNewChat(el, sessions)
+  }
+  const missing = async (gone: string) => replace(gone, await sessions.get())
+  const deleted = async (gone: string) => {
+    let recorded = await sessions.get()
+    if (recorded === gone && !document.hasFocus()) {
+      await new Promise((resolve) => setTimeout(resolve, DELETED_ELSEWHERE_MS))
+      recorded = await sessions.get()
+    }
+    if (recorded) await replace(gone, recorded)
+  }
+  const onMissing = (e: CustomEvent<{ session: string }>) => void missing(e.detail.session).catch(onError)
+  const onDeleted = (e: CustomEvent<{ session: string }>) => void deleted(e.detail.session).catch(onError)
   const onNewSession = (e: CustomEvent<{ session: string }>) => void sessions.set(e.detail.session).catch(onError)
   el.addEventListener('uncli-new-chat', onNewChat)
-  el.addEventListener('uncli-deleted', replace)
-  el.addEventListener('uncli-missing', replace)
+  el.addEventListener('uncli-deleted', onDeleted)
+  el.addEventListener('uncli-missing', onMissing)
   el.addEventListener('uncli-new-session', onNewSession)
   return () => {
+    stopped = true
     el.removeEventListener('uncli-new-chat', onNewChat)
-    el.removeEventListener('uncli-deleted', replace)
-    el.removeEventListener('uncli-missing', replace)
+    el.removeEventListener('uncli-deleted', onDeleted)
+    el.removeEventListener('uncli-missing', onMissing)
     el.removeEventListener('uncli-new-session', onNewSession)
   }
 }
 
 /** The CLI and model new chats open on, as a device's or a server's settings have them. */
 export type UncliChoice = Pick<LLMConfig, 'uncli_runs_on' | 'uncli_project_runs_on'>
+
+/** The same settings, with whether chats a restart cut off carry on. */
+export type UncliChatChoice = UncliChoice & Pick<LLMConfig, 'uncli_carry_on'>
 
 /** What a card's or a project's new chat opens on: a project's own choice, else the same as a card's. */
 export function runsOnFor(kind: ChatRef['kind'], choice: UncliChoice | null): UncliRunsOn | null {

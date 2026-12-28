@@ -1,20 +1,23 @@
 package uncliengine
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"sync"
 
+	"github.com/harvey-withington/uncli/app/uncli"
+
 	"github.com/harvey-withington/bruv/app/internal/fsutil"
 )
 
 // Chats records which of the engine's sessions is each BRUV chat's, by
 // the chat's meta (a card's or a project's, as the page gives it to a new
-// session), and the server the chat's vault is on. UNCLI keeps a
-// session's meta only while it runs, so BRUV keeps its own record, on the
-// computer whose UNCLI has the sessions.
+// session), and the server the chat's vault is on, on the computer whose
+// UNCLI has the sessions. A chat's earlier sessions, before its New chat,
+// have its meta too: the record says which is the chat's now.
 type Chats struct {
 	path string
 	mu   sync.Mutex
@@ -70,11 +73,28 @@ func (c *Chats) Set(meta string, chat Chat) error {
 	} else {
 		all[meta] = chat
 	}
+	return c.write(all)
+}
+
+func (c *Chats) write(all map[string]Chat) error {
 	data, err := json.MarshalIndent(all, "", "  ")
 	if err != nil {
 		return err
 	}
 	return fsutil.WriteFileAtomic(c.path, data, 0o600)
+}
+
+// take forgets the chat, and returns the record it had.
+func (c *Chats) take(meta string) (Chat, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	all, err := c.read()
+	record, ok := all[meta]
+	if err != nil || !ok {
+		return Chat{}, err
+	}
+	delete(all, meta)
+	return record, c.write(all)
 }
 
 func (c *Chats) read() (map[string]Chat, error) {
@@ -92,19 +112,35 @@ func (c *Chats) read() (map[string]Chat, error) {
 	return all, nil
 }
 
-// DeleteChat deletes a chat's session and its record; nothing for a chat
-// that has none. The record is kept when the session can't be deleted, so
-// it can still be found.
-func (e *Engine) DeleteChat(chats *Chats, meta string) error {
-	session, err := chats.Get(meta)
-	if err != nil || session == "" {
+// DeleteChat deletes a chat's sessions, the earlier ones its New chat left
+// included, and its record; nothing for a chat that has none. The record
+// goes first: a page showing the chat hears at once that its session was
+// deleted, and starts another unless the record is gone. It is put back
+// when a session can't be deleted, so that can still be found.
+func (e *Engine) DeleteChat(ctx context.Context, chats *Chats, meta string) error {
+	recorded, err := chats.Get(meta)
+	if err != nil {
 		return err
 	}
 	if e == nil || e.core == nil {
-		return errors.New("BRUV's UNCLI isn't running")
+		if recorded == "" {
+			return nil
+		}
+		return errNotRunning
 	}
-	if err := e.call(nil, "Delete", session); err != nil {
+	record, err := chats.take(meta)
+	if err != nil {
 		return err
 	}
-	return chats.Set(meta, Chat{})
+	var failed error
+	for _, s := range e.core.Sessions(uncli.SessionFilter{}) {
+		// One made before UNCLI kept a session's meta is known by the record.
+		if s.Meta == meta || s.ID == record.Session {
+			failed = errors.Join(failed, e.core.DeleteSession(ctx, s.ID))
+		}
+	}
+	if failed != nil && record.Session != "" {
+		failed = errors.Join(failed, chats.Set(meta, record))
+	}
+	return failed
 }

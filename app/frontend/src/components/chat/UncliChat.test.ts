@@ -12,8 +12,8 @@ import UncliChat from './UncliChat.svelte'
 vi.mock('@goodegg/uncli-chat/element', () => ({}))
 
 const providers: UncliProvider[] = [
-  { id: 'claude', name: 'Claude Code', ready: true, models: [] },
-  { id: 'codex', name: 'Codex', ready: true, models: [] },
+  { id: 'claude', name: 'Claude Code', ready: true, models: [], board_tools: true },
+  { id: 'codex', name: 'Codex', ready: true, models: [], board_tools: false },
 ]
 
 function place(recorded = '', host: UncliHost = 'device') {

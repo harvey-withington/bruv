@@ -1,16 +1,17 @@
 <script lang="ts">
   import type { UncliProvider } from '../../lib/api/contract.gen'
-  import { parseRunsOn, runsOnGroups, runsOnValue, type UncliChoice } from '../../lib/chat/uncli'
+  import { parseRunsOn, runsOnGroups, runsOnValue, type UncliChatChoice } from '../../lib/chat/uncli'
   import { t } from '../../lib/i18n'
 
   // The CLI and model new UNCLI chats open on, for card chats and for
   // project chats (which are the same as card chats unless chosen), a
   // group per CLI (a CLI that can't run now is listed, disabled, with
   // why): this device's choice, or the server's for the devices that chat
-  // through it. `choice` is the settings' working copy, changed in place.
+  // through it. Then whether chats that a restart cut off carry on by
+  // themselves, which costs a turn each. `choice` is the settings' working copy, changed in place.
   interface Props {
     providers: UncliProvider[]
-    choice: UncliChoice
+    choice: UncliChatChoice
   }
   let { providers, choice = $bindable() }: Props = $props()
 
@@ -44,3 +45,8 @@
   <span class="field-hint">{t('uncli.runs_on.hint')}</span>
   <span class="field-hint">{t('uncli.runs_on.project_hint')}</span>
 </div>
+<label class="settings-field toggle-field">
+  <span class="field-label">{t('uncli.carry_on')}</span>
+  <input type="checkbox" aria-describedby="{id}-carry-on" bind:checked={choice.uncli_carry_on} />
+</label>
+<span class="field-hint" id="{id}-carry-on">{t('uncli.carry_on_hint')}</span>

@@ -67,6 +67,7 @@ export interface AgentModelOption {
   kind: string
   tier?: string
   supports_tools?: boolean | null
+  needs_web?: boolean
 }
 
 export interface AgentOptions {
@@ -798,6 +799,7 @@ export interface LLMConfig {
   chat_engine: ChatEngine
   uncli_runs_on: UncliRunsOn
   uncli_project_runs_on: UncliRunsOn
+  uncli_carry_on: boolean
   agents_on_cli: boolean
 }
 
@@ -811,6 +813,7 @@ export interface LLMConfigEdit {
   chat_engine?: ChatEngine | null
   uncli_runs_on?: UncliRunsOn | null
   uncli_project_runs_on?: UncliRunsOn | null
+  uncli_carry_on?: boolean | null
   agents_on_cli?: boolean | null
 }
 
@@ -1459,6 +1462,7 @@ export interface UIPreferences {
   chat_engine: ChatEngine
   uncli_runs_on: UncliRunsOn
   uncli_project_runs_on: UncliRunsOn
+  uncli_carry_on: boolean
 }
 
 export interface UIPreferencesEdit {
@@ -1478,6 +1482,7 @@ export interface UIPreferencesEdit {
   chat_engine?: ChatEngine | null
   uncli_runs_on?: UncliRunsOn | null
   uncli_project_runs_on?: UncliRunsOn | null
+  uncli_carry_on?: boolean | null
 }
 
 export interface UncliModel {
@@ -1492,6 +1497,7 @@ export interface UncliProvider {
   reason?: string
   models: UncliModel[]
   default_model?: string
+  board_tools: boolean
 }
 
 export interface UncliRunsOn {

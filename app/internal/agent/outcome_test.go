@@ -33,6 +33,9 @@ func TestShouldNotifyAndBudgetSpent(t *testing.T) {
 	if !ShouldNotify(RunFailure, []string{"failure"}) || ShouldNotify(RunSuccess, []string{"failure"}) || ShouldNotify(RunCancelled, []string{"cancelled", "success"}) {
 		t.Error("ShouldNotify goes by the triggers asked for, and never for a cancelled run")
 	}
+	if BudgetLeft(3, 0) != 0 || BudgetLeft(1.5, 2) != 0.5 || BudgetLeft(3, 2) != 0 {
+		t.Error("BudgetLeft")
+	}
 	if BudgetSpent(100, 0) || !BudgetSpent(2, 2) || BudgetSpent(1.99, 2) {
 		t.Error("a budget of 0 is none; otherwise reaching it spends it")
 	}

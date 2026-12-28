@@ -25,6 +25,7 @@ import (
 	"github.com/harvey-withington/bruv/app/internal/connections"
 	"github.com/harvey-withington/bruv/app/internal/datadir"
 	"github.com/harvey-withington/bruv/app/internal/device"
+	"github.com/harvey-withington/bruv/app/internal/llm"
 	"github.com/harvey-withington/bruv/app/internal/locallink"
 	"github.com/harvey-withington/bruv/app/internal/logging"
 	"github.com/harvey-withington/bruv/app/internal/remote"
@@ -78,8 +79,9 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	// Its sessions' board tools are the shell's to find, made below.
 	var window atomic.Pointer[Shell]
 	engine := uncliengine.Start(uncliengine.Options{
-		DataDir: filepath.Join(data.Root(), "uncli"),
-		Origins: remote.DesktopOrigins,
+		DataDir:  filepath.Join(data.Root(), "uncli"),
+		Computer: svc.Name(),
+		Origins:  remote.DesktopOrigins,
 		// A session another device made through the server API (when the
 		// AI settings share this computer's CLIs) is the service's; the
 		// rest are the window's.
@@ -155,6 +157,7 @@ func Run(frontend fs.FS, trayIcon []byte, inTray bool) error {
 	}
 	shell := &Shell{local: localServer{URL: server.URL(), Token: token}, servers: servers, copies: copies, ui: ui, svc: svc, data: data, sharing: sharing, uncli: engine, uncliChats: uncliengine.OpenChats(chatsPath)}
 	window.Store(shell)
+	svc.CarryOnUncliChats(prefs.ChatEngine == llm.EngineUncli && prefs.UncliCarryOn)
 	store, err := openBounds(data)
 	if err != nil {
 		return err

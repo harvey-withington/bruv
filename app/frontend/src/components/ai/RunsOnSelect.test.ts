@@ -2,14 +2,14 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { UncliProvider } from '../../lib/api/contract.gen'
-import type { UncliChoice } from '../../lib/chat/uncli'
+import type { UncliChatChoice } from '../../lib/chat/uncli'
 import RunsOnSelect from './RunsOnSelect.svelte'
 
-const providers: UncliProvider[] = [{ id: 'claude', name: 'Claude Code', ready: true, models: [{ id: 'opus', label: 'Opus' }], default_model: 'opus' }]
+const providers: UncliProvider[] = [{ id: 'claude', name: 'Claude Code', ready: true, models: [{ id: 'opus', label: 'Opus' }], board_tools: true, default_model: 'opus' }]
 
 describe('RunsOnSelect', () => {
   it('chooses for card chats, and for project chats, the same unless chosen', async () => {
-    const choice: UncliChoice = ({ uncli_runs_on: { provider: 'claude', model: 'opus' }, uncli_project_runs_on: { provider: '', model: '' } })
+    const choice: UncliChatChoice = ({ uncli_runs_on: { provider: 'claude', model: 'opus' }, uncli_project_runs_on: { provider: '', model: '' }, uncli_carry_on: false })
     render(RunsOnSelect, { providers, choice })
     const card = screen.getByLabelText('New card chats open on')
     const project = screen.getByLabelText('New project chats open on')
@@ -19,5 +19,7 @@ describe('RunsOnSelect', () => {
     expect(choice.uncli_project_runs_on).toEqual({ provider: 'claude', model: '' })
     await userEvent.selectOptions(card, "UNCLI's default")
     expect(choice.uncli_runs_on).toEqual({ provider: '', model: '' })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Carry on chats a restart cut off' }))
+    expect(choice.uncli_carry_on).toBe(true)
   })
 })

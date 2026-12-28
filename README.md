@@ -131,8 +131,9 @@ your CLI keeps it everywhere else.
 A CLI's plan is usually one person's, so check its terms before anyone
 else chats through it. Agents run on API keys unless the server's AI
 settings let them use its CLIs (Settings, AI, Agents); then each agent can
-be set to one on its card, and runs there as one unattended turn with its
-own tools. Check the CLI's terms first: when this version was released
+be set to one on its card, and runs there once, unattended, with its
+own tools. One given no web tool can't use the CLI's own web access or
+shell either. Check the CLI's terms first: when this version was released
 (checked December 2026), Anthropic's terms didn't allow Claude plans to be
 used unattended from another program, while Google's let another program
 run the official Antigravity CLI.

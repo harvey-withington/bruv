@@ -105,11 +105,13 @@ func TestConfigDefaultsAndChanges(t *testing.T) {
 		ChatEngine:         ptr(EngineUncli),
 		UncliRunsOn:        ptr(UncliRunsOn{Provider: " claude ", Model: "sonnet"}),
 		UncliProjectRunsOn: ptr(UncliRunsOn{Provider: "antigravity ", Model: " flash"}),
+		UncliCarryOn:       ptr(true),
 	}))(t)
 	want := LLMConfig{
 		Context: "I run a small studio.", AIMode: AIModeSuggest, MinConfidence: ConfidenceMedium,
 		ChatBudgetMode: BudgetHard, ChatBudgetTokens: 32000, PromptCache: PromptCacheLong, ChatEngine: EngineUncli,
 		UncliRunsOn: UncliRunsOn{Provider: "claude", Model: "sonnet"}, UncliProjectRunsOn: UncliRunsOn{Provider: "antigravity", Model: "flash"},
+		UncliCarryOn: true,
 	}
 	wantEqual(t, "saved", got, want)
 	wantEqual(t, "reread", must(s.Config())(t), want)
@@ -169,6 +171,7 @@ func TestConfigReadsAnOlderFileAndKeepsWhatItDoesNotKnow(t *testing.T) {
 		"chat_engine": "uncli",
 		"uncli_runs_on": {"provider": "", "model": ""},
 		"uncli_project_runs_on": {"provider": "", "model": ""},
+		"uncli_carry_on": false,
 		"agents_on_cli": false,
 		"uncli_chats": {"card_chat": {"provider": "claude", "model": "opus"}}
 	}`)

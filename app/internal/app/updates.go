@@ -293,9 +293,13 @@ func (s *Service) followUpdate(started time.Time) {
 }
 
 // idle is whether nobody is using BRUV: nobody has for a while, no agent
-// is running and no chat is answering.
+// is running and no chat is answering or waiting for one, its own or a
+// CLI's.
 func (s *Service) idle() bool {
 	if s.now().Sub(time.UnixMilli(s.updates.active.Load())) < updateIdleFor {
+		return false
+	}
+	if h := s.uncliHost(); h != nil && h.engine.Busy() {
 		return false
 	}
 	s.mu.Lock()

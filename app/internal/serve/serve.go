@@ -182,6 +182,7 @@ func Run(c Config, stop <-chan struct{}, ready func(url string)) error {
 	// must be a person's: UNCLI refuses Windows' service accounts.
 	engine := uncliengine.Start(uncliengine.Options{
 		DataDir:    filepath.Join(data.Root(), "uncli"),
+		Computer:   svc.Name(),
 		Origins:    c.origins,
 		MCPServers: svc.UncliServers,
 		Decide:     svc.UncliDecide,
@@ -212,6 +213,7 @@ func Run(c Config, stop <-chan struct{}, ready func(url string)) error {
 		return err
 	}
 	svc.SetListenAddress(server.Addr())
+	svc.CarryOnUncliChats(false)
 	slog.Info("BRUV Server is listening", "url", server.URL(), "version", app.Version, "data", data.Root(), "logs", logging.Dir(data), "vaults", len(svc.Server().ListRepos()))
 	// The connection token (in the data folder) still pairs a device, but
 	// isn't what anyone is sent to: it is never said, and logs get copied

@@ -4,7 +4,7 @@
   import type { UncliChat } from '@goodegg/uncli-chat/element'
   import type { ChatRef, UncliProvider, UncliRunsOn } from '../../lib/api/contract.gen'
   import { followBruv } from '../../lib/bruvLinks'
-  import { cliHasBoardTools, cliName, followRunsOn } from '../../lib/chat/boardTools'
+  import { findCli, followRunsOn, knownCli, type CliFacts } from '../../lib/chat/boardTools'
   import type { UncliPlace } from '../../lib/chat/engine.svelte'
   import { enterKey } from '../../lib/chat/enterKey.svelte'
   import { chatHost, chatMeta, chosenRunsOn, followChatSessions, modeControl, openChatSession, turnContext, UNCLI_LINK_SCHEMES, type ChatSessions } from '../../lib/chat/uncli'
@@ -58,13 +58,28 @@
    *  UNCLI's setup steps don't say, and a desktop app on another server
    *  may still run its own CLIs. */
   const computer = $derived(place.host === 'server' ? session.serverPlace : session.localPlace)
-  const cli = $derived(cliName(runningOn ?? runsOn?.provider ?? null))
+  const provider = $derived(runningOn ?? runsOn?.provider ?? null)
+  /** The CLI, once UNCLI was asked about one BRUV doesn't know. */
+  let asked = $state<{ provider: string; facts: CliFacts | null } | null>(null)
+  const facts = $derived(knownCli(provider) ?? (asked?.provider === provider ? asked.facts : null))
+  const cli = $derived(facts?.name ?? '')
   const via = $derived(cli ? t('uncli.via', { cli, computer }) : t('uncli.on', { computer }))
 
   $effect(() => {
     const target = el
     if (!target) return
     return untrack(() => followRunsOn(target, (provider) => (runningOn = provider)))
+  })
+
+  $effect(() => {
+    const id = provider
+    const at = place
+    if (!id || knownCli(id)) return
+    let current = true
+    void findCli(id, () => at.listProviders()).then((found) => {
+      if (current) asked = { provider: id, facts: found }
+    })
+    return () => (current = false)
   })
 
   // The element (a large module) loads when a chat first opens, not with the app.
@@ -139,7 +154,7 @@
     {#if sessionError}
       <UncliSessionProblem error={sessionError} {place} {runsOn} {computer} bind:missing onretry={() => attempt++} />
     {/if}
-    {#if runningOn && !cliHasBoardTools(runningOn)}
+    {#if runningOn && facts && !facts.board_tools}
       <p class="uncli-note">{t('uncli.no_board_tools')}</p>
     {/if}
     <uncli-chat bind:this={el} hidden={missing !== null} src={place.url} scheme={theme.current} link-schemes={UNCLI_LINK_SCHEMES} storage-key="bruv-chat"></uncli-chat>

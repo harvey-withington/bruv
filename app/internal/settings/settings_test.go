@@ -115,7 +115,8 @@ func TestDefaultsAreBRUV1s(t *testing.T) {
 		"document_outline": true,
 		"chat_engine": "builtin",
 		"uncli_runs_on": {"provider": "", "model": ""},
-		"uncli_project_runs_on": {"provider": "", "model": ""}
+		"uncli_project_runs_on": {"provider": "", "model": ""},
+		"uncli_carry_on": false
 	}`)
 
 	profile := must(store.Profile())(t)
@@ -430,7 +431,7 @@ func TestUIPreferencesRoundTripEveryKey(t *testing.T) {
 		TypeBadgeDisplay: "hidden", InboxRecentCardsLimit: 5, InboxActivityLimit: 9, SidebarCollapseDefault: true,
 		LLMNudgeShown: true, LocalServerPort: 9871, DocumentLayouts: map[string]string{"fountain": "preview"}, DocumentOutline: false,
 		ChatEngine: llm.EngineServer, UncliRunsOn: llm.UncliRunsOn{Provider: "claude", Model: "sonnet"},
-		UncliProjectRunsOn: llm.UncliRunsOn{Provider: "antigravity", Model: "flash"},
+		UncliProjectRunsOn: llm.UncliRunsOn{Provider: "antigravity", Model: "flash"}, UncliCarryOn: true,
 	}
 	got := must(ui.Update(UIPreferencesEdit{
 		ReopenLastRepo: &want.ReopenLastRepo, Theme: &want.Theme, Locale: &want.Locale,
@@ -439,7 +440,7 @@ func TestUIPreferencesRoundTripEveryKey(t *testing.T) {
 		InboxActivityLimit: &want.InboxActivityLimit, SidebarCollapseDefault: &want.SidebarCollapseDefault,
 		LLMNudgeShown: &want.LLMNudgeShown, LocalServerPort: &want.LocalServerPort,
 		DocumentLayouts: &want.DocumentLayouts, DocumentOutline: &want.DocumentOutline,
-		ChatEngine: &want.ChatEngine, UncliRunsOn: &want.UncliRunsOn, UncliProjectRunsOn: &want.UncliProjectRunsOn,
+		ChatEngine: &want.ChatEngine, UncliRunsOn: &want.UncliRunsOn, UncliProjectRunsOn: &want.UncliProjectRunsOn, UncliCarryOn: &want.UncliCarryOn,
 	}))(t)
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("saved = %+v\nwant    %+v", got, want)

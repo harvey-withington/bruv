@@ -7,8 +7,8 @@ import { loadedForm, uiPreferences } from '../settingsFixtures'
 import UncliChatSettings from './UncliChatSettings.svelte'
 
 const providers: UncliProvider[] = [
-  { id: 'claude', name: 'Claude Code', ready: true, models: [{ id: 'opus', label: 'Opus' }], default_model: 'opus' },
-  { id: 'codex', name: 'Codex', ready: false, reason: "Codex isn't installed", models: [] },
+  { id: 'claude', name: 'Claude Code', ready: true, models: [{ id: 'opus', label: 'Opus' }], board_tools: true, default_model: 'opus' },
+  { id: 'codex', name: 'Codex', ready: false, reason: "Codex isn't installed", models: [], board_tools: false },
 ]
 const local: LocalUncli = { url: 'http://127.0.0.1:9871/uncli', token: 'tok', ready: true }
 

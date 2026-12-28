@@ -481,12 +481,14 @@ One tab, as in 1.0 (`SettingsAITab`), all of it saved with the dialog.
     approve, with a code to enter there if it has one, followed until it
     is), or elsewhere (its own app or terminal on UNCLI's computer, which
     is said, with Check again). A CLI whose chats can't use BRUV's board tools says so
-    (`lib/chat/boardTools`). Set up stays
+    (`board_tools`; in a chat, `lib/chat/boardTools`). Set up stays
     in sight, disabled with why, where UNCLI can't be reached (the server's
     lets a device in only once the choice is saved). `RunsOnSelect` is the
     one place to choose the CLI and model new chats open on, for card chats
     and for project chats, which are the same as card chats unless chosen
     (`runsOnFor`). A CLI that can't run now is listed, disabled, with why.
+    Under them, whether chats a restart cut off carry on (`uncli_carry_on`),
+    with what it costs.
 - Agents (`components/ai/AgentEngineSettings`): what agents run on. API
   keys, for now the only choice; a CLI's subscription is listed, disabled,
   with the warning it will carry and each provider's line from

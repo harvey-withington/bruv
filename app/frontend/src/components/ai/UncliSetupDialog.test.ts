@@ -11,7 +11,7 @@ vi.mock('../../lib/chat/uncliSetup.svelte', async (original) => ({
   setupBackend: () => backend.current,
 }))
 
-const claude = { id: 'claude', name: 'Claude Code', ready: false, models: [] }
+const claude = { id: 'claude', name: 'Claude Code', ready: false, models: [], board_tools: true }
 
 function open(cli: Partial<CLIStatus>) {
   backend.current = mockBackend({ cli })

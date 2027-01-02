@@ -33,8 +33,11 @@ const (
 	KeyFile = "oauth-key.txt"
 	// requestLife is how long a sign-in waits to be approved.
 	requestLife = 10 * time.Minute
-	// codeLife is how long the code an approval gives works.
-	codeLife = time.Minute
+	// codeLife is how long the code an approval gives works. Long enough
+	// to paste the address into the assistant by hand, when the browser is
+	// on another device than the assistant and can't reach its loopback
+	// redirect.
+	codeLife = 5 * time.Minute
 	// maxRequests caps the sign-ins waiting at once: anyone who can reach
 	// the server can start one.
 	maxRequests = 64

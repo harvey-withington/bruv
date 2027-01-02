@@ -23,7 +23,7 @@ BRUV already has a way to let a new device in that nobody has to copy a secret f
   - A browser that is already a paired device approves with Allow, using its own token.
   - Any other browser gives a pairing code from a paired device. The paired device then asks "Allow this assistant?", naming the vault (`devices.Pairer.RequestGrant`). The browser is never paired and never sees a token.
 - A client or redirect that doesn't check out is shown in the browser and never redirected to. Anything else wrong is sent back to the client as an OAuth error.
-- An approval gives a code that works once, for a minute, bound to the client, the redirect, the challenge and the vault. `/oauth/token` exchanges it for a grant (`devices.Registry.Grant`):
+- An approval gives a code that works once, for five minutes, bound to the client, the redirect, the challenge and the vault. (A minute at first. A browser on another device than the assistant can't reach a loopback redirect, so the address it ends up on is pasted into the assistant by hand, and a minute was too short for that: Harvey's tablet, 2027-01-02.) `/oauth/token` exchanges it for a grant (`devices.Registry.Grant`):
   - A device of its own kind, listed in Settings, Devices as the board tools of its vault, renamed and revoked like any other.
   - Its access token lasts an hour and opens that vault's `/repos/<vault>/mcp` and nothing else: not the API, events, chats' tools or git.
   - Its refresh token gets the next pair and is spent doing so.
